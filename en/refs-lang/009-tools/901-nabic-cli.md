@@ -416,12 +416,12 @@ When colour is on (9.1.5), the output uses this palette. Its depth follows the t
 
 | Part                                  | Colour                   | 24-bit      | 256   | 16             |
 |---------------------------------------|--------------------------|-------------|-------|----------------|
-| Status verbs (`Compiling`), list mark `*` | sky, bold            | `#38bdf8`   | `81`  | bright cyan    |
+| Status verbs (`Compiling`), list mark `*` | pink, bold           | `#ec7fa9`   | `211` | bright magenta |
 | `error`                               | red, bold                | `#ff5f5f`   | `203` | bright red     |
 | `warning`                             | amber, bold              | `#e0b057`   | `179` | yellow         |
-| `note`                                | sky                      | `#38bdf8`   | `81`  | bright cyan    |
+| `note`                                | pink                     | `#ec7fa9`   | `211` | bright magenta |
 | `help`                                | light pink               | `#f9a8d4`   | `218` | bright magenta |
-| Diagnostic gutter (`-->`, `\|`, line numbers) | sky, bold         | `#38bdf8`   | `81`  | bright cyan    |
+| Diagnostic gutter (`-->`, `\|`, line numbers) | pink, bold        | `#ec7fa9`   | `211` | bright magenta |
 
 Colour never carries meaning alone: the labels (`error:`, `warning:`, `note:`, `help:`) and the status verbs are printed with or without it. A list that marks one entry (`nabi toolchain list`, `nabi env list`) puts `*` before it and `(default)` or `(active)` after it. Piped output, `--message-format=json` and `-q` are not affected.
 
