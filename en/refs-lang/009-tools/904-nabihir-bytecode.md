@@ -103,7 +103,7 @@ After the body come the hand-off summaries ([stdlib 2.13.9](../../refs-standard-
 - `t <guard parameter> <root>`: tied to that guard.
 - `x <tag|*> [<root>]`: on the exits whose returned value has that tag (`*`: not known; a `bool`'s 0 / 1, a sum or enum variant, a carrier's 1 for an error, 0 for a value, 2 + the value's tag), `<root>` is among those handed over; with no `x` lines every exit hands over all `g` roots.
 
-A root is a parameter index or `r` (the return value), then a `.`-separated field path (a tuple index has bit 31 set). An entry named `#fn` (`#fne`: a closure, environment first) followed by U+001F-separated parameter type keys joins the summaries of the functions used as values with those parameter types.
+A root is a parameter index or `r` (the return value), then a `.`-separated field path (a tuple index has bit 31 set). A path ending in the step `1073741823` is a summary place: that part and every place below it, as one. An entry named `#fn` (`#fne`: a closure, environment first) followed by U+001F-separated parameter type keys joins the summaries of the functions used as values with those parameter types.
 
 Last come the call summaries: what a call of a function whose code is in the archive does, so that an optimized downstream build need not treat it as able to do anything. Entries are sorted by function name (its item path, as downstream declares it); a function with nothing known has none, and neither has a generic instance (downstream makes its own) or an `any` dispatcher (the program's replaces it). Each fact holds of the archive's code:
 
