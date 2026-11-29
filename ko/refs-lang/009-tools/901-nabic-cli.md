@@ -416,12 +416,12 @@ error[E0027]: cannot find value `count` in this scope
 
 | 부분                                  | 색                       | 24비트      | 256   | 16             |
 |---------------------------------------|--------------------------|-------------|-------|----------------|
-| 상태 동사(`Compiling`), 목록 표시 `*` | 하늘색, 굵게            | `#38bdf8`   | `81`  | bright cyan    |
+| 상태 동사(`Compiling`), 목록 표시 `*` | 분홍, 굵게              | `#ec7fa9`   | `211` | bright magenta |
 | `error`                               | 빨강, 굵게               | `#ff5f5f`   | `203` | bright red     |
 | `warning`                             | 호박색, 굵게             | `#e0b057`   | `179` | yellow         |
-| `note`                                | 하늘색                   | `#38bdf8`   | `81`  | bright cyan    |
+| `note`                                | 분홍                     | `#ec7fa9`   | `211` | bright magenta |
 | `help`                                | 연분홍                   | `#f9a8d4`   | `218` | bright magenta |
-| 진단의 거터(`-->`, `\|`, 줄 번호)     | 하늘색, 굵게             | `#38bdf8`   | `81`  | bright cyan    |
+| 진단의 거터(`-->`, `\|`, 줄 번호)     | 분홍, 굵게               | `#ec7fa9`   | `211` | bright magenta |
 
 색만으로 뜻을 나타내지 않습니다. 라벨(`error:`, `warning:`, `note:`, `help:`)과 상태 동사는 색이 있든 없든 출력합니다. 항목 하나를 표시하는 목록(`nabi toolchain list`, `nabi env list`)은 그 항목 앞에 `*`를, 뒤에 `(default)`나 `(active)`를 붙입니다. 파이프로 보낸 출력, `--message-format=json`, `-q`는 영향을 받지 않습니다.
 
