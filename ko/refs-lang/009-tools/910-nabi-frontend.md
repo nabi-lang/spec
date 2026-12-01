@@ -422,14 +422,14 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 
 ### 공식 패키지
 
-Nabi 프로젝트가 게시하는 패키지는 index에 `official: true`로 표시됩니다(레지스트리가 적습니다). 코드는 이런 패키지를 먼저 추가하지 않고 쓸 수 있습니다. 패키지나 스크립트에서 `build`, `run`, `check`, `test`, `bench`, `repl`, `jupyter`가 경로의 첫 이름으로 쓰인 이름(`use json::parse;`, `use json;`, `use json as j;`, `json::parse(s)`)을 찾았는데 그것이 그 패키지나 스크립트의 의존성이 아니고(빌드의 다른 패키지가 의존하는 것은 의존성이 아님) 코드 스스로 선언한 것(모듈, 항목, import, 바인딩)도 아니며, 기본 index가 그 이름을 공식 패키지라고 하면(yank되지 않은 가장 높은 버전, 즉 최신 버전의 줄로 판단합니다. 이름은 `_`와 `-`를 같게 보고 찾으므로 `nabi_syntax::..`는 `nabi-syntax`이고, index의 이름으로 추가됩니다) `nabi`는 다음과 같이 합니다.
+Nabi 프로젝트가 게시하는 패키지는 index에 `official: true`로 표시됩니다(레지스트리가 적습니다). 코드는 이런 패키지를 먼저 추가하지 않고 쓸 수 있습니다. 패키지나 스크립트에서 `build`, `run`, `check`, `test`, `bench`가 경로의 첫 이름으로 쓰인 이름(`use json::parse;`, `use json;`, `use json as j;`, `json::parse(s)`)을 찾았는데 그것이 그 패키지나 스크립트의 의존성이 아니고(빌드의 다른 패키지가 의존하는 것은 의존성이 아님) 코드 스스로 선언한 것(모듈, 항목, import, 바인딩)도 아니며, 기본 index가 그 이름을 공식 패키지라고 하면(yank되지 않은 가장 높은 버전, 즉 최신 버전의 줄로 판단합니다. 이름은 `_`와 `-`를 같게 보고 찾으므로 `nabi_syntax::..`는 `nabi-syntax`이고, index의 이름으로 추가됩니다) `nabi`는 다음과 같이 합니다.
 
 - toolchain이 싣고 있는 버전(아래)을, 없으면 이 toolchain이 빌드하는(`nabi_version`이 이 toolchain을 허용하는), 철회되지 않은 가장 높은 버전을 골라 `"<name>": "^<major>.<minor>"`(0.1 아래는 `^<version>`)를 패키지의 `nabi.nabion`(워크스페이스 멤버는 그 멤버의 것, 스크립트는 `//! nabion` 블록. 없으면 만듦)에 적고, 해소해 `nabi.lock`을 고친 뒤 `Added <name> ^x.y (official)`를 출력하고 명령을 이어 갑니다.
 - toolchain이 싣고 있는 패키지라면 index를 읽지 않습니다. 아니면 캐시된 index를 읽고, 캐시가 없을 때만 받습니다(받지 못하거나, 캐시가 없는데 `--offline`이면 아무것도 추가하지 않습니다).
 - `--locked`나 `--frozen`이거나(에러에 그 옵션 이름이 나옵니다) `CI`가 비어 있지 않은 값으로 설정되어 있으면 매니페스트를 고치지 않습니다: `` `json` is an official package the code uses, but it is not in nabi.nabion, and --locked never changes it; add it: `nabi add json` ``.
 - 오프라인인데 패키지가 어느 캐시에도 없으면: `` .. it is not in the cache and --offline is set: run `nabi add json` online, or keep the official packages for offline use with `nabi component add packages` ``.
 
-`std`, `core`, `bare`, `nabi`, `pkg`, `sup`, `crate`, `super`, `self`와 대문자로 시작하는 이름은 패키지가 아닙니다. 공식 패키지가 아닌 이름은 컴파일러의 에러를 그대로 받습니다(`` `geom` is not a dependency of this package: add it to nabi.nabion (`nabi add geom`) ``). REPL과 Jupyter 커널도 셀마다 같게 합니다(패키지의 세션에서는 `nabi add`, 환경의 세션에서는 `nabi install --env`). 언어 서버는 매니페스트를 고치지 않고 `nabi add <name>` 빠른 수정을 제안합니다(9.9.13).
+`std`, `core`, `bare`, `nabi`, `pkg`, `sup`, `crate`, `super`, `self`와 대문자로 시작하는 이름은 패키지가 아닙니다. 공식 패키지가 아닌 이름은 컴파일러의 에러를 그대로 받습니다(`` `geom` is not a dependency of this package: add it to nabi.nabion (`nabi add geom`) ``). REPL과 Jupyter 커널은 셀을 위해 패키지를 추가하지 않습니다. 공식 패키지를 이미 세션에 두고 시작하며(`--packages`, [`nabi repl`](#nabi-repl-터미널-repl)), 세션에 없는 패키지를 가리키는 셀은 에러입니다(`` `units` is not in this session; `:add units` adds it ``). 언어 서버는 매니페스트를 고치지 않고 `nabi add <name>` 빠른 수정을 제안합니다(9.9.13).
 
 ### `nabi component`
 
@@ -864,7 +864,7 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 `nabi repl`은 터미널에서 인터랙티브 셸을 띄웁니다. 서브명령 없는 `nabi`도 같습니다(9.10.1).
 
 ```
-nabi repl [path] [-q]
+nabi repl [path] [-q] [--empty] [--packages <name,..>|none]
 ```
 
 셀의 의미는 [9.7.0](907-jit-cells.md#970-셀-세션의-규칙)의 규칙을 따릅니다. 각 셀은 한 번만 실행됩니다. 최상위 `let` 바인딩과 항목은 이후 셀로 이어지고, 실패한 셀은 바인딩에 흔적을 남기지 않습니다. 식 셀은 값을 출력합니다. `Display`로 출력하고, 그것이 없으면 `Debug`로, 둘 다 없으면 타입 이름을 출력합니다.
@@ -875,6 +875,8 @@ nabi repl [path] [-q]
 - 터미널에서는 세션이 toolchain 줄과 안내 한 줄로 시작합니다([9.7.8](907-jit-cells.md#줄-편집)). `-q`를 주면 이 줄을 생략합니다.
 - 경로가 없으면 빈 세션으로 시작합니다. 프로그램 경로(단독 `.nabi` 파일이나 `src/main.nabi`가 있는 패키지)를 주면 로드해 실행하고 세션을 이어 갑니다. 이때 최상위 문은 셀로, `fn main`은 진입점으로 실행합니다([9.7.10](907-jit-cells.md#9710-프로그램-로드repl-path)). 라이브러리 패키지 경로(`src/lib.nabi`)는 의존성으로 붙이고, `use <name>::*;`를 첫 셀로 넣습니다. `:reset` 뒤에도 다시 넣습니다.
 - `src/lib.nabi`가 있는 패키지 안에서 경로 없이 시작하면 경로 `.`처럼 그 라이브러리를 로드합니다(`src/main.nabi`는 실행하지 않습니다). 이때 stderr에 ``Loaded <name> (src/lib.nabi); `nabi repl --empty` starts without it`` 줄을 출력합니다(`-q`면 빠집니다). 라이브러리가 빌드되지 않으면 세션을 시작하지 않고, 에러의 도움말은 ``fix it, or start without this package: `nabi repl --empty` ``입니다. `--empty`로 시작하거나 `src/main.nabi`만 있는 패키지면 빈 세션으로 시작합니다. 그때 찾지 못한 이름을 그 패키지가 정의하고 있으면 ``load this package: `nabi repl .` `` 힌트를 붙입니다.
+- 세션은 프로젝트나 환경의 의존성과 함께 toolchain이 싣고 있는 공식 패키지(아래 배포)를 가지고 시작합니다. 셀은 `:add` 없이 `use json;`이나 `units::m`을 쓸 수 있습니다. 이 패키지들은 세션에만 속하고, 오프라인으로 해석하며, 매니페스트나 lock에 적지 않습니다. 프로젝트나 환경에 이미 있는 패키지는 버전이 같든 다르든 자기 사본을 그대로 쓰고, 그것을 필요로 하는 것도 마찬가지입니다. 시작할 때는 아무것도 빌드하지 않습니다. 패키지와 그것이 필요로 하는 것은 셀이 처음 그 이름을 쓸 때 환경의 `deps/`에 빌드하고(아직 아카이브가 없으면 `Compiling <name>`), 그 전에는 Tab, `:doc`, hover가 그 소스를 읽습니다.
+- `--packages json,regex`(`--packages=json,regex`나 여러 번 써도 됨)는 그 공식 패키지만 가지고 시작하고, `--packages none`은 하나도 없이 시작합니다. toolchain이 싣지 않은 이름은 싣고 있는 이름을 나열하고 `:add <name>`을 제안하는 에러입니다. 값이 비어 있으면 `--packages none`을 제안하는 에러입니다. `nabi jupyter --connection-file`도 같은 옵션을 받습니다.
 - 경로가 둘 이상이면 사용법 에러입니다. `-`는 받지 않습니다. 표준 입력은 셀 입력으로 씁니다.
 - `NABI_REPL_TIME=1`이면 셀의 단계마다 걸린 시간을 stderr에 출력합니다([9.9.9](909-debug-tools.md#999-repl--jupyter-디버그)).
 
