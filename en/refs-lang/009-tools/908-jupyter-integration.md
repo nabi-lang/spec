@@ -126,7 +126,7 @@ After replying to a `shutdown_request` on the shell or control socket, the kerne
 
 ## 9.8.5. Code completion
 
-`complete_request` matches the fragment before the cursor against the candidates of the terminal REPL's Tab completion ([9.7.8](907-jit-cells.md#line-editing)): the session's bindings and items, the core library's names, the names the session's `use` items import, and keywords; members after `.` and items after `::`. It replies with `{ matches, cursor_start, cursor_end }`.
+`complete_request` matches the fragment before the cursor against the candidates of the terminal REPL's Tab completion ([9.7.8](907-jit-cells.md#line-editing)): the session's bindings and items, the core library's names, the names the session's `use` items import, and keywords; members after `.` and items after `::`. It replies with `{ matches, cursor_start, cursor_end }`, and in `metadata._jupyter_types_experimental` each match as `{ start, end, text, type }`, `type` one of `function`, `method`, `field`, `variable`, `constant`, `type`, `struct`, `enum`, `trait`, `variant`, `module` or `keyword`.
 
 ## 9.8.6. inspect_request: help
 
