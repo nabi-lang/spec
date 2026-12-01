@@ -126,7 +126,7 @@ kernelspec 是下列目錄之下的 `kernels/nabi/kernel.json`。以 `--env <nam
 
 ## 9.8.5. 程式碼補全
 
-`complete_request` 把游標前的片段與終端機 REPL 之 Tab 補全的候選項比對（[9.7.8](907-jit-cells.md#行編輯)）：工作階段的繫結與項目、core 函式庫的名稱、工作階段之 `use` 項目所匯入的名稱，以及關鍵字；`.` 之後的成員與 `::` 之後的項目。它以 `{ matches, cursor_start, cursor_end }` 回覆。
+`complete_request` 把游標前的片段與終端機 REPL 之 Tab 補全的候選項比對（[9.7.8](907-jit-cells.md#行編輯)）：工作階段的繫結與項目、core 函式庫的名稱、工作階段之 `use` 項目所匯入的名稱，以及關鍵字；`.` 之後的成員與 `::` 之後的項目。它以 `{ matches, cursor_start, cursor_end }` 回覆，並在 `metadata._jupyter_types_experimental` 中把每個相符項目給成 `{ start, end, text, type }`，`type` 是 `function`、`method`、`field`、`variable`、`constant`、`type`、`struct`、`enum`、`trait`、`variant`、`module` 或 `keyword` 之一。
 
 ## 9.8.6. inspect_request：說明
 

@@ -126,7 +126,7 @@ kernelspec 是下列目录下的 `kernels/nabi/kernel.json`。用 `--env <name>`
 
 ## 9.8.5. 代码补全
 
-`complete_request` 把光标前的片段与终端 REPL 的 Tab 补全候选项（[9.7.8](907-jit-cells.md#行编辑)）进行匹配：会话的绑定和项、core 库的名称、会话的 `use` 项导入的名称，以及关键字；`.` 之后为成员，`::` 之后为项。它以 `{ matches, cursor_start, cursor_end }` 回复。
+`complete_request` 把光标前的片段与终端 REPL 的 Tab 补全候选项（[9.7.8](907-jit-cells.md#行编辑)）进行匹配：会话的绑定和项、core 库的名称、会话的 `use` 项导入的名称，以及关键字；`.` 之后为成员，`::` 之后为项。它以 `{ matches, cursor_start, cursor_end }` 回复，并在 `metadata._jupyter_types_experimental` 中把每个匹配项给出为 `{ start, end, text, type }`，`type` 是 `function`、`method`、`field`、`variable`、`constant`、`type`、`struct`、`enum`、`trait`、`variant`、`module` 或 `keyword` 之一。
 
 ## 9.8.6. inspect_request：帮助
 

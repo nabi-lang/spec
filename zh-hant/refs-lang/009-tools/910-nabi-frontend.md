@@ -307,7 +307,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - `add` 一次可以接受多個索引套件（`nabi add ode units plot`），每個都使用相同的選項：索引只更新一次，`nabi.nabion` 也只寫入並解析一次，因此其中一個失敗時什麼都不會加入。`--path` 與 `--git` 給的是一個套件的來源；名稱多於一個時是錯誤：`` `--path <dir>` is one package's source, and 2 packages are named: give it one, as `nabi add a --path <dir>`, and the others in a command of their own ``。
 - 建置使用 `nabi.lock` 中的提交與版本。新宣告的相依套件會加入鎖定檔，被移除的會被清理，但只有 `update` 會移動已經釘選的東西。給出名稱時，`update` 只重新解析那些套件；否則它重新解析所有 git 與登錄庫相依套件。
 - `deps` 以 `<code name>=<path of its src/lib.nabi>` 行印出已解析的相依套件（程式碼名稱中的 `-` 換成 `_`），相依套件在前（`--dev` 包括開發用相依套件）。相依者以其他名稱（`package`）稱呼的套件，每個名稱多一行這樣的內容。每個套件的行之後接著其 `--extern-feature=<code name>=<f>` 行；`deps` 接受 feature 選項與 `--dev`。對每個原生套件（相依者在前，針對主機），它還會印出 `# native <name> <version>`，其後依每行一個列出其 `nabic` 引數。沒有相依套件時，它不印出任何東西。
-- `deps --format json` 則依相同順序每行印出一個 JSON 物件，每個都帶有 `schema`（目前是 `1`）與 `type`。`package` 紀錄有 `name`、`version`（登錄庫套件解析出的版本，否則是相依套件之 `nabi.nabion` 的 `version`，否則為 `null`）、`source`（`path+<dir>`、`git+<url>#<commit>` 或 `registry+<index url>`）、`path`（其 `src/lib.nabi`）以及 `features`。`native` 紀錄有 `name`、`version` 與 `args`（其 `nabic` 引數）。最後一筆 `summary` 紀錄計算 `packages` 與 `natives` 的數量，因此沒有相依套件的套件只會印出它。紀錄遵循 JSON 診斷的 `schema` 規則（[9.9.4](909-debug-tools.md#994-診斷--錯誤訊息)）。`--format human` 是預設值；其他值是 CLI 錯誤。
+- `deps --format json` 則依相同順序每行印出一個 JSON 物件，每個都帶有 `schema`（目前是 `1`）與 `type`。`package` 紀錄有 `name`、`version`（登錄庫套件解析出的版本，否則是相依套件之 `nabi.nabion` 的 `version`，否則為 `null`）、`source`（`path+<dir>`、`git+<url>#<commit>` 或 `registry+<index url>`）、`path`（其 `src/lib.nabi`）、`features` 以及 `direct`（根直接指名它時為 `true`，而不只是另一個相依套件指名它）。`native` 紀錄有 `name`、`version` 與 `args`（其 `nabic` 引數）。最後一筆 `summary` 紀錄計算 `packages` 與 `natives` 的數量，因此沒有相依套件的套件只會印出它。紀錄遵循 JSON 診斷的 `schema` 規則（[9.9.4](909-debug-tools.md#994-診斷--錯誤訊息)）。`--format human` 是預設值；其他值是 CLI 錯誤。
 - `nabi.lock` 要提交到版本控制中。
 - `update` 為鎖定檔中的每項改變印出一行 `Updated <name> v0.1.0 -> v0.1.1`（git 相依套件以其短提交表示；新釘選的以 `Locked` 表示，被捨棄的以 `Removed` 表示），或 `note: all dependencies are up to date`；沒有相依套件時為 `` note: no dependencies to update; add one: `nabi add <name>` ``。在套件之外且沒有 `--env` 時，若在套件之外使用的環境（9.10.5）有函式庫，它會更新該環境（有改變時以 `` Updated environment `<name>` `` 結尾）；否則是錯誤：`` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``。
 - `nabi update` 重新解析 `nabi.lock`；`nabi toolchain update` 取代工具鏈（9.10.6）。
@@ -411,7 +411,7 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 
 ### 官方套件
 
-Nabi 專案所發布的套件在索引中標示為 `official: true`（由登錄庫寫入）。程式碼可以不先新增就使用它：當對套件或指令碼執行 `build`、`run`、`check`、`test`、`bench`、`repl` 或 `jupyter` 時，發現某個作為路徑根使用的名稱（`use json::parse;`、`json::parse(s)`）不是該套件或指令碼的相依套件（建置中另一個套件所相依的不算），程式碼本身也沒有宣告它（模組、項目、匯入、繫結），而預設索引表示該名稱是官方的（依其最新版本的行，即未撤回的最高版本；查找名稱時 `_` 與 `-` 視為相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名稱新增），`nabi` 會：
+Nabi 專案所發布的套件在索引中標示為 `official: true`（由登錄庫寫入）。程式碼可以不先新增就使用它：當對套件或指令碼執行 `build`、`run`、`check`、`test`、`bench`、`repl` 或 `jupyter` 時，發現某個作為路徑根使用的名稱（`use json::parse;`、`use json;`、`use json as j;`、`json::parse(s)`）不是該套件或指令碼的相依套件（建置中另一個套件所相依的不算），程式碼本身也沒有宣告它（模組、項目、匯入、繫結），而預設索引表示該名稱是官方的（依其最新版本的行，即未撤回的最高版本；查找名稱時 `_` 與 `-` 視為相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名稱新增），`nabi` 會：
 
 - 挑選工具鏈所攜帶的版本（見下文），否則挑選這個工具鏈能建置的最高未撤回版本（其 `nabi_version` 接受這個工具鏈），並把 `"<name>": "^<major>.<minor>"`（低於 0.1 時為 `^<version>`）寫進套件的 `nabi.nabion`（工作區成員自己的；指令碼的 `//! nabion` 區塊，缺少時會建立），解析並更新 `nabi.lock`，印出 `Added <name> ^x.y (official)`，然後繼續執行該指令；
 - 對工具鏈所攜帶的套件，不讀取任何索引；否則讀取快取的索引，只有在沒有快取時才擷取它（擷取失敗，或 `--offline` 而沒有快取時，不會新增任何東西）；
@@ -596,7 +596,7 @@ nabi env shell [name]              # $SHELL with NABI_ENV=<name>
 nabi repl --env <name>
 ```
 
-REPL 中的 `:add <dep> ..` 對目前的環境執行 `nabi install <dep> ..`，或在套件的工作階段中執行 `nabi add`；然後它重新讀取相依套件，並把它們附加到工作階段。
+REPL 中的 `:add <dep> ..` 對目前的環境執行 `nabi install <dep> ..`，或在套件的工作階段中執行 `nabi add`；然後它重新讀取相依套件，並把它們附加到工作階段。`:remove <name> ..` 以同樣方式執行 `nabi uninstall`（環境）或 `nabi remove`（套件）；先前儲存格所連結的內容仍保持載入，之後的儲存格不再看到該套件。`:deps` 以 `name version` 列出環境或套件所指名的套件，然後是只有它們使用的套件（`used by them: ..`）。工作階段把套件的封存檔連結在其所使用之套件的封存檔之後；封存檔無法連結的儲存格會以 ``cannot link <archive> into the session`` 失敗，且不會執行。
 
 ## 9.10.5a. `nabi install` / `nabi uninstall`
 
@@ -832,13 +832,13 @@ nabi repl [path] [-q]
 - 在終端機上，輸入具有行編輯、Tab 補全、色彩以及整個儲存格的歷史（[9.7.8](907-jit-cells.md#行編輯)）；歷史保存在 `$NABI_HOME/repl_history` 中。
 - 在終端機上，工作階段以工具鏈行與一則提示開始（[9.7.8](907-jit-cells.md#行編輯)）；`-q` 會省略它們。
 - 沒有路徑時，工作階段以空的狀態開始。程式路徑（單獨的 `.nabi` 檔案或帶有 `src/main.nabi` 的套件）會被載入並執行，頂層陳述式作為儲存格，`fn main` 作為進入點，然後工作階段繼續（[9.7.10](907-jit-cells.md#9710-載入程式repl-path)）。函式庫套件路徑（`src/lib.nabi`）會被加為相依套件，並以 `use <name>::*;` 作為第一個儲存格，`:reset` 之後也是。
-- 在套件內而沒有路徑時，不會載入該套件。找不到但由套件定義的名稱會得到提示 ``load this package: `nabi repl .` ``。
+- 在帶有 `src/lib.nabi` 的套件內而沒有路徑時，會像路徑 `.` 一樣載入其函式庫（不執行其 `src/main.nabi`），並在 stderr 上印出一行 ``Loaded <name> (src/lib.nabi); `nabi repl --empty` starts without it``（`-q` 會省略它）。若函式庫無法建置，工作階段不會啟動，錯誤的說明是 ``fix it, or start without this package: `nabi repl --empty` ``。`--empty`，以及只有 `src/main.nabi` 的套件，以空的工作階段開始；在那裡，找不到但由套件定義的名稱會得到提示 ``load this package: `nabi repl .` ``。
 - 多於一個路徑是用法錯誤。不接受 `-`；標準輸入就是儲存格的輸入。
 - `NABI_REPL_TIME=1` 在 stderr 上印出儲存格每個階段的時間（[9.9.9](909-debug-tools.md#999-repl--jupyter-偵錯)）。
 
 兩個根檔案都有的套件是程式路徑；其函式庫是工作階段的相依套件。`nabi repl <path>` 從該路徑的專案解析相依套件與 lint（9.10.1）；在套件之外，工作階段使用作用中環境的函式庫（9.10.5）。
 
-REPL 指令（`:type`、`:doc`、`:time`、`:vars`、`:load`、`:reload`、`:edit`、`:save`、`:opt`、`:reset`、`:add`、`:help`、`:quit` / `:exit`，以及單獨的 `exit` / `quit`）與偵錯輔助見 [9.9.9](909-debug-tools.md#999-repl--jupyter-偵錯)。
+REPL 指令（`:type`、`:doc`、`:time`、`:vars`、`:load`、`:reload`、`:edit`、`:save`、`:opt`、`:reset`、`:add`、`:remove`、`:deps`、`:help`、`:quit` / `:exit`，以及單獨的 `exit` / `quit`）與偵錯輔助見 [9.9.9](909-debug-tools.md#999-repl--jupyter-偵錯)。
 
 ### `nabi jupyter`：Jupyter 核心
 

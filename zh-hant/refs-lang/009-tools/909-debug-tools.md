@@ -521,16 +521,18 @@ perf report --stdio | nabi demangle
 | `<expr>?`            | 對運算式求值並印出其 `Debug` 形式（[9.7.7](907-jit-cells.md#977-視覺化--輸出)） |
 | `it`                 | 運算式儲存格最後顯示的值；使用者的 `it` 勝出（[9.7.7](907-jit-cells.md#977-視覺化--輸出)） |
 | `:type <expr>`、`:t` | 印出運算式的靜態型別（不執行它）                                     |
-| `:doc <name>`        | 印出名稱的簽章與文件註解，即 Jupyter `inspect_request` 的文字（[9.8.6](908-jupyter-integration.md#986-inspect_request說明)）；方法寫成 `:doc xs.len` |
+| `:doc <name>`        | 印出名稱的簽章與文件註解，即 Jupyter `inspect_request` 的文字（[9.8.6](908-jupyter-integration.md#986-inspect_request說明)）；方法寫成 `:doc xs.len`。套件路徑（`json::parse`、`regex::Regex`、`regex::Regex::new`、`List::new`）指名其定義所在的項目，經由套件根的重新匯出亦然，無論是否泛型；它所指名的官方套件會像儲存格一樣先被新增。套件（`:doc json`）印出其 `//!` 文件，套件或模組接著印出其項目（`items: ..`）。範例程式碼會縮排，不含其隱藏（`# `）行 |
 | `:time <expr>`       | 把運算式作為儲存格求值，並在 stderr 上印出每個階段的時間（與 `NABI_REPL_TIME=1` 相同）以及總時間 |
-| `:vars`              | 以 `name: type` 列出繫結，然後是各項目的簽章                         |
+| `:vars`              | 以 `name: type` 列出繫結，然後是各項目的簽章，再來是套件（`packages: json 0.1.0, ..`） |
 | `:load <file>`       | 把程式載入執行中的工作階段（[9.7.10](907-jit-cells.md#9710-載入程式repl-path)）；其項目取代同名的項目。由 `:save` 寫出的指令碼會一個一個地再次執行其儲存格 |
 | `:reload`            | 再次載入最後載入的程式                                               |
 | `:edit`              | 以 `$VISUAL` 或 `$EDITOR`（否則為 `vi`；在 Windows 上為 `notepad`）開啟一個暫存檔，然後把其內容作為儲存格執行；失敗的儲存格之後，下一次 `:edit` 會再次開啟該文字 |
 | `:save <file>`       | 把工作階段寫成指令碼：各項目，然後是已執行的儲存格，依輸入時的樣子；再次宣告的名稱在那裡也是重新宣告（[5.1.4](../005-modules/501-variable-declaration.md#514-同一作用域中的重新宣告)）。只有在之後的儲存格讀取 `it` 之處才宣告它。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每個儲存格之前有一行 `// :cell`：`:load` 該指令碼會一個一個地再次執行儲存格，因此再次宣告的名稱保留其最後的繫結；`nabi run` 把它當作程式執行 |
 | `:opt [<level>]`     | 印出，或為之後的儲存格設定，最佳化等級（`0`、`1`、`2`、`3`、`s`，與 `-O` 相同） |
 | `:reset`             | 把工作階段重設為其初始狀態（會再次插入函式庫路徑的 `use`）           |
-| `:add <dep> ..`      | 新增相依套件（`nabi install` 到目前的環境，或在套件的工作階段中 `nabi add`），並把它們附加到工作階段（[9.10.5](910-nabi-frontend.md#9105-環境)） |
+| `:add <dep> ..`      | 新增相依套件（`nabi install` 到目前的環境，或在套件的工作階段中 `nabi add`），並把它們附加到工作階段（[9.10.5](910-nabi-frontend.md#9105-環境)）；沒有引數時顯示 `:add json` 與其他形式 |
+| `:remove <name> ..`  | 移除它們（`nabi uninstall`，或在套件的工作階段中 `nabi remove`）；之後的儲存格不再看到它們 |
+| `:deps`              | 以 `name version` 列出套件，然後是只有它們使用的套件                 |
 | `:help`、`:h`        | 列出每個指令與別名                                                   |
 | `:quit`、`:q`、`:exit` | 結束（輸入結束也會結束）                                           |
 | `exit`、`quit`、`exit()`、`quit()` | 單獨位於儲存格中時結束；除非工作階段定義了該名稱（繫結、項目或 `use`），此時以定義為準 |

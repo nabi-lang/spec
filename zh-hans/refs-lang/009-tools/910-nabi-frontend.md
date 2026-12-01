@@ -307,7 +307,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - `add` 一次可以接受多个索引包（`nabi add ode units plot`），每个都使用相同的选项：索引只更新一次，`nabi.nabion` 也只写入并解析一次，因此其中一个失败时什么都不会添加。`--path` 和 `--git` 给出的是一个包的来源；名称多于一个时是错误：`` `--path <dir>` is one package's source, and 2 packages are named: give it one, as `nabi add a --path <dir>`, and the others in a command of their own ``。
 - 构建使用 `nabi.lock` 中的提交和版本。新声明的依赖会加入锁文件，被删除的依赖会被清理，但只有 `update` 会改变已固定的内容。给出名称时，`update` 只重新解析这些包；否则重新解析所有 git 和注册表依赖。
 - `deps` 以 `<code name>=<path of its src/lib.nabi>` 行的形式打印解析后的依赖包（代码名中的 `-` 换成 `_`），依赖在前（`--dev` 包含开发依赖）。依赖方以其他名称（`package`）称呼的包，每多一个名称就多一行。每个包的行之后跟着它的 `--extern-feature=<code name>=<f>` 行；`deps` 接受特性选项和 `--dev`。对每个原生包（依赖方在前，针对主机），它还打印 `# native <name> <version>`，后面跟着它的 `nabic` 实参，每行一个。没有依赖时不打印任何内容。
-- `deps --format json` 改为按相同顺序每行打印一个 JSON 对象，每个都带有 `schema`（目前为 `1`）和 `type`。`package` 记录有 `name`、`version`（注册表包为解析得到的版本，否则为依赖的 `nabi.nabion` 中的 `version`，再否则为 `null`）、`source`（`path+<dir>`、`git+<url>#<commit>` 或 `registry+<index url>`）、`path`（它的 `src/lib.nabi`）和 `features`。`native` 记录有 `name`、`version` 和 `args`（它的 `nabic` 实参）。最后一条 `summary` 记录统计 `packages` 和 `natives`，因此没有依赖的包只打印这一条。记录遵循 JSON 诊断的 `schema` 规则（[9.9.4](909-debug-tools.md#994-诊断--错误消息)）。`--format human` 是默认值；其他值是 CLI 错误。
+- `deps --format json` 改为按相同顺序每行打印一个 JSON 对象，每个都带有 `schema`（目前为 `1`）和 `type`。`package` 记录有 `name`、`version`（注册表包为解析得到的版本，否则为依赖的 `nabi.nabion` 中的 `version`，再否则为 `null`）、`source`（`path+<dir>`、`git+<url>#<commit>` 或 `registry+<index url>`）、`path`（它的 `src/lib.nabi`）、`features` 和 `direct`（根直接指名它时为 `true`，而不只是另一个依赖指名它）。`native` 记录有 `name`、`version` 和 `args`（它的 `nabic` 实参）。最后一条 `summary` 记录统计 `packages` 和 `natives`，因此没有依赖的包只打印这一条。记录遵循 JSON 诊断的 `schema` 规则（[9.9.4](909-debug-tools.md#994-诊断--错误消息)）。`--format human` 是默认值；其他值是 CLI 错误。
 - `nabi.lock` 应提交到版本控制中。
 - `update` 为锁文件中的每处变化打印一行 `Updated <name> v0.1.0 -> v0.1.1`（git 依赖以其短提交表示；新固定的为 `Locked`，被删除的为 `Removed`），或者打印 `note: all dependencies are up to date`；没有依赖时打印 `` note: no dependencies to update; add one: `nabi add <name>` ``。在包外且没有 `--env` 时，如果包外使用的环境（9.10.5）有库，它就更新该环境（有变化时以 `` Updated environment `<name>` `` 结尾）；否则是错误：`` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``。
 - `nabi update` 重新解析 `nabi.lock`；`nabi toolchain update` 替换工具链（9.10.6）。
@@ -411,7 +411,7 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 
 ### 官方包
 
-Nabi 项目发布的包在索引中标记为 `official: true`（由注册表写入）。代码可以不先添加就使用它：当对包或脚本执行 `build`、`run`、`check`、`test`、`bench`、`repl` 或 `jupyter` 时，如果发现某个用作路径根的名称（`use json::parse;`、`json::parse(s)`）不是该包或脚本的依赖（构建中其他包所依赖的不算），代码自身也没有声明它（模块、项、导入、绑定），而默认索引表明该名称是官方的（依据其最新版本，即最高的未撤回版本的那一行；查找名称时 `_` 与 `-` 视为相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名添加），`nabi` 就会：
+Nabi 项目发布的包在索引中标记为 `official: true`（由注册表写入）。代码可以不先添加就使用它：当对包或脚本执行 `build`、`run`、`check`、`test`、`bench`、`repl` 或 `jupyter` 时，如果发现某个用作路径根的名称（`use json::parse;`、`use json;`、`use json as j;`、`json::parse(s)`）不是该包或脚本的依赖（构建中其他包所依赖的不算），代码自身也没有声明它（模块、项、导入、绑定），而默认索引表明该名称是官方的（依据其最新版本，即最高的未撤回版本的那一行；查找名称时 `_` 与 `-` 视为相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名添加），`nabi` 就会：
 
 - 挑选工具链自带的版本（见下文），否则挑选本工具链能构建的（其 `nabi_version` 接纳本工具链）最高的未撤回版本，把 `"<name>": "^<major>.<minor>"`（低于 0.1 时为 `^<version>`）写入包的 `nabi.nabion`（工作区成员写入它自己的；脚本写入其 `//! nabion` 块，缺少时创建），解析并更新 `nabi.lock`，打印 `Added <name> ^x.y (official)`，然后继续执行命令；
 - 对工具链自带的包，不读取索引；否则读取缓存的索引，只在没有缓存时才获取（获取失败，或在 `--offline` 下没有缓存时，不添加任何内容）；
@@ -596,7 +596,7 @@ nabi env shell [name]              # $SHELL with NABI_ENV=<name>
 nabi repl --env <name>
 ```
 
-REPL 中的 `:add <dep> ..` 会向当前环境执行 `nabi install <dep> ..`，在包的会话中则执行 `nabi add`；随后它重新读取依赖，并把它们附加到会话上。
+REPL 中的 `:add <dep> ..` 会向当前环境执行 `nabi install <dep> ..`，在包的会话中则执行 `nabi add`；随后它重新读取依赖，并把它们附加到会话上。`:remove <name> ..` 以同样方式执行 `nabi uninstall`（环境）或 `nabi remove`（包）；之前的单元格链接的内容仍保持加载，之后的单元格不再看到该包。`:deps` 以 `name version` 形式列出环境或包所指名的包，然后列出只有它们使用的包（`used by them: ..`）。会话把一个包的压缩包链接在它所使用的包的压缩包之后；其压缩包无法链接的单元格以 ``cannot link <archive> into the session`` 失败，且不会运行。
 
 ## 9.10.5a. `nabi install` / `nabi uninstall`
 
@@ -832,13 +832,13 @@ nabi repl [path] [-q]
 - 在终端上，输入支持行编辑、Tab 补全、颜色和整单元格历史（[9.7.8](907-jit-cells.md#行编辑)）；历史保存在 `$NABI_HOME/repl_history` 中。
 - 在终端上，会话以工具链行和一条提示开始（[9.7.8](907-jit-cells.md#行编辑)）；`-q` 省略它们。
 - 不带路径时，会话以空状态开始。程序路径（单独的 `.nabi` 文件或含有 `src/main.nabi` 的包）会被加载并运行，顶层语句作为单元格、`fn main` 作为入口，然后会话继续（[9.7.10](907-jit-cells.md#9710-加载程序repl-path)）。库包路径（`src/lib.nabi`）被添加为依赖，`use <name>::*;` 作为第一个单元格，`:reset` 之后也是如此。
-- 在包内不带路径时，不加载该包。找不到但由该包定义的名称会得到提示 ``load this package: `nabi repl .` ``。
+- 在含有 `src/lib.nabi` 的包内不带路径时，像路径 `.` 那样加载它的库（不运行其 `src/main.nabi`），并在 stderr 上打印一行 ``Loaded <name> (src/lib.nabi); `nabi repl --empty` starts without it``（`-q` 时省略）。如果库无法构建，会话不会启动，错误的帮助为 ``fix it, or start without this package: `nabi repl --empty` ``。`--empty`，以及只有 `src/main.nabi` 的包，以空会话开始；此时找不到但由该包定义的名称会得到提示 ``load this package: `nabi repl .` ``。
 - 多于一个路径是用法错误。不接受 `-`；标准输入就是单元格输入。
 - `NABI_REPL_TIME=1` 在 stderr 上打印单元格每个阶段的耗时（[9.9.9](909-debug-tools.md#999-repl--jupyter-调试)）。
 
 两个根文件都有的包是程序路径；它的库是会话的依赖。`nabi repl <path>` 从该路径所在的项目解析依赖和 lint（9.10.1）；在包之外，会话使用活动环境的库（9.10.5）。
 
-REPL 命令（`:type`、`:doc`、`:time`、`:vars`、`:load`、`:reload`、`:edit`、`:save`、`:opt`、`:reset`、`:add`、`:help`、`:quit` / `:exit`，以及单独的 `exit` / `quit`）和调试辅助见 [9.9.9](909-debug-tools.md#999-repl--jupyter-调试)。
+REPL 命令（`:type`、`:doc`、`:time`、`:vars`、`:load`、`:reload`、`:edit`、`:save`、`:opt`、`:reset`、`:add`、`:remove`、`:deps`、`:help`、`:quit` / `:exit`，以及单独的 `exit` / `quit`）和调试辅助见 [9.9.9](909-debug-tools.md#999-repl--jupyter-调试)。
 
 ### `nabi jupyter`：Jupyter 内核
 
