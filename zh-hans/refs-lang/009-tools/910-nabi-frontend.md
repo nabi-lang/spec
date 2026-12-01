@@ -845,11 +845,11 @@ REPL 命令（`:type`、`:doc`、`:time`、`:vars`、`:load`、`:reload`、`:edi
 ### `nabi jupyter`：Jupyter 内核
 
 ```
-nabi jupyter install [--env <name>]
-nabi jupyter --connection-file <path>
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
+nabi jupyter --connection-file <path> [--packages <name,..>|none]
 ```
 
-`nabi jupyter install` 注册内核（[9.8.3](908-jupyter-integration.md#983-安装-kernelspec)）；kernelspec 运行 `nabi jupyter --connection-file {connection_file}`。
+`nabi jupyter install` 注册内核（[9.8.3](908-jupyter-integration.md#983-安装-kernelspec)）；kernelspec 运行 `nabi jupyter --connection-file {connection_file}`，给出 `--packages <names>` 时也带上它。`--name <id>` 把它安装为 kernelspec `<id>`（显示名称 `Nabi (<id>)`），多种配置因此可以并存：`nabi jupyter install --name web --packages json,regex`。
 
 `nabi jupyter --connection-file <path>` 就是内核。它由 Jupyter 启动，用户不直接运行它。`--connection-file` 接受 Jupyter 提供的 ZMQ 连接文件的路径；单独的 `nabi jupyter` 是用法错误，错误信息指向 `nabi jupyter install`。`--features` 等构建选项也被接受。内核运行在与 REPL 相同的单元格会话上（[9.7.0](907-jit-cells.md#970-单元格会话的规则)），并像 `nabi repl .` 那样加载它启动时所在的包；开始监听后，它在 stderr 上打印 `nabi jupyter: ready`（[9.8.2](908-jupyter-integration.md#982-本地原生内核运行方式)）。集成细节定义在 [Jupyter 集成](908-jupyter-integration.md)中。
 

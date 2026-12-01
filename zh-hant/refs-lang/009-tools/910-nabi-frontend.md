@@ -845,11 +845,11 @@ REPL 指令（`:type`、`:doc`、`:time`、`:vars`、`:load`、`:reload`、`:edi
 ### `nabi jupyter`：Jupyter 核心
 
 ```
-nabi jupyter install [--env <name>]
-nabi jupyter --connection-file <path>
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
+nabi jupyter --connection-file <path> [--packages <name,..>|none]
 ```
 
-`nabi jupyter install` 註冊核心（[9.8.3](908-jupyter-integration.md#983-安裝-kernelspec)）；kernelspec 執行 `nabi jupyter --connection-file {connection_file}`。
+`nabi jupyter install` 註冊核心（[9.8.3](908-jupyter-integration.md#983-安裝-kernelspec)）；kernelspec 執行 `nabi jupyter --connection-file {connection_file}`，給出 `--packages <names>` 時也帶上它。`--name <id>` 把它安裝為 kernelspec `<id>`（顯示名稱 `Nabi (<id>)`），因此多種設定可以並存：`nabi jupyter install --name web --packages json,regex`。
 
 `nabi jupyter --connection-file <path>` 就是核心。由 Jupyter 啟動它，因此使用者不直接執行它。`--connection-file` 接受 Jupyter 所提供之 ZMQ 連線檔的路徑；單純的 `nabi jupyter` 是指向 `nabi jupyter install` 的用法錯誤。也接受 `--features` 等建置選項。核心在與 REPL 相同的儲存格工作階段上執行（[9.7.0](907-jit-cells.md#970-儲存格工作階段的規則)），並與 `nabi repl .` 一樣載入它所啟動之處的套件；一旦開始監聽，它會在 stderr 上印出 `nabi jupyter: ready`（[9.8.2](908-jupyter-integration.md#982-本機原生核心運作)）。整合細節定義於 [Jupyter 整合](908-jupyter-integration.md)。
 

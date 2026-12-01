@@ -88,12 +88,12 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 Jupyter 只识别安装在 kernelspec 目录中的内核。
 
 ```
-nabi jupyter install [--env <name>]
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
 ```
 
 不带参数的 `nabi jupyter` 是用法错误（退出码 `2`），它会说明应当运行什么：`` Jupyter starts the kernel itself; to add it, run `nabi jupyter install` ``。
 
-kernelspec 是下列目录下的 `kernels/nabi/kernel.json`。用 `--env <name>` 安装时，它是 `kernels/nabi-<name>/`，显示名称为 `nabi (<name>)`，命令为 `nabi --env <name> jupyter ...`。
+kernelspec 是下列目录下的 `kernels/nabi/kernel.json`。用 `--env <name>` 安装时，它是 `kernels/nabi-<name>/`，显示名称为 `nabi (<name>)`，命令为 `nabi --env <name> jupyter ...`。用 `--name <id>` 安装时，它是 `kernels/<id>/`，显示名称为 `Nabi (<id>)`，与其他内核并存；`<id>` 由字母、数字、`-`、`_` 和 `.` 组成。`--packages <names>`（`none`：不带任何官方包）的检查方式与 `nabi repl --packages` 相同，并写入命令 `nabi jupyter --connection-file {connection_file} --packages <names>`：内核的会话除依赖外只有这些官方包。
 
 1. 如果设置了 `$JUPYTER_DATA_DIR`，则为它
 2. 在 macOS 上为 `~/Library/Jupyter`

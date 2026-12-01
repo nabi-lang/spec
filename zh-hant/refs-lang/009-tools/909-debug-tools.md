@@ -527,7 +527,7 @@ perf report --stdio | nabi demangle
 | `:load <file>`       | 把程式載入執行中的工作階段（[9.7.10](907-jit-cells.md#9710-載入程式repl-path)）；其項目取代同名的項目。由 `:save` 寫出的指令碼會一個一個地再次執行其儲存格 |
 | `:reload`            | 再次載入最後載入的程式                                               |
 | `:edit`              | 以 `$VISUAL` 或 `$EDITOR`（否則為 `vi`；在 Windows 上為 `notepad`）開啟一個暫存檔，然後把其內容作為儲存格執行；失敗的儲存格之後，下一次 `:edit` 會再次開啟該文字 |
-| `:save <file>`       | 把工作階段寫成指令碼：各項目，然後是已執行的儲存格，依輸入時的樣子；再次宣告的名稱在那裡也是重新宣告（[5.1.4](../005-modules/501-variable-declaration.md#514-同一作用域中的重新宣告)）。只有在之後的儲存格讀取 `it` 之處才宣告它。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每個儲存格之前有一行 `// :cell`：`:load` 該指令碼會一個一個地再次執行儲存格，因此再次宣告的名稱保留其最後的繫結；`nabi run` 把它當作程式執行 |
+| `:save <file>`       | 把工作階段寫成指令碼：各項目，然後是已執行的儲存格，依輸入時的樣子；再次宣告的名稱在那裡也是重新宣告（[5.1.4](../005-modules/501-variable-declaration.md#514-同一作用域中的重新宣告)）。只有在之後的儲存格讀取 `it` 之處才宣告它。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每個儲存格之前有一行 `// :cell`：`:load` 該指令碼會一個一個地再次執行儲存格，因此再次宣告的名稱保留其最後的繫結；`nabi run` 把它當作程式執行。儲存格中沒寫 `try` 就執行的拋出呼叫會補上 `nabi run` 所需的 `try`（`try f()`），並告知補了幾處：`` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
 | `:opt [<level>]`     | 印出，或為之後的儲存格設定，最佳化等級（`0`、`1`、`2`、`3`、`s`，與 `-O` 相同） |
 | `:reset`             | 把工作階段重設為其初始狀態（會再次插入函式庫路徑的 `use`）           |
 | `:add <dep> ..`      | 新增相依套件（`nabi install` 到目前的環境，或在套件的工作階段中 `nabi add`），並把它們附加到工作階段（[9.10.5](910-nabi-frontend.md#9105-環境)）；沒有引數時顯示 `:add json` 與其他形式 |

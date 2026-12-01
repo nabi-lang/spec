@@ -527,7 +527,7 @@ perf report --stdio | nabi demangle
 | `:load <file>`       | 把程序加载到正在运行的会话中（[9.7.10](907-jit-cells.md#9710-加载程序repl-path)）；其中的项替换同名的项。由 `:save` 写出的脚本会逐个重新运行其单元格 |
 | `:reload`            | 重新加载上次加载的程序                                               |
 | `:edit`              | 用 `$VISUAL` 或 `$EDITOR`（否则用 `vi`；Windows 上用 `notepad`）打开一个临时文件，然后把其中的内容作为单元格运行；某个单元格失败后，下一次 `:edit` 会再次打开该文本 |
-| `:save <file>`       | 把会话写成脚本：先是各项，然后是运行过的单元格，保持输入时的原样；再次声明的名称在脚本中也是重新声明（[5.1.4](../005-modules/501-variable-declaration.md#514-在同一作用域中重新声明)）。只在后面的单元格读取 `it` 的地方声明 `it`。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每个单元格之前有一行 `// :cell`：用 `:load` 加载该脚本会逐个重新运行其单元格，因此再次声明的名称保留其最后的绑定；`nabi run` 把它作为程序运行 |
+| `:save <file>`       | 把会话写成脚本：先是各项，然后是运行过的单元格，保持输入时的原样；再次声明的名称在脚本中也是重新声明（[5.1.4](../005-modules/501-variable-declaration.md#514-在同一作用域中重新声明)）。只在后面的单元格读取 `it` 的地方声明 `it`。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每个单元格之前有一行 `// :cell`：用 `:load` 加载该脚本会逐个重新运行其单元格，因此再次声明的名称保留其最后的绑定；`nabi run` 把它作为程序运行。单元格中没有写 `try` 就运行的抛出调用会补上 `nabi run` 所需的 `try`（`try f()`），并报告补了几处：`` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
 | `:opt [<level>]`     | 打印优化级别，或为之后的单元格设置优化级别（`0`、`1`、`2`、`3`、`s`，与 `-O` 相同） |
 | `:reset`             | 把会话重置为初始状态（库路径的 `use` 会重新插入）                    |
 | `:add <dep> ..`      | 添加依赖（在当前环境中执行 `nabi install`，或在包的会话中执行 `nabi add`），并把它们挂接到会话上（[9.10.5](910-nabi-frontend.md#9105-环境)）；不带参数时显示 `:add json` 及其他形式 |
