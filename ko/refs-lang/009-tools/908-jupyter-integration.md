@@ -105,7 +105,7 @@ kernelspec은 다음 디렉터리 아래의 `kernels/nabi/kernel.json`입니다.
 ```json
 {
   "argv": ["/home/u/.nabi/bin/nabi", "jupyter", "--connection-file", "{connection_file}"],
-  "display_name": "nabi",
+  "display_name": "Nabi",
   "language": "nabi",
   "interrupt_mode": "message",
   "env": { "NABI_HOME": "/home/u/.nabi", "PATH": "<설치 때의 PATH>" }

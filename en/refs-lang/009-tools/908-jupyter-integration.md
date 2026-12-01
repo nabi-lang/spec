@@ -105,7 +105,7 @@ Next to it are `logo-32x32.png`, `logo-64x64.png` and `logo-svg.svg`, the Nabi l
 ```json
 {
   "argv": ["/home/u/.nabi/bin/nabi", "jupyter", "--connection-file", "{connection_file}"],
-  "display_name": "nabi",
+  "display_name": "Nabi",
   "language": "nabi",
   "interrupt_mode": "message",
   "env": { "NABI_HOME": "/home/u/.nabi", "PATH": "<PATH at install time>" }
