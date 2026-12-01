@@ -521,9 +521,9 @@ An unset or empty variable has its default. A value outside those listed prints 
 | `<expr>?`            | Evaluates the expression and prints its `Debug` form ([9.7.7](907-jit-cells.md#977-visualization--output)) |
 | `it`                 | The last value an expression cell showed; a user's `it` wins ([9.7.7](907-jit-cells.md#977-visualization--output)) |
 | `:type <expr>`, `:t` | Prints the static type of the expression (without running it)        |
-| `:doc <name>`        | Prints the name's signature and doc comment, the text of a Jupyter `inspect_request` ([9.8.6](908-jupyter-integration.md#986-inspect_request-help)); a method as `:doc xs.len`. A package path (`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`) names the item it is defined as, through a re-export of the package root too, generic or not; an official package it names is added first, as a cell would. A package (`:doc json`) prints its `//!` doc, and a package or module then its items (`items: ..`). Example code is indented, without its hidden (`# `) lines |
+| `:doc <name>`        | Prints the name's signature and doc comment, the text of a Jupyter `inspect_request` ([9.8.6](908-jupyter-integration.md#986-inspect_request-help)); a method as `:doc xs.len`. A package path (`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`) names the item it is defined as, through a re-export of the package root too, generic or not; a package outside the session is the same error as in a cell (`` `units` is not in this session; `:add units` adds it ``). A package (`:doc json`) prints its `//!` doc, and a package or module then its items (`items: ..`). Example code is indented, without its hidden (`# `) lines |
 | `:time <expr>`       | Evaluates the expression as a cell and prints the time of each stage (as `NABI_REPL_TIME=1`) and the total on stderr |
-| `:vars`              | Lists the bindings as `name: type`, then the items' signatures, then the packages (`packages: json 0.1.0, ..`) |
+| `:vars`              | Lists the bindings as `name: type`, then the items' signatures, then the packages (`packages: json 0.1.0, ..`, ending in `(all official)` when the session has every official package) |
 | `:load <file>`       | Loads a program into the running session ([9.7.10](907-jit-cells.md#9710-loading-a-program-repl-path)); its items replace those of the same name. A script written by `:save` runs its cells again one by one |
 | `:reload`            | Loads the last loaded program again                                  |
 | `:edit`              | Opens `$VISUAL` or `$EDITOR` (else `vi`; `notepad` on Windows) on a scratch file, then runs what it holds as cells; after a failed cell the text opens again on the next `:edit` |
@@ -532,7 +532,7 @@ An unset or empty variable has its default. A value outside those listed prints 
 | `:reset`             | Resets the session to its initial state (the `use` of a library path is inserted again) |
 | `:add <dep> ..`      | Adds dependencies (`nabi install` into the current environment, or `nabi add` in a package's session) and attaches them to the session ([9.10.5](910-nabi-frontend.md#9105-environments)); without one it shows `:add json` and the other forms |
 | `:remove <name> ..`  | Removes them (`nabi uninstall`, or `nabi remove` in a package's session); later cells no longer see them |
-| `:deps`              | Lists the packages as `name version`, then the ones only they use     |
+| `:deps`              | Lists the packages as `name version`, then the ones only they use, then those in this session only (`in this session only: ..`, `--packages`) |
 | `:help`, `:h`        | Lists every command and alias                                        |
 | `:quit`, `:q`, `:exit` | Quit (end of input also quits)                                     |
 | `exit`, `quit`, `exit()`, `quit()` | Alone in a cell, quit; unless the session defines the name (a binding, an item or a `use`), which wins |
