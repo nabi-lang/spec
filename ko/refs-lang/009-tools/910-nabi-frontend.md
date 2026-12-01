@@ -317,7 +317,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - `add`는 index 패키지 여럿을 한 번에 받고(`nabi add ode units plot`), 옵션은 모두에 똑같이 적용됩니다. index는 한 번 갱신하고 `nabi.nabion`도 한 번 쓰고 해소하므로, 그중 하나가 실패하면 아무것도 추가되지 않습니다. `--path`와 `--git`은 패키지 하나의 출처이므로 이름이 둘 이상이면 오류입니다: `` `--path <dir>` is one package's source, and 2 packages are named: give it one, as `nabi add a --path <dir>`, and the others in a command of their own ``.
 - 빌드는 `nabi.lock`의 커밋과 버전을 씁니다. 새로 선언된 의존은 lock에 더하고 지운 의존은 정리합니다. 하지만 이미 고정된 것을 옮기는 것은 `update`뿐입니다. `update`는 이름을 주면 그 패키지만, 없으면 모든 git 의존과 레지스트리 의존을 다시 해소합니다.
 - `deps`는 해소한 의존 패키지를 `<code name>=<path of its src/lib.nabi>` 줄로 출력합니다. 코드 이름은 `-`를 `_`로 바꾼 것이고, 의존되는 쪽이 먼저 옵니다(`--dev`면 dev 의존 포함). 의존하는 쪽이 다른 이름(`package`)으로 부르는 패키지는 이름마다 이런 줄이 하나씩 더 있습니다. 각 패키지의 줄 뒤에는 그 `--extern-feature=<code name>=<f>` 줄이 옵니다. `deps`는 feature 옵션과 `--dev`를 받습니다. native 패키지마다(의존하는 쪽이 먼저, 호스트용) `# native <name> <version>`와 그 `nabic` 인자를 한 줄에 하나씩 출력합니다. 의존성이 없으면 아무것도 출력하지 않습니다.
-- `deps --format json`은 같은 순서로 JSON 객체를 한 줄에 하나씩 대신 출력합니다. 객체마다 `schema`(지금은 `1`)와 `type`이 있습니다. `package` 레코드에는 `name`, `version`(레지스트리 패키지면 해소한 버전, 아니면 그 의존성 `nabi.nabion`의 `version`, 그것도 없으면 `null`), `source`(`path+<dir>`, `git+<url>#<commit>`, `registry+<index url>`), `path`(그 `src/lib.nabi`), `features`가 있습니다. `native` 레코드에는 `name`, `version`, `args`(그 `nabic` 인자)가 있습니다. 마지막 `summary` 레코드는 `packages`와 `natives`의 수를 세므로, 의존성이 없는 패키지는 이것만 출력합니다. 레코드는 JSON 진단의 `schema` 규칙([9.9.4](909-debug-tools.md#994-진단--에러-메시지))을 따릅니다. 기본값은 `--format human`이고, 다른 값은 CLI 에러입니다.
+- `deps --format json`은 같은 순서로 JSON 객체를 한 줄에 하나씩 대신 출력합니다. 객체마다 `schema`(지금은 `1`)와 `type`이 있습니다. `package` 레코드에는 `name`, `version`(레지스트리 패키지면 해소한 버전, 아니면 그 의존성 `nabi.nabion`의 `version`, 그것도 없으면 `null`), `source`(`path+<dir>`, `git+<url>#<commit>`, `registry+<index url>`), `path`(그 `src/lib.nabi`), `features`, `direct`(다른 의존성만이 아니라 루트가 직접 가리키면 `true`)가 있습니다. `native` 레코드에는 `name`, `version`, `args`(그 `nabic` 인자)가 있습니다. 마지막 `summary` 레코드는 `packages`와 `natives`의 수를 세므로, 의존성이 없는 패키지는 이것만 출력합니다. 레코드는 JSON 진단의 `schema` 규칙([9.9.4](909-debug-tools.md#994-진단--에러-메시지))을 따릅니다. 기본값은 `--format human`이고, 다른 값은 CLI 에러입니다.
 - `nabi.lock`은 버전 관리에 함께 넣습니다.
 - `update`는 lock에서 바뀐 것마다 `Updated <name> v0.1.0 -> v0.1.1` 줄을 출력합니다. git 의존성은 짧은 커밋으로 적고, 새로 고정된 것은 `Locked`, 빠진 것은 `Removed`입니다. 바뀐 것이 없으면 `note: all dependencies are up to date`를, 의존성이 없으면 `` note: no dependencies to update; add one: `nabi add <name>` ``를 출력합니다.
 - 패키지 밖에서 `--env` 없이 이 명령을 실행하면, 패키지 밖에서 쓰는 환경(9.10.5)에 라이브러리가 있을 때 그 환경을 업데이트합니다. 무언가 바뀌었으면 끝에 `` Updated environment `<name>` ``을 출력합니다. 라이브러리가 없으면 에러입니다. `` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``
@@ -422,7 +422,7 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 
 ### 공식 패키지
 
-Nabi 프로젝트가 게시하는 패키지는 index에 `official: true`로 표시됩니다(레지스트리가 적습니다). 코드는 이런 패키지를 먼저 추가하지 않고 쓸 수 있습니다. 패키지나 스크립트에서 `build`, `run`, `check`, `test`, `bench`, `repl`, `jupyter`가 경로의 첫 이름으로 쓰인 이름(`use json::parse;`, `json::parse(s)`)을 찾았는데 그것이 그 패키지나 스크립트의 의존성이 아니고(빌드의 다른 패키지가 의존하는 것은 의존성이 아님) 코드 스스로 선언한 것(모듈, 항목, import, 바인딩)도 아니며, 기본 index가 그 이름을 공식 패키지라고 하면(yank되지 않은 가장 높은 버전, 즉 최신 버전의 줄로 판단합니다. 이름은 `_`와 `-`를 같게 보고 찾으므로 `nabi_syntax::..`는 `nabi-syntax`이고, index의 이름으로 추가됩니다) `nabi`는 다음과 같이 합니다.
+Nabi 프로젝트가 게시하는 패키지는 index에 `official: true`로 표시됩니다(레지스트리가 적습니다). 코드는 이런 패키지를 먼저 추가하지 않고 쓸 수 있습니다. 패키지나 스크립트에서 `build`, `run`, `check`, `test`, `bench`, `repl`, `jupyter`가 경로의 첫 이름으로 쓰인 이름(`use json::parse;`, `use json;`, `use json as j;`, `json::parse(s)`)을 찾았는데 그것이 그 패키지나 스크립트의 의존성이 아니고(빌드의 다른 패키지가 의존하는 것은 의존성이 아님) 코드 스스로 선언한 것(모듈, 항목, import, 바인딩)도 아니며, 기본 index가 그 이름을 공식 패키지라고 하면(yank되지 않은 가장 높은 버전, 즉 최신 버전의 줄로 판단합니다. 이름은 `_`와 `-`를 같게 보고 찾으므로 `nabi_syntax::..`는 `nabi-syntax`이고, index의 이름으로 추가됩니다) `nabi`는 다음과 같이 합니다.
 
 - toolchain이 싣고 있는 버전(아래)을, 없으면 이 toolchain이 빌드하는(`nabi_version`이 이 toolchain을 허용하는), 철회되지 않은 가장 높은 버전을 골라 `"<name>": "^<major>.<minor>"`(0.1 아래는 `^<version>`)를 패키지의 `nabi.nabion`(워크스페이스 멤버는 그 멤버의 것, 스크립트는 `//! nabion` 블록. 없으면 만듦)에 적고, 해소해 `nabi.lock`을 고친 뒤 `Added <name> ^x.y (official)`를 출력하고 명령을 이어 갑니다.
 - toolchain이 싣고 있는 패키지라면 index를 읽지 않습니다. 아니면 캐시된 index를 읽고, 캐시가 없을 때만 받습니다(받지 못하거나, 캐시가 없는데 `--offline`이면 아무것도 추가하지 않습니다).
@@ -614,7 +614,7 @@ nabi env shell [name]              # NABI_ENV=<name> 인 $SHELL
 nabi repl --env <name>
 ```
 
-REPL의 `:add <dep> ..`는 현재 환경에서는 `nabi install <dep> ..`을, 패키지의 세션에서는 `nabi add`를 실행합니다. 그 뒤 의존성을 다시 읽어 세션에 붙입니다.
+REPL의 `:add <dep> ..`는 현재 환경에서는 `nabi install <dep> ..`을, 패키지의 세션에서는 `nabi add`를 실행합니다. 그 뒤 의존성을 다시 읽어 세션에 붙입니다. `:remove <name> ..`도 같은 방식으로 `nabi uninstall`(환경)이나 `nabi remove`(패키지)를 실행합니다. 앞선 셀이 링크한 것은 로드된 채로 남고, 이후 셀에서는 그 패키지가 보이지 않습니다. `:deps`는 환경이나 패키지가 가리키는 패키지를 `name version`으로 나열하고, 이어서 그 패키지들만 쓰는 패키지를 나열합니다(`used by them: ..`). 세션은 패키지의 아카이브를 그 패키지가 쓰는 패키지들의 아카이브 뒤에 링크합니다. 아카이브가 링크되지 않는 셀은 ``cannot link <archive> into the session``으로 실패하고 실행되지 않습니다.
 
 ## 9.10.5a. `nabi install` / `nabi uninstall`
 
@@ -874,13 +874,13 @@ nabi repl [path] [-q]
 - 터미널에서는 줄 편집, Tab 자동 완성, 색, 셀 단위 기록을 지원합니다([9.7.8](907-jit-cells.md#줄-편집)). 기록은 `$NABI_HOME/repl_history`에 남습니다.
 - 터미널에서는 세션이 toolchain 줄과 안내 한 줄로 시작합니다([9.7.8](907-jit-cells.md#줄-편집)). `-q`를 주면 이 줄을 생략합니다.
 - 경로가 없으면 빈 세션으로 시작합니다. 프로그램 경로(단독 `.nabi` 파일이나 `src/main.nabi`가 있는 패키지)를 주면 로드해 실행하고 세션을 이어 갑니다. 이때 최상위 문은 셀로, `fn main`은 진입점으로 실행합니다([9.7.10](907-jit-cells.md#9710-프로그램-로드repl-path)). 라이브러리 패키지 경로(`src/lib.nabi`)는 의존성으로 붙이고, `use <name>::*;`를 첫 셀로 넣습니다. `:reset` 뒤에도 다시 넣습니다.
-- 패키지 안에서 경로 없이 시작하면 그 패키지를 로드하지 않습니다. 찾지 못한 이름을 그 패키지가 정의하고 있으면 ``load this package: `nabi repl .` `` 힌트를 붙입니다.
+- `src/lib.nabi`가 있는 패키지 안에서 경로 없이 시작하면 경로 `.`처럼 그 라이브러리를 로드합니다(`src/main.nabi`는 실행하지 않습니다). 이때 stderr에 ``Loaded <name> (src/lib.nabi); `nabi repl --empty` starts without it`` 줄을 출력합니다(`-q`면 빠집니다). 라이브러리가 빌드되지 않으면 세션을 시작하지 않고, 에러의 도움말은 ``fix it, or start without this package: `nabi repl --empty` ``입니다. `--empty`로 시작하거나 `src/main.nabi`만 있는 패키지면 빈 세션으로 시작합니다. 그때 찾지 못한 이름을 그 패키지가 정의하고 있으면 ``load this package: `nabi repl .` `` 힌트를 붙입니다.
 - 경로가 둘 이상이면 사용법 에러입니다. `-`는 받지 않습니다. 표준 입력은 셀 입력으로 씁니다.
 - `NABI_REPL_TIME=1`이면 셀의 단계마다 걸린 시간을 stderr에 출력합니다([9.9.9](909-debug-tools.md#999-repl--jupyter-디버그)).
 
 루트 파일이 둘 다 있는 패키지는 프로그램 경로로 다루고, 그 라이브러리는 세션의 의존 패키지가 됩니다. `nabi repl <path>`는 그 경로의 프로젝트에서 의존성과 린트를 정합니다(9.10.1). 패키지 밖에서는 세션이 활성 환경의 라이브러리를 씁니다(9.10.5).
 
-REPL 명령(`:type`, `:doc`, `:time`, `:vars`, `:load`, `:reload`, `:edit`, `:save`, `:opt`, `:reset`, `:add`, `:help`, `:quit` / `:exit`, 그리고 단독 `exit` / `quit`)과 디버그 수단은 [9.9.9](909-debug-tools.md#999-repl--jupyter-디버그)에 있습니다.
+REPL 명령(`:type`, `:doc`, `:time`, `:vars`, `:load`, `:reload`, `:edit`, `:save`, `:opt`, `:reset`, `:add`, `:remove`, `:deps`, `:help`, `:quit` / `:exit`, 그리고 단독 `exit` / `quit`)과 디버그 수단은 [9.9.9](909-debug-tools.md#999-repl--jupyter-디버그)에 있습니다.
 
 ### `nabi jupyter`: Jupyter 커널
 

@@ -526,16 +526,18 @@ perf report --stdio | nabi demangle
 | `<expr>?`              | 식을 평가하고 `Debug` 형태로 출력([9.7.7](907-jit-cells.md#977-시각화--출력)) |
 | `it`                 | 식 셀이 마지막으로 보여 준 값. 사용자의 `it`이 우선([9.7.7](907-jit-cells.md#977-시각화--출력)) |
 | `:type <expr>`, `:t`   | 식의 정적 타입을 출력(실행하지 않음)                                 |
-| `:doc <name>`        | 이름의 시그니처와 문서 주석을 출력. Jupyter `inspect_request`와 같은 텍스트([9.8.6](908-jupyter-integration.md#986-inspect_request-도움말)). 메서드는 `:doc xs.len` |
+| `:doc <name>`        | 이름의 시그니처와 문서 주석을 출력. Jupyter `inspect_request`와 같은 텍스트([9.8.6](908-jupyter-integration.md#986-inspect_request-도움말)). 메서드는 `:doc xs.len`. 패키지 경로(`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`)는 그 항목이 정의된 곳의 항목을 가리킴. 패키지 루트의 재내보내기를 거쳐도, 제네릭이든 아니든 같음. 가리키는 공식 패키지는 셀에서처럼 먼저 추가함. 패키지(`:doc json`)는 그 `//!` 문서를, 패키지나 모듈은 이어서 그 항목(`items: ..`)을 출력. 예제 코드는 숨긴(`# `) 줄 없이 들여 써서 출력 |
 | `:time <expr>`         | 식을 셀로 평가하고 단계별 시간(`NABI_REPL_TIME=1`처럼)과 합계를 stderr에 출력 |
-| `:vars`              | 바인딩을 `name: type`으로, 이어서 항목의 시그니처를 나열              |
+| `:vars`              | 바인딩을 `name: type`으로, 이어서 항목의 시그니처, 그다음 패키지(`packages: json 0.1.0, ..`)를 나열 |
 | `:load <file>`       | 실행 중인 세션에 프로그램을 로드([9.7.10](907-jit-cells.md#9710-프로그램-로드repl-path)). 그 항목이 같은 이름 항목을 대신함. `:save`로 쓴 스크립트는 그 셀을 하나씩 다시 실행 |
 | `:reload`            | 마지막으로 로드한 프로그램을 다시 로드                               |
 | `:edit`              | `$VISUAL`이나 `$EDITOR`(없으면 `vi`, Windows는 `notepad`)로 임시 파일을 열고 그 내용을 셀로 실행. 셀이 실패하면 다음 `:edit`에서 그 텍스트를 다시 엶 |
 | `:save <file>`       | 세션을 스크립트로 씀. 항목을 먼저, 이어서 실행된 셀을 입력한 그대로 씀. 다시 선언한 이름은 거기서도 재선언임([5.1.4](../005-modules/501-variable-declaration.md#514-같은-스코프-안의-재선언)). `it`은 이후 셀이 읽는 곳에서만 선언. 첫 줄은 `// nabi repl session (:save); :load replays it cell by cell`이고 각 셀 앞에 `// :cell` 줄이 옴. 스크립트를 `:load`로 로드하면 셀을 하나씩 다시 실행하므로 다시 선언한 이름은 마지막 바인딩을 유지함. `nabi run`은 프로그램으로 실행함 |
 | `:opt [<level>]`     | 최적화 수준(`-O`처럼 `0`, `1`, `2`, `3`, `s`)을 출력하거나 이후 셀에 설정 |
 | `:reset`             | 세션을 처음 상태로 되돌림(라이브러리 경로의 `use`는 다시 넣음)         |
-| `:add <dep> ..`      | 의존성을 추가하고(현재 환경에서는 `nabi install`, 패키지의 세션에서는 `nabi add`) 세션에 붙임([9.10.5](910-nabi-frontend.md#9105-환경)) |
+| `:add <dep> ..`      | 의존성을 추가하고(현재 환경에서는 `nabi install`, 패키지의 세션에서는 `nabi add`) 세션에 붙임([9.10.5](910-nabi-frontend.md#9105-환경)). 인자가 없으면 `:add json`과 다른 형식을 보여 줌 |
+| `:remove <name> ..`  | 의존성을 제거함(`nabi uninstall`, 패키지의 세션에서는 `nabi remove`). 이후 셀에서는 보이지 않음 |
+| `:deps`              | 패키지를 `name version`으로, 이어서 그 패키지들만 쓰는 패키지를 나열  |
 | `:help`, `:h`        | 모든 명령과 별칭을 나열                                               |
 | `:quit`, `:q`, `:exit` | 종료(입력이 끝나도 종료)                                           |
 | `exit`, `quit`, `exit()`, `quit()` | 셀에 단독으로 있으면 종료. 세션이 그 이름(바인딩, 항목, `use`)을 정의하면 그쪽이 우선 |

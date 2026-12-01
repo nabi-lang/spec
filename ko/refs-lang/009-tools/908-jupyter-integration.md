@@ -126,7 +126,7 @@ kernelspec은 다음 디렉터리 아래의 `kernels/nabi/kernel.json`입니다.
 
 ## 9.8.5. 코드 자동 완성
 
-`complete_request`는 커서 앞의 조각을 터미널 REPL의 Tab 자동 완성과 같은 후보([9.7.8](907-jit-cells.md#줄-편집))에 맞춥니다. 후보는 세션의 바인딩과 항목, core 라이브러리의 이름, 세션의 `use` 항목이 가져온 이름, 키워드입니다. `.` 뒤에서는 멤버, `::` 뒤에서는 항목이 후보입니다. 응답은 `{ matches, cursor_start, cursor_end }`입니다.
+`complete_request`는 커서 앞의 조각을 터미널 REPL의 Tab 자동 완성과 같은 후보([9.7.8](907-jit-cells.md#줄-편집))에 맞춥니다. 후보는 세션의 바인딩과 항목, core 라이브러리의 이름, 세션의 `use` 항목이 가져온 이름, 키워드입니다. `.` 뒤에서는 멤버, `::` 뒤에서는 항목이 후보입니다. 응답은 `{ matches, cursor_start, cursor_end }`이고, `metadata._jupyter_types_experimental`에 각 후보를 `{ start, end, text, type }`으로 담습니다. `type`은 `function`, `method`, `field`, `variable`, `constant`, `type`, `struct`, `enum`, `trait`, `variant`, `module`, `keyword` 중 하나입니다.
 
 ## 9.8.6. inspect_request: 도움말
 

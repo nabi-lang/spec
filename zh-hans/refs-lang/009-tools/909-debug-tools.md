@@ -521,16 +521,18 @@ perf report --stdio | nabi demangle
 | `<expr>?`            | 对表达式求值并打印其 `Debug` 形式（[9.7.7](907-jit-cells.md#977-可视化--输出)） |
 | `it`                 | 最后一个表达式单元格显示的值；用户自己定义的 `it` 优先（[9.7.7](907-jit-cells.md#977-可视化--输出)） |
 | `:type <expr>`、`:t` | 打印表达式的静态类型（不运行它）                                      |
-| `:doc <name>`        | 打印该名称的签名和文档注释，即 Jupyter `inspect_request` 的文本（[9.8.6](908-jupyter-integration.md#986-inspect_request帮助)）；方法写作 `:doc xs.len` |
+| `:doc <name>`        | 打印该名称的签名和文档注释，即 Jupyter `inspect_request` 的文本（[9.8.6](908-jupyter-integration.md#986-inspect_request帮助)）；方法写作 `:doc xs.len`。包路径（`json::parse`、`regex::Regex`、`regex::Regex::new`、`List::new`）指向它所定义的项，经由包根的重新导出也是如此，无论是否泛型；它指向的官方包会像单元格那样先被添加。包（`:doc json`）打印其 `//!` 文档，包或模块随后打印其各项（`items: ..`）。示例代码缩进显示，不含其隐藏（`# `）行 |
 | `:time <expr>`       | 把表达式作为一个单元格求值，并在标准错误上打印每个阶段的耗时（与 `NABI_REPL_TIME=1` 相同）以及总耗时 |
-| `:vars`              | 以 `name: type` 形式列出绑定，然后列出各项的签名                     |
+| `:vars`              | 以 `name: type` 形式列出绑定，然后列出各项的签名，然后列出包（`packages: json 0.1.0, ..`） |
 | `:load <file>`       | 把程序加载到正在运行的会话中（[9.7.10](907-jit-cells.md#9710-加载程序repl-path)）；其中的项替换同名的项。由 `:save` 写出的脚本会逐个重新运行其单元格 |
 | `:reload`            | 重新加载上次加载的程序                                               |
 | `:edit`              | 用 `$VISUAL` 或 `$EDITOR`（否则用 `vi`；Windows 上用 `notepad`）打开一个临时文件，然后把其中的内容作为单元格运行；某个单元格失败后，下一次 `:edit` 会再次打开该文本 |
 | `:save <file>`       | 把会话写成脚本：先是各项，然后是运行过的单元格，保持输入时的原样；再次声明的名称在脚本中也是重新声明（[5.1.4](../005-modules/501-variable-declaration.md#514-在同一作用域中重新声明)）。只在后面的单元格读取 `it` 的地方声明 `it`。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每个单元格之前有一行 `// :cell`：用 `:load` 加载该脚本会逐个重新运行其单元格，因此再次声明的名称保留其最后的绑定；`nabi run` 把它作为程序运行 |
 | `:opt [<level>]`     | 打印优化级别，或为之后的单元格设置优化级别（`0`、`1`、`2`、`3`、`s`，与 `-O` 相同） |
 | `:reset`             | 把会话重置为初始状态（库路径的 `use` 会重新插入）                    |
-| `:add <dep> ..`      | 添加依赖（在当前环境中执行 `nabi install`，或在包的会话中执行 `nabi add`），并把它们挂接到会话上（[9.10.5](910-nabi-frontend.md#9105-环境)） |
+| `:add <dep> ..`      | 添加依赖（在当前环境中执行 `nabi install`，或在包的会话中执行 `nabi add`），并把它们挂接到会话上（[9.10.5](910-nabi-frontend.md#9105-环境)）；不带参数时显示 `:add json` 及其他形式 |
+| `:remove <name> ..`  | 移除它们（`nabi uninstall`，或在包的会话中执行 `nabi remove`）；之后的单元格不再看到它们 |
+| `:deps`              | 以 `name version` 形式列出包，然后列出只有它们使用的包               |
 | `:help`、`:h`        | 列出所有命令和别名                                                   |
 | `:quit`、`:q`、`:exit` | 退出（输入结束也会退出）                                           |
 | `exit`、`quit`、`exit()`、`quit()` | 单独位于一个单元格中时退出；除非会话定义了该名称（绑定、项或 `use`），此时以该定义为准 |
