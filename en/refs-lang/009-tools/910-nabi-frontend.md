@@ -845,11 +845,11 @@ REPL commands (`:type`, `:doc`, `:time`, `:vars`, `:load`, `:reload`, `:edit`, `
 ### `nabi jupyter`: Jupyter kernel
 
 ```
-nabi jupyter install [--env <name>]
-nabi jupyter --connection-file <path>
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
+nabi jupyter --connection-file <path> [--packages <name,..>|none]
 ```
 
-`nabi jupyter install` registers the kernel ([9.8.3](908-jupyter-integration.md#983-kernelspec-installation)); the kernelspec runs `nabi jupyter --connection-file {connection_file}`.
+`nabi jupyter install` registers the kernel ([9.8.3](908-jupyter-integration.md#983-kernelspec-installation)); the kernelspec runs `nabi jupyter --connection-file {connection_file}`, with `--packages <names>` when given. `--name <id>` installs it as kernelspec `<id>` (display name `Nabi (<id>)`), so several configurations sit side by side: `nabi jupyter install --name web --packages json,regex`.
 
 `nabi jupyter --connection-file <path>` is the kernel. Jupyter starts it, so users do not run it directly. `--connection-file` takes the path of the ZMQ connection file provided by Jupyter; bare `nabi jupyter` is a usage error pointing to `nabi jupyter install`. Build options such as `--features` are accepted as well. The kernel runs on the same cell session as the REPL ([9.7.0](907-jit-cells.md#970-rules-of-the-cell-session)) and loads the package it starts in as `nabi repl .` does; once it listens it prints `nabi jupyter: ready` on stderr ([9.8.2](908-jupyter-integration.md#982-local-native-kernel-operation)). Integration details are defined in [Jupyter integration](908-jupyter-integration.md).
 

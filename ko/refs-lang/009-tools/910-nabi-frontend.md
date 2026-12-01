@@ -887,11 +887,11 @@ REPL 명령(`:type`, `:doc`, `:time`, `:vars`, `:load`, `:reload`, `:edit`, `:sa
 ### `nabi jupyter`: Jupyter 커널
 
 ```
-nabi jupyter install [--env <name>]
-nabi jupyter --connection-file <path>
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
+nabi jupyter --connection-file <path> [--packages <name,..>|none]
 ```
 
-`nabi jupyter install`은 커널을 등록합니다([9.8.3](908-jupyter-integration.md#983-kernelspec-설치)). kernelspec은 `nabi jupyter --connection-file {connection_file}`을 실행합니다.
+`nabi jupyter install`은 커널을 등록합니다([9.8.3](908-jupyter-integration.md#983-kernelspec-설치)). kernelspec은 `nabi jupyter --connection-file {connection_file}`을 실행하고, `--packages <names>`를 주면 그것도 붙입니다. `--name <id>`는 kernelspec `<id>`(표시 이름 `Nabi (<id>)`)로 설치하므로 여러 구성을 나란히 둘 수 있습니다. `nabi jupyter install --name web --packages json,regex`.
 
 `nabi jupyter --connection-file <path>`가 커널입니다. Jupyter가 시작하므로 사용자가 직접 실행하는 명령이 아닙니다. `--connection-file`은 Jupyter가 제공하는 ZMQ 연결 정보 파일의 경로를 받습니다. 인자 없는 `nabi jupyter`는 `nabi jupyter install`을 알려 주는 사용법 에러입니다. `--features` 같은 빌드 옵션도 함께 받습니다. 커널은 REPL과 같은 셀 세션([9.7.0](907-jit-cells.md#970-셀-세션의-규칙)) 위에서 동작하고, 시작한 곳의 패키지를 `nabi repl .`처럼 로드합니다. 연결을 받을 수 있게 되면 stderr에 `nabi jupyter: ready`를 출력합니다([9.8.2](908-jupyter-integration.md#982-로컬-네이티브-커널-동작)). 자세한 통합 내용은 [Jupyter 통합](908-jupyter-integration.md)에서 정의합니다.
 

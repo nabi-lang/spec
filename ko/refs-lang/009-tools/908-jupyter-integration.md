@@ -88,12 +88,12 @@ nabi jupyter --connection-file <path>        # 의존성을 해소함. --feature
 Jupyter는 kernelspec 디렉터리에 설치된 커널만 인식합니다.
 
 ```
-nabi jupyter install [--env <name>]
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
 ```
 
 인자 없는 `nabi jupyter`는 사용법 에러(종료 코드 `2`)입니다. 에러는 대신 무엇을 실행할지 알려 줍니다. `` Jupyter starts the kernel itself; to add it, run `nabi jupyter install` ``.
 
-kernelspec은 다음 디렉터리 아래의 `kernels/nabi/kernel.json`입니다. `--env <name>`으로 설치하면 `kernels/nabi-<name>/`입니다. 이때 표시 이름은 `nabi (<name>)`, 실행 명령은 `nabi --env <name> jupyter ...`입니다.
+kernelspec은 다음 디렉터리 아래의 `kernels/nabi/kernel.json`입니다. `--env <name>`으로 설치하면 `kernels/nabi-<name>/`입니다. 이때 표시 이름은 `nabi (<name>)`, 실행 명령은 `nabi --env <name> jupyter ...`입니다. `--name <id>`로 설치하면 `kernels/<id>/`이고 표시 이름은 `Nabi (<id>)`이며, 다른 커널과 나란히 설치됩니다. `<id>`는 글자, 숫자, `-`, `_`, `.`로 이루어집니다. `--packages <names>`(`none`: 없음)는 `nabi repl --packages`와 같이 검사하고 실행 명령에 넣습니다. `nabi jupyter --connection-file {connection_file} --packages <names>`이므로 커널 세션에는 의존성 외에 그 공식 패키지만 있습니다.
 
 1. `$JUPYTER_DATA_DIR`이 있으면 그 디렉터리
 2. macOS이면 `~/Library/Jupyter`
@@ -105,7 +105,7 @@ kernelspec은 다음 디렉터리 아래의 `kernels/nabi/kernel.json`입니다.
 ```json
 {
   "argv": ["/home/u/.nabi/bin/nabi", "jupyter", "--connection-file", "{connection_file}"],
-  "display_name": "nabi",
+  "display_name": "Nabi",
   "language": "nabi",
   "interrupt_mode": "message",
   "env": { "NABI_HOME": "/home/u/.nabi", "PATH": "<설치 때의 PATH>" }

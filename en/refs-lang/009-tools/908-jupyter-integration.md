@@ -88,12 +88,12 @@ Output MIME types are `text/plain` and those of a `RichDisplay` bundle. `display
 Jupyter only recognizes kernels installed in a kernelspec directory.
 
 ```
-nabi jupyter install [--env <name>]
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
 ```
 
 `nabi jupyter` with no arguments is a usage error (exit code `2`) that says what to run instead: `` Jupyter starts the kernel itself; to add it, run `nabi jupyter install` ``.
 
-The kernelspec is `kernels/nabi/kernel.json` under the directory below. Installed with `--env <name>`, it is `kernels/nabi-<name>/`, with display name `nabi (<name>)` and command `nabi --env <name> jupyter ...`.
+The kernelspec is `kernels/nabi/kernel.json` under the directory below. Installed with `--env <name>`, it is `kernels/nabi-<name>/`, with display name `nabi (<name>)` and command `nabi --env <name> jupyter ...`. Installed with `--name <id>`, it is `kernels/<id>/` with display name `Nabi (<id>)`, beside the other kernels; `<id>` is letters, digits, `-`, `_` and `.`. `--packages <names>` (`none`: none) is checked as `nabi repl --packages` checks it and goes into the command, `nabi jupyter --connection-file {connection_file} --packages <names>`: the kernel's session has only those official packages besides its dependencies.
 
 1. `$JUPYTER_DATA_DIR` if set
 2. `~/Library/Jupyter` on macOS
@@ -105,7 +105,7 @@ Next to it are `logo-32x32.png`, `logo-64x64.png` and `logo-svg.svg`, the Nabi l
 ```json
 {
   "argv": ["/home/u/.nabi/bin/nabi", "jupyter", "--connection-file", "{connection_file}"],
-  "display_name": "nabi",
+  "display_name": "Nabi",
   "language": "nabi",
   "interrupt_mode": "message",
   "env": { "NABI_HOME": "/home/u/.nabi", "PATH": "<PATH at install time>" }

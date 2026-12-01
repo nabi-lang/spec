@@ -88,12 +88,12 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 Jupyter 只辨識安裝在 kernelspec 目錄中的核心。
 
 ```
-nabi jupyter install [--env <name>]
+nabi jupyter install [--env <name>] [--name <id>] [--packages <name,..>|none]
 ```
 
 不帶引數的 `nabi jupyter` 是用法錯誤（結束碼 `2`），錯誤訊息會說明改為執行什麼：`` Jupyter starts the kernel itself; to add it, run `nabi jupyter install` ``。
 
-kernelspec 是下列目錄之下的 `kernels/nabi/kernel.json`。以 `--env <name>` 安裝時，它是 `kernels/nabi-<name>/`，顯示名稱為 `nabi (<name>)`，指令為 `nabi --env <name> jupyter ...`。
+kernelspec 是下列目錄之下的 `kernels/nabi/kernel.json`。以 `--env <name>` 安裝時，它是 `kernels/nabi-<name>/`，顯示名稱為 `nabi (<name>)`，指令為 `nabi --env <name> jupyter ...`。以 `--name <id>` 安裝時，它是 `kernels/<id>/`，顯示名稱為 `Nabi (<id>)`，與其他核心並存；`<id>` 由字母、數字、`-`、`_` 與 `.` 組成。`--packages <names>`（`none`：一個也不帶）的檢查方式與 `nabi repl --packages` 相同，並寫入指令 `nabi jupyter --connection-file {connection_file} --packages <names>`：核心的工作階段除相依項目外只有這些官方套件。
 
 1. 有設定時為 `$JUPYTER_DATA_DIR`
 2. 在 macOS 上為 `~/Library/Jupyter`
@@ -105,7 +105,7 @@ kernelspec 是下列目錄之下的 `kernels/nabi/kernel.json`。以 `--env <nam
 ```json
 {
   "argv": ["/home/u/.nabi/bin/nabi", "jupyter", "--connection-file", "{connection_file}"],
-  "display_name": "nabi",
+  "display_name": "Nabi",
   "language": "nabi",
   "interrupt_mode": "message",
   "env": { "NABI_HOME": "/home/u/.nabi", "PATH": "<PATH at install time>" }
