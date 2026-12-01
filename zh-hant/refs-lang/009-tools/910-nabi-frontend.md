@@ -411,14 +411,14 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 
 ### 官方套件
 
-Nabi 專案所發布的套件在索引中標示為 `official: true`（由登錄庫寫入）。程式碼可以不先新增就使用它：當對套件或指令碼執行 `build`、`run`、`check`、`test`、`bench`、`repl` 或 `jupyter` 時，發現某個作為路徑根使用的名稱（`use json::parse;`、`use json;`、`use json as j;`、`json::parse(s)`）不是該套件或指令碼的相依套件（建置中另一個套件所相依的不算），程式碼本身也沒有宣告它（模組、項目、匯入、繫結），而預設索引表示該名稱是官方的（依其最新版本的行，即未撤回的最高版本；查找名稱時 `_` 與 `-` 視為相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名稱新增），`nabi` 會：
+Nabi 專案所發布的套件在索引中標示為 `official: true`（由登錄庫寫入）。程式碼可以不先新增就使用它：當對套件或指令碼執行 `build`、`run`、`check`、`test` 或 `bench` 時，發現某個作為路徑根使用的名稱（`use json::parse;`、`use json;`、`use json as j;`、`json::parse(s)`）不是該套件或指令碼的相依套件（建置中另一個套件所相依的不算），程式碼本身也沒有宣告它（模組、項目、匯入、繫結），而預設索引表示該名稱是官方的（依其最新版本的行，即未撤回的最高版本；查找名稱時 `_` 與 `-` 視為相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名稱新增），`nabi` 會：
 
 - 挑選工具鏈所攜帶的版本（見下文），否則挑選這個工具鏈能建置的最高未撤回版本（其 `nabi_version` 接受這個工具鏈），並把 `"<name>": "^<major>.<minor>"`（低於 0.1 時為 `^<version>`）寫進套件的 `nabi.nabion`（工作區成員自己的；指令碼的 `//! nabion` 區塊，缺少時會建立），解析並更新 `nabi.lock`，印出 `Added <name> ^x.y (official)`，然後繼續執行該指令；
 - 對工具鏈所攜帶的套件，不讀取任何索引；否則讀取快取的索引，只有在沒有快取時才擷取它（擷取失敗，或 `--offline` 而沒有快取時，不會新增任何東西）；
 - 有 `--locked` 或 `--frozen` 時（在錯誤中以其名稱指出），或 `CI` 設為非空值時，絕不編輯清單：`` `json` is an official package the code uses, but it is not in nabi.nabion, and --locked never changes it; add it: `nabi add json` ``；
 - 離線且兩個快取中都沒有該套件時：`` .. it is not in the cache and --offline is set: run `nabi add json` online, or keep the official packages for offline use with `nabi component add packages` ``。
 
-根 `std`、`core`、`bare`、`nabi`、`pkg`、`sup`、`crate`、`super`、`self` 以及首字母大寫的名稱絕不是套件。不是官方的名稱保留編譯器的錯誤（`` `geom` is not a dependency of this package: add it to nabi.nabion (`nabi add geom`) ``）。REPL 與 Jupyter 核心對每個儲存格做相同的事（在套件的工作階段中是 `nabi add`，在環境的工作階段中是 `nabi install --env`）。語言伺服器絕不編輯清單：它提供 `nabi add <name>` 快速修正（9.9.13）。
+根 `std`、`core`、`bare`、`nabi`、`pkg`、`sup`、`crate`、`super`、`self` 以及首字母大寫的名稱絕不是套件。不是官方的名稱保留編譯器的錯誤（`` `geom` is not a dependency of this package: add it to nabi.nabion (`nabi add geom`) ``）。REPL 與 Jupyter 核心絕不為儲存格新增套件：它們啟動時工作階段中已帶有官方套件（`--packages`，[`nabi repl`](#nabi-repl終端機-repl)），指名工作階段未包含之套件的儲存格是錯誤（`` `units` is not in this session; `:add units` adds it ``）。語言伺服器絕不編輯清單：它提供 `nabi add <name>` 快速修正（9.9.13）。
 
 ### `nabi component`
 
@@ -822,7 +822,7 @@ lint 等級（`-A` / `-W` / `-D`、清單的 `lints`、屬性）決定回報什�
 `nabi repl` 在終端機中啟動互動式 shell。不帶子指令的 `nabi` 與它相同（9.10.1）。
 
 ```
-nabi repl [path] [-q]
+nabi repl [path] [-q] [--empty] [--packages <name,..>|none]
 ```
 
 儲存格語意遵循 [9.7.0](907-jit-cells.md#970-儲存格工作階段的規則) 的規則：每個儲存格恰好執行一次，頂層的 `let` 繫結與項目延續到之後的儲存格，失敗的儲存格不會在繫結上留下痕跡。運算式儲存格印出其值（`Display`，否則 `Debug`，否則其型別名稱）。
@@ -833,6 +833,8 @@ nabi repl [path] [-q]
 - 在終端機上，工作階段以工具鏈行與一則提示開始（[9.7.8](907-jit-cells.md#行編輯)）；`-q` 會省略它們。
 - 沒有路徑時，工作階段以空的狀態開始。程式路徑（單獨的 `.nabi` 檔案或帶有 `src/main.nabi` 的套件）會被載入並執行，頂層陳述式作為儲存格，`fn main` 作為進入點，然後工作階段繼續（[9.7.10](907-jit-cells.md#9710-載入程式repl-path)）。函式庫套件路徑（`src/lib.nabi`）會被加為相依套件，並以 `use <name>::*;` 作為第一個儲存格，`:reset` 之後也是。
 - 在帶有 `src/lib.nabi` 的套件內而沒有路徑時，會像路徑 `.` 一樣載入其函式庫（不執行其 `src/main.nabi`），並在 stderr 上印出一行 ``Loaded <name> (src/lib.nabi); `nabi repl --empty` starts without it``（`-q` 會省略它）。若函式庫無法建置，工作階段不會啟動，錯誤的說明是 ``fix it, or start without this package: `nabi repl --empty` ``。`--empty`，以及只有 `src/main.nabi` 的套件，以空的工作階段開始；在那裡，找不到但由套件定義的名稱會得到提示 ``load this package: `nabi repl .` ``。
+- 工作階段啟動時，除了其專案或環境的相依套件之外，還帶有工具鏈所攜帶的官方套件（發行，見下文）：儲存格可以不用 `:add` 就 `use json;` 或 `units::m`。它們只屬於工作階段，離線解析，絕不寫入清單或鎖定檔；專案或環境已擁有的套件，無論版本相同與否，都保留其自己的副本，需要它的套件也是。啟動時不建置任何東西：套件及其所需的套件在儲存格第一次指名它時建置到環境的 `deps/` 中（還沒有封存檔時印出 `Compiling <name>`），在那之前 Tab、`:doc` 與 hover 讀取其原始碼。
+- `--packages json,regex`（也可寫成 `--packages=json,regex`，或重複給出）只帶這些官方套件啟動；`--packages none` 則一個也不帶。工具鏈未攜帶的名稱是錯誤，會列出它所攜帶的套件並建議 `:add <name>`；空值是錯誤，會建議 `--packages none`。`nabi jupyter --connection-file` 接受相同的選項。
 - 多於一個路徑是用法錯誤。不接受 `-`；標準輸入就是儲存格的輸入。
 - `NABI_REPL_TIME=1` 在 stderr 上印出儲存格每個階段的時間（[9.9.9](909-debug-tools.md#999-repl--jupyter-偵錯)）。
 

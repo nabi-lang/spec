@@ -411,14 +411,14 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 
 ### 官方包
 
-Nabi 项目发布的包在索引中标记为 `official: true`（由注册表写入）。代码可以不先添加就使用它：当对包或脚本执行 `build`、`run`、`check`、`test`、`bench`、`repl` 或 `jupyter` 时，如果发现某个用作路径根的名称（`use json::parse;`、`use json;`、`use json as j;`、`json::parse(s)`）不是该包或脚本的依赖（构建中其他包所依赖的不算），代码自身也没有声明它（模块、项、导入、绑定），而默认索引表明该名称是官方的（依据其最新版本，即最高的未撤回版本的那一行；查找名称时 `_` 与 `-` 视为相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名添加），`nabi` 就会：
+Nabi 项目发布的包在索引中标记为 `official: true`（由注册表写入）。代码可以不先添加就使用它：当对包或脚本执行 `build`、`run`、`check`、`test` 或 `bench` 时，如果发现某个用作路径根的名称（`use json::parse;`、`use json;`、`use json as j;`、`json::parse(s)`）不是该包或脚本的依赖（构建中其他包所依赖的不算），代码自身也没有声明它（模块、项、导入、绑定），而默认索引表明该名称是官方的（依据其最新版本，即最高的未撤回版本的那一行；查找名称时 `_` 与 `-` 视为相同，因此 `nabi_syntax::..` 就是 `nabi-syntax`，以其索引名添加），`nabi` 就会：
 
 - 挑选工具链自带的版本（见下文），否则挑选本工具链能构建的（其 `nabi_version` 接纳本工具链）最高的未撤回版本，把 `"<name>": "^<major>.<minor>"`（低于 0.1 时为 `^<version>`）写入包的 `nabi.nabion`（工作区成员写入它自己的；脚本写入其 `//! nabion` 块，缺少时创建），解析并更新 `nabi.lock`，打印 `Added <name> ^x.y (official)`，然后继续执行命令；
 - 对工具链自带的包，不读取索引；否则读取缓存的索引，只在没有缓存时才获取（获取失败，或在 `--offline` 下没有缓存时，不添加任何内容）；
 - 使用 `--locked` 或 `--frozen`（错误中会如实写出所用选项），或 `CI` 设为非空值时，从不编辑清单：`` `json` is an official package the code uses, but it is not in nabi.nabion, and --locked never changes it; add it: `nabi add json` ``；
 - 离线且包不在任一缓存中时：`` .. it is not in the cache and --offline is set: run `nabi add json` online, or keep the official packages for offline use with `nabi component add packages` ``。
 
-根 `std`、`core`、`bare`、`nabi`、`pkg`、`sup`、`crate`、`super`、`self` 以及首字母大写的名称从不是包。不是官方的名称保留编译器的错误（`` `geom` is not a dependency of this package: add it to nabi.nabion (`nabi add geom`) ``）。REPL 和 Jupyter 内核对每个单元格都这样做（在包的会话中用 `nabi add`，在环境的会话中用 `nabi install --env`）。语言服务器从不编辑清单：它提供 `nabi add <name>` 快速修复（9.9.13）。
+根 `std`、`core`、`bare`、`nabi`、`pkg`、`sup`、`crate`、`super`、`self` 以及首字母大写的名称从不是包。不是官方的名称保留编译器的错误（`` `geom` is not a dependency of this package: add it to nabi.nabion (`nabi add geom`) ``）。REPL 和 Jupyter 内核从不为单元格添加包：它们启动时会话中已带有官方包（`--packages`，[`nabi repl`](#nabi-repl终端-repl)），单元格指名会话未包含的包是错误（`` `units` is not in this session; `:add units` adds it ``）。语言服务器从不编辑清单：它提供 `nabi add <name>` 快速修复（9.9.13）。
 
 ### `nabi component`
 
@@ -822,7 +822,7 @@ lint 级别（`-A` / `-W` / `-D`、清单的 `lints`、属性）决定报告什�
 `nabi repl` 在终端中启动一个交互式 shell。不带子命令的 `nabi` 与它相同（9.10.1）。
 
 ```
-nabi repl [path] [-q]
+nabi repl [path] [-q] [--empty] [--packages <name,..>|none]
 ```
 
 单元格的语义遵循 [9.7.0](907-jit-cells.md#970-单元格会话的规则) 的规则：每个单元格恰好运行一次，顶层 `let` 绑定和项延续到之后的单元格，失败的单元格不在绑定中留下任何痕迹。表达式单元格打印其值（`Display`，否则 `Debug`，再否则为其类型名）。
@@ -833,6 +833,8 @@ nabi repl [path] [-q]
 - 在终端上，会话以工具链行和一条提示开始（[9.7.8](907-jit-cells.md#行编辑)）；`-q` 省略它们。
 - 不带路径时，会话以空状态开始。程序路径（单独的 `.nabi` 文件或含有 `src/main.nabi` 的包）会被加载并运行，顶层语句作为单元格、`fn main` 作为入口，然后会话继续（[9.7.10](907-jit-cells.md#9710-加载程序repl-path)）。库包路径（`src/lib.nabi`）被添加为依赖，`use <name>::*;` 作为第一个单元格，`:reset` 之后也是如此。
 - 在含有 `src/lib.nabi` 的包内不带路径时，像路径 `.` 那样加载它的库（不运行其 `src/main.nabi`），并在 stderr 上打印一行 ``Loaded <name> (src/lib.nabi); `nabi repl --empty` starts without it``（`-q` 时省略）。如果库无法构建，会话不会启动，错误的帮助为 ``fix it, or start without this package: `nabi repl --empty` ``。`--empty`，以及只有 `src/main.nabi` 的包，以空会话开始；此时找不到但由该包定义的名称会得到提示 ``load this package: `nabi repl .` ``。
+- 会话启动时，除了其项目或环境的依赖之外，还带有工具链自带的官方包（见下文“分发”）：单元格可以不用 `:add` 就 `use json;` 或 `units::m`。它们只属于会话，离线解析，从不写入清单或锁文件；项目或环境已有的包，无论版本相同与否，都保留它自己的副本，需要它的包也是如此。启动时不构建任何内容：某个包及其所需的包在单元格第一次指名它时构建到环境的 `deps/` 中（尚无压缩包时打印 `Compiling <name>`），在此之前 Tab、`:doc` 和悬停读取其源码。
+- `--packages json,regex`（也可写作 `--packages=json,regex`，或重复给出）只带这些官方包启动；`--packages none` 不带任何官方包。工具链未自带的名称是错误，错误列出它自带的包并建议 `:add <name>`；空值是错误，建议 `--packages none`。`nabi jupyter --connection-file` 接受同样的选项。
 - 多于一个路径是用法错误。不接受 `-`；标准输入就是单元格输入。
 - `NABI_REPL_TIME=1` 在 stderr 上打印单元格每个阶段的耗时（[9.9.9](909-debug-tools.md#999-repl--jupyter-调试)）。
 
