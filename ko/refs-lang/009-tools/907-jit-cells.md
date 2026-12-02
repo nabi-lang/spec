@@ -139,8 +139,13 @@ panic             panic 보고 뒤에: the cell panicked; the session is unchang
                     raised at <에러를 던진 throw의 위치, 알고 있고 다를 때>
 exit(n)           the cell called exit(n); the session is unchanged (`exit` or `:quit` ends the session)
 Ctrl-C            interrupted (Ctrl-C); the session is unchanged
-그 밖 (fault 등)   the cell failed; the session is unchanged
+fault             the cell crashed: <what>; the session is unchanged
+                    in <fault가 난 명령이 속한 항목, 알 수 있을 때>
+링크 실패          링커의 에러 뒤에: the cell could not be linked (see the error above); the session is unchanged
+그 밖              the cell's process died without saying why; the session is unchanged
 ```
+
+`<what>`은 `stack overflow`, `invalid memory access at <address> (<signal>)`(프로세서가 주소를 알려 줄 때 그 주소), `a trap instruction (<signal>)`, `an arithmetic fault (<signal>)`, `aborted (SIGABRT)` 가운데 하나입니다. `<signal>`은 POSIX 시그널이나 Windows 예외 이름입니다(`SIGSEGV`, `EXCEPTION_ACCESS_VIOLATION`). 그 밖의 시그널이나 예외는 이름으로 보여 줍니다.
 
 `<error>`는 `main` 밖으로 나온 잡히지 않은 에러와 같은 에러 설명입니다([4.16.4](../004-functions/416-entry-point.md)). 어떤 메시지도 셀의 생성된 진입 함수를 언급하지 않습니다.
 
@@ -233,6 +238,8 @@ REPL은 완성된 식이나 문장 단위로 입력을 받습니다.
 - 입력이 본체 없는 항목 머리로 끝날 때. `fn g(x: i32)` 다음 줄에 `-> i32 { .. }`가 오는 경우입니다.
 
 문자 리터럴, 문자열, 주석 안의 괄호는 세지 않습니다. 그 밖의 줄은 셀을 끝냅니다. `///` 문서 주석 줄 뒤에도 입력을 계속 받습니다. 그 주석은 다음 줄의 항목에 속하기 때문입니다. `:`로 시작하는 줄은 명령이고 그 줄에서 끝납니다. 셀의 마지막 최상위 문이 `;` 없는 `let`이나 대입이면(`let x = 1`, `k += 2`처럼) `;`을 보충합니다. `let`은 그대로 바인딩하고 셀은 아무것도 표시하지 않습니다. 다른 문은 바꾸지 않고, 진단은 셀을 입력한 그대로 인용합니다. 터미널에서는 앞선 출력이 줄바꿈으로 끝나지 않았더라도 각 프롬프트가 새 줄에서 시작하고, 표시 문자는 그리지 않습니다. 파이프 입력에는 프롬프트를 출력하지 않습니다. 끝나지 않은 셀 안에서 표준 입력이 끝나면 그 셀은 실행하지 않습니다. 에러를 보고하고 `nabi repl`은 1로 종료합니다. 실패한 셀은 종료 코드를 바꾸지 않습니다.
+
+첫 토큰이 `.`인 줄은 앞 셀에 이어집니다. 여러 줄로 나눈 메서드 체인입니다. 단, 그 줄이 이미 들어와 있을 때만입니다. 붙여 넣은 블록, `:load`한 파일, Jupyter 셀, 지금까지 읽은 파이프 입력이 그렇습니다. REPL은 그런 줄을 기다리지 않으므로 터미널에서 입력한 셀은 끝나는 즉시 실행합니다. 그 뒤에 입력한 `.` 줄은 에러이고, 대신 앞 줄 끝에 `.`을 두라고(`plot::axes().`) 알려 줍니다. 사이에 빈 줄이나 주석이 있으면 체인이 끝납니다.
 
 ### 줄 편집
 
