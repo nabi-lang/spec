@@ -139,8 +139,13 @@ uncaught throw    the cell threw `<error>`; the session is unchanged
                     raised at <the throw that raised it, when known and elsewhere>
 exit(n)           the cell called exit(n); the session is unchanged (`exit` or `:quit` ends the session)
 Ctrl-C            interrupted (Ctrl-C); the session is unchanged
-other (a fault)   the cell failed; the session is unchanged
+fault             the cell crashed: <what>; the session is unchanged
+                    in <the item the faulting instruction is in, when known>
+link failure      the linker's error, then: the cell could not be linked (see the error above); the session is unchanged
+other             the cell's process died without saying why; the session is unchanged
 ```
+
+`<what>` 是 `stack overflow`、`invalid memory access at <address> (<signal>)`（處理器回報位址時附上該位址）、`a trap instruction (<signal>)`、`an arithmetic fault (<signal>)` 或 `aborted (SIGABRT)`；`<signal>` 是 POSIX 訊號或 Windows 例外名稱（`SIGSEGV`、`EXCEPTION_ACCESS_VIOLATION`）。其他訊號或例外以名稱顯示。
 
 `<error>` 是錯誤的描述，與從 `main` 逸出之未攔截錯誤的描述相同（[4.16.4](../004-functions/416-entry-point.md)）。沒有任何訊息會指名儲存格所產生的進入函式。
 
@@ -227,6 +232,8 @@ REPL 以完整的運算式或陳述式為單位處理輸入。
 ```
 
 提示符號是 `>>>`，儲存格尚未結束時是 `...`。儲存格在行尾結束，以語彙單元判斷：當括號、字串或區塊註解仍未關閉時，當最後一個語彙單元無法結束陳述式時（二元運算子、`.`、`,`、`=`、`->`、`|`，或 `else`、`in` 等關鍵字），或當輸入以沒有主體的項目標頭結束時（`fn g(x: i32)`，而 `-> i32 { .. }` 在下一行），輸入會以 `...` 繼續。字元字面值、字串與註解中的括號不算在內。其他任何行都會結束儲存格。`///` 文件註解行也會讓輸入繼續：它屬於其後各行上的項目。以 `:` 開頭的行是指令，在該行結束。當儲存格的最後一個頂層陳述式是沒有 `;` 的 `let` 或指派（如 `let x = 1` 或 `k += 2`）時，會補上 `;`：`let` 照常繫結，而儲存格不顯示任何東西。其他陳述式不會改變，診斷以輸入時的樣子引用儲存格。在終端機上，每個提示符號都從新的一行開始，即使在沒有以換行結尾的輸出之後也是，而且不會畫出任何標記；經由管道的輸入沒有提示符號。當標準輸入在一個不完整的儲存格中結束時，該儲存格不會執行，會回報錯誤，`nabi repl` 以 1 結束。失敗的儲存格不會改變結束碼。
+
+第一個語彙單元是 `.` 的行會接續它前面的儲存格（分成多行的方法鏈），前提是該行已經到達：貼上的區塊、`:load` 的檔案、Jupyter 儲存格，以及目前已讀入的管道輸入。REPL 不會等待這樣的行，因此在終端機上輸入的儲存格在結束時立即執行；之後輸入的 `.` 行是錯誤，錯誤會提示改在前一行結尾寫 `.`（`plot::axes().`）。中間有空行或註解時，方法鏈結束。
 
 ### 行編輯
 

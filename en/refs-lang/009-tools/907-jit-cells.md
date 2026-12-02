@@ -139,8 +139,13 @@ uncaught throw    the cell threw `<error>`; the session is unchanged
                     raised at <the throw that raised it, when known and elsewhere>
 exit(n)           the cell called exit(n); the session is unchanged (`exit` or `:quit` ends the session)
 Ctrl-C            interrupted (Ctrl-C); the session is unchanged
-other (a fault)   the cell failed; the session is unchanged
+fault             the cell crashed: <what>; the session is unchanged
+                    in <the item the faulting instruction is in, when known>
+link failure      the linker's error, then: the cell could not be linked (see the error above); the session is unchanged
+other             the cell's process died without saying why; the session is unchanged
 ```
+
+`<what>` is `stack overflow`, `invalid memory access at <address> (<signal>)` (the address when the processor reports one), `a trap instruction (<signal>)`, `an arithmetic fault (<signal>)` or `aborted (SIGABRT)`; `<signal>` is the POSIX signal or the Windows exception (`SIGSEGV`, `EXCEPTION_ACCESS_VIOLATION`). Another signal or exception is shown by its name.
 
 `<error>` is the error's description as for an uncaught error out of `main` ([4.16.4](../004-functions/416-entry-point.md)). No message names the cell's generated entry function.
 
@@ -227,6 +232,8 @@ The REPL processes input in units of complete expressions or statements.
 ```
 
 The prompt is `>>>`, and `...` while a cell continues. A cell ends at the end of a line, decided on tokens: input continues with `...` while a bracket, string or block comment is still open, while the last token cannot end a statement (a binary operator, `.`, `,`, `=`, `->`, `|`, or a keyword such as `else` or `in`), or while the input ends in an item header without its body (`fn g(x: i32)` with `-> i32 { .. }` on the next line). Brackets in char literals, strings and comments do not count. Any other line ends the cell. A `///` doc comment line also continues the input: it belongs to the item on the lines after it. A line that starts with `:` is a command and ends at that line. When the cell's last top-level statement is a `let` or an assignment without `;` (as in `let x = 1` or `k += 2`), the `;` is supplied: the `let` binds as usual and the cell shows nothing. Other statements are not changed, and diagnostics quote the cell as typed. On a terminal each prompt starts on a fresh line, also after output that did not end with a newline, and no marker is drawn; piped input gets no prompt. When standard input ends inside an incomplete cell, the cell is not run, an error is reported, and `nabi repl` exits with 1. A cell that fails does not change the exit code.
+
+A line whose first token is `.` continues the cell before it, a method chain split over lines, when the line is already there: in a pasted block, a `:load`ed file, a Jupyter cell, and piped input read so far. The REPL does not wait for such a line, so a cell typed on a terminal runs when it ends; a `.` line typed after it is an error that says to end the earlier line with the `.` (`plot::axes().`) instead. A blank line or comment between ends the chain.
 
 ### Line editing
 

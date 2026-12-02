@@ -139,8 +139,13 @@ uncaught throw    the cell threw `<error>`; the session is unchanged
                     raised at <the throw that raised it, when known and elsewhere>
 exit(n)           the cell called exit(n); the session is unchanged (`exit` or `:quit` ends the session)
 Ctrl-C            interrupted (Ctrl-C); the session is unchanged
-other (a fault)   the cell failed; the session is unchanged
+fault             the cell crashed: <what>; the session is unchanged
+                    in <the item the faulting instruction is in, when known>
+link failure      the linker's error, then: the cell could not be linked (see the error above); the session is unchanged
+other             the cell's process died without saying why; the session is unchanged
 ```
+
+`<what>` 是 `stack overflow`、`invalid memory access at <address> (<signal>)`（处理器报告地址时给出该地址）、`a trap instruction (<signal>)`、`an arithmetic fault (<signal>)` 或 `aborted (SIGABRT)`；`<signal>` 是 POSIX 信号或 Windows 异常名（`SIGSEGV`、`EXCEPTION_ACCESS_VIOLATION`）。其他信号或异常按名称显示。
 
 `<error>` 是错误的描述，与从 `main` 中逃逸出的未捕获错误相同（[4.16.4](../004-functions/416-entry-point.md)）。任何消息都不会提及单元格生成的入口函数的名称。
 
@@ -227,6 +232,8 @@ REPL 以完整的表达式或语句为单位处理输入。
 ```
 
 提示符是 `>>>`，单元格继续时为 `...`。单元格在行尾结束，这一判定基于词法单元：当括号、字符串或块注释仍未闭合，当最后一个词法单元不能结束语句（二元运算符、`.`、`,`、`=`、`->`、`|`，或 `else`、`in` 等关键字），或者当输入以缺少主体的项头结尾（`fn g(x: i32)`，而 `-> i32 { .. }` 在下一行）时，输入以 `...` 继续。字符字面量、字符串和注释中的括号不计入。其他任何行都会结束单元格。`///` 文档注释行也会使输入继续：它属于其后各行上的项。以 `:` 开头的行是命令，在该行结束。当单元格的最后一个顶层语句是不带 `;` 的 `let` 或赋值（如 `let x = 1` 或 `k += 2`）时，会补上 `;`：`let` 照常绑定，单元格不显示任何内容。其他语句不做改动，诊断按输入原样引用单元格。在终端上，每个提示符都从新的一行开始，即使之前的输出没有以换行结尾也是如此，并且不绘制任何标记；管道输入没有提示符。当标准输入在一个不完整的单元格内部结束时，该单元格不会运行，会报告一个错误，`nabi repl` 以 1 退出。失败的单元格不会改变退出码。
+
+第一个词法单元是 `.` 的行接续它前面的单元格（拆成多行的方法链），前提是该行已经到达：粘贴的块、`:load` 的文件、Jupyter 单元格，以及目前已读入的管道输入。REPL 不会等待这样的行，因此在终端上输入的单元格在结束时立即运行；之后输入的 `.` 行是错误，错误会提示改为在前一行末尾写 `.`（`plot::axes().`）。中间有空行或注释时，方法链结束。
 
 ### 行编辑
 
