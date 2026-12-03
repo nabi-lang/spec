@@ -71,7 +71,7 @@ fn f() {
 `const` 的結果不存在於任何記憶體位置，因此無法取得其位址。
 
 ```nabi
-let p = &X;                       // ERROR (E0012): Nabi has no `&` borrows
+let p = &X;                       // ERROR
 ```
 
 Nabi 沒有 `&` 運算子，因此沒有任何運算式會取得 `const` 的位址。用於 [FFI](../000-meta/007-glossary.md#ffi外部函式介面) 的原始指標由[型別運算式](../002-types/201-type-expressions.md)中的指標型別定義。

@@ -71,7 +71,7 @@ fn f() {
 `const` 的结果不驻留在任何内存位置，所以不能取它的地址。
 
 ```nabi
-let p = &X;                       // ERROR (E0012): Nabi has no `&` borrows
+let p = &X;                       // ERROR
 ```
 
 Nabi 没有 `&` 运算符，所以没有任何表达式能取 `const` 的地址。用于 [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) 的裸指针由[类型表达式](../002-types/201-type-expressions.md)中的指针类型定义。

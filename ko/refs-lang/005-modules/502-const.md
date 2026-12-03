@@ -71,7 +71,7 @@ fn f() {
 `const`의 결과는 어떤 메모리 위치에도 있지 않으므로 주소를 얻을 수 없습니다.
 
 ```nabi
-let p = &X;                       // ERROR (E0012): Nabi에는 `&` 빌림이 없음
+let p = &X;                       // ERROR
 ```
 
 Nabi에는 `&` 연산자가 없으므로 `const`의 주소를 얻는 식은 없습니다. [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface)용 raw 포인터는 [타입 표현식](../002-types/201-type-expressions.md)의 포인터 타입에서 정의합니다.

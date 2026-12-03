@@ -71,7 +71,7 @@ fn f() {
 The result of a `const` does not reside at any memory location, so its address cannot be taken.
 
 ```nabi
-let p = &X;                       // ERROR (E0012): Nabi has no `&` borrows
+let p = &X;                       // ERROR
 ```
 
 Nabi has no `&` operator, so no expression takes the address of a `const`. Raw pointers for [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) are defined by the pointer types in [type expressions](../002-types/201-type-expressions.md).

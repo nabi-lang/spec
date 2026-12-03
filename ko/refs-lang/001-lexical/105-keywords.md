@@ -117,14 +117,14 @@ struct S { self: i32; }                   // ERROR: self 는 예외
 
 ## 1.5.6. 나중을 위해 예약한 키워드
 
-1.5.1의 마지막 줄인 `macro`, `defer`, `dyn`, `move`, `gen`, `do`는 아직 어떤 구문도 쓰지 않는 예약 키워드입니다. 다만 `move`는 클로저의 캡처 리스트(`[move x]`, [4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트))에서 씁니다. 이후 릴리스가 코드를 깨지 않고 이 단어들에 구문을 줄 수 있도록, 그리고 다른 언어에서 가져온 형태가 Nabi에서는 무엇을 쓰는지 알려 주는 에러를 만나도록 미리 예약합니다.
+1.5.1의 마지막 줄인 `macro`, `defer`, `dyn`, `move`, `gen`, `do`는 아직 어떤 구문도 쓰지 않는 예약 키워드입니다. 다만 `move`는 클로저의 캡처 리스트(`[move x]`, [4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트))에서 씁니다. 이후 릴리스가 코드를 깨지 않고 이 단어들에 구문을 줄 수 있도록 미리 예약합니다. 표는 지금 Nabi에서 쓰는 형태를 보여 줍니다.
 
 | 키워드  | 예약한 용도 | 지금 Nabi에서 쓰는 형태 |
 |---------|-------------|-------------------------|
 | `macro` | 매크로 항목 | 메타 블록의 `@macro`([6.8](../006-meta-system/608-meta-blocks.md)) |
 | `defer` | 범위가 끝날 때 실행하는 문 | `using`([3.17](../003-expressions/317-using-expression.md))이나 `finally`([3.14](../003-expressions/314-error-control-flow.md)) |
-| `dyn`   | 없음: Rust의 `dyn Trait`가 에러를 만나도록 남겨 둠 | `any Trait`([2.2](../002-types/202-any-slot.md), [2.12](../002-types/212-trait-as-type-banned.md)). `dyn Trait`, `&dyn Trait`, `Box<dyn Trait>`는 컴파일 에러이고 help가 `any Trait`를 적어 줍니다 |
-| `move`  | 캡처 리스트 밖에서는 없음: Rust의 `move \|x\| ..`가 에러를 만나도록 남겨 둠 | `[move x]` 캡처 리스트([4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트)). `move \|..\|`는 그렇게 알려 주는 컴파일 에러입니다 |
+| `dyn`   | 없음: 어떤 프로그램도 이름으로 쓰지 않도록 예약해 둠 | `any Trait`([2.2](../002-types/202-any-slot.md), [2.12](../002-types/212-trait-as-type-banned.md)) |
+| `move`  | 캡처 리스트 밖에서는 없음: 어떤 프로그램도 이름으로 쓰지 않도록 예약해 둠 | `[move x]` 캡처 리스트([4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트)) |
 | `gen`   | 제너레이터 형태 | `yield fn`, `yield { .. }`, `yield \|\| ..`([4.11](../004-functions/411-generators.md)) |
 | `do`    | 본문 뒤에 조건을 검사하는 루프 | `loop { ..; if !cond { break } }`([3.13](../003-expressions/313-loop-expressions.md)) |
 
