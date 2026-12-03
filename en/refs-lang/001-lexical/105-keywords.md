@@ -117,14 +117,14 @@ struct S { self: i32; }                   // ERROR: self is the exception
 
 ## 1.5.6. Keywords reserved for later use
 
-The last row of 1.5.1, `macro`, `defer`, `dyn`, `move`, `gen` and `do`, are reserved keywords that no syntax uses yet, except `move` in a closure's capture list (`[move x]`, [4.6.11](../004-functions/406-capture-semantics.md#4611-move-capture-the-move-x-capture-list)). They are reserved so that later releases can give them syntax without breaking code, and so that a form carried over from another language gets an error that says what Nabi writes instead:
+The last row of 1.5.1, `macro`, `defer`, `dyn`, `move`, `gen` and `do`, are reserved keywords that no syntax uses yet, except `move` in a closure's capture list (`[move x]`, [4.6.11](../004-functions/406-capture-semantics.md#4611-move-capture-the-move-x-capture-list)). They are reserved so that later releases can give them syntax without breaking code. The table lists what Nabi writes today:
 
 | Keyword | Reserved for | What Nabi writes today |
 |---------|--------------|------------------------|
 | `macro` | a macro item | a meta block's `@macro` ([6.8](../006-meta-system/608-meta-blocks.md)) |
 | `defer` | a statement run when the scope ends | `using` ([3.17](../003-expressions/317-using-expression.md)) or `finally` ([3.14](../003-expressions/314-error-control-flow.md)) |
-| `dyn`   | nothing: kept so Rust's `dyn Trait` meets an error | `any Trait` ([2.2](../002-types/202-any-slot.md), [2.12](../002-types/212-trait-as-type-banned.md)); `dyn Trait`, `&dyn Trait` and `Box<dyn Trait>` are compile errors whose help writes `any Trait` |
-| `move`  | outside a capture list, nothing: kept so Rust's `move \|x\| ..` meets an error | a `[move x]` capture list ([4.6.11](../004-functions/406-capture-semantics.md#4611-move-capture-the-move-x-capture-list)); `move \|..\|` is a compile error that says so |
+| `dyn`   | nothing: reserved so no program uses it as a name | `any Trait` ([2.2](../002-types/202-any-slot.md), [2.12](../002-types/212-trait-as-type-banned.md)) |
+| `move`  | outside a capture list, nothing: reserved so no program uses it as a name | a `[move x]` capture list ([4.6.11](../004-functions/406-capture-semantics.md#4611-move-capture-the-move-x-capture-list)) |
 | `gen`   | a generator form | `yield fn`, `yield { .. }`, `yield \|\| ..` ([4.11](../004-functions/411-generators.md)) |
 | `do`    | a loop that tests its condition after the body | `loop { ..; if !cond { break } }` ([3.13](../003-expressions/313-loop-expressions.md)) |
 

@@ -211,7 +211,7 @@ The titles are written exactly as `nabic --explain` prints them.
 | `E0009` | `lexical` | name cannot be a raw identifier |
 | `E0010` | `parse` | unexpected token |
 | `E0011` | `parse` | nesting too deep |
-| `E0012` | `parse` | syntax from another language |
+| `E0012` | `parse` | no longer reported |
 | `E0013` | `parse` | struct literal in a block head |
 | `E0014` | `parse` | modifiers out of order |
 | `E0015` | `parse` | doc comment documents nothing |

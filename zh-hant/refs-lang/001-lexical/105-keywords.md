@@ -117,14 +117,14 @@ struct S { self: i32; }                   // ERROR: self is the exception
 
 ## 1.5.6. 保留給日後使用的關鍵字
 
-1.5.1 的最後一列 `macro`、`defer`、`dyn`、`move`、`gen` 與 `do`，是尚無任何語法使用的保留關鍵字，唯一的例外是閉包擷取清單中的 `move`（`[move x]`，[4.6.11](../004-functions/406-capture-semantics.md#4611-移動擷取move-x-擷取清單)）。保留它們，是為了讓之後的版本能在不破壞程式碼的前提下賦予它們語法，也讓從其他語言帶過來的寫法得到一個說明 Nabi 改寫成什麼的錯誤：
+1.5.1 的最後一列 `macro`、`defer`、`dyn`、`move`、`gen` 與 `do`，是尚無任何語法使用的保留關鍵字，唯一的例外是閉包擷取清單中的 `move`（`[move x]`，[4.6.11](../004-functions/406-capture-semantics.md#4611-移動擷取move-x-擷取清單)）。保留它們，是為了讓之後的版本能在不破壞程式碼的前提下賦予它們語法。下表列出 Nabi 目前的寫法：
 
 | 關鍵字  | 保留用途     | Nabi 目前的寫法        |
 |---------|--------------|------------------------|
 | `macro` | 巨集項目     | 元區塊的 `@macro`（[6.8](../006-meta-system/608-meta-blocks.md)） |
 | `defer` | 在作用域結束時執行的陳述式 | `using`（[3.17](../003-expressions/317-using-expression.md)）或 `finally`（[3.14](../003-expressions/314-error-control-flow.md)） |
-| `dyn`   | 無：保留它是為了讓 Rust 的 `dyn Trait` 得到錯誤 | `any Trait`（[2.2](../002-types/202-any-slot.md)、[2.12](../002-types/212-trait-as-type-banned.md)）；`dyn Trait`、`&dyn Trait` 與 `Box<dyn Trait>` 是編譯錯誤，其說明會寫出 `any Trait` |
-| `move`  | 在擷取清單之外，無：保留它是為了讓 Rust 的 `move \|x\| ..` 得到錯誤 | `[move x]` 擷取清單（[4.6.11](../004-functions/406-capture-semantics.md#4611-移動擷取move-x-擷取清單)）；`move \|..\|` 是說明這一點的編譯錯誤 |
+| `dyn`   | 無：保留它是為了不讓任何程式把它用作名稱 | `any Trait`（[2.2](../002-types/202-any-slot.md)、[2.12](../002-types/212-trait-as-type-banned.md)） |
+| `move`  | 在擷取清單之外，無：保留它是為了不讓任何程式把它用作名稱 | `[move x]` 擷取清單（[4.6.11](../004-functions/406-capture-semantics.md#4611-移動擷取move-x-擷取清單)） |
 | `gen`   | 產生器形式   | `yield fn`、`yield { .. }`、`yield \|\| ..`（[4.11](../004-functions/411-generators.md)） |
 | `do`    | 在主體之後才測試條件的迴圈 | `loop { ..; if !cond { break } }`（[3.13](../003-expressions/313-loop-expressions.md)） |
 

@@ -91,7 +91,7 @@
 | `⊂ ⊆` | U+2282、U+2286 | 子集（`is_proper_subset`、`is_subset`） |
 | `∪ ∩` | U+222A、U+2229 | 聯集、交集（`union`、`intersection`） |
 
-`∈ ∉` 也有 ASCII 拼法 `in` 與 `!in`，由剖析器而非語彙分析器讀取：在運算子位置，字詞 `in` 是 `∈`，直接寫在 `in` 之前（不帶空格）的 `!` 是 `∉`。`x ! in xs` 與 Python 的 `x not in xs` 是錯誤，其說明會提示寫 `!in`。
+`∈ ∉` 也有 ASCII 拼法 `in` 與 `!in`，由剖析器而非語彙分析器讀取：在運算子位置，字詞 `in` 是 `∈`，直接寫在 `in` 之前（不帶空格）的 `!` 是 `∉`。`x ! in xs` 是錯誤，其說明會提示寫 `!in`。
 
 運算子字元全都選自具有 Unicode `Pattern_Syntax` 屬性的碼位。`∑ ∏ ∫` 屬於 `Pattern_Syntax`，但已被指定為識別字字元（[1.4.1](104-identifiers.md#數學記號設定檔)），因此它們不是運算子。
 

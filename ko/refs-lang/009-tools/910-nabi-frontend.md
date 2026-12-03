@@ -748,7 +748,7 @@ nabi cache clean                            # 안의 것을 모두 지움
 
 스크립트는 lockfile과 빌드를 `cache/scripts/<hash>/`에 둡니다. 키는 스크립트 경로와, 스크립트가 닿는 모든 파일의 경로와 블록입니다. 스크립트의 실행 파일은 빌드를 이루는 모든 것을 키로 캐시합니다. 여기에는 스크립트가 포함하는 모든 파일과 그 라이브러리가 들어갑니다.
 
-스크립트에 없는 패키지를 `use x::..`로 쓰면 에러입니다. 에러는 실행할 명령 ``run `nabi add x <file>` ``을 help로 주고, 활성 환경에 `x`가 있으면 note를 덧붙입니다. 패키지 안에서는 `nabi add x`를 제안합니다. `import x`(와 `include` / `require`)는 에러입니다. help는 파일 옆에 `x.nabi`가 있으면 `mod x;`, `x`가 경로 루트이거나 파일이 선언한 모듈이면 `use`, 그 밖에는 `nabi add x <file>`입니다.
+스크립트에 없는 패키지를 `use x::..`로 쓰면 에러입니다. 에러는 실행할 명령 ``run `nabi add x <file>` ``을 help로 주고, 활성 환경에 `x`가 있으면 note를 덧붙입니다. 패키지 안에서는 `nabi add x`를 제안합니다.
 
 ````nabi
 //! ```nabion
