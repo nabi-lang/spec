@@ -184,7 +184,7 @@ error: the cell panicked; the session is unchanged
 hi
 ```
 
-마지막 식의 값을 `Display`로, 없으면 `Debug`로 자동 출력합니다. 뒤에 `?`를 붙이면(`xs?`) `Debug`로 출력하고, `:type xs`는 타입만 출력합니다. `Display`와 `Debug`가 모두 없는 값(`?`를 붙였다면 `Debug`가 없는 값)은 타입 이름만 출력합니다. 이름은 `type_name_of_val`([stdlib 2.12.4](../../refs-standard-libraries/200-core/212-reflect.md#2124-repl-출력))로 얻고, `any` 값이면 담은 타입의 이름입니다. `Display`가 없고 `Debug`가 이름뿐인 반복자(`Map` 같은 어댑터)나 `Debug`가 없는 반복자는 타입 이름 뒤에 ``(an iterator: `.collect()` gives its items)``를 붙여 출력합니다. 반복자를 소비하지는 않습니다. `let` 셀은 아무것도 출력하지 않습니다. Jupyter 노트북에서는 `RichDisplay`가 있는 값이 대신 MIME 묶음을 보여 줍니다([9.8.2](908-jupyter-integration.md#982-로컬-네이티브-커널-동작)).
+마지막 식의 값을 `Display`로, 없으면 `Debug`로 자동 출력합니다. 뒤에 `?`를 붙이면(`xs?`) `Debug`로 출력하고, `:type xs`는 타입만 출력합니다. `Display`와 `Debug`가 모두 없는 값(`?`를 붙였다면 `Debug`가 없는 값)은 타입 이름만 출력합니다. 이름은 `type_name_of_val`([stdlib 2.12.4](../../refs-standard-libraries/200-core/212-reflect.md#2124-repl-출력))로 얻고, `any` 값이면 담은 타입의 이름입니다. 함수 값이 아니면 이름 뒤에 ``(no `Debug`: `#[derive(Debug)]` on it shows the value)``를 붙입니다. `Display`가 없고 `Debug`가 이름뿐인 반복자(`Map` 같은 어댑터)나 `Debug`가 없는 반복자는 타입 이름 뒤에 ``(an iterator: `.collect()` gives its items)``를 붙여 출력합니다. 반복자를 소비하지는 않습니다. `let` 셀은 아무것도 출력하지 않습니다. Jupyter 노트북에서는 `RichDisplay`가 있는 값이 대신 MIME 묶음을 보여 줍니다([9.8.2](908-jupyter-integration.md#982-로컬-네이티브-커널-동작)).
 
 ```
 >>> let xs = [1, 2, 3];

@@ -184,7 +184,7 @@ error: the cell panicked; the session is unchanged
 hi
 ```
 
-最后一个表达式的值用 `Display` 打印，没有则用 `Debug`。末尾的 `?`（如 `xs?`）改为打印 `Debug` 形式，`:type xs` 只打印类型。既没有 `Display` 也没有 `Debug`（对 `?` 而言是没有 `Debug`）的值只打印其类型名（`type_name_of_val`，[标准库 2.12.4](../../refs-standard-libraries/200-core/212-reflect.md#2124-repl-输出)：`any` 值给出它所持有的类型）。没有 `Display` 且 `Debug` 形式只是一个名字（如 `Map` 这样的适配器）或没有 `Debug` 的迭代器，打印其类型名并接上 ``(an iterator: `.collect()` gives its items)``；不会消耗它。`let` 单元格不打印任何内容。在 Jupyter 笔记本中，具有 `RichDisplay` 的值改为显示其 MIME 包（[9.8.2](908-jupyter-integration.md#982-本地原生内核运行方式)）。
+最后一个表达式的值用 `Display` 打印，没有则用 `Debug`。末尾的 `?`（如 `xs?`）改为打印 `Debug` 形式，`:type xs` 只打印类型。既没有 `Display` 也没有 `Debug`（对 `?` 而言是没有 `Debug`）的值只打印其类型名（`type_name_of_val`，[标准库 2.12.4](../../refs-standard-libraries/200-core/212-reflect.md#2124-repl-输出)：`any` 值给出它所持有的类型），函数值以外还接上 ``(no `Debug`: `#[derive(Debug)]` on it shows the value)``。没有 `Display` 且 `Debug` 形式只是一个名字（如 `Map` 这样的适配器）或没有 `Debug` 的迭代器，打印其类型名并接上 ``(an iterator: `.collect()` gives its items)``；不会消耗它。`let` 单元格不打印任何内容。在 Jupyter 笔记本中，具有 `RichDisplay` 的值改为显示其 MIME 包（[9.8.2](908-jupyter-integration.md#982-本地原生内核运行方式)）。
 
 ```
 >>> let xs = [1, 2, 3];

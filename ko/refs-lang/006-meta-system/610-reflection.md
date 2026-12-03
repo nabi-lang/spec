@@ -124,10 +124,10 @@ REPL은 평범한 마지막 식을 `Display`로 출력하고, 그것이 없으�
 Config { host: "h", port: 80 }
 
 >>> Opaque { id: 1 }
-Opaque
+Opaque (no `Debug`: `#[derive(Debug)]` on it shows the value)
 ```
 
-둘 다 없는 값(뒤에 `?`를 붙였다면 `Debug`가 없는 값)은 타입 이름만 출력합니다. REPL과 Jupyter의 셀 세션([9.7](../009-tools/907-jit-cells.md))이 이 방식으로 출력합니다.
+둘 다 없는 값(뒤에 `?`를 붙였다면 `Debug`가 없는 값)은 타입 이름과 `Debug`가 없다는 안내를 출력합니다. REPL과 Jupyter의 셀 세션([9.7](../009-tools/907-jit-cells.md))이 이 방식으로 출력합니다.
 
 ## 6.10.4. 전역 `typeof` / `sizeof` 함수 없음
 

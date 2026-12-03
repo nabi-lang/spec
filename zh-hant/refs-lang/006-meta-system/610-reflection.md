@@ -124,10 +124,10 @@ Config::fields()[1].type_name      // "i32"
 Config { host: "h", port: 80 }
 
 >>> Opaque { id: 1 }
-Opaque
+Opaque (no `Debug`: `#[derive(Debug)]` on it shows the value)
 ```
 
-兩者都沒有的值（對結尾的 `?` 而言是沒有 `Debug`）只印出其型別名稱。REPL 與 Jupyter 儲存格工作階段使用這種行為（[9.7](../009-tools/907-jit-cells.md)）。
+兩者都沒有的值（對結尾的 `?` 而言是沒有 `Debug`）印出其型別名稱，並說明它沒有 `Debug`。REPL 與 Jupyter 儲存格工作階段使用這種行為（[9.7](../009-tools/907-jit-cells.md)）。
 
 ## 6.10.4. 沒有全域的 `typeof` / `sizeof` 函式
 
