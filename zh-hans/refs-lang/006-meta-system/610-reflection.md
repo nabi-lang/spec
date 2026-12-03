@@ -124,10 +124,10 @@ REPL 打印单独的最后一个表达式时，使用 `Display`，否则使用 `
 Config { host: "h", port: 80 }
 
 >>> Opaque { id: 1 }
-Opaque
+Opaque (no `Debug`: `#[derive(Debug)]` on it shows the value)
 ```
 
-两者都没有实现的值（对末尾带 `?` 的情形而言是没有 `Debug`）只打印其类型名。REPL 和 Jupyter 单元格会话都使用这一行为（[9.7](../009-tools/907-jit-cells.md)）。
+两者都没有实现的值（对末尾带 `?` 的情形而言是没有 `Debug`）打印其类型名，并说明它没有 `Debug`。REPL 和 Jupyter 单元格会话都使用这一行为（[9.7](../009-tools/907-jit-cells.md)）。
 
 ## 6.10.4. 没有全局 `typeof` / `sizeof` 函数
 

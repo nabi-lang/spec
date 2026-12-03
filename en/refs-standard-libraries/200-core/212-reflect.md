@@ -221,7 +221,7 @@ The REPL prints a bare last expression with `Display`, else `Debug`, a trailing 
 User { id: 1, name: "Alice" }
 ```
 
-A bare expression uses `Display`, else `Debug`, and a trailing `?` uses `Debug`. A value without either (`Debug` for a trailing `?`) prints only its type name; an `any` value, the name of the type it holds.
+A bare expression uses `Display`, else `Debug`, and a trailing `?` uses `Debug`. A value without either (`Debug` for a trailing `?`) prints its type name and that it has no `Debug` (a function, its type alone); an `any` value, the name of the type it holds.
 
 ## 2.12.5. Module mapping
 

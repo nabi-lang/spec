@@ -124,10 +124,10 @@ When the REPL prints a bare last expression it uses `Display`, else `Debug`; a t
 Config { host: "h", port: 80 }
 
 >>> Opaque { id: 1 }
-Opaque
+Opaque (no `Debug`: `#[derive(Debug)]` on it shows the value)
 ```
 
-A value without either (`Debug` for a trailing `?`) prints only its type name. This behavior is used by REPL and Jupyter cell sessions ([9.7](../009-tools/907-jit-cells.md)).
+A value without either (`Debug` for a trailing `?`) prints its type name and that it has no `Debug`. This behavior is used by REPL and Jupyter cell sessions ([9.7](../009-tools/907-jit-cells.md)).
 
 ## 6.10.4. No global `typeof` / `sizeof` functions
 
