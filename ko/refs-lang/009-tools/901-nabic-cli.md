@@ -202,7 +202,7 @@ fn parse_1kb(b: bench::Bench) {
 }
 ```
 
-`b.iter(f)`가 측정 전체(보정, 예열, 표본 수집)를 맡고, 결과는 black_box를 거칩니다. `hint::black_box`([`core::hint`](../../refs-standard-libraries/200-core/README.md#벤치마크--최적화-힌트))는 옵티마이저가 꿰뚫어 볼 수 없는 항등 함수입니다. 측정 구간의 입력과 결과에 적용하면 작업이 구간 밖으로 끌려 나가거나 상수로 접히지 않습니다. `b.set_bytes(n)` / `b.set_items(n)`은 처리량 열을 더합니다. `Bench`, `black_box`, 통계는 라이브러리 API이고, 측정 방법은 [9.9.11](909-debug-tools.md#9911-벤치마크)에서 정의합니다.
+`b.iter(f)`가 측정 전체(보정, 예열, 표본 수집)를 맡고, 결과는 black_box를 거칩니다. `hint::black_box`([`core::hint`](../../refs-standard-libraries/200-core/226-hint.md))는 최적화기가 꿰뚫어 볼 수 없는 항등 함수입니다. 측정 구간의 입력과 결과에 적용하면 작업이 구간 밖으로 끌려 나가거나 상수로 접히지 않습니다. `b.set_bytes(n)` / `b.set_items(n)`은 처리량 열을 더합니다. `Bench`, `black_box`, 통계는 라이브러리 API이고, 측정 방법은 [9.9.11](909-debug-tools.md#9911-벤치마크)에서 정의합니다.
 
 표본 하나의 호출 횟수, 표본 수, 출력 형식은 러너인 `nabi bench`의 옵션입니다([9.10.1](910-nabi-frontend.md#9101-서브명령과-전역-옵션)).
 

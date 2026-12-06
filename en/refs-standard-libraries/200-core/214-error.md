@@ -250,7 +250,7 @@ mod panic {                         // core::panic
 }
 ```
 
-Each function has return type `-> !` (never) and never returns normally. `panic` and `unreachable` are `#[track_caller]`: the reported location is the first caller outside a `#[track_caller]` chain.
+Each function has return type `-> !` (never) and never returns normally. `panic` and `unreachable` are `#[track_caller]`: the reported location is the first caller outside a `#[track_caller]` chain. Each function of `core::panic` is specified in [2.27](227-panic.md).
 
 ### Where panics occur
 

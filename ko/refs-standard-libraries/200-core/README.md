@@ -49,10 +49,12 @@ core 계층의 모듈을 영역별로 나누면 다음과 같습니다. 항목 �
 
 - [2.7. iter (`Iterator`, `IntoIterator`, `Range`, `RangeInclusive`)](207-iter.md): `iter`, `range`
 - [2.8. `Stream` (async iterator)](208-stream.md): `stream`
+- [2.28. `range::` - 범위 타입 (`Range`, `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`, `Step`)](228-range.md): `range`
 
 ### 컬렉션
 
 - [2.9. 컬렉션 (`List`, `Dict`, `Set`, `Slice`, `Deque`, `BinaryHeap`, `SortedDict` / `SortedSet`, 배열, 튜플)](209-collections.md): `collections`, `array`, `tuple`
+- [2.29. `tuple::` - 튜플 트레잇 구현](229-tuple.md): `tuple`
 
 ### 포맷 / 변환
 
@@ -67,6 +69,7 @@ core 계층의 모듈을 영역별로 나누면 다음과 같습니다. 항목 �
 ### 에러 / 문자열
 
 - [2.14. 에러 (`Error`, `Result`, `TypeError`, `ValueError`, `OverflowError`, `panic`)](214-error.md): `error`, `panic`
+- [2.27. `panic::` - panic과 단언 (`panic`, `unreachable`, `oom`, `assert`, `assert_eq`, `assert_ne`)](227-panic.md): `panic`
 - [2.15. 문자열 (`str`, `StrBuf`, `char`, `c_char`, 유니코드 정규화와 분할)](215-string.md): `str`
 
 ### 동시성 / 비동기
@@ -96,17 +99,8 @@ core 계층의 모듈을 영역별로 나누면 다음과 같습니다. 항목 �
 
 ### 벤치마크 / 최적화 힌트
 
-- `bench` - `#[bench]` 함수가 받는 핸들 `Bench`. 측정 방법은 [refs-lang 9.9.11](../../refs-lang/009-tools/909-debug-tools.md#9911-벤치마크)에 있습니다.
-
-  ```nabi
-  pub struct Bench { /* 비공개 필드 */ }   // Debug: `Bench { name: "parse_1kb", .. }`
-  impl Bench {
-      pub fn iter<T>(ref self, f: fn() -> T);  // f를 보정, 예열, 표본 수집 후 보고
-      pub fn set_bytes(ref self, n: i64);      // 호출당 바이트 수: 처리량 열을 더함
-      pub fn set_items(ref self, n: i64);      // 호출당 항목 수: 처리량 열을 더함
-  }
-  ```
-- `hint` - `black_box<T>(x: T) -> T`: `x`를 그대로 돌려주지만 최적화기가 들여다보지 못하므로, `x`를 만든 계산도 결과의 사용도 접혀 사라지지 않습니다. 벤치마크는 시간을 재는 구간의 입력과 결과를 이것으로 감쌉니다.
+- [2.25. `bench::` - 벤치마크 핸들 (`Bench`)](225-bench.md): `bench`
+- [2.26. `hint::` - 최적화 힌트 (`black_box`)](226-hint.md): `hint`
 
 > [!NOTE]
 > 이식 가능한 SIMD 벡터는 core 계층에 있습니다([2.24](224-simd.md)). 텐서, 자동 미분, GPU 같은 과학 컴퓨팅 영역은 core 계층에 두지 않고 **외부 라이브러리**로 분리합니다. 외부 라이브러리는 이후 릴리스에 도입할 예정인 백엔드 인터페이스로 컴파일러 백엔드에 닿습니다.

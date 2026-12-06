@@ -322,7 +322,7 @@ for d in Weekday::Mon..=Weekday::Fri {
 
 ## 2.7.4. `Range<T>` / `RangeInclusive<T>` / `RangeFrom<T>` / `RangeTo<T>` / `RangeToInclusive<T>` / `RangeFull`
 
-[refs-lang 3.7 範圍運算式](../../refs-lang/003-expressions/307-range-expressions.md)的 `a..b` 語法，去語法糖為這些標準函式庫型別。
+[refs-lang 3.7 範圍運算式](../../refs-lang/003-expressions/307-range-expressions.md)的 `a..b` 語法，去語法糖為這些標準函式庫型別。它們的 trait 實作與迭代規則列於 [2.28](228-range.md)。
 
 ### `Range<T>`：`a..b`（不含終點）
 

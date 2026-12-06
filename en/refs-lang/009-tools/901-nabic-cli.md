@@ -202,7 +202,7 @@ fn parse_1kb(b: bench::Bench) {
 }
 ```
 
-`b.iter(f)` performs the whole measurement (calibrate, warm up, sample); its result is black-boxed. `hint::black_box` ([`core::hint`](../../refs-standard-libraries/200-core/README.md#benchmarks--optimizer-hints)) is an identity the optimizer cannot see through. Apply it to the inputs and result of the timed region so the work is neither hoisted out nor folded away. `b.set_bytes(n)` / `b.set_items(n)` add a throughput column. `Bench`, `black_box` and the statistics are library API; the method is defined in [9.9.11](909-debug-tools.md#9911-benchmarks).
+`b.iter(f)` performs the whole measurement (calibrate, warm up, sample); its result is black-boxed. `hint::black_box` ([`core::hint`](../../refs-standard-libraries/200-core/226-hint.md)) is an identity the optimizer cannot see through. Apply it to the inputs and result of the timed region so the work is neither hoisted out nor folded away. `b.set_bytes(n)` / `b.set_items(n)` add a throughput column. `Bench`, `black_box` and the statistics are library API; the method is defined in [9.9.11](909-debug-tools.md#9911-benchmarks).
 
 The calls per sample, the number of samples and the output form are options of the runner, `nabi bench` ([9.10.1](910-nabi-frontend.md#9101-subcommands-and-global-options)).
 

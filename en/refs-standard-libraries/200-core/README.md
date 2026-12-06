@@ -49,10 +49,12 @@ The modules provided by the core tier, grouped by area. Each entry ends with the
 
 - [2.7. iter (`Iterator`, `IntoIterator`, `Range`, `RangeInclusive`)](207-iter.md): `iter`, `range`
 - [2.8. `Stream` (async iterator)](208-stream.md): `stream`
+- [2.28. `range::` - range types (`Range`, `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`, `Step`)](228-range.md): `range`
 
 ### Collections
 
 - [2.9. Collections (`List`, `Dict`, `Set`, `Slice`, `Deque`, `BinaryHeap`, `SortedDict` / `SortedSet`, arrays, tuples)](209-collections.md): `collections`, `array`, `tuple`
+- [2.29. `tuple::` - tuple trait implementations](229-tuple.md): `tuple`
 
 ### Formatting / conversion
 
@@ -67,6 +69,7 @@ The modules provided by the core tier, grouped by area. Each entry ends with the
 ### Errors / strings
 
 - [2.14. Errors (`Error`, `Result`, `TypeError`, `ValueError`, `OverflowError`, `panic`)](214-error.md): `error`, `panic`
+- [2.27. `panic::` - panics and assertions (`panic`, `unreachable`, `oom`, `assert`, `assert_eq`, `assert_ne`)](227-panic.md): `panic`
 - [2.15. Strings (`str`, `StrBuf`, `char`, `c_char`, Unicode normalization and segmentation)](215-string.md): `str`
 
 ### Concurrency / async
@@ -96,17 +99,8 @@ The modules provided by the core tier, grouped by area. Each entry ends with the
 
 ### Benchmarks / optimizer hints
 
-- `bench` - `Bench`, the handle a `#[bench]` fn receives. The measurement is specified in [refs-lang 9.9.11](../../refs-lang/009-tools/909-debug-tools.md#9911-benchmarks).
-
-  ```nabi
-  pub struct Bench { /* private fields */ }   // Debug: `Bench { name: "parse_1kb", .. }`
-  impl Bench {
-      pub fn iter<T>(ref self, f: fn() -> T);  // calibrate, warm up, sample and report f
-      pub fn set_bytes(ref self, n: i64);      // bytes per call: adds a throughput column
-      pub fn set_items(ref self, n: i64);      // items per call: adds a throughput column
-  }
-  ```
-- `hint` - `black_box<T>(x: T) -> T`: returns `x` unchanged, but the optimizer cannot see through it, so neither the computation that produced `x` nor a use of the result is folded away. Benchmarks wrap the inputs and result of a timed region with it.
+- [2.25. `bench::` - the benchmark handle (`Bench`)](225-bench.md): `bench`
+- [2.26. `hint::` - optimizer hints (`black_box`)](226-hint.md): `hint`
 
 > [!NOTE]
 > Portable SIMD vectors are in the core tier ([2.24](224-simd.md)). Scientific computing areas such as tensors, automatic differentiation and GPU are not part of the core tier; they are split out into **external libraries**. External libraries reach the compiler's backend through the backend interface, planned for a later release.

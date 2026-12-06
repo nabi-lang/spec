@@ -49,10 +49,12 @@ core 层级提供的模块按领域分组如下。每一项的末尾列出它所
 
 - [2.7. iter（`Iterator`、`IntoIterator`、`Range`、`RangeInclusive`）](207-iter.md)：`iter`、`range`
 - [2.8. `Stream`（异步迭代器）](208-stream.md)：`stream`
+- [2.28. `range::`：区间类型（`Range`、`RangeInclusive`、`RangeFrom`、`RangeTo`、`RangeToInclusive`、`RangeFull`、`Step`）](228-range.md)：`range`
 
 ### 集合类型
 
 - [2.9. 集合类型（`List`、`Dict`、`Set`、`Slice`、`Deque`、`BinaryHeap`、`SortedDict` / `SortedSet`、数组、元组）](209-collections.md)：`collections`、`array`、`tuple`
+- [2.29. `tuple::`：元组的 trait 实现](229-tuple.md)：`tuple`
 
 ### 格式化 / 转换
 
@@ -67,6 +69,7 @@ core 层级提供的模块按领域分组如下。每一项的末尾列出它所
 ### 错误 / 字符串
 
 - [2.14. 错误（`Error`、`Result`、`TypeError`、`ValueError`、`OverflowError`、`panic`）](214-error.md)：`error`、`panic`
+- [2.27. `panic::`：panic 与断言（`panic`、`unreachable`、`oom`、`assert`、`assert_eq`、`assert_ne`）](227-panic.md)：`panic`
 - [2.15. 字符串（`str`、`StrBuf`、`char`、`c_char`、Unicode 规范化与分段）](215-string.md)：`str`
 
 ### 并发 / 异步
@@ -96,17 +99,8 @@ core 层级提供的模块按领域分组如下。每一项的末尾列出它所
 
 ### 基准测试 / 优化器提示
 
-- `bench`：`Bench`，即 `#[bench]` 函数接收的句柄。测量方式在 [refs-lang 9.9.11](../../refs-lang/009-tools/909-debug-tools.md#9911-基准测试) 中规定。
-
-  ```nabi
-  pub struct Bench { /* private fields */ }   // Debug: `Bench { name: "parse_1kb", .. }`
-  impl Bench {
-      pub fn iter<T>(ref self, f: fn() -> T);  // calibrate, warm up, sample and report f
-      pub fn set_bytes(ref self, n: i64);      // bytes per call: adds a throughput column
-      pub fn set_items(ref self, n: i64);      // items per call: adds a throughput column
-  }
-  ```
-- `hint`：`black_box<T>(x: T) -> T`：原样返回 `x`，但优化器无法看穿它，因此既不会把产生 `x` 的计算折叠掉，也不会把对结果的使用折叠掉。基准测试用它包住计时区域的输入和结果。
+- [2.25. `bench::`：基准测试句柄（`Bench`）](225-bench.md)：`bench`
+- [2.26. `hint::`：优化器提示（`black_box`）](226-hint.md)：`hint`
 
 > [!NOTE]
 > 可移植的 SIMD 向量属于 core 层级（[2.24](224-simd.md)）。张量、自动微分、GPU 等科学计算领域不属于 core 层级，而是拆分为**外部库**。外部库通过后端接口接入编译器的后端，该接口计划在以后的版本中提供。

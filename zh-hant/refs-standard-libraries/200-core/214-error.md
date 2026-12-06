@@ -250,7 +250,7 @@ mod panic {                         // core::panic
 }
 ```
 
-每個函式的回傳型別都是 `-> !`（never），絕不會正常回傳。`panic` 與 `unreachable` 帶有 `#[track_caller]`：回報的位置是 `#[track_caller]` 鏈之外的第一個呼叫者。
+每個函式的回傳型別都是 `-> !`（never），絕不會正常回傳。`panic` 與 `unreachable` 帶有 `#[track_caller]`：回報的位置是 `#[track_caller]` 鏈之外的第一個呼叫者。`core::panic` 的每個函式規範於 [2.27](227-panic.md)。
 
 ### panic 發生之處
 

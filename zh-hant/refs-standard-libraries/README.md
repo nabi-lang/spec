@@ -91,6 +91,11 @@ std   (target-dep; uses core + bare)
 - 2.22. [`encoding::`：十六進位與 base64](200-core/222-encoding.md)
 - 2.23. [`io::`：位元組串流與標準 I/O（`Read`、`BufRead`、`Write`、`Seek`、非同步對應版本）](200-core/223-io.md)
 - 2.24. [`simd::`：可攜式 SIMD 向量（`Simd`、`Mask`、`f32x4`、...）](200-core/224-simd.md)
+- 2.25. [`bench::`：基準測試控制代碼（`Bench`）](200-core/225-bench.md)
+- 2.26. [`hint::`：最佳化器提示（`black_box`）](200-core/226-hint.md)
+- 2.27. [`panic::`：panic 與斷言（`panic`、`unreachable`、`assert`、...）](200-core/227-panic.md)
+- 2.28. [`range::`：範圍型別（`Range`、`RangeInclusive`、...、`Step`）](200-core/228-range.md)
+- 2.29. [`tuple::`：元組的 trait 實作](200-core/229-tuple.md)
 
 > [!NOTE]
 > 張量、自動微分、GPU 等科學計算／AI 領域不屬於標準函式庫，而是拆分為外部函式庫。外部函式庫透過後端介面接觸編譯器的後端，該介面預計在之後的版本推出。

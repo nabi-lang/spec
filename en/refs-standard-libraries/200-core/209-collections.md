@@ -588,6 +588,7 @@ let (n, s, b) = t;
 |--------------|-------------------------------|
 | `Clone`      | Every component `Clone`       |
 | `Copy`       | Every component `Copy`        |
+| `Default`    | Every component `Default`     |
 | `Debug`      | Every component `Debug`       |
 | `PartialEq`  | Every component `PartialEq`   |
 | `Eq`         | Every component `Eq`          |
@@ -595,7 +596,7 @@ let (n, s, b) = t;
 | `Ord`        | Every component `Ord`         |
 | `Hash`       | Every component `Hash`        |
 
-The traits in the table are provided by `core::tuple` for tuples of 1 to 12 elements. `PartialOrd` / `Ord` are lexicographic (from the first element; the first differing element decides), so `<` / `<=` / `>` / `>=` can be used on tuples directly (`(1, "b") < (1, "c")`).
+The traits in the table are provided by `core::tuple` for tuples of 1 to 12 elements ([2.29](229-tuple.md)). `PartialOrd` / `Ord` are lexicographic (from the first element; the first differing element decides), so `<` / `<=` / `>` / `>=` can be used on tuples directly (`(1, "b") < (1, "c")`).
 
 `Display` is not derived automatically; implementing it directly where needed is recommended.
 

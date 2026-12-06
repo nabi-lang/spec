@@ -565,7 +565,7 @@ Microbenchmarks are run with the following command.
 nabi bench
 ```
 
-`nabic bench` builds the benchmark harness and `nabi bench` ([9.10](910-nabi-frontend.md)) runs it ([9.1.2](901-nabic-cli.md#nabic-bench-benchmarks)), measuring the functions marked `#[bench]` one at a time in an `-O2` build. Each takes a `Bench` handle and times a closure through `b.iter`, so setup outside the closure is not measured. The measurement is:
+`nabic bench` builds the benchmark harness and `nabi bench` ([9.10](910-nabi-frontend.md)) runs it ([9.1.2](901-nabic-cli.md#nabic-bench-benchmarks)), measuring the functions marked `#[bench]` one at a time in an `-O2` build. Each takes a `Bench` handle ([stdlib 2.25](../../refs-standard-libraries/200-core/225-bench.md)) and times a closure through `b.iter`, so setup outside the closure is not measured. The measurement is:
 
 1. **Clock.** A monotonic nanosecond clock. Its fixed overhead is amortized by timing `iters` calls per sample, never a single call.
 2. **Calibration.** Unless `--iters` is given, `iters` is raised until one sample takes about 100 ms, so clock quantization and overhead are negligible.

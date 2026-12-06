@@ -49,10 +49,12 @@ core 層級提供的模組，依領域分組。每個項目最後列出它所規
 
 - [2.7. iter（`Iterator`、`IntoIterator`、`Range`、`RangeInclusive`）](207-iter.md)：`iter`、`range`
 - [2.8. `Stream`（非同步迭代器）](208-stream.md)：`stream`
+- [2.28. `range::`：範圍型別（`Range`、`RangeInclusive`、`RangeFrom`、`RangeTo`、`RangeToInclusive`、`RangeFull`、`Step`）](228-range.md)：`range`
 
 ### 集合型別
 
 - [2.9. 集合型別（`List`、`Dict`、`Set`、`Slice`、`Deque`、`BinaryHeap`、`SortedDict` / `SortedSet`、陣列、元組）](209-collections.md)：`collections`、`array`、`tuple`
+- [2.29. `tuple::`：元組的 trait 實作](229-tuple.md)：`tuple`
 
 ### 格式化／轉換
 
@@ -67,6 +69,7 @@ core 層級提供的模組，依領域分組。每個項目最後列出它所規
 ### 錯誤／字串
 
 - [2.14. 錯誤（`Error`、`Result`、`TypeError`、`ValueError`、`OverflowError`、`panic`）](214-error.md)：`error`、`panic`
+- [2.27. `panic::`：panic 與斷言（`panic`、`unreachable`、`oom`、`assert`、`assert_eq`、`assert_ne`）](227-panic.md)：`panic`
 - [2.15. 字串（`str`、`StrBuf`、`char`、`c_char`、Unicode 正規化與切分）](215-string.md)：`str`
 
 ### 並行／非同步
@@ -96,17 +99,8 @@ core 層級提供的模組，依領域分組。每個項目最後列出它所規
 
 ### 基準測試／最佳化器提示
 
-- `bench`：`Bench`，`#[bench]` 函式收到的控制代碼。量測方式規範於 [refs-lang 9.9.11](../../refs-lang/009-tools/909-debug-tools.md#9911-基準測試)。
-
-  ```nabi
-  pub struct Bench { /* private fields */ }   // Debug: `Bench { name: "parse_1kb", .. }`
-  impl Bench {
-      pub fn iter<T>(ref self, f: fn() -> T);  // calibrate, warm up, sample and report f
-      pub fn set_bytes(ref self, n: i64);      // bytes per call: adds a throughput column
-      pub fn set_items(ref self, n: i64);      // items per call: adds a throughput column
-  }
-  ```
-- `hint`：`black_box<T>(x: T) -> T`：原樣回傳 `x`，但最佳化器無法看穿它，因此產生 `x` 的計算和對結果的使用都不會被摺疊消除。基準測試以它包住計時區段的輸入和結果。
+- [2.25. `bench::`：基準測試控制代碼（`Bench`）](225-bench.md)：`bench`
+- [2.26. `hint::`：最佳化器提示（`black_box`）](226-hint.md)：`hint`
 
 > [!NOTE]
 > 可攜式 SIMD 向量屬於 core 層級（[2.24](224-simd.md)）。張量、自動微分和 GPU 等科學計算領域不屬於 core 層級，
