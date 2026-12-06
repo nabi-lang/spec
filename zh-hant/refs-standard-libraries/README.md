@@ -115,6 +115,7 @@ std   (target-dep; uses core + bare)
 - 3.9. [`random::`：亂數位元組、產生器與分布](300-std/309-random.md)
 - 3.10. [`os::`：只有部分作業系統才有的功能（`unix` / `linux` / `windows`）](300-std/310-os.md)
 - 3.12. [`panic::`：panic 鉤子（`set_hook` / `take_hook`）](300-std/312-panic.md)
+- 3.14. [`terminal::`：終端機尺寸與 raw 模式（`size` / `raw_mode`）](300-std/314-terminal.md)
 - `wit::`：產生的 WIT 繫結所呼叫的 component model 非同步 ABI（[1.8](100-bare/108-wit.md)）；屬於繫結內部，不在此規範。
 
 ---

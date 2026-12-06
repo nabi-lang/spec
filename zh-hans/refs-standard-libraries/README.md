@@ -114,6 +114,7 @@ std   (target-dep; uses core + bare)
 - 3.9. [`random::`：随机字节、生成器与分布](300-std/309-random.md)
 - 3.10. [`os::`：只有部分操作系统才有的功能（`unix` / `linux` / `windows`）](300-std/310-os.md)
 - 3.12. [`panic::`：panic 钩子（`set_hook` / `take_hook`）](300-std/312-panic.md)
+- 3.14. [`terminal::`：终端尺寸与 raw 模式（`size` / `raw_mode`）](300-std/314-terminal.md)
 - `wit::`：生成的 WIT 绑定所调用的组件模型异步 ABI（[1.8](100-bare/108-wit.md)）；属于绑定内部，此处不作规定。
 
 ---
