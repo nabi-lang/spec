@@ -1,6 +1,6 @@
 # 3. Std 層級
 
-標準函式庫中相依於目標的部分。它涵蓋檔案系統、網路、時間、作業系統執行緒、環境變數、行程、路徑、NABION 格式、作業系統亂數來源、特定作業系統的項目、外掛、panic 鉤子、熱重載與回溯擷取，可用性隨使用者的環境（作業系統 / 平台）而異。
+標準函式庫中相依於目標的部分。它涵蓋檔案系統、網路、時間、作業系統執行緒、環境變數、行程、路徑、NABION 格式、作業系統亂數來源、特定作業系統的項目、外掛、panic 鉤子、熱重載、終端機與回溯擷取，可用性隨使用者的環境（作業系統 / 平台）而異。
 
 ## 位置
 
@@ -37,7 +37,8 @@ use std::thread::Builder;
 - [3.11. `plugin::`：將外掛載入程式](311-plugin.md)
 - [3.12. `panic::`：panic 鉤子（`set_hook` / `take_hook`）](312-panic.md)
 - [3.13. `reload::`：熱重載鉤子與狀態（`point` / `on_reload` / `State`）](313-reload.md)
-- [3.14. `backtrace::`：擷取呼叫堆疊（`Backtrace::capture`）](314-backtrace.md)
+- [3.14. `terminal::`：終端機尺寸與 raw 模式（`size` / `raw_mode`）](314-terminal.md)
+- [3.15. `backtrace::`：擷取呼叫堆疊（`Backtrace::capture`）](315-backtrace.md)
 - `wit::`：產生的 WIT 繫結所呼叫的元件模型非同步 ABI（[1.8](../100-bare/108-wit.md)）。屬於繫結內部：設為公開是為了讓產生的程式碼能取用它，並非供直接呼叫，本規格也不加以規定。
 
 ## 引數慣例
@@ -172,5 +173,6 @@ fn load_config() throws (ConfigError) -> Config {
 | `std::wit`     | 空                  | ✓             | ✓                   | 空               |
 | `std::os`      | 僅限其作業系統（3.10） | 不存在     | 不存在              | 不存在           |
 | `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
+| `std::terminal` | ✓                  | 無終端機（3.14） | 無終端機（3.14） | 無終端機（3.14） |
 
 ✗ 表示模組可以建置，但其操作在執行時以 `IoErrorKind::Unsupported` 失敗；並非在編譯時不存在。`os::unix`、`os::linux` 與 `os::windows` 是例外：它們只存在於各自的目標上。`wit` 在任何地方都存在，但只有在 WASI 目標上才有項目（「空」）。在瀏覽器中，stdout / stderr 送往主機的主控台，stdin 則處於 EOF。各模組規格的可用性一節會更詳細地說明各平台的行為。

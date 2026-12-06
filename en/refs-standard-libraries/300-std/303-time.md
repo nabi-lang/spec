@@ -430,9 +430,17 @@ impl Add<Period> for Zoned { ... }     // calendar time, as add_months then add_
 impl Sub<Period> for Zoned { ... }
 ```
 
-**Where zones come from.** `TimeZone::get` reads a zone of the tz database (IANA) as a TZif file (RFC 8536, versions 1 to 4) from `$TZDIR` when it is set, else from the first of `/usr/share/zoneinfo`, `/usr/lib/zoneinfo`, `/usr/share/lib/zoneinfo` and `/etc/zoneinfo` that exists. Past the last transition in the file, the POSIX `TZ` rule in its footer gives the offsets, so dates far in the future follow the current rules. `UTC`, the other UTC names (`Etc/UTC`, `GMT`, `Zulu`, ...) and offsets (`+09:00`) work with no database. Any other name without a database throws, and the error says that the system has none: Windows and the browser have no tz database, and WASI programs see one only when the host grants the directory. `from_tzif` reads a TZif file the program brings itself (for example with `include_bytes!`), which works on every target. `from_posix` takes a POSIX `TZ` rule (`EST5EDT,M3.2.0,M11.1.0`; its offsets are west positive, as POSIX writes them).
+**Where zones come from.** `TimeZone::get` reads a zone of the tz database (IANA) as a TZif file (RFC 8536, versions 1 to 4) from `$TZDIR` when it is set, else from the first of `/usr/share/zoneinfo`, `/usr/lib/zoneinfo`, `/usr/share/lib/zoneinfo` and `/etc/zoneinfo` that exists. On Android, a name not found there is read from the system's packed tz database: one `tzdata` file that holds every zone behind an index (`/apex/com.android.tzdata/etc/tz/tzdata`, else `/system/usr/share/zoneinfo/tzdata`). Past the last transition in the file, the POSIX `TZ` rule in its footer gives the offsets, so dates far in the future follow the current rules. `UTC`, the other UTC names (`Etc/UTC`, `GMT`, `Zulu`, ...) and offsets (`+09:00`) work with no database. Any other name without a database throws, and the error says that the system has none: Windows and the browser have no tz database, and WASI programs see one only when the host grants the directory. `from_tzif` reads a TZif file the program brings itself (for example with `include_bytes!`), which works on every target. `from_posix` takes a POSIX `TZ` rule (`EST5EDT,M3.2.0,M11.1.0`; its offsets are west positive, as POSIX writes them).
 
-**The local zone.** `TimeZone::local()` reads `$TZ` first: a database name (`Asia/Seoul`), a path to a TZif file (`/usr/share/zoneinfo/Asia/Seoul`, a leading `:` is dropped) or a POSIX rule. Without `$TZ` it reads `/etc/localtime`, named after `/etc/timezone` when that file names a zone, else `localtime`. When none of these gives a zone, it is UTC. It reads files on each call, so a program keeps the result.
+**The local zone.** `TimeZone::local()` reads `$TZ` first: a database name (`Asia/Seoul`), a path to a TZif file (`/usr/share/zoneinfo/Asia/Seoul`, a leading `:` is dropped) or a POSIX rule. A name that no database here has and that is no POSIX rule is the platform's zone below when that zone has the same name (node hands its own `$TZ` to the program), else UTC. Without `$TZ` the zone comes from the platform:
+
+- Linux, macOS and the BSDs: `/etc/localtime`, named after `/etc/timezone` when that file names a zone, else `localtime`.
+- Windows: the zone of the system settings (`GetDynamicTimeZoneInformation`). Its key (`Korea Standard Time`) gives the name through CLDR's windowsZones table (`Asia/Seoul`), generated from a pinned CLDR release. When `$TZDIR` holds a tz database with that name, the zone loads from there. Otherwise it is built from the key's current rules, its bias and its yearly daylight saving dates, as a POSIX rule that applies to every year: an instant before the zone's last rule change can read the wrong offset. When the user has turned off automatic daylight saving adjustment, the zone is the standard offset alone, named by its rule.
+- Android: the `persist.sys.timezone` property, loaded from the system's packed tz database.
+- The browser (`wasm32-unknown-unknown`): the JS host's zone, `Intl.DateTimeFormat().resolvedOptions().timeZone`, with the offsets and transitions `Date` gives for the current year as a POSIX rule that applies to every year. The browser has no tz database to read history from.
+- WASI: UTC. A program that needs another zone gets `$TZ` from the host.
+
+A zone built from a rule has numeric abbreviations (`+09`, `-0330`), as the tz database writes zones without letter abbreviations. When none of these gives a zone, it is UTC. It reads files on each call, so a program keeps the result.
 
 **Gaps and overlaps.** Where the clocks move forward (a gap), some local times never happen; where they move back (an overlap), some happen twice. `in_zone_with` takes the choice, as java.time and Temporal do:
 
@@ -576,8 +584,10 @@ Per-platform implementation mapping:
 | `Instant`    | CLOCK_MONOTONIC | CLOCK_UPTIME_RAW | QueryPerformanceCounter | wasi clock   |
 | `SystemTime` | CLOCK_REALTIME  | CLOCK_REALTIME   | GetSystemTimePreciseAsFileTime | wasi  |
 | `BootTime`   | CLOCK_BOOTTIME  | CLOCK_MONOTONIC (mach_continuous_time, includes sleep) | QueryPerformanceCounter (~ Instant) | (no suspend) |
-| `TimeZone::get` | `$TZDIR`, /usr/share/zoneinfo | /usr/share/zoneinfo | none: `UTC` and offsets only | the host's files when it grants them, else none |
-| `TimeZone::local` | `$TZ`, /etc/localtime | `$TZ`, /etc/localtime | a POSIX rule in `$TZ`, else UTC | `$TZ` when passed in, else UTC |
+| `TimeZone::get` | `$TZDIR`, /usr/share/zoneinfo (Android: the system tzdata) | /usr/share/zoneinfo | none: `UTC` and offsets only | the host's files when it grants them, else none |
+| `TimeZone::local` | `$TZ`, /etc/localtime (Android: persist.sys.timezone) | `$TZ`, /etc/localtime | `$TZ`, else the system zone: its CLDR name from `$TZDIR`, else its rules | `$TZ` when passed in, else UTC |
+
+In the browser (`wasm32-unknown-unknown`) `TimeZone::get` has no database, and `TimeZone::local` is the JS host's `Intl` zone with this year's rules.
 
 ## 3.3.11. Policy summary
 

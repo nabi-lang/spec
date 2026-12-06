@@ -230,7 +230,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `Set::union`、`Set::symmetric_difference` | 先是來自 `self` 的成員，依其順序，再是只在 `other` 中的成員，依其順序 |
 | `Set::intersection`、`Set::difference` | `self` 的順序 |
 | `fs::walk` | 深度優先的前序（目錄先於其項目），每個目錄的項目依名稱排序 |
-| `net::resolve` | 系統解析器的順序，其偏好的位址在前 |
+| `net::resolve`、`net::resolve_async` | 系統解析器的順序，其偏好的位址在前 |
 | `env::vars`、`env::vars_os` | 作業系統保存環境的順序；不排序 |
 | `task::race` | 最先完成的任務勝出；在同一次喚醒時發現已完成的多個任務，由索引最小者勝出；其他任務會被取消 |
 | `task::select` | 依清單順序輪詢；平手時由索引較小者勝出 |

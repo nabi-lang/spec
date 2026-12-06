@@ -87,7 +87,7 @@ std   (target-dep; uses core + bare)
 - 2.19. [`par::` API](200-core/219-par.md)
 - 2.20. [`Future` / `await` 集成](200-core/220-future.md)
 - 2.21. [`crypto::`：哈希、MAC、AEAD、密钥交换、签名](200-core/221-crypto.md)
-- 2.22. [`encoding::`：hex 与 base64](200-core/222-encoding.md)
+- 2.22. [`encoding::`：hex、base32、base64 与百分号编码](200-core/222-encoding.md)
 - 2.23. [`io::`：字节流与标准 I/O（`Read`、`BufRead`、`Write`、`Seek`、异步孪生版本）](200-core/223-io.md)
 - 2.24. [`simd::`：可移植 SIMD 向量（`Simd`、`Mask`、`f32x4`、...）](200-core/224-simd.md)
 - 2.25. [`bench::`：基准测试句柄（`Bench`）](200-core/225-bench.md)
@@ -114,7 +114,8 @@ std   (target-dep; uses core + bare)
 - 3.9. [`random::`：随机字节、生成器与分布](300-std/309-random.md)
 - 3.10. [`os::`：只有部分操作系统才有的功能（`unix` / `linux` / `windows`）](300-std/310-os.md)
 - 3.12. [`panic::`：panic 钩子（`set_hook` / `take_hook`）](300-std/312-panic.md)
-- 3.14. [`backtrace::`：捕获调用栈（`Backtrace::capture`）](300-std/314-backtrace.md)
+- 3.14. [`terminal::`：终端尺寸与 raw 模式（`size` / `raw_mode`）](300-std/314-terminal.md)
+- 3.15. [`backtrace::`：捕获调用栈（`Backtrace::capture`）](300-std/315-backtrace.md)
 - `wit::`：生成的 WIT 绑定所调用的组件模型异步 ABI（[1.8](100-bare/108-wit.md)）；属于绑定内部，此处不作规定。
 
 ---

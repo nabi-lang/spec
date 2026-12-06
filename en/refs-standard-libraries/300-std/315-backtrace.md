@@ -1,4 +1,4 @@
-# 3.14. `backtrace::` - capturing the call stack
+# 3.15. `backtrace::` - capturing the call stack
 
 `std::backtrace` takes the calls in progress on the current thread, where the program asks: each frame's function and the source path and line of its call. It reads the same frame-pointer walk and function table as a panic's backtrace ([refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-backtraces)), and needs no `-g`.
 
@@ -23,7 +23,7 @@ impl Backtrace {
 }
 ```
 
-## 3.14.1. `capture` / `force_capture`
+## 3.15.1. `capture` / `force_capture`
 
 `Backtrace::capture()` follows `NABI_BACKTRACE`, the switch of panic backtraces ([refs-lang 4.14.13](../../refs-lang/004-functions/414-throws.md#41413-panics-and-fatal-errors)): with `1` or `full` it captures the stack, and unset, empty or `0` it returns an empty backtrace whose status is `Disabled` without walking anything. A program can leave `capture()` in its error paths and pay for it only when the user asks for backtraces. `Backtrace::force_capture()` captures whatever the variable says. `Backtrace::disabled()` is an empty `Disabled` backtrace.
 
@@ -33,7 +33,7 @@ The frames are the Nabi functions on the stack, innermost first, starting at the
 - A function inlined into its caller has no frame of its own; the caller's frame gives the line of the call to it. A frame's `file` and `line` are the call's in the function the frame names, also where the call was inlined into it.
 - `file` and `line` are `none` for a function without a row in the line table there (a function the compiler generates).
 
-## 3.14.2. Printing
+## 3.15.2. Printing
 
 A `Frame` displays as `name at path:line` (the name alone without a position). A `Backtrace` displays as a panic's backtrace without its header: a line per frame with its index, and below it the position.
 

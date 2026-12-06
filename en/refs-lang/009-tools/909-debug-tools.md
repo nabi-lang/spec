@@ -474,7 +474,7 @@ Each platform's native debugger handles Nabi binaries.
 
 - The line table gives each frame the source path and line of its call (`at path:line`), at every optimization level and without `-g`. nabic writes it into each object whatever the debug information (a function's code offsets with the path and line there, a row only where the line changes), in a section the linker reads and leaves out of the image (`.nabi_lines`, `__LD,__nabi_lines`, `.nabilin`); the linker joins the rows of the live functions to the function table, each path once. The paths are those panic locations show, `--remap-path-prefix` included ([9.1.2](901-nabic-cli.md#912-core-subcommands)). A row in a body inlined into the function gives the line of the outermost call in the function, so a frame's position is in the function it names. A failed runtime check (an overflow, a division by zero) has the line of the check.
 - A program whose code reaches neither a panic nor a capture has no table and grows by nothing; otherwise the table grows by the line rows (a few bytes each) and the paths.
-- `std::backtrace` reads the same walk and table ([stdlib 3.14](../../refs-standard-libraries/300-std/314-backtrace.md)).
+- `std::backtrace` reads the same walk and table ([stdlib 3.15](../../refs-standard-libraries/300-std/315-backtrace.md)).
 
 - A function inlined into its caller has no frame of its own, so an optimized build shows fewer frames. Folded copies ([9.2](902-aot-pipeline.md)) show the name of the copy that stays.
 - The walk stops at the first frame that is not Nabi code: C code and the runtime keep no frame pointers it can follow.

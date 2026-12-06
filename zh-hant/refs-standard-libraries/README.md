@@ -88,7 +88,7 @@ std   (target-dep; uses core + bare)
 - 2.19. [`par::` API](200-core/219-par.md)
 - 2.20. [`Future` / `await` 整合](200-core/220-future.md)
 - 2.21. [`crypto::`：雜湊、MAC、AEAD、金鑰交換、簽章](200-core/221-crypto.md)
-- 2.22. [`encoding::`：十六進位與 base64](200-core/222-encoding.md)
+- 2.22. [`encoding::`：十六進位、base32、base64 與百分比編碼](200-core/222-encoding.md)
 - 2.23. [`io::`：位元組串流與標準 I/O（`Read`、`BufRead`、`Write`、`Seek`、非同步對應版本）](200-core/223-io.md)
 - 2.24. [`simd::`：可攜式 SIMD 向量（`Simd`、`Mask`、`f32x4`、...）](200-core/224-simd.md)
 - 2.25. [`bench::`：基準測試控制代碼（`Bench`）](200-core/225-bench.md)
@@ -115,7 +115,8 @@ std   (target-dep; uses core + bare)
 - 3.9. [`random::`：亂數位元組、產生器與分布](300-std/309-random.md)
 - 3.10. [`os::`：只有部分作業系統才有的功能（`unix` / `linux` / `windows`）](300-std/310-os.md)
 - 3.12. [`panic::`：panic 鉤子（`set_hook` / `take_hook`）](300-std/312-panic.md)
-- 3.14. [`backtrace::`：擷取呼叫堆疊（`Backtrace::capture`）](300-std/314-backtrace.md)
+- 3.14. [`terminal::`：終端機尺寸與 raw 模式（`size` / `raw_mode`）](300-std/314-terminal.md)
+- 3.15. [`backtrace::`：擷取呼叫堆疊（`Backtrace::capture`）](300-std/315-backtrace.md)
 - `wit::`：產生的 WIT 繫結所呼叫的 component model 非同步 ABI（[1.8](100-bare/108-wit.md)）；屬於繫結內部，不在此規範。
 
 ---

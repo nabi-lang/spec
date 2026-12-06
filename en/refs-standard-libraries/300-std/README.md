@@ -1,6 +1,6 @@
 # 3. Std tier
 
-The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload and captured backtraces, and availability varies with the user's environment (operating system / platform).
+The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload, the terminal and captured backtraces, and availability varies with the user's environment (operating system / platform).
 
 ## Location
 
@@ -37,7 +37,8 @@ This tier consists of the following fourteen modules.
 - [3.11. `plugin::` - loading plugins into the program](311-plugin.md)
 - [3.12. `panic::` - the panic hook (`set_hook` / `take_hook`)](312-panic.md)
 - [3.13. `reload::` - hot reload hooks and state (`point` / `on_reload` / `State`)](313-reload.md)
-- [3.14. `backtrace::` - capturing the call stack (`Backtrace::capture`)](314-backtrace.md)
+- [3.14. `terminal::` - terminal size and raw mode (`size` / `raw_mode`)](314-terminal.md)
+- [3.15. `backtrace::` - capturing the call stack (`Backtrace::capture`)](315-backtrace.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](../100-bare/108-wit.md)). Bindings-internal: public so the generated code can reach it, not meant to be called directly, and not specified here.
 
 ## Argument conventions
@@ -172,5 +173,6 @@ Module availability per platform:
 | `std::wit`     | empty               | ✓             | ✓                   | empty            |
 | `std::os`      | its OS only (3.10)  | absent        | absent              | absent           |
 | `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
+| `std::terminal` | ✓                  | no terminal (3.14) | no terminal (3.14) | no terminal (3.14) |
 
 ✗ means the module builds but its operations fail at run time with `IoErrorKind::Unsupported`; it is not a compile-time absence. `os::unix`, `os::linux` and `os::windows` are the exception: they exist only on their targets. `wit` exists everywhere but has items only on the WASI targets ("empty"). In the browser, stdout / stderr go to the host console and stdin is at EOF. The availability section of each module spec gives per-platform behavior in more detail.

@@ -1,4 +1,4 @@
-# 3.14. `backtrace::` - 호출 스택 캡처
+# 3.15. `backtrace::` - 호출 스택 캡처
 
 `std::backtrace`는 프로그램이 요청한 자리에서 현재 스레드에서 진행 중인 호출을 가져옵니다. 프레임마다 함수와, 그 호출의 소스 경로와 줄이 들어 있습니다. panic 백트레이스와 같은 프레임 포인터 걷기와 함수 표를 읽으며([refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-백트레이스)), `-g`는 필요 없습니다.
 
@@ -23,7 +23,7 @@ impl Backtrace {
 }
 ```
 
-## 3.14.1. `capture` / `force_capture`
+## 3.15.1. `capture` / `force_capture`
 
 `Backtrace::capture()`는 panic 백트레이스의 스위치인 `NABI_BACKTRACE`를 따릅니다([refs-lang 4.14.13](../../refs-lang/004-functions/414-throws.md#41413-panic과-fatal-에러)). `1`이나 `full`이면 스택을 캡처하고, 설정하지 않거나 비어 있거나 `0`이면 아무것도 걷지 않고 상태가 `Disabled`인 빈 백트레이스를 돌려줍니다. 그래서 프로그램은 에러 경로에 `capture()`를 남겨 두고, 사용자가 백트레이스를 요청할 때만 그 비용을 냅니다. `Backtrace::force_capture()`는 변수와 상관없이 캡처합니다. `Backtrace::disabled()`는 `Disabled`인 빈 백트레이스입니다.
 
@@ -33,7 +33,7 @@ impl Backtrace {
 - 호출한 쪽에 인라인된 함수는 자기 프레임이 없습니다. 호출한 쪽의 프레임이 그 함수를 부른 줄을 줍니다. 프레임의 `file`과 `line`은 호출이 그 함수에 인라인된 경우에도, 프레임이 가리키는 함수 안에 있는 호출의 위치입니다.
 - 줄 표에서 그 자리에 행이 없는 함수(컴파일러가 만든 함수)는 `file`과 `line`이 `none`입니다.
 
-## 3.14.2. 출력
+## 3.15.2. 출력
 
 `Frame`은 `name at path:line`으로 출력됩니다(위치가 없으면 이름만). `Backtrace`는 머리말 없는 panic 백트레이스처럼 출력됩니다. 프레임마다 번호와 함께 한 줄, 그 아래에 위치가 옵니다.
 

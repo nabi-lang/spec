@@ -87,7 +87,7 @@ core 계층의 모듈을 영역별로 나누면 다음과 같습니다. 항목 �
 
 ### 인코딩
 
-- [2.22. `encoding::` - hex와 base64](222-encoding.md): `encoding`
+- [2.22. `encoding::` - hex, base32, base64와 퍼센트 인코딩](222-encoding.md): `encoding`
 
 ### 입출력
 

@@ -88,7 +88,7 @@ Safe area. All targets. Its prelude, `use core::prelude::*;`, applied implicitly
 - 2.19. [`par::` API](200-core/219-par.md)
 - 2.20. [`Future` / `await` integration](200-core/220-future.md)
 - 2.21. [`crypto::` - hashes, MACs, AEADs, key exchange, signatures](200-core/221-crypto.md)
-- 2.22. [`encoding::` - hex and base64](200-core/222-encoding.md)
+- 2.22. [`encoding::` - hex, base32, base64 and percent encoding](200-core/222-encoding.md)
 - 2.23. [`io::` - byte streams and standard I/O (`Read`, `BufRead`, `Write`, `Seek`, async twins)](200-core/223-io.md)
 - 2.24. [`simd::` - portable SIMD vectors (`Simd`, `Mask`, `f32x4`, ...)](200-core/224-simd.md)
 - 2.25. [`bench::` - the benchmark handle (`Bench`)](200-core/225-bench.md)
@@ -115,7 +115,8 @@ Target-dependent area. Explicit import.
 - 3.9. [`random::` - random bytes, generators and distributions](300-std/309-random.md)
 - 3.10. [`os::` - what only some OSes have (`unix` / `linux` / `windows`)](300-std/310-os.md)
 - 3.12. [`panic::` - the panic hook (`set_hook` / `take_hook`)](300-std/312-panic.md)
-- 3.14. [`backtrace::` - capturing the call stack (`Backtrace::capture`)](300-std/314-backtrace.md)
+- 3.14. [`terminal::` - terminal size and raw mode (`size` / `raw_mode`)](300-std/314-terminal.md)
+- 3.15. [`backtrace::` - capturing the call stack (`Backtrace::capture`)](300-std/315-backtrace.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](100-bare/108-wit.md)); bindings-internal, not specified here.
 
 ---

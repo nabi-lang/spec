@@ -1,4 +1,4 @@
-# 3.14. `backtrace::`：擷取呼叫堆疊
+# 3.15. `backtrace::`：擷取呼叫堆疊
 
 `std::backtrace` 在程式要求的地方取得目前執行緒上進行中的呼叫：每個框架的函式，以及該呼叫的原始碼路徑與行號。它讀取與 panic 回溯相同的框架指標走訪與函式表（[refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-回溯)），不需要 `-g`。
 
@@ -23,7 +23,7 @@ impl Backtrace {
 }
 ```
 
-## 3.14.1. `capture` / `force_capture`
+## 3.15.1. `capture` / `force_capture`
 
 `Backtrace::capture()` 依循 panic 回溯的開關 `NABI_BACKTRACE`（[refs-lang 4.14.13](../../refs-lang/004-functions/414-throws.md#41413-panic-與致命錯誤)）：為 `1` 或 `full` 時擷取堆疊；未設定、為空或為 `0` 時不走訪任何東西，回傳狀態為 `Disabled` 的空回溯。因此程式可以把 `capture()` 留在錯誤路徑中，只在使用者要求回溯時才付出代價。`Backtrace::force_capture()` 不論該變數為何都會擷取。`Backtrace::disabled()` 是 `Disabled` 的空回溯。
 
@@ -33,7 +33,7 @@ impl Backtrace {
 - 被內嵌進其呼叫者的函式沒有自己的框架；呼叫者的框架給出呼叫它的那一行。框架的 `file` 與 `line` 是該框架所命名之函式中那次呼叫的位置，呼叫被內嵌進該函式時亦然。
 - 在行表中該處沒有列的函式（編譯器產生的函式），其 `file` 與 `line` 為 `none`。
 
-## 3.14.2. 列印
+## 3.15.2. 列印
 
 `Frame` 顯示為 `name at path:line`（沒有位置時只有名稱）。`Backtrace` 的顯示如同不含標頭的 panic 回溯：每個框架一行，帶有其編號，位置在其下一行。
 

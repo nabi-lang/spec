@@ -231,7 +231,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `Set::union`, `Set::symmetric_difference` | `self`에서 온 멤버를 그 순서대로, 이어서 `other`에만 있는 멤버를 그 순서대로 |
 | `Set::intersection`, `Set::difference` | `self`의 순서 |
 | `fs::walk` | 깊이 우선 전위 순서(디렉터리가 그 항목보다 먼저), 각 디렉터리의 항목은 이름순 |
-| `net::resolve` | 시스템 리졸버의 순서, 선호하는 주소가 먼저 |
+| `net::resolve`, `net::resolve_async` | 시스템 리졸버의 순서, 선호하는 주소가 먼저 |
 | `env::vars`, `env::vars_os` | OS가 환경을 담아 둔 순서, 정렬하지 않음 |
 | `task::race` | 먼저 끝난 task가 이기고, 같은 깨어남에서 끝난 것으로 보이면 인덱스가 가장 작은 것이 이김. 나머지는 취소됨 |
 | `task::select` | 목록 순서로 poll, 동시면 인덱스가 작은 쪽 |

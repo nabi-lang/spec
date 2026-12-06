@@ -488,6 +488,8 @@ impl str {
     fn grapheme_slice(self, a: usize, b: usize) -> str;  // cluster a..b
     fn split_word_bounds(self) -> WordBounds;            // 단어 경계 사이의 모든 조각
     fn words(self) -> Words;                             // 글자나 숫자가 든 조각
+    fn display_width(self) -> usize;                     // terminal columns
+    fn display_width_cjk(self) -> usize;                 // ambiguous characters as 2
 }
 ```
 
@@ -550,3 +552,41 @@ s.grapheme_slice(0, 2);                        //→ "é🇰🇷"
 `split_word_bounds`는 UAX #29의 기본 단어 경계(WB1-WB999) 사이의 모든 조각을 내놓습니다. 단어, 공백 묶음, 문장 부호 하나하나가 조각이므로 조각을 이으면 원래 텍스트가 됩니다. `words`는 그중 alphabetic이나 numeric 문자가 든 조각만 남깁니다. 경계는 사전이나 로케일 맞춤 없는 기본 규칙이므로, 한자는 한 글자가 한 단어이고 이어진 태국 문자는 한 조각입니다.
 
 분할은 UCD 18.0.0 `GraphemeBreakTest.txt`와 `WordBreakTest.txt`의 모든 줄을, 정규화는 `NormalizationTest.txt`의 모든 줄을 통과합니다.
+
+### 표시 너비
+
+```nabi
+impl str {
+    fn display_width(self) -> usize;       // terminal columns
+    fn display_width_cjk(self) -> usize;   // ambiguous characters take 2
+}
+impl char {
+    fn display_width(self) -> usize;       // 0, 1 or 2
+    fn display_width_cjk(self) -> usize;
+}
+```
+
+고정폭 터미널에서 텍스트는 문자 하나에 한 칸을 차지하지 않습니다. 한자, 한글 음절, 전각 글자는 두 칸을, 결합 기호는 0칸을 차지합니다. `display_width`는 칸 수를 세므로, `char_count`나 `len`으로는 맞지 않는 표, 프롬프트, 진행 막대의 정렬을 맞출 수 있습니다.
+
+```nabi
+"abc".display_width();                 //→ 3
+"한국어".display_width();              //→ 6
+"e\u{301}".display_width();            //→ 1
+"👩\u{200D}💻🇰🇷".display_width();     //→ 4
+"±".display_width();                   //→ 1
+"±".display_width_cjk();               //→ 2
+
+// Pad a cell to n columns.
+fn pad(s: str, n: usize) -> str { s + " ".repeat(n - s.display_width()) }
+```
+
+문자 하나의 너비는 UAX #11 `East_Asian_Width`에 `wcwidth`의 관례를 더해 정합니다.
+
+| 칸     | 문자 |
+|--------|------|
+| 2      | `East_Asian_Width` W(wide)나 F(full-width). CJK 한자 블록과 2, 3평면의 미할당 코드 포인트를 포함합니다. `Emoji_Presentation` 이모지 |
+| 0      | 제어 문자(C0, C1, DEL), 결합 기호(Mn, Me), U+00AD SOFT HYPHEN과 prepended concatenation mark를 뺀 서식 문자(Cf), U+200B, 줄 구분자와 문단 구분자, 조합형 한글 중성과 종성(U+1160..U+11FF, U+D7B0..U+D7FF) |
+| 1 또는 2 | `East_Asian_Width` A, 모호한 문자(`±`, `α`, `○` 등). 1이고, `display_width_cjk`에서는 그 너비로 그리는 동아시아 글꼴과 터미널처럼 2 |
+| 1      | 그 밖의 모든 문자. 반각 형태(H)도 포함합니다 |
+
+`str`는 grapheme cluster 단위로 잽니다. 이모지 시퀀스는 글리프 하나로 그려지므로 기본 문자 뒤에 무엇이 오든(ZWJ와 다른 이모지, 피부색 수식자, 국기의 두 번째 regional indicator, 태그 문자) 2칸입니다. 이모지 뒤의 U+FE0F는 2칸으로(`"❤\u{FE0F}"`, 키캡 `"1\u{FE0F}\u{20E3}"`), U+FE0E는 1칸으로 만듭니다. 그 밖의 cluster는 문자 너비의 합입니다. `"e\u{301}"`은 1칸, 자모 `"\u{1100}\u{1161}\u{11A8}"`은 2칸입니다. UTF-8이 아닌 바이트는 U+FFFD로 셉니다. `char::display_width`는 문자 하나만 보므로 텍스트는 `str::display_width`로 잽니다. 일부 이모지 시퀀스와 문자 체계는 터미널마다 다르게 그리며, 이 규칙은 대부분의 터미널이 따르는 규칙입니다. 표는 이 절의 다른 기능과 같은 UCD 18.0.0입니다.
