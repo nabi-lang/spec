@@ -21,6 +21,9 @@ Each primitive covers a different concurrency scenario. The following table summ
 | `Once`      | runs an initializer exactly once (2.16.4a) | lazy global setup              |
 | `Condvar`   | waits for a condition under a `Mutex` (2.16.4a) | producer / consumer       |
 | `Frozen<T>` | read-only sharing of a copied value (2.16.4b) | shared configuration    |
+| `Semaphore` | a count of permits (2.16.4c)              | bounded concurrency      |
+| `Barrier`   | `n` callers wait for each other (2.16.4c) | phased work              |
+| `OnceCell<T>`, `Lazy<T>` | a value set once, then only read (2.16.4d) | lazy global values |
 | `FrozenList<T>`, `FrozenDict<K, V>` | a collection no one changes, shared with no copy ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s---read-only-collections)) | tables, read-mostly maps |
 
 ## 2.16.2. `Atomic<T>` - lock-free atomics
@@ -351,6 +354,92 @@ fn add_route(path: str, r: Route) {
 
 `RwLock<FrozenDict<..>>` works the same way with `read_with` / `write`; `Mutex` is enough when taking the snapshot is all the lock guards.
 
+## 2.16.4c. `Semaphore` / `Barrier`
+
+`Semaphore` bounds how many tasks or threads do something at once; `Barrier` makes a fixed number of them wait for each other. Each has a blocking form for threads and an `_async` form that suspends only the task, as `lock` / `lock_async`.
+
+```nabi
+struct Semaphore { /* ... */ }
+impl Semaphore {
+    const fn new(permits: usize) -> Semaphore;          // panics past i32::MAX
+    fn acquire(self) -> SemaphorePermit;                // blocks the thread
+    fn acquire_async(self) -> AcquireFuture;            // await s.acquire_async(): suspends only the task
+    fn try_acquire(self) -> SemaphorePermit | none;     // non-blocking
+    fn add_permits(self, n: usize);                     // n more free permits, waking waiters
+    fn available(self) -> usize;                        // free permits now
+}
+
+struct SemaphorePermit { /* ... */ }    // Drop gives the permit back
+
+struct Barrier { /* ... */ }
+impl Barrier {
+    const fn new(n: usize) -> Barrier;                  // n callers per round; 0 counts as 1
+    #[discardable]
+    fn wait(self) -> bool;                              // blocks until n wait; true for the round's leader
+    fn wait_async(self) -> BarrierWait;                 // await b.wait_async(): suspends only the task
+}
+```
+
+A permit is an ordinary `Drop` value ([2.13.4](213-marker.md#2134-drop---cleanup-on-release)), not a lock guard: it gives its permit back at the end of its `using` block or where its owner leaves scope, and it may be moved, returned or stored like any affine value. Waiters are not served in order: a permit given back goes to whichever waiter takes it first.
+
+```nabi
+static CONNS: Semaphore = Semaphore::new(16);
+
+async fn fetch(url: str) throws (IoError) -> str {
+    using p = await CONNS.acquire_async() {     // at most 16 fetches at once
+        try await get(url)
+    }
+}
+```
+
+A barrier works in rounds. `wait` returns once `n` callers are waiting, and the next round starts; exactly one caller per round, the last to arrive, gets `true` (the leader), for work done once per round. Use one barrier with the same `n` callers each round.
+
+```nabi
+let b = Barrier::new(workers);
+// in each worker
+for step in 0..steps {
+    compute(step);
+    if b.wait() { publish(step); }    // the leader publishes once per round
+    b.wait();                         // nobody starts step + 1 before the publish
+}
+```
+
+The futures of `acquire_async` and `wait_async` follow the rule of the async locks (2.16.4a): a cancelled poll takes no permit and does not arrive. A task cancelled while it waits for a permit takes none. A task cancelled after it arrived at a barrier stays counted for that round, which then completes as if it were still waiting.
+
+## 2.16.4d. `OnceCell<T>` / `Lazy<T>`
+
+`OnceCell<T>` holds a value set at most once, then only read; `Lazy<T>` is a cell its own initializer fills on the first read. Both follow `Frozen<T>` (2.16.4b): any thread reads them without a lock, the cell keeps a copy of the collections the value reaches, and each read gives the reader its own copy (`Sync` parts stay shared). Hold a big table as a `FrozenList` / `FrozenDict` to share it with no copy.
+
+```nabi
+struct OnceCell<T> { /* ... */ }        // Sync when T: Send
+impl<T> OnceCell<T> {
+    const fn new() -> OnceCell<T>;
+    fn get(self) -> T | none;                   // a copy, or none while empty; never blocks
+    #[discardable]
+    fn set(self, value: T) -> bool;             // false if it was set already (the old value stays)
+    fn get_or_init(self, f: fn() -> T) -> T;    // runs f if empty; concurrent callers wait for it
+}
+
+struct Lazy<T> { /* ... */ }            // Sync when T: Send
+impl<T> Lazy<T> {
+    const fn new(init: fn() -> T + Sync) -> Lazy<T>;
+    fn get(self) -> T;                          // get_or_init(init)
+    fn is_initialized(self) -> bool;
+}
+```
+
+`get_or_init` runs `f` on one caller; the others, on any thread, block until it has finished and then read its value, as `Once::call_once` does. An `f` that reaches the same cell again never finishes. A panic in `f` ends the process, so no reader sees a half-made value.
+
+A `static` with a non-literal initializer is itself made on first access ([refs-lang 5.3.9](../../refs-lang/005-modules/503-static.md#539-initializers-compile-time-or-first-use)). `Lazy` is for a value that is made on its first `get` rather than at the static's first mention, or that is not a static at all (a field, a value passed around); `is_initialized` tells whether it has been made.
+
+```nabi
+static ROUTES: Lazy<FrozenDict<str, Route>> = Lazy::new(load_routes);
+
+fn route(path: str) -> Route | none {
+    ROUTES.get().get(path)          // load_routes runs once, on the first call
+}
+```
+
 ## 2.16.5. `Cell<T>` - single-threaded interior mutability
 
 Finally, `Cell<T>` provides interior mutability that works only within a single task.
@@ -389,6 +478,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 - `RwLock<T>`: Send when `T: Send`; Sync when `T: Send + Sync`. Its readers share the value at once, so an `RwLock` of a collection (`!Sync`) cannot be shared between threads; use `Mutex<T>`.
 - `MutexGuard<T>`, `RwLockReadGuard<T>`, `RwLockWriteGuard<T>`: Send, `!Sync`. A guard is good only inside its `using` block, and the view its `get` returns is neither `Send` nor `Sync` (E0106 tracks it, 2.16.3)
 - `Frozen<T>`: Sync when `T: Send` (2.16.4b)
+- `OnceCell<T>`, `Lazy<T>`: Sync when `T: Send` (2.16.4d)
+- `Semaphore`, `Barrier`: Send + Sync; `SemaphorePermit`: Send (2.16.4c)
 - `FrozenList<T>`, `FrozenSet<T, S>`: Sync when the elements (and the hasher) are `Send + Sync`; `FrozenDict<K, V, S>` when `K`, `V` and `S` are ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s---read-only-collections))
 - `Cell<T>`: neither (single-task only). The `task::spawn` above is an error because the `async` block captures the `Cell` and is therefore not `Send`
 
@@ -408,5 +499,8 @@ Every item is defined in `core::sync`, its one path ([0.1.6](../000-meta/001-tie
 | `Once`       | `core::sync` | state word + wait queue          |
 | `Condvar`, `CondvarWait` | `core::sync` | wait queue; `CondvarWait` is the future of `wait_async` |
 | `Frozen<T>`  | `core::sync` | a copy no one else reaches       |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | permit count + wait queue; `AcquireFuture` is the future of `acquire_async` |
+| `Barrier`, `BarrierWait` | `core::sync` | round counter + wait queue; `BarrierWait` is the future of `wait_async` |
+| `OnceCell<T>`, `Lazy<T>` | `core::sync` | state word + wait queue + a copy no one else reaches |
 | `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | memory orderings (2.16.2) |
 | `AtomicPrimitive` | `core::sync` | sealed marker trait          |

@@ -23,13 +23,15 @@ fn id() -> TaskId;                                      // id of the current tas
 fn current_id() -> TaskId | none;                       // id of the current task; none outside a task
 async fn join<I: IntoIterator<Item = Task<T>>, T>(tasks: I) -> List<T>;   // after all complete
 async fn timeout<T>(dur: Duration, task: Task<T>) throws (TimeoutError) -> T;   // throws in try await; cancels the task
+const fn within<F: Future>(dur: Duration, fut: F) -> Within<F>;   // try await: fut's output or TimeoutError; runs fut in this task
+fn interval(period: Duration) -> Interval;              // await iv.tick(): once per period, on a fixed grid
 async fn sleep(dur: Duration);
 async fn sleep_until(when: Instant);
 async fn yield_now();                                   // await: yields once to other ready tasks
 fn registrations() -> usize;                            // diagnostic: parked wakers + pending timers of the running pool (implementation-defined)
 ```
 
-`sleep` 和 `timeout` 从第一次轮询开始计时。手写的 `Future` 通过它的 `Waker` 等待（[2.20](220-future.md)）：它保存 `ctx.waker()`，返回 `Pending`，改变状态的一方对它调用 `wake()`。
+`sleep`、`timeout` 和 `within` 从第一次轮询开始计时；`interval` 从调用时开始。手写的 `Future` 通过它的 `Waker` 等待（[2.20](220-future.md)）：它保存 `ctx.waker()`，返回 `Pending`，改变状态的一方对它调用 `wake()`。
 
 这些函数返回的 future 和错误：
 
@@ -42,7 +44,12 @@ impl<T> Join<T> {
     fn poll(ref self, ref ctx: Context) throws (CancellationError) -> Poll<T>;
 }
 
-struct TimeoutError;                                // task::timeout ran out; message() and Display "timed out"
+struct Within<F> { /* ... */ }                      // task::within, awaited with try await
+impl<F: Future> Within<F> {
+    fn poll(ref self, ref ctx: Context) throws (TimeoutError) -> Poll<F::Output>;
+}
+
+struct TimeoutError;                                // task::timeout / task::within ran out; message() and Display "timed out"
 ```
 
 ### 示例
@@ -157,6 +164,80 @@ let (_, ev) = await task::select([
     async { Ev::Line(await read_line()) },
     async { await task::sleep(Duration::secs(5)); Ev::Timeout },
 ]);
+```
+
+### `within`：给任意 future 加时间限制
+
+```nabi
+const fn within<F: Future>(dur: Duration, fut: F) -> Within<F>;
+
+let line = try await task::within(Duration::secs(5), read_line()) catch _: TimeoutError { "" };
+```
+
+`timeout` 接受一个已启动的 `Task`，到期时取消它。`within` 接受任意 future，并像 `select` 一样在等待的任务**内部**运行它，所以该 future 不必是 `Send`，也不会启动任何东西。
+
+- 它返回 `fut` 的结果，或在自第一次轮询起经过 `dur` 后抛出 `TimeoutError`。如果 `fut` 恰好在期限到达的那次轮询中完成，`fut` 胜出。
+- 到期时，已经开始的 `fut` 会在已取消状态下再被轮询一次，以便运行 `finally` / `using`（2.18.4），然后被丢弃；清理中含有 `await` 时，会作为独立任务在后台完成清理，`within` 不等待它。它的唤醒注册会被释放。
+- 如果等待的任务被取消，`fut` 也被取消。
+- 交给 `within` 的 `Task` 与其他 future 一样：到期时 `within` 只是不再等待它，并不取消它（那是 `timeout`）。
+- 会抛出错误的 `async` 体（`TryAsyncFuture`）不是 `Future`；请把它包进一个捕获其错误的 `async` 块再交给 `within`。
+
+### `interval`：定时器
+
+```nabi
+fn interval(period: Duration) -> Interval;
+
+struct Interval { /* ... */ }           // !Sync; copies share the ticker
+impl Interval {
+    fn tick(self) -> Tick;              // await iv.tick(): the next tick (Tick: Future<Output = ()>)
+    fn period(self) -> Duration;
+    fn reset(self);                     // the next tick is one period from now
+}
+
+let iv = task::interval(Duration::secs(1));
+loop {
+    await iv.tick();
+    report();
+}
+```
+
+各次 tick 落在从调用 `interval` 起的固定网格上：`start + period`、`start + 2 * period`，依此类推，所以循环体花费的时间不会使它们偏移。第一次 tick 在调用后一个周期。迟到的 tick（任务忙碌，或有一段时间没有 await `tick`）立即完成，期间错过的 tick 被**跳过**，不会集中补上：下一次 tick 是现在之后的第一个网格点。周期不为正时触发 panic。
+
+### `TaskGroup`：完成一个合并一个的任务组
+
+```nabi
+struct TaskGroup<T> { /* ... */ }       // Drop: cancels the tasks still running
+impl<T> TaskGroup<T> {
+    fn new() -> TaskGroup<T>;
+    #[discardable]
+    fn spawn<F: Future<Output = T> + Send>(self, fut: F) -> Task<T> where T: Send;   // task::spawn into the group
+    #[discardable]
+    fn spawn_local<F: Future<Output = T>>(self, fut: F) -> Task<T>;   // task::spawn_local into the group
+    fn len(self) -> usize;                       // tasks not joined yet
+    fn is_empty(self) -> bool;
+    fn join_next(self) -> JoinNext<T>;           // try await: a finished task's result, none once empty
+    fn join_all(self) -> AsyncFuture<List<T>>;   // await: every result, in spawn order
+    fn cancel_all(self);                         // Task::cancel on each task still running
+}
+
+struct JoinNext<T> { /* ... */ }
+impl<T> JoinNext<T> {
+    fn poll(ref self, ref ctx: Context) throws (CancellationError) -> Poll<T | none>;
+}
+```
+
+任务组拥有在其中启动的任务。`try await g.join_next()` 从组中取出下一个已完成的任务并返回其结果（有多个已完成时取最早启动的那个），组为空时返回 `none`；以取消结束的任务也会被取出，此时 `join_next` 抛出 `CancellationError`。`await g.join_all()` 等待所有任务，按启动顺序返回它们的结果，并清空组；以取消结束的任务没有结果，会被略去。
+
+`TaskGroup` 实现了 `Drop`（[2.13.4](213-marker.md#2134-drop释放时的清理)）：组被释放时，即在其 `using` 块结束或其所有者离开作用域时（在每个出口，包括拥有它的任务被取消的情况），它会取消仍在运行的任务。任务不会意外地比它的组活得更久。drop 不等待它们的清理；先 `cancel_all` 再 `join_all` 才会等待。组本身是仿射的并持有一个 `List`，所以由一个任务拥有：它不是 `Sync`。
+
+```nabi
+let g: task::TaskGroup<Page> = task::TaskGroup::new();
+for url in urls {
+    g.spawn(fetch(url));
+}
+while let page: Page = try await g.join_next() {
+    show(page);                          // as each fetch finishes
+}
 ```
 
 ### `TaskId`
@@ -301,6 +382,9 @@ let r = try t.join();          // OS-level synchronous wait
 | `task::race`         | `core::task`                     | 选出最先完成者           |
 | `task::join`         | `core::task`                     | 等待全部                 |
 | `task::timeout`      | `core::task`                     | race + 定时器            |
+| `task::within`, `Within` | `core::task`                 | select + 定时器，在等待的任务中 |
+| `task::interval`, `Interval`, `Tick` | `core::task`     | 固定网格上的定时器       |
+| `TaskGroup`, `JoinNext` | `core::task`                  | 已启动的任务，完成一个合并一个 |
 | `Task<T>`            | `core::task`                     | 协程帧引用               |
 | `Duration`/`Instant` | `core::time`                     | i64 ns + 单调时钟        |
 | `Future`（lang 槽）  | `core::future`                   | 基于轮询                 |
