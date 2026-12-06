@@ -488,6 +488,8 @@ impl str {
     fn grapheme_slice(self, a: usize, b: usize) -> str;  // clusters a..b
     fn split_word_bounds(self) -> WordBounds;            // every piece between word boundaries
     fn words(self) -> Words;                             // the pieces holding a letter or a digit
+    fn display_width(self) -> usize;                     // terminal columns
+    fn display_width_cjk(self) -> usize;                 // ambiguous characters as 2
 }
 ```
 
@@ -550,3 +552,41 @@ s.grapheme_slice(0, 2);                        //→ "é🇰🇷"
 `split_word_bounds` 产生 UAX #29 默认单词边界（WB1-WB999）之间的每一段：单词、连续空格和每个标点符号，所以把各段连接起来就得到原文本。`words` 保留含有字母或数字字符的段。边界采用默认规则，不使用词典或区域设置定制：每个表意文字自成一个单词，一串泰文字母是一段。
 
 分段通过了 UCD 18.0.0 `GraphemeBreakTest.txt` 和 `WordBreakTest.txt` 的每一行，规范化通过了 `NormalizationTest.txt` 的每一行。
+
+### 显示宽度
+
+```nabi
+impl str {
+    fn display_width(self) -> usize;       // terminal columns
+    fn display_width_cjk(self) -> usize;   // ambiguous characters take 2
+}
+impl char {
+    fn display_width(self) -> usize;       // 0, 1 or 2
+    fn display_width_cjk(self) -> usize;
+}
+```
+
+在等宽终端中，文本并不是每个字符占一列：表意文字、韩文音节或全角字母占两列，组合标记不占列。`display_width` 计算列数，因此在 `char_count` 和 `len` 对不齐的表格、提示符和进度条中，文本能够对齐。
+
+```nabi
+"abc".display_width();                 //→ 3
+"한국어".display_width();              //→ 6
+"e\u{301}".display_width();            //→ 1
+"👩\u{200D}💻🇰🇷".display_width();     //→ 4
+"±".display_width();                   //→ 1
+"±".display_width_cjk();               //→ 2
+
+// Pad a cell to n columns.
+fn pad(s: str, n: usize) -> str { s + " ".repeat(n - s.display_width()) }
+```
+
+字符的宽度遵循 UAX #11 `East_Asian_Width`，并采用 `wcwidth` 的惯例：
+
+| 列数   | 字符 |
+|--------|------|
+| 2      | `East_Asian_Width` 为 W（宽）或 F（全角），包括 CJK 表意文字区块以及第 2、3 平面中未分配的码位；具有 `Emoji_Presentation` 的表情符号 |
+| 0      | 控制字符（C0、C1、DEL）；组合标记（Mn、Me）；除 U+00AD SOFT HYPHEN 和前置连接标记之外的格式字符（Cf）；U+200B；行分隔符和段分隔符；韩文组合用中声和终声（U+1160..U+11FF、U+D7B0..U+D7FF） |
+| 1 或 2 | `East_Asian_Width` 为 A，即宽度不明确的字符（`±`、`α`、`○` 等）：为 1，在 `display_width_cjk` 中为 2，与按该宽度绘制它们的东亚字体和终端一致 |
+| 1      | 其他所有字符，包括半角形式（H） |
+
+`str` 按字素簇测量。表情符号序列绘制为一个字形，无论其基字符后面跟着什么（ZWJ 和更多表情符号、肤色修饰符、旗帜的第二个区域指示符、标签字符），都占 2 列。表情符号后的 U+FE0F 使其占 2 列（`"❤\u{FE0F}"`、键帽 `"1\u{FE0F}\u{20E3}"`），U+FE0E 使其占 1 列。其他字素簇占其字符宽度之和：`"e\u{301}"` 占 1 列，字母 `"\u{1100}\u{1161}\u{11A8}"` 占 2 列。不是 UTF-8 的字节按 U+FFFD 计算。`char::display_width` 只看单个字符，所以测量文本应使用 `str::display_width`。各终端对部分表情符号序列和文字的绘制不同；这里的规则是大多数终端遵循的规则。这些表与本节其他部分一样是 UCD 18.0.0。

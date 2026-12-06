@@ -87,7 +87,7 @@ core 层级提供的模块按领域分组如下。每一项的末尾列出它所
 
 ### 编码
 
-- [2.22. `encoding::`：hex 与 base64](222-encoding.md)：`encoding`
+- [2.22. `encoding::`：hex、base32、base64 与百分号编码](222-encoding.md)：`encoding`
 
 ### I/O
 
