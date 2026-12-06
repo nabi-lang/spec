@@ -447,6 +447,7 @@ Vendor {
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | 儲存庫的 bare clone（每個 url 一個）                    |
 | `cache/registry/db/<repo>-<hash>/`         | 登錄庫索引的 bare clone（每個索引一個）                 |
+| `cache/registry/sparse/<name>-<hash>/`     | 稀疏索引的檔案（最後一次擷取時的樣子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a） |
 | `cache/registry/src/<sha256>/`             | 來自登錄庫之該 SHA-256 封存檔的登錄庫套件檔案（9.10.4a）；絕不會再次擷取 |
 | `cache/git/checkouts/<commit>/`            | 某個提交的 checkout。使用前以 tree 雜湊驗證，不同時會重新解開 |
 | `cache/scripts/<hash>/`                    | 指令碼的 `nabi.lock` 與 `target/`；`<hash>` 涵蓋指令碼的路徑，以及它所到達之每個檔案的路徑與區塊（[9.10.7](#9107-單檔指令碼的行內清單)） |
@@ -482,7 +483,22 @@ Vendor {
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- 每個鍵是索引 url（忽略結尾的 `/`），其值是內容相同之鏡像站的 git url。`nabi` 從鏡像站擷取索引；其他一切，包括鎖定檔（9.10.3）、權杖與訊息，都指名該索引。缺少該檔案表示沒有替換；`nabi` 不認識的欄位會被略過。
+- 每個鍵是索引 url（忽略結尾的 `/`），其值是內容相同之鏡像站的 url：git url，或稀疏索引（`sparse+https://..`，見下文）。`nabi` 從鏡像站擷取索引；其他一切，包括鎖定檔（9.10.3）、權杖與訊息，都指名該索引。缺少該檔案表示沒有替換；`nabi` 不認識的欄位會被略過。
+
+### 稀疏索引
+
+url 為 `sparse+https://<host>/<path>` 的索引，或其鏡像站的 url 為此形式的索引，是**稀疏索引**：索引的檔案（見下文索引格式）各自透過 HTTPS 在該 url 下的對應路徑提供（`<url>/config.nabion`、`<url>/ge/om/geom`、`<url>/native/..`）。`nabi` 只擷取它讀取的檔案，而不是整個索引。
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- 擷取索引（需要索引的解析、`nabi update`、`add`、`search`、`publish` 等）會擷取其 `config.nabion`；沒有它是錯誤（`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``）。此後，每個檔案在該次執行中第一次被讀取時擷取，至多一次。
+- 檔案連同擷取時附帶的 `ETag` 與 `Last-Modified` 快取在 `cache/registry/sparse/<name>-<hash>/<path>`。下次擷取它時，以 `If-None-Match` 與 `If-Modified-Since` 送出它們；304 保留快取的檔案，200 取代它，404 或 410 表示索引中沒有該檔案（快取的副本會被移除）。其他任何狀態，或無法連上主機，都是錯誤。
+- 不擷取時讀取快取的檔案，與快取的 git 索引相同：鎖定的建置讀取它們，`--offline` 只讀取它們。`config.nabion` 已快取時，索引視為已快取。檔案未快取的套件在擷取索引之前不存在；解析會在那時擷取索引，與過時的 git 索引相同（見下文解析）。
+- url 及每次重新導向都必須是 `https://`，`http://127.0.0.1` 與 `http://localhost` 除外。鎖定檔、權杖與訊息按所寫的樣子（包括 `sparse+`）指名索引：相同檔案的 git 索引與稀疏索引是兩個索引。
+- `nabi --offline search` 以及為缺少的套件建議的名稱只知道快取的檔案。
+- 各行的檢查與 git 索引相同：checkout 後檢查 `tree`，下載後檢查 `archive`。
 
 ### 索引格式
 
