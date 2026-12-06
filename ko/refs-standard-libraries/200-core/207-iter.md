@@ -322,7 +322,7 @@ for d in Weekday::Mon..=Weekday::Fri {
 
 ## 2.7.4. `Range<T>` / `RangeInclusive<T>` / `RangeFrom<T>` / `RangeTo<T>` / `RangeToInclusive<T>` / `RangeFull`
 
-[refs-lang 3.7 범위 표현식](../../refs-lang/003-expressions/307-range-expressions.md)의 `a..b` 문법은 이 표준 라이브러리 타입으로 풀립니다.
+[refs-lang 3.7 범위 표현식](../../refs-lang/003-expressions/307-range-expressions.md)의 `a..b` 문법은 이 표준 라이브러리 타입으로 풀립니다. 이 타입들의 트레잇 구현과 순회 규칙은 [2.28](228-range.md)에 있습니다.
 
 ### `Range<T>`: `a..b`(끝 제외)
 

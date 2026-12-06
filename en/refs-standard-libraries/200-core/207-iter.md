@@ -322,7 +322,7 @@ for d in Weekday::Mon..=Weekday::Fri {
 
 ## 2.7.4. `Range<T>` / `RangeInclusive<T>` / `RangeFrom<T>` / `RangeTo<T>` / `RangeToInclusive<T>` / `RangeFull`
 
-The `a..b` syntax of [refs-lang 3.7 Range expressions](../../refs-lang/003-expressions/307-range-expressions.md) desugars to these standard library types.
+The `a..b` syntax of [refs-lang 3.7 Range expressions](../../refs-lang/003-expressions/307-range-expressions.md) desugars to these standard library types. Their trait implementations and iteration rules are listed in [2.28](228-range.md).
 
 ### `Range<T>` - `a..b` (exclusive)
 

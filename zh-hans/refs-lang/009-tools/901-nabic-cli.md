@@ -202,7 +202,7 @@ fn parse_1kb(b: bench::Bench) {
 }
 ```
 
-`b.iter(f)` 执行整个测量过程（校准、预热、采样）；其结果会经过 black box 处理。`hint::black_box`（[`core::hint`](../../refs-standard-libraries/200-core/README.md#基准测试--优化器提示)）是一个优化器无法看穿的恒等函数。把它用在计时区域的输入和结果上，使这些工作既不会被提升到外面，也不会被折叠掉。`b.set_bytes(n)` / `b.set_items(n)` 会增加一列吞吐量。`Bench`、`black_box` 和统计功能属于库 API；测量方法在 [9.9.11](909-debug-tools.md#9911-基准测试) 中定义。
+`b.iter(f)` 执行整个测量过程（校准、预热、采样）；其结果会经过 black box 处理。`hint::black_box`（[`core::hint`](../../refs-standard-libraries/200-core/226-hint.md)）是一个优化器无法看穿的恒等函数。把它用在计时区域的输入和结果上，使这些工作既不会被提升到外面，也不会被折叠掉。`b.set_bytes(n)` / `b.set_items(n)` 会增加一列吞吐量。`Bench`、`black_box` 和统计功能属于库 API；测量方法在 [9.9.11](909-debug-tools.md#9911-基准测试) 中定义。
 
 每次采样的调用次数、采样数和输出形式都是运行器 `nabi bench` 的选项（[9.10.1](910-nabi-frontend.md#9101-子命令与全局选项)）。
 

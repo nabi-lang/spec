@@ -91,6 +91,11 @@ Safe area. All targets. Its prelude, `use core::prelude::*;`, applied implicitly
 - 2.22. [`encoding::` - hex and base64](200-core/222-encoding.md)
 - 2.23. [`io::` - byte streams and standard I/O (`Read`, `BufRead`, `Write`, `Seek`, async twins)](200-core/223-io.md)
 - 2.24. [`simd::` - portable SIMD vectors (`Simd`, `Mask`, `f32x4`, ...)](200-core/224-simd.md)
+- 2.25. [`bench::` - the benchmark handle (`Bench`)](200-core/225-bench.md)
+- 2.26. [`hint::` - optimizer hints (`black_box`)](200-core/226-hint.md)
+- 2.27. [`panic::` - panics and assertions (`panic`, `unreachable`, `assert`, ...)](200-core/227-panic.md)
+- 2.28. [`range::` - range types (`Range`, `RangeInclusive`, ..., `Step`)](200-core/228-range.md)
+- 2.29. [`tuple::` - tuple trait implementations](200-core/229-tuple.md)
 
 > [!NOTE]
 > Scientific computing / AI areas such as tensors / automatic differentiation / GPU are not part of the standard libraries and are split out into external libraries. External libraries reach the compiler's backend through the backend interface, planned for a later release.

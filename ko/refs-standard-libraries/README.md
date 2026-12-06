@@ -91,6 +91,11 @@ std   (target-dep; uses core + bare)
 - 2.22. [`encoding::` - hex와 base64](200-core/222-encoding.md)
 - 2.23. [`io::` - 바이트 스트림과 표준 입출력 (`Read`, `BufRead`, `Write`, `Seek`, async 짝)](200-core/223-io.md)
 - 2.24. [`simd::` - 이식 가능한 SIMD 벡터 (`Simd`, `Mask`, `f32x4`, ...)](200-core/224-simd.md)
+- 2.25. [`bench::` - 벤치마크 핸들 (`Bench`)](200-core/225-bench.md)
+- 2.26. [`hint::` - 최적화 힌트 (`black_box`)](200-core/226-hint.md)
+- 2.27. [`panic::` - panic과 단언 (`panic`, `unreachable`, `assert`, ...)](200-core/227-panic.md)
+- 2.28. [`range::` - 범위 타입 (`Range`, `RangeInclusive`, ..., `Step`)](200-core/228-range.md)
+- 2.29. [`tuple::` - 튜플 트레잇 구현](200-core/229-tuple.md)
 
 > [!NOTE]
 > 텐서 / 자동 미분 / GPU 같은 과학 컴퓨팅 / AI 영역은 표준 라이브러리에 넣지 않고 외부 라이브러리로 나눕니다. 외부 라이브러리는 이후 릴리스에 도입할 예정인 백엔드 인터페이스로 컴파일러 백엔드에 닿습니다.

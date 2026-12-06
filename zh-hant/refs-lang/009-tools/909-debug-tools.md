@@ -565,7 +565,7 @@ impl MyHash for Point { ... }
 nabi bench
 ```
 
-`nabic bench` 建置基準測試 harness，`nabi bench`（[9.10](910-nabi-frontend.md)）執行它（[9.1.2](901-nabic-cli.md#nabic-bench基準測試)），在 `-O2` 建置中一次一個地量測標示了 `#[bench]` 的函式。每個都接受一個 `Bench` 控制代碼，並經由 `b.iter` 對一個閉包計時，因此閉包外的準備工作不會被量測。量測方式如下：
+`nabic bench` 建置基準測試 harness，`nabi bench`（[9.10](910-nabi-frontend.md)）執行它（[9.1.2](901-nabic-cli.md#nabic-bench基準測試)），在 `-O2` 建置中一次一個地量測標示了 `#[bench]` 的函式。每個都接受一個 `Bench` 控制代碼（[stdlib 2.25](../../refs-standard-libraries/200-core/225-bench.md)），並經由 `b.iter` 對一個閉包計時，因此閉包外的準備工作不會被量測。量測方式如下：
 
 1. **時鐘。** 一個單調的奈秒時鐘。其固定開銷藉由每個樣本計時 `iters` 次呼叫來攤提，絕不只計時單一呼叫。
 2. **校準。** 除非給出 `--iters`，否則會提高 `iters`，直到一個樣本大約需要 100 ms，讓時鐘的量化誤差與開銷可以忽略。

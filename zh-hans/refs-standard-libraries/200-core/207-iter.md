@@ -322,7 +322,7 @@ for d in Weekday::Mon..=Weekday::Fri {
 
 ## 2.7.4. `Range<T>` / `RangeInclusive<T>` / `RangeFrom<T>` / `RangeTo<T>` / `RangeToInclusive<T>` / `RangeFull`
 
-[refs-lang 3.7 区间表达式](../../refs-lang/003-expressions/307-range-expressions.md) 中的 `a..b` 语法脱糖为这些标准库类型。
+[refs-lang 3.7 区间表达式](../../refs-lang/003-expressions/307-range-expressions.md) 中的 `a..b` 语法脱糖为这些标准库类型。它们的 trait 实现和迭代规则列在 [2.28](228-range.md) 中。
 
 ### `Range<T>`：`a..b`（不含终点）
 

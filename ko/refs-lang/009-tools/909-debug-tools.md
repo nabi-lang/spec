@@ -570,7 +570,7 @@ impl MyHash for Point { ... }
 nabi bench
 ```
 
-`nabic bench`가 벤치마크 하네스를 빌드하고, `nabi bench`([9.10](910-nabi-frontend.md))가 하네스를 실행합니다([9.1.2](901-nabic-cli.md#nabic-bench-벤치마크)). 하네스는 `#[bench]`가 붙은 함수를 `-O2` 빌드에서 하나씩 측정합니다. 각 함수는 `Bench` 핸들을 받아 `b.iter`로 클로저를 측정합니다. 그래서 클로저 밖의 준비 코드는 측정되지 않습니다. 측정 방법은 다음과 같습니다.
+`nabic bench`가 벤치마크 하네스를 빌드하고, `nabi bench`([9.10](910-nabi-frontend.md))가 하네스를 실행합니다([9.1.2](901-nabic-cli.md#nabic-bench-벤치마크)). 하네스는 `#[bench]`가 붙은 함수를 `-O2` 빌드에서 하나씩 측정합니다. 각 함수는 `Bench` 핸들([stdlib 2.25](../../refs-standard-libraries/200-core/225-bench.md))을 받아 `b.iter`로 클로저를 측정합니다. 그래서 클로저 밖의 준비 코드는 측정되지 않습니다. 측정 방법은 다음과 같습니다.
 
 1. **클록.** 모노토닉 나노초 클록을 씁니다. 표본마다 호출 한 번이 아니라 `iters`번의 호출을 측정해 고정 오버헤드를 상각합니다.
 2. **보정.** `--iters`를 주지 않으면 표본 하나가 약 100 ms가 될 때까지 `iters`를 키웁니다. 그러면 클록 양자화와 오버헤드가 무시할 수준이 됩니다.

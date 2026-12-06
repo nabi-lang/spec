@@ -250,7 +250,7 @@ mod panic {                         // core::panic
 }
 ```
 
-每个函数的返回类型都是 `-> !`（never），永远不会正常返回。`panic` 和 `unreachable` 是 `#[track_caller]`：报告的位置是 `#[track_caller]` 调用链之外的第一个调用方。
+每个函数的返回类型都是 `-> !`（never），永远不会正常返回。`panic` 和 `unreachable` 是 `#[track_caller]`：报告的位置是 `#[track_caller]` 调用链之外的第一个调用方。`core::panic` 的各个函数在 [2.27](227-panic.md) 中规定。
 
 ### panic 发生的位置
 

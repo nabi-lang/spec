@@ -90,6 +90,11 @@ std   (target-dep; uses core + bare)
 - 2.22. [`encoding::`：hex 与 base64](200-core/222-encoding.md)
 - 2.23. [`io::`：字节流与标准 I/O（`Read`、`BufRead`、`Write`、`Seek`、异步孪生版本）](200-core/223-io.md)
 - 2.24. [`simd::`：可移植 SIMD 向量（`Simd`、`Mask`、`f32x4`、...）](200-core/224-simd.md)
+- 2.25. [`bench::`：基准测试句柄（`Bench`）](200-core/225-bench.md)
+- 2.26. [`hint::`：优化器提示（`black_box`）](200-core/226-hint.md)
+- 2.27. [`panic::`：panic 与断言（`panic`、`unreachable`、`assert`、...）](200-core/227-panic.md)
+- 2.28. [`range::`：区间类型（`Range`、`RangeInclusive`、...、`Step`）](200-core/228-range.md)
+- 2.29. [`tuple::`：元组的 trait 实现](200-core/229-tuple.md)
 
 > [!NOTE]
 > 张量、自动微分、GPU 等科学计算 / AI 领域不属于标准库，而是拆分为外部库。外部库通过后端接口接入编译器的后端，该接口计划在以后的版本中提供。

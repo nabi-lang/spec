@@ -565,7 +565,7 @@ impl MyHash for Point { ... }
 nabi bench
 ```
 
-`nabic bench` 构建基准测试框架，`nabi bench`（[9.10](910-nabi-frontend.md)）运行它（[9.1.2](901-nabic-cli.md#nabic-bench基准测试)），在 `-O2` 构建中逐个测量标有 `#[bench]` 的函数。每个函数接收一个 `Bench` 句柄，并通过 `b.iter` 为一个闭包计时，因此闭包之外的准备工作不计入测量。测量过程如下：
+`nabic bench` 构建基准测试框架，`nabi bench`（[9.10](910-nabi-frontend.md)）运行它（[9.1.2](901-nabic-cli.md#nabic-bench基准测试)），在 `-O2` 构建中逐个测量标有 `#[bench]` 的函数。每个函数接收一个 `Bench` 句柄（[标准库 2.25](../../refs-standard-libraries/200-core/225-bench.md)），并通过 `b.iter` 为一个闭包计时，因此闭包之外的准备工作不计入测量。测量过程如下：
 
 1. **时钟**。使用单调的纳秒时钟。通过每个样本对 `iters` 次调用计时（而从不对单次调用计时）来分摊其固定开销。
 2. **校准**。除非给出 `--iters`，否则不断增大 `iters`，直到一个样本耗时约 100 ms，使时钟量化误差和开销可以忽略。

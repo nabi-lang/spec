@@ -250,7 +250,7 @@ mod panic {                         // core::panic
 }
 ```
 
-각 함수의 반환 타입은 `-> !`(never)이며, 정상적으로 반환하는 일이 없습니다. `panic`과 `unreachable`은 `#[track_caller]`이므로, 보고되는 위치는 `#[track_caller]` 사슬 밖의 첫 호출자입니다.
+각 함수의 반환 타입은 `-> !`(never)이며, 정상적으로 반환하는 일이 없습니다. `panic`과 `unreachable`은 `#[track_caller]`이므로, 보고되는 위치는 `#[track_caller]` 사슬 밖의 첫 호출자입니다. `core::panic`의 각 함수는 [2.27](227-panic.md)에서 명세합니다.
 
 ### panic이 일어나는 자리
 
