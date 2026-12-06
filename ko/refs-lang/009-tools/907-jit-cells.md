@@ -139,6 +139,7 @@ panic             panic 보고 뒤에: the cell panicked; the session is unchang
                     raised at <에러를 던진 throw의 위치, 알고 있고 다를 때>
 exit(n)           the cell called exit(n); the session is unchanged (`exit` or `:quit` ends the session)
 Ctrl-C            interrupted (Ctrl-C); the session is unchanged
+Ctrl-C, compiling interrupted (Ctrl-C) while compiling; the session is unchanged
 fault             the cell crashed: <what>; the session is unchanged
                     in <fault가 난 명령이 속한 항목, 알 수 있을 때>
 링크 실패          링커의 에러 뒤에: the cell could not be linked (see the error above); the session is unchanged

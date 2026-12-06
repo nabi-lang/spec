@@ -10,7 +10,7 @@ Jupyter 把 Nabi 内核作为独立进程运行，并通过基于 ZeroMQ 的 Jup
 
 ### 输入
 
-单元格通过客户端读取 stdin。当 `execute_request` 带有 `allow_stdin: true` 时，运行时每次读取 stdin 都会在 stdin 通道上向该请求的客户端发送一个 `input_request`（`prompt` 为空，`password` 为 false）；单元格在读取之前写出的内容（例如它打印的提示）已经先作为 `stream` 发送。`input_reply` 的 `value` 加上一个换行，就是这次读取返回的内容。没有 `allow_stdin` 时，或者对于 `silent` 请求，读取会得到输入结束。在单元格等待回复时发生的中断会结束该单元格（9.8.4）。
+单元格通过客户端读取 stdin。当 `execute_request` 带有 `allow_stdin: true` 时，运行时每次读取 stdin 都会在 stdin 通道上向该请求的客户端发送一个 `input_request`（`prompt` 为空，`password` 为 false）；单元格在读取之前写出的内容（例如它打印的提示）已经先作为 `stream` 发送。`input_reply` 的 `value` 加上一个换行，就是这次读取返回的内容。没有 `allow_stdin` 时，或者对于 `silent` 请求，读取会得到输入结束。在单元格等待回复时发生的中断会结束该单元格（9.8.4）。`std::notebook` 调用的应答（9.8.1，comm）也经由同一个 stdin 到达单元格，不发送 `input_request`，与有无 `allow_stdin` 无关。
 
 ### 笔记本单元格与 REPL 单元格
 
@@ -67,7 +67,10 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 | `complete_request`     | REPL 的补全候选项（9.8.5）                                               |
 | `inspect_request`      | 对光标处的名称返回 `found: true` 和 `text/plain` 帮助（9.8.6），否则为 `false`  |
 | `history_request`      | 此内核执行过的单元格                                                      |
-| `comm_info_request`    | 空列表                                                                             |
+| `comm_info_request`    | 会话打开且尚未关闭的 comm，形如 `{ <comm_id>: { target_name } }`；带 `target_name` 时只列出该 target 的 |
+| `comm_open`            | 在 shell 上，无回复。内核没有 comm target：立即发送 iopub `comm_close`               |
+| `comm_msg`             | 在 shell 上，无回复。排队等待会话 comm 上的 `recv`（见“comm”）                       |
+| `comm_close`           | 在 shell 上，无回复。关闭会话的 comm；尚未接收的消息被丢弃                           |
 | `shutdown_request`     | 在 shell 或 control 上。回复后退出                                              |
 | `interrupt_request`    | 在 control 上（9.8.4）                                                                     |
 
@@ -81,7 +84,11 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 4. 失败时发送 iopub `error`：`evalue` 是尚未发送的 stderr 的第一行（无法编译的单元格的诊断，或关于运行如何结束的报告），`traceback` 是其各行。单元格自己写到 stderr 的内容（例如 panic 消息）此前已经流式发送。
 5. shell `execute_reply`（包括 `execution_count`，以及成功 / 失败状态）。
 
-输出的 MIME 类型为 `text/plain` 以及 `RichDisplay` 包中的那些类型。`display(x)` 在单元格中途发送 `display_data`，位于单元格流式输出中它所在的位置：它向 stdout 写入一个带帧标记的包（内核为它运行的单元格设置 `NABI_JUPYTER`），内核再把它从文本中取出。不支持原地更新显示（`update_display_data`）。
+输出的 MIME 类型为 `text/plain` 以及 `RichDisplay` 包中的那些类型。`display(x)` 在单元格中途发送 `display_data`，位于单元格流式输出中它所在的位置：它向 stdout 写入一个带帧标记的包（内核为它运行的单元格设置 `NABI_JUPYTER`），内核再把它从文本中取出。`std::notebook::show(id, x)` 发送同样的 `display_data`，并把 `transient.display_id` 设为 `id`；`std::notebook::update(id, x)` 以该 id 发送 `update_display_data`（[stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)）。
+
+### comm
+
+单元格用 `std::notebook::open` 打开 comm（[stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)）：内核发送带新 `comm_id`、`target_name` 和 `data` 的 iopub `comm_open`，之后每次 `send` 发送 `comm_msg`，`close` 时发送 `comm_close`，父消息都是该 `execute_request`。前端针对该 comm 的 `comm_msg` 和 `comm_close` 一到达就在 shell 通道上被接收，单元格运行时也是如此，不会等待正在运行的单元格：消息排队，直到被 `recv` 取走。在单元格之间，它们像其他请求一样被包在 iopub `busy` / `idle` 之中；单元格运行时，该单元格的 `busy` 保持不变。
 
 ## 9.8.3. 安装 kernelspec
 
@@ -118,7 +125,9 @@ kernelspec 是下列目录下的 `kernels/nabi/kernel.json`。用 `--env <name>`
 
 ### 中断
 
-由于 `interrupt_mode` 为 `"message"`，中断以 control 套接字上的 `interrupt_request` 到达。正在运行的单元格被终止，会话从该单元格之前的状态继续（与失败的单元格相同，[9.7.0](907-jit-cells.md#970-单元格会话的规则)）。正在等待 `input_reply` 的单元格同样会结束。仍在编译中的单元格无法被中断。
+由于 `interrupt_mode` 为 `"message"`，中断以 control 套接字上的 `interrupt_request` 到达。正在运行的单元格被终止，会话从该单元格之前的状态继续（与失败的单元格相同，[9.7.0](907-jit-cells.md#970-单元格会话的规则)）。正在等待 `input_reply` 的单元格同样会结束。仍在编译中的单元格会在几毫秒内停止，错误为 `interrupted (Ctrl-C) while compiling; the session is unchanged`；其编译在后台继续直到结束，结果被丢弃。单元格首次使用的官方包的构建不会被中断：单元格在构建完成后停止。
+
+在 Windows 以外，发给内核进程的 `SIGINT` 以同样方式中断；`interrupt_mode: "message"` 时 Jupyter 不会发送它，但其他客户端和 `kill -INT` 可能会发送。在 Windows 上只有 `interrupt_request` 能中断。
 
 ### 关闭（内核重启）
 

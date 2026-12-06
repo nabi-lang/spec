@@ -10,7 +10,7 @@ The kernel runs on **the same cell session** as the terminal REPL and follows th
 
 ### Input
 
-A cell reads stdin through the client. When the `execute_request` has `allow_stdin: true`, each read the runtime makes of stdin sends an `input_request` (`prompt` empty, `password` false) on the stdin channel, to the client of that request; what the cell wrote before the read, such as a prompt it printed, has been sent as `stream` first. The `value` of the `input_reply`, with a newline added, is what the read returns. Without `allow_stdin`, or for a `silent` request, a read is end of input. An interrupt while the cell waits for the reply ends the cell (9.8.4).
+A cell reads stdin through the client. When the `execute_request` has `allow_stdin: true`, each read the runtime makes of stdin sends an `input_request` (`prompt` empty, `password` false) on the stdin channel, to the client of that request; what the cell wrote before the read, such as a prompt it printed, has been sent as `stream` first. The `value` of the `input_reply`, with a newline added, is what the read returns. Without `allow_stdin`, or for a `silent` request, a read is end of input. An interrupt while the cell waits for the reply ends the cell (9.8.4). The answers of `std::notebook` calls (9.8.1, comms) reach the cell on the same stdin, without an `input_request`, with or without `allow_stdin`.
 
 ### Notebook cells and REPL cells
 
@@ -67,7 +67,10 @@ The detailed format follows the Jupyter wire protocol standard. Every request is
 | `complete_request`     | The REPL's completion candidates (9.8.5)                                               |
 | `inspect_request`      | `found: true` with `text/plain` help for the name at the cursor (9.8.6), else `false`  |
 | `history_request`      | The cells executed by this kernel                                                      |
-| `comm_info_request`    | Empty list                                                                             |
+| `comm_info_request`    | The comms the session opened and has not closed, as `{ <comm_id>: { target_name } }`; with `target_name`, only that target's |
+| `comm_open`            | On shell, no reply. The kernel has no comm targets: iopub `comm_close` for it at once  |
+| `comm_msg`             | On shell, no reply. Queued for `recv` on the session's comm (see "Comms")              |
+| `comm_close`           | On shell, no reply. Closes the session's comm; what it had not received is dropped     |
 | `shutdown_request`     | On shell or control. Exits after replying                                              |
 | `interrupt_request`    | On control (9.8.4)                                                                     |
 
@@ -81,7 +84,11 @@ On receiving an `execute_request`, the kernel sends:
 4. On failure, iopub `error`: `evalue` is the first line of the stderr not yet sent (the diagnostics of a cell that does not compile, or the report of how a run ended), `traceback` its lines. What the cell itself wrote to stderr, such as a panic message, has been streamed before.
 5. shell `execute_reply` (including `execution_count`, with success / failure status).
 
-Output MIME types are `text/plain` and those of a `RichDisplay` bundle. `display(x)` sends `display_data` mid-cell, in its place among the cell's streamed output: it writes a framed bundle to stdout (the kernel sets `NABI_JUPYTER` for the cells it runs), which the kernel takes out of the text. Updating a display in place (`update_display_data`) is not supported.
+Output MIME types are `text/plain` and those of a `RichDisplay` bundle. `display(x)` sends `display_data` mid-cell, in its place among the cell's streamed output: it writes a framed bundle to stdout (the kernel sets `NABI_JUPYTER` for the cells it runs), which the kernel takes out of the text. `std::notebook::show(id, x)` sends the same `display_data` with `transient.display_id` set to `id`, and `std::notebook::update(id, x)` sends `update_display_data` with it ([stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)).
+
+### Comms
+
+A cell opens a comm with `std::notebook::open` ([stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)): the kernel sends iopub `comm_open` with a new `comm_id`, the `target_name` and the `data`, then `comm_msg` for each `send` and `comm_close` for `close`, all with the `execute_request` as parent. The front end's `comm_msg` and `comm_close` for that comm are taken on the shell channel as they arrive, while a cell runs too, and do not wait for the running cell: a message is queued until a `recv` takes it. Between cells they are wrapped in iopub `busy` / `idle` like other requests; while a cell runs, the cell's `busy` stands.
 
 ## 9.8.3. kernelspec installation
 
@@ -118,7 +125,9 @@ Once installed, the Nabi kernel is usable from Jupyter, VS Code, nteract and oth
 
 ### Interrupt
 
-Since `interrupt_mode` is `"message"`, an interrupt arrives as an `interrupt_request` on the control socket. The running cell is terminated and the session continues from the state before that cell (as for a failed cell, [9.7.0](907-jit-cells.md#970-rules-of-the-cell-session)). A cell waiting for an `input_reply` ends as well. A cell still being compiled cannot be interrupted.
+Since `interrupt_mode` is `"message"`, an interrupt arrives as an `interrupt_request` on the control socket. The running cell is terminated and the session continues from the state before that cell (as for a failed cell, [9.7.0](907-jit-cells.md#970-rules-of-the-cell-session)). A cell waiting for an `input_reply` ends as well. A cell still being compiled stops within milliseconds, with the error `interrupted (Ctrl-C) while compiling; the session is unchanged`; its compile goes on in the background to its end, and its result is dropped. Building an official package the cell is the first to use  is not interrupted: the cell stops once the build is done.
+
+`SIGINT` to the kernel process interrupts the same way, off Windows; Jupyter sends none with `interrupt_mode: "message"`, but other clients and `kill -INT` may. On Windows only `interrupt_request` interrupts.
 
 ### Shutdown (kernel restart)
 

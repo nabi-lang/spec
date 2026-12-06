@@ -10,7 +10,7 @@ Jupyter 以另一個行程執行 Nabi 核心，並經由以 ZeroMQ 為基礎的 
 
 ### 輸入
 
-儲存格經由用戶端讀取 stdin。當 `execute_request` 帶有 `allow_stdin: true` 時，執行環境對 stdin 的每次讀取都會在 stdin 頻道上向該請求的用戶端傳送一個 `input_request`（`prompt` 為空，`password` 為 false）；儲存格在讀取之前所寫的東西，例如它印出的提示，已先以 `stream` 傳送。`input_reply` 的 `value` 加上一個換行，就是讀取所回傳的內容。沒有 `allow_stdin`，或對於 `silent` 請求，讀取就是輸入結束。儲存格等待回覆時發生的中斷會結束該儲存格（9.8.4）。
+儲存格經由用戶端讀取 stdin。當 `execute_request` 帶有 `allow_stdin: true` 時，執行環境對 stdin 的每次讀取都會在 stdin 頻道上向該請求的用戶端傳送一個 `input_request`（`prompt` 為空，`password` 為 false）；儲存格在讀取之前所寫的東西，例如它印出的提示，已先以 `stream` 傳送。`input_reply` 的 `value` 加上一個換行，就是讀取所回傳的內容。沒有 `allow_stdin`，或對於 `silent` 請求，讀取就是輸入結束。儲存格等待回覆時發生的中斷會結束該儲存格（9.8.4）。`std::notebook` 呼叫的回答（9.8.1，comm）也經由同一個 stdin 到達儲存格，不傳送 `input_request`，與有無 `allow_stdin` 無關。
 
 ### 筆記本儲存格與 REPL 儲存格
 
@@ -67,7 +67,10 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 | `complete_request`     | REPL 的補全候選項（9.8.5）                                                             |
 | `inspect_request`      | 對游標處的名稱回覆 `found: true` 並附上 `text/plain` 說明（9.8.6），否則為 `false`     |
 | `history_request`      | 這個核心所執行過的儲存格                                                               |
-| `comm_info_request`    | 空清單                                                                                 |
+| `comm_info_request`    | 工作階段開啟且尚未關閉的 comm，形如 `{ <comm_id>: { target_name } }`；帶有 `target_name` 時只列出該 target 的 |
+| `comm_open`            | 在 shell 上，無回覆。核心沒有 comm target：立即傳送 iopub `comm_close`                 |
+| `comm_msg`             | 在 shell 上，無回覆。排入佇列，等待工作階段 comm 上的 `recv`（見「comm」）             |
+| `comm_close`           | 在 shell 上，無回覆。關閉工作階段的 comm；尚未接收的訊息會被丟棄                       |
 | `shutdown_request`     | 在 shell 或 control 上。回覆之後結束                                                   |
 | `interrupt_request`    | 在 control 上（9.8.4）                                                                 |
 
@@ -81,7 +84,11 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 4. 失敗時，iopub `error`：`evalue` 是尚未傳送之 stderr 的第一行（無法編譯之儲存格的診斷，或執行如何結束的報告），`traceback` 是其各行。儲存格本身寫到 stderr 的東西，例如 panic 訊息，已先以串流傳送。
 5. shell `execute_reply`（包括 `execution_count`，以及成功 / 失敗狀態）。
 
-輸出的 MIME 種類是 `text/plain` 以及 `RichDisplay` bundle 中的那些。`display(x)` 在儲存格中途傳送 `display_data`，位於儲存格串流輸出中它所在的位置：它把一個加框的 bundle 寫到 stdout（核心為它所執行的儲存格設定 `NABI_JUPYTER`），由核心從文字中取出。不支援就地更新顯示（`update_display_data`）。
+輸出的 MIME 種類是 `text/plain` 以及 `RichDisplay` bundle 中的那些。`display(x)` 在儲存格中途傳送 `display_data`，位於儲存格串流輸出中它所在的位置：它把一個加框的 bundle 寫到 stdout（核心為它所執行的儲存格設定 `NABI_JUPYTER`），由核心從文字中取出。`std::notebook::show(id, x)` 傳送同樣的 `display_data`，並把 `transient.display_id` 設為 `id`；`std::notebook::update(id, x)` 以該 id 傳送 `update_display_data`（[stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)）。
+
+### comm
+
+儲存格以 `std::notebook::open` 開啟 comm（[stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)）：核心傳送帶有新 `comm_id`、`target_name` 與 `data` 的 iopub `comm_open`，之後每次 `send` 傳送 `comm_msg`，`close` 時傳送 `comm_close`，父訊息都是該 `execute_request`。前端針對該 comm 的 `comm_msg` 與 `comm_close` 一到達就在 shell 頻道上被接收，儲存格執行時也一樣，不會等待執行中的儲存格：訊息排入佇列，直到被 `recv` 取走。在儲存格之間，它們像其他請求一樣包在 iopub `busy` / `idle` 之中；儲存格執行時，該儲存格的 `busy` 維持不變。
 
 ## 9.8.3. 安裝 kernelspec
 
@@ -118,7 +125,9 @@ kernelspec 是下列目錄之下的 `kernels/nabi/kernel.json`。以 `--env <nam
 
 ### 中斷
 
-由於 `interrupt_mode` 是 `"message"`，中斷以 control 通訊端上的 `interrupt_request` 到達。執行中的儲存格會被終止，工作階段從該儲存格之前的狀態繼續（與失敗的儲存格相同，[9.7.0](907-jit-cells.md#970-儲存格工作階段的規則)）。等待 `input_reply` 的儲存格也會結束。仍在編譯中的儲存格無法被中斷。
+由於 `interrupt_mode` 是 `"message"`，中斷以 control 通訊端上的 `interrupt_request` 到達。執行中的儲存格會被終止，工作階段從該儲存格之前的狀態繼續（與失敗的儲存格相同，[9.7.0](907-jit-cells.md#970-儲存格工作階段的規則)）。等待 `input_reply` 的儲存格也會結束。仍在編譯中的儲存格會在幾毫秒內停止，錯誤為 `interrupted (Ctrl-C) while compiling; the session is unchanged`；其編譯在背景繼續直到結束，結果會被丟棄。儲存格第一次使用之官方套件的建置不會被中斷：儲存格在建置完成後停止。
+
+在 Windows 以外，傳給核心行程的 `SIGINT` 以同樣方式中斷；`interrupt_mode: "message"` 時 Jupyter 不會傳送它，但其他用戶端與 `kill -INT` 可能會傳送。在 Windows 上只有 `interrupt_request` 能中斷。
 
 ### 關閉（重新啟動核心）
 

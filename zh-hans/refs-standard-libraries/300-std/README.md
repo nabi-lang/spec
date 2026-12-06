@@ -1,6 +1,6 @@
 # 3. Std 层级
 
-依赖目标的那部分标准库。它涵盖文件系统、网络、时间、操作系统线程、环境变量、进程、路径、NABION 格式、操作系统随机源、操作系统特有的项、插件、panic 钩子、热重载、终端和栈回溯捕获，可用性随用户环境（操作系统 / 平台）而不同。
+依赖目标的那部分标准库。它涵盖文件系统、网络、时间、操作系统线程、环境变量、进程、路径、NABION 格式、操作系统随机源、操作系统特有的项、插件、panic 钩子、热重载、终端、栈回溯捕获以及笔记本的显示更新与 comm，可用性随用户环境（操作系统 / 平台）而不同。
 
 ## 位置
 
@@ -22,7 +22,7 @@ use std::thread::Builder;
 
 ## 模块索引
 
-本层级由以下十四个模块组成。
+本层级由以下模块组成。
 
 - [3.1. `fs::`：文件系统（原子操作、Dir 能力、reflink 复制）](301-fs.md)
 - [3.2. `net::`：TCP / UDP / Unix + TLS 1.3](302-net.md)
@@ -39,6 +39,7 @@ use std::thread::Builder;
 - [3.13. `reload::`：热重载钩子和状态（`point` / `on_reload` / `State`）](313-reload.md)
 - [3.14. `terminal::`：终端尺寸与 raw 模式（`size` / `raw_mode`）](314-terminal.md)
 - [3.15. `backtrace::`：捕获调用栈（`Backtrace::capture`）](315-backtrace.md)
+- [3.16. `notebook::`：`nabi jupyter` 下的显示更新与 comm（`show` / `update` / `open`）](316-notebook.md)
 - `wit::`：生成的 WIT 绑定所调用的组件模型异步 ABI（[1.8](../100-bare/108-wit.md)）。仅供绑定内部使用：它是公开的，以便生成的代码能够访问，但不应直接调用，本规范也不对它作规定。
 
 ## 参数约定
