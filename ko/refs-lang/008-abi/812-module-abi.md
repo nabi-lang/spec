@@ -19,7 +19,7 @@
 |------|------|------|
 | `magic` | `u32` | little-endian `u32`로 읽은 `"NABM"` |
 | `version` | `u16` | 1 |
-| `flags` | `u16` | `HOST` 1, `PLUGIN` 2, `HOT` 4 (핫 리로드 빌드), `NO_UNLOAD` 8 (자기 코드의 C 콜백을 내보냄) |
+| `flags` | `u16` | `HOST` 1, `PLUGIN` 2, `HOT` 4 (핫 리로드 빌드), `NO_UNLOAD` 8 (자기 코드의 C 콜백을 내보냄), `FULL_HASH` 16 (모든 `PkgDesc.sha256`이 패키지 해시 전체) |
 | `hot_version` | `u64` | `HOT`가 아니면 0 |
 | `text_lo`, `text_hi` | `usize` | 모듈의 코드는 `[text_lo, text_hi)`입니다 |
 | `toolchain` | `Str` | 컴파일러 id. 한 프로세스의 모든 모듈은 같은 값을 가집니다 |
@@ -40,7 +40,7 @@
 
 | 구조체 | 필드 |
 |--------|------|
-| `PkgDesc` | `name: Str`, `version: Str`, `pkg8: [u8; 8]` (`_Y` 심볼 안의 패키지 해시 16진 숫자, [9.5](../009-tools/905-symbol-mangling.md)), `sha256: [u8; 32]` (패키지 내용 전체의 해시) |
+| `PkgDesc` | `name: Str`, `version: Str`, `pkg8: [u8; 8]` (`_Y` 심볼 안의 패키지 해시 16진 숫자, [9.5](../009-tools/905-symbol-mangling.md)), `sha256: [u8; 32]` (패키지 내용 전체의 해시. 앞 4바이트를 16진으로 쓴 것이 `pkg8`입니다. `FULL_HASH`가 없으면 그 4바이트만 채우고 나머지는 0) |
 | `Import` | `sym: Str` (맹글링된 이름), `sig: u64`, `slot: *mut usize`, `kind: usize` (`FN` 0, `DATA` 1, `HOT_FN` 2) |
 | `Export` | `sym: Str`, `path: Str` (`pub`이고 제네릭이 아닌 함수나 static이면 `enemies::spawn`, 아니면 빈 문자열), `sig: u64`, `addr: usize`, `kind: usize` (`Import`와 같고, `FN_VALUE` 3은 함수의 값 thunk), `sig_text: Str` (`sig`가 해시하는 타입을 `type_name`이 쓰는 대로 쓴 것, `fn(i32) -> List<str>`. 에러 메시지용이며 `sig`가 0이면 빈 문자열) |
 | `GcTypes` | `tables: *const *const u8`, `ids: *mut u32`, `n: u32`, `reserved: u32` |
@@ -51,6 +51,10 @@
 | `FnRange` | `start: u32` (`text_lo`부터), `len: u32`, `frame: *const u8`, `reserved: usize` |
 
 `sig`는 타입 키로 쓴 정규 시그니처 텍스트(예: `fn(Y3f8a1c2b:game::Player, i32) -> str`)의 SHA-256 앞 64비트입니다. 데이터이면 static 타입 키의 해시입니다. `FN` import는 `slot`을 거쳐 점프하는 stub으로 호출합니다. `DATA` import의 `slot`에는 데이터의 주소가 들어 있습니다.
+
+`needs`의 패키지는 프로세스의 어떤 모듈이 `provides`에 같은 `pkg8`과 같은 `sha256`으로 적었을 때 제공된 것입니다. 두 디스크립터 모두 `FULL_HASH`이면 32바이트 전부를, 아니면 앞 4바이트를 비교합니다. 그런 항목이 없으면 그 `pkg8`의 심볼을 내보내는 모듈이 제공합니다. 다만 두 디스크립터 모두 `FULL_HASH`이고 같은 `pkg8`의 항목이 다른 `sha256`을 가지면, 8자리만 같은 다른 소스의 패키지이므로 패키지가 없다는 오류로 로드가 실패합니다.
+
+`FULL_HASH`는 새 `version`이 아니라 플래그입니다. 레이아웃은 같고, `version`은 덧붙인 필드만 셉니다. 또 다른 `version`을 거부하는 로더는 `toolchain`을 읽기 전에 플러그인이 아니라고 보고합니다. 0.1.13까지의 툴체인은 이 플래그를 두지 않습니다. 그런 툴체인의 모듈은 `toolchain` 검사([9.12.6](../009-tools/912-plugins.md#9126-안정성과-오류))에서 거부되고 그 메시지가 플러그인을 다시 빌드하라고 알려 주므로, 4바이트 비교는 그런 디스크립터를 읽는 도구를 위한 것입니다.
 
 ## 8.12.4. 런타임 엔트리
 
@@ -78,7 +82,7 @@
 
 | 필드 | 플러그인 | 호스트 |
 |---|---|---|
-| `flags` | `PLUGIN` | `HOST` |
+| `flags` | `PLUGIN \| FULL_HASH` | `HOST \| FULL_HASH` |
 | `text_lo`, `text_hi` | 링커가 정의하는 `nabi.module.text_lo` / `nabi.module.text_hi`로의 재배치. 로더는 코드 범위를 매핑된 이미지에서 얻습니다 | 같음 |
 | `provides` | 자기 패키지와 번들한 패키지([9.12.2](../009-tools/912-plugins.md#9122-빌드)) | 표준 라이브러리를 뺀, 링크하는 모든 패키지 |
 | `needs` | 표준 라이브러리를 뺀, 빌드의 나머지 모든 패키지 | 비어 있음 |
