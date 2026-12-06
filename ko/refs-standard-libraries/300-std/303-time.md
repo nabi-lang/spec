@@ -430,9 +430,17 @@ impl Add<Period> for Zoned { ... }     // 달력 시간: add_months 다음 add_d
 impl Sub<Period> for Zoned { ... }
 ```
 
-**시간대를 어디서 읽나.** `TimeZone::get`은 tz 데이터베이스(IANA)의 시간대를 TZif 파일(RFC 8536, 버전 1~4)로 읽습니다. `$TZDIR`가 있으면 거기서, 없으면 `/usr/share/zoneinfo`, `/usr/lib/zoneinfo`, `/usr/share/lib/zoneinfo`, `/etc/zoneinfo` 가운데 먼저 있는 곳에서 읽습니다. 파일의 마지막 전환 뒤로는 파일 끝(footer)의 POSIX `TZ` 규칙이 오프셋을 정하므로 먼 미래의 날짜도 현재 규칙을 따릅니다. `UTC`, 다른 UTC 이름(`Etc/UTC`, `GMT`, `Zulu`, ...)과 오프셋(`+09:00`)은 데이터베이스 없이 동작합니다. 그 밖의 이름은 데이터베이스가 없으면 throw하고, 에러는 이 시스템에 데이터베이스가 없다고 알려 줍니다. Windows와 브라우저에는 tz 데이터베이스가 없고, WASI 프로그램은 호스트가 디렉터리를 열어 줄 때만 봅니다. `from_tzif`는 프로그램이 직접 가져온 TZif 파일(예: `include_bytes!`)을 읽으며 모든 타깃에서 동작합니다. `from_posix`는 POSIX `TZ` 규칙(`EST5EDT,M3.2.0,M11.1.0`)을 받습니다. 그 오프셋은 POSIX의 표기대로 서쪽이 양수입니다.
+**시간대를 어디서 읽나.** `TimeZone::get`은 tz 데이터베이스(IANA)의 시간대를 TZif 파일(RFC 8536, 버전 1~4)로 읽습니다. `$TZDIR`가 있으면 거기서, 없으면 `/usr/share/zoneinfo`, `/usr/lib/zoneinfo`, `/usr/share/lib/zoneinfo`, `/etc/zoneinfo` 가운데 먼저 있는 곳에서 읽습니다. Android에서는 거기에 없는 이름을 시스템의 묶음 tz 데이터베이스에서 읽습니다. 모든 시간대를 색인과 함께 담은 `tzdata` 파일 하나입니다(`/apex/com.android.tzdata/etc/tz/tzdata`, 없으면 `/system/usr/share/zoneinfo/tzdata`). 파일의 마지막 전환 뒤로는 파일 끝(footer)의 POSIX `TZ` 규칙이 오프셋을 정하므로 먼 미래의 날짜도 현재 규칙을 따릅니다. `UTC`, 다른 UTC 이름(`Etc/UTC`, `GMT`, `Zulu`, ...)과 오프셋(`+09:00`)은 데이터베이스 없이 동작합니다. 그 밖의 이름은 데이터베이스가 없으면 throw하고, 에러는 이 시스템에 데이터베이스가 없다고 알려 줍니다. Windows와 브라우저에는 tz 데이터베이스가 없고, WASI 프로그램은 호스트가 디렉터리를 열어 줄 때만 봅니다. `from_tzif`는 프로그램이 직접 가져온 TZif 파일(예: `include_bytes!`)을 읽으며 모든 타깃에서 동작합니다. `from_posix`는 POSIX `TZ` 규칙(`EST5EDT,M3.2.0,M11.1.0`)을 받습니다. 그 오프셋은 POSIX의 표기대로 서쪽이 양수입니다.
 
-**지역 시간대.** `TimeZone::local()`은 먼저 `$TZ`를 읽습니다. 데이터베이스 이름(`Asia/Seoul`), TZif 파일 경로(`/usr/share/zoneinfo/Asia/Seoul`, 앞의 `:`는 뗌), POSIX 규칙 가운데 하나입니다. `$TZ`가 없으면 `/etc/localtime`을 읽습니다. 이름은 `/etc/timezone`이 시간대를 밝히면 그것, 아니면 `localtime`입니다. 아무것도 시간대를 주지 않으면 UTC입니다. 호출할 때마다 파일을 읽으므로 프로그램은 결과를 보관해 둡니다.
+**지역 시간대.** `TimeZone::local()`은 먼저 `$TZ`를 읽습니다. 데이터베이스 이름(`Asia/Seoul`), TZif 파일 경로(`/usr/share/zoneinfo/Asia/Seoul`, 앞의 `:`는 뗌), POSIX 규칙 가운데 하나입니다. 여기의 어느 데이터베이스에도 없고 POSIX 규칙도 아닌 이름은, 아래 플랫폼 시간대가 같은 이름이면 그 시간대이고 아니면 UTC입니다(node는 자기 `$TZ`를 프로그램에 넘깁니다). `$TZ`가 없으면 시간대는 플랫폼에서 옵니다.
+
+- Linux, macOS, BSD: `/etc/localtime`을 읽습니다. 이름은 `/etc/timezone`이 시간대를 밝히면 그것, 아니면 `localtime`입니다.
+- Windows: 시스템 설정의 시간대입니다(`GetDynamicTimeZoneInformation`). 그 키(`Korea Standard Time`)가 CLDR의 windowsZones 표를 거쳐 이름(`Asia/Seoul`)을 줍니다. 표는 고정한 CLDR 릴리스에서 생성합니다. `$TZDIR`의 tz 데이터베이스에 그 이름이 있으면 거기서 읽습니다. 없으면 키의 현재 규칙, 곧 바이어스와 해마다의 일광 절약 시간 날짜로 만든 POSIX 규칙을 모든 해에 적용합니다. 그래서 시간대의 마지막 규칙 변경 이전 시점은 오프셋이 틀릴 수 있습니다. 사용자가 일광 절약 시간 자동 조정을 끄면 시간대는 표준 오프셋뿐이고, 이름은 그 규칙입니다.
+- Android: `persist.sys.timezone` 속성을 시스템의 묶음 tz 데이터베이스에서 읽습니다.
+- 브라우저(`wasm32-unknown-unknown`): JS 호스트의 시간대 `Intl.DateTimeFormat().resolvedOptions().timeZone`입니다. 오프셋과 전환은 `Date`가 올해에 대해 주는 값으로 만든 POSIX 규칙을 모든 해에 적용합니다. 브라우저에는 과거 기록을 읽을 tz 데이터베이스가 없습니다.
+- WASI: UTC입니다. 다른 시간대가 필요한 프로그램은 호스트에서 `$TZ`를 받습니다.
+
+규칙으로 만든 시간대의 약어는 숫자입니다(`+09`, `-0330`). tz 데이터베이스가 문자 약어 없는 시간대를 그렇게 씁니다. 아무것도 시간대를 주지 않으면 UTC입니다. 호출할 때마다 파일을 읽으므로 프로그램은 결과를 보관해 둡니다.
 
 **건너뜀(gap)과 겹침(overlap).** 시계가 앞으로 가는 곳(gap)에서는 어떤 지역 시각이 아예 없고, 뒤로 가는 곳(overlap)에서는 두 번 있습니다. `in_zone_with`는 java.time, Temporal처럼 선택을 받습니다.
 
@@ -576,8 +584,10 @@ cannot parse "2024-02-30": day 30 is out of range for 2024-02 (1..=29) at byte 8
 | `Instant`    | CLOCK_MONOTONIC | CLOCK_UPTIME_RAW | QueryPerformanceCounter | wasi clock   |
 | `SystemTime` | CLOCK_REALTIME  | CLOCK_REALTIME   | GetSystemTimePreciseAsFileTime | wasi  |
 | `BootTime`   | CLOCK_BOOTTIME  | CLOCK_MONOTONIC (mach_continuous_time, 절전 포함) | QueryPerformanceCounter (~ Instant) | (절전 없음) |
-| `TimeZone::get` | `$TZDIR`, /usr/share/zoneinfo | /usr/share/zoneinfo | 없음: `UTC`와 오프셋만 | 호스트가 파일을 열어 주면 그 파일, 아니면 없음 |
-| `TimeZone::local` | `$TZ`, /etc/localtime | `$TZ`, /etc/localtime | `$TZ`의 POSIX 규칙, 아니면 UTC | `$TZ`가 넘어오면 그것, 아니면 UTC |
+| `TimeZone::get` | `$TZDIR`, /usr/share/zoneinfo (Android: 시스템 tzdata) | /usr/share/zoneinfo | 없음: `UTC`와 오프셋만 | 호스트가 파일을 열어 주면 그 파일, 아니면 없음 |
+| `TimeZone::local` | `$TZ`, /etc/localtime (Android: persist.sys.timezone) | `$TZ`, /etc/localtime | `$TZ`, 아니면 시스템 시간대: CLDR 이름으로 `$TZDIR`에서, 아니면 그 규칙 | `$TZ`가 넘어오면 그것, 아니면 UTC |
+
+브라우저(`wasm32-unknown-unknown`)에서 `TimeZone::get`에는 데이터베이스가 없고, `TimeZone::local`은 올해 규칙을 붙인 JS 호스트의 `Intl` 시간대입니다.
 
 ## 3.3.11. 정책 요약
 
