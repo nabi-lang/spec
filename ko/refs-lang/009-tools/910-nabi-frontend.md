@@ -485,7 +485,7 @@ pre-release 버전(`1.3.0-beta.1`)은 요구에 같은 major.minor.patch의 pre-
 
 ### 사용하는 index
 
-`registry:`가 없는 요구(맨 요구)는 언제나 기본 레지스트리의 index, `https://github.com/nabi-lang/packages-index`를 뜻합니다. `Dep::version`의 `registry:`와 `nabi add --registry`는 그 의존 하나의 index를 정합니다. `nabi publish`, `yank`, `owner`, `login`, `logout`은 다른 index에 `--registry <url>`을 받습니다.
+`registry:`가 없는 요구(맨 요구)는 언제나 기본 레지스트리의 index, `https://github.com/nabi-lang/packages-index`를 뜻합니다. `Dep::version`의 `registry:`와 `nabi add --registry`는 그 의존 하나의 index를 정합니다. `nabi search`, `publish`, `yank`, `owner`, `login`, `logout`은 다른 index에 `--registry <url>`을 받습니다.
 
 `$NABI_HOME/sources.nabion`은 index를 받아 올 곳을 바꿉니다(source replacement).
 
@@ -519,8 +519,9 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 | `deps`      | 의존: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
 | `features`  | 선택: feature(9.10.4c) |
 | `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `tree`      | 그 커밋의 git tree 해시 |
-| `archive`   | 선택, 레지스트리가 적음: 레지스트리가 보관하는 그 커밋의 소스 아카이브의 SHA-256(소문자 16진 64자리) |
+| `path`      | 선택: 저장소 안에서 패키지의 디렉터리, `/`로 구분(아래) |
+| `tree`      | 그 커밋에서 패키지 디렉터리의 git tree 해시 |
+| `archive`   | 선택, 레지스트리가 적음: 레지스트리가 보관하는 그 커밋 패키지 디렉터리의 소스 아카이브의 SHA-256(소문자 16진 64자리) |
 | `yanked`    | 철회 여부 |
 | `nabi_version` | 패키지를 빌드하는 가장 오래된 toolchain, `x.y.z`(9.10.3) |
 | `links`     | 선택: 링크하는 native 라이브러리(9.10.3) |
@@ -533,8 +534,8 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 표준 라이브러리 계층의 파일(`3/s/std`, `co/re/core`, `ba/re/bare`)에는 `Library { name: "std", official: true }` 한 줄이 있습니다. toolchain과 함께 배포되는 라이브러리의 레지스트리 항목이고, Nabi 프로젝트가 소유하며, 버전도 아카이브도 없습니다. 해소하는 쪽은 이 줄을 건너뛰고, 그 이름으로는 어떤 버전도 게시할 수 없습니다.
 - 줄 형식은 이것 하나뿐입니다. 줄마다 형식 버전을 두지 않습니다.
 - 읽는 쪽은 index 줄(`Package`, 그 `deps` 항목, `Native`, `Artifact`)의 모르는 필드를 건너뜁니다. 직접 만든 `Native { .. }` 파일(`Dep::native(url:)`, `nabi publish --native`)의 모르는 필드는 여전히 거부합니다. 레지스트리는 줄을 엄격하게 검사합니다.
-- 패키지는 `source` 저장소의 루트에 있습니다. `tree`는 그 커밋의 git tree 해시이고, checkout한 뒤에 검증합니다.
-- 레지스트리는 버전이 게시될 때 그 커밋의 gzip tar(`git archive`, 모든 경로가 `<name>-<version>/` 아래)를 보관하고, `<api>/api/v1/packages/<name>/<version>/download`에서 내주며, 그 SHA-256을 `tree` 뒤에 `archive`로 적습니다. `nabi publish`는 `archive`를 보내지 않습니다. 소문자 16진 64자리가 아닌 값은 없는 것으로 읽습니다.
+- 패키지는 `source` 저장소의 루트에 있고, `path`가 있으면 저장소의 그 디렉터리에 있습니다. `path`는 상대 경로이고 `/`로 구분하며, 빈 이름, `.`, `..`, `\`, `:`가 없습니다(`path: "pkgs/json"`, `source` 뒤에 적음). 읽는 쪽은 다른 것을 거부합니다(`` `path` "../json" is not a directory in the repository: .. ``). `tree`는 그 커밋에서 패키지 디렉터리의 git tree 해시이고, checkout한 뒤에 검증합니다. `path`를 모르는 읽는 쪽은 다른 디렉터리를 빌드하지 않고 이 검증에서 실패합니다.
+- 레지스트리는 버전이 게시될 때 그 커밋 패키지 디렉터리의 gzip tar(`git archive`, `path`가 있으면 `<commit>:<path>`의 것, 모든 경로가 `<name>-<version>/` 아래)를 보관하고, `<api>/api/v1/packages/<name>/<version>/download`에서 내주며, 그 SHA-256을 `tree` 뒤에 `archive`로 적습니다. `nabi publish`는 `archive`를 보내지 않습니다. 소문자 16진 64자리가 아닌 값은 없는 것으로 읽습니다.
 - 레지스트리 패키지는 다음 순서로 가져옵니다: 기본 index라면 toolchain이 싣고 있는 사본(아래 공식 패키지), 캐시에 이미 있는 그 커밋의 git checkout, 아카이브(`archive`가 있을 때. `cache/registry/src/<sha256>/`에서, 없으면 index의 `config.nabion`의 `api`에서 받음: `Downloading <name> <version>`), git `source`. 받은 파일의 SHA-256이 `archive`와 다르면 에러이고(`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``) 빌드가 멈춥니다. 받을 아카이브가 없으면(보관하지 않음, 닿지 않음, `api` 없음, 캐시에 없는데 `--offline`) note를 내고 git 소스를 대신 가져옵니다. 아카이브가 있으면 git도 패키지의 저장소도 필요 없습니다. 어느 쪽이든 lock은 같은 커밋과 tree를 고정합니다.
 
 ### 해소
@@ -582,17 +583,17 @@ nabi component remove packages
 ### `nabi search` / `publish` / `yank` / `login` / `logout`
 
 ```
-nabi search [--native] <query>
+nabi search [--native] [--registry <url>] <query>..
 nabi login [--registry <url>] [<token>]
 nabi logout [--registry <url> | --all]
 nabi publish [--dry-run] [--registry <url> | --index-dir <checkout>]
 nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <url> | --index-dir <checkout>]
 ```
 
-- `search`는 index에서 이름으로 찾고, 찾은 것마다 `<name> <newest version> - <description>`을 한 줄씩 출력합니다. description은 레지스트리 API(`GET <api>/api/v1/packages/<name>`, 가장 새 버전의 `meta.description`)에서 얻습니다. API에 없거나 API가 답하지 않으면, 그리고 `--offline`이면 그 부분은 생략합니다. index 조회는 `-` / `_` 어느 쪽 철자든 받습니다.
+- `search`는 이름, description, keywords에 질의의 모든 단어(모든 인자의 단어, 대소문자 무관)가 들어 있는 패키지마다 `<name> <newest version> - <description>`을 한 줄씩 출력합니다. 이름이 맞는 것이 먼저, 나머지가 그다음이고, 각각 이름 순입니다. 패키지는 index(`--registry <url>`, 없으면 기본 index)의 것이고, 이름은 `-` / `_` 어느 쪽 철자로도 맞습니다. description과 keywords는 레지스트리의 패키지 목록 `GET <api>/search-index.json`에서 요청 한 번으로 얻습니다. 이 목록은 `{ "t": <name>, "p": <description>, "k": [<keyword>, ..] }`의 JSON 배열입니다(다른 멤버는 건너뜀). 레지스트리가 이 목록을 내주지 않으면, 그리고 `--native`이면 이름만 맞춰 보고, description은 `GET <api>/api/v1/packages/<name>`(`/api/v1/native/<name>`)의 가장 새 버전의 `meta.description`에서 얻습니다. `--offline`이면 이름만 맞춰 봅니다. 그때와, API에 없거나 API가 답하지 않을 때 description은 생략합니다.
 - `publish`는 `cargo publish`처럼 게시합니다. `publish --dry-run`은 dry run입니다.
   - `publish: false`인 패키지는 거부합니다. 에러는 지울 줄을 알려 줍니다.
-  - readme(9.10.3)가 있어야 합니다. 깨끗한 작업 트리, 저장소 루트의 패키지, 그리고 `src/lib.nabi`, `src/main.nabi`, 또는 둘 다가 필요합니다.
+  - readme(9.10.3)가 있어야 합니다. 패키지 디렉터리의 변경이 모두 커밋되어 있어야 하고(저장소의 다른 곳의 변경은 상관없습니다), `src/lib.nabi`, `src/main.nabi`, 또는 둘 다가 필요합니다. 저장소 루트 아래에 있는 패키지는 그 디렉터리를 `path`로 하여 게시합니다(위 index 형식).
   - `src/main.nabi`만 있는 패키지는 프로그램입니다. `nabi install`이 그것을 빌드하고, 의존 패키지가 될 수 없습니다.
   - path의 normal 의존은 `version:` 요구사항으로 게시하고, `version:`이 없으면 거부합니다(`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``). git의 normal 의존은 거부하고, `version:`이 없는 path / git의 dev 의존은 뺍니다.
   - 같은 버전이 있는지, 그리고 `-` / `_`와 대소문자를 같게 보았을 때 이름이 충돌하는지 검사합니다. 다른 철자가 이미 차지한 이름은 거부합니다. 9.10.3의 규칙을 어기는 이름(Windows 장치 이름, 64자 초과)도 거부합니다.

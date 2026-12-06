@@ -474,7 +474,7 @@ Vendor {
 
 ### 哪一個索引
 
-不帶 `registry:` 的需求（單純的需求）一律表示預設登錄庫的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 與 `nabi add --registry` 為該單一相依套件設定索引；`nabi publish`、`yank`、`owner`、`login` 與 `logout` 接受 `--registry <url>` 以使用其他索引。
+不帶 `registry:` 的需求（單純的需求）一律表示預設登錄庫的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 與 `nabi add --registry` 為該單一相依套件設定索引；`nabi search`、`publish`、`yank`、`owner`、`login` 與 `logout` 接受 `--registry <url>` 以使用其他索引。
 
 `$NABI_HOME/sources.nabion` 取代擷取索引的來源（來源替換）：
 
@@ -508,8 +508,9 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 | `deps`      | 相依套件：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
 | `features`  | 選用：feature（9.10.4c） |
 | `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `tree`      | 該提交的 git tree 雜湊 |
-| `archive`   | 選用，由登錄庫寫入：它為該提交保存之原始碼封存檔的 SHA-256（64 個小寫十六進位數字） |
+| `path`      | 選用：套件在儲存庫中的目錄，以 `/` 分隔（見下文） |
+| `tree`      | 該提交中套件目錄的 git tree 雜湊 |
+| `archive`   | 選用，由登錄庫寫入：它為該提交中套件目錄保存之原始碼封存檔的 SHA-256（64 個小寫十六進位數字） |
 | `yanked`    | 是否已撤回 |
 | `nabi_version` | 能建置它的最舊工具鏈，`x.y.z`（9.10.3） |
 | `links`     | 選用：它所連結的原生函式庫（9.10.3） |
@@ -522,8 +523,8 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 標準函式庫層級的檔案（`3/s/std`、`co/re/core`、`ba/re/bare`）容納一行 `Library { name: "std", official: true }`：登錄庫中對隨工具鏈提供、由 Nabi 專案擁有、沒有版本也沒有封存檔之函式庫的項目。進行解析的讀取者會略過它，也無法以其名稱發布任何版本。
 - 這是唯一的行格式：每一行沒有格式版本。
 - 讀取者會略過索引行中它不認識的欄位（`Package`、其 `deps` 項目、`Native`、`Artifact`）。自己的 `Native { .. }` 檔案（`Dep::native(url:)`、`nabi publish --native`）仍會拒絕它們。登錄庫會嚴格檢查各行。
-- 套件位於 `source` 儲存庫的根部。`tree` 是該提交的 git tree 雜湊，在 checkout 之後驗證。
-- 版本發布時，登錄庫保存該提交的 gzip 壓縮 tar（`git archive`，每個路徑都位於 `<name>-<version>/` 之下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，並在 `tree` 之後把其 SHA-256 寫成 `archive`；`nabi publish` 絕不送出 `archive`。不是 64 個小寫十六進位數字的值被讀取為不存在。
+- 套件位於 `source` 儲存庫的根部；有 `path` 時位於儲存庫的該目錄。`path` 是相對路徑，以 `/` 分隔，不含空名稱、`.`、`..`、`\` 或 `:`（`path: "pkgs/json"`，寫在 `source` 之後）；讀取端拒絕其他值（`` `path` "../json" is not a directory in the repository: .. ``）。`tree` 是該提交中套件目錄的 git tree 雜湊，在 checkout 之後驗證；不認識 `path` 的讀取端會在這項驗證失敗，而不會建置別的目錄。
+- 版本發布時，登錄庫保存該提交中套件目錄的 gzip 壓縮 tar（`git archive`，有 `path` 時為 `<commit>:<path>` 的，每個路徑都位於 `<name>-<version>/` 之下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，並在 `tree` 之後把其 SHA-256 寫成 `archive`；`nabi publish` 絕不送出 `archive`。不是 64 個小寫十六進位數字的值被讀取為不存在。
 - 登錄庫套件依序來自：對預設索引而言，工具鏈自己的複本（官方套件，見下文）；快取中已有的其提交的 git checkout；其封存檔（有給出 `archive` 時），來自 `cache/registry/src/<sha256>/`，或從索引之 `config.nabion` 的 `api` 下載（`Downloading <name> <version>`）；其 git `source`。SHA-256 不是 `archive` 的下載是錯誤（`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``），建置停止。取得不到封存檔（沒有保存、無法連線、沒有 `api`，或 `--offline` 而快取中沒有）是一則附註，改為擷取 git 原始碼。有封存檔時，既不需要 git，也不需要套件的儲存庫；無論哪種方式，鎖定檔都釘選相同的提交與 tree。
 
 ### 解析
@@ -571,15 +572,15 @@ nabi component remove packages
 ### `nabi search` / `publish` / `yank` / `login` / `logout`
 
 ```
-nabi search [--native] <query>
+nabi search [--native] [--registry <url>] <query>..
 nabi login [--registry <url>] [<token>]
 nabi logout [--registry <url> | --all]
 nabi publish [--dry-run] [--registry <url> | --index-dir <checkout>]
 nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <url> | --index-dir <checkout>]
 ```
 
-- `search` 依名稱搜尋索引，並為每個相符項目印出一行：`<name> <newest version> - <description>`。描述來自登錄庫 API（`GET <api>/api/v1/packages/<name>`，最新版本的 `meta.description`）；API 沒有描述或沒有回應時，以及在 `--offline` 下，會省略它。索引查找接受 `-` 或 `_` 任一種拼法。
-- `publish` 進行發布（與 `cargo publish` 相同）；`publish --dry-run` 是試執行。帶有 `publish: false` 的套件會被拒絕，錯誤訊息會指出要移除的那一行。readme（9.10.3）必須存在。它要求乾淨的工作樹、位於儲存庫根部的套件，以及 `src/lib.nabi`、`src/main.nabi` 或兩者。只有 `src/main.nabi` 的套件是程式：`nabi install` 會建置它，它不能作為相依套件。一般的路徑相依套件以其 `version:` 需求發布，沒有時會被拒絕（`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``）；一般的 git 相依套件會被拒絕，沒有 `version:` 的路徑 / git 開發用相依套件會被捨棄。它會檢查與相同版本的衝突，以及與在 `-` / `_` 與大小寫折疊下相同之名稱的衝突。已以不同拼法被擁有的名稱會被拒絕。沒有 `--index-dir` 的試執行只會印出項目；有 `--index-dir` 時也會對照該 checkout 檢查。項目的來源是所設定之 git remote `origin` 的 url（在 `insteadOf` 改寫之前）；它必須是 `https://`，`http://127.0.0.1` 與 `http://localhost` 除外。
+- `search` 為名稱、描述或關鍵字包含查詢中每個詞（所有引數中的詞，不分大小寫）的每個套件印出一行：`<name> <newest version> - <description>`。名稱相符的在前，其餘在後，各自依名稱排序。套件來自索引（`--registry <url>`，否則為預設索引），名稱以 `-` 或 `_` 任一種拼法都能相符。描述與關鍵字來自登錄庫的套件清單 `GET <api>/search-index.json`，一次請求：`{ "t": <name>, "p": <description>, "k": [<keyword>, ..] }` 的 JSON 陣列（略過其他成員）。登錄庫不提供它時，以及使用 `--native` 時，只比對名稱，描述來自 `GET <api>/api/v1/packages/<name>`（`/api/v1/native/<name>`）中最新版本的 `meta.description`。在 `--offline` 下只比對名稱；此時以及 API 沒有描述或沒有回應時，會省略描述。
+- `publish` 進行發布（與 `cargo publish` 相同）；`publish --dry-run` 是試執行。帶有 `publish: false` 的套件會被拒絕，錯誤訊息會指出要移除的那一行。readme（9.10.3）必須存在。它要求套件目錄中的變更都已提交（儲存庫其他位置的變更不算），以及 `src/lib.nabi`、`src/main.nabi` 或兩者。位於儲存庫根部之下的套件以其目錄作為 `path` 發布（見上文索引格式）。只有 `src/main.nabi` 的套件是程式：`nabi install` 會建置它，它不能作為相依套件。一般的路徑相依套件以其 `version:` 需求發布，沒有時會被拒絕（`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``）；一般的 git 相依套件會被拒絕，沒有 `version:` 的路徑 / git 開發用相依套件會被捨棄。它會檢查與相同版本的衝突，以及與在 `-` / `_` 與大小寫折疊下相同之名稱的衝突。已以不同拼法被擁有的名稱會被拒絕。沒有 `--index-dir` 的試執行只會印出項目；有 `--index-dir` 時也會對照該 checkout 檢查。項目的來源是所設定之 git remote `origin` 的 url（在 `insteadOf` 改寫之前）；它必須是 `https://`，`http://127.0.0.1` 與 `http://localhost` 除外。
 - 沒有 `--dry-run` 時，`publish` 新增項目：有 `--index-dir` 時，作為該 checkout 中的一個提交「Publish <name> <version>」（不推送）；沒有時，經由 `--registry <url>` 所指名之索引的登錄庫 API，否則經由預設登錄庫的（「哪一個索引」），由它把項目加入索引。`--index-dir` 與 `--registry` 不能同時使用。用戶端絕不會自己寫入索引儲存庫。
 - `yank` 為該版本設定（或以 `--undo` 清除）`yanked`：有 `--index-dir` 時，作為該 checkout 中的一個提交；否則經由 `--registry <url>` 所指名之索引的登錄庫 API，否則經由預設登錄庫的。
 - `--commit`（`publish`）、`--index`（`publish` 與 `yank`）與 `--vers`（`yank`）是錯誤，錯誤訊息會指出應寫的形式：單純的 `publish`、`--index-dir <dir>` 與 `yank <name>@<version>`。
