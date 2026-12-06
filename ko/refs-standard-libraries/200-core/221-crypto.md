@@ -2,7 +2,7 @@
 
 `core::crypto`는 TLS 스택에 필요한 알고리듬을 순수 계산으로 구현합니다. 모든 타깃에서 똑같이 동작하므로 `core`(0.1)에 둡니다. 난수는 OS가 필요하므로 `std::random`(3.9)에 있습니다. 무작위 입력이 필요한 함수(키, nonce, 캡슐화)는 그 입력을 인자로 받습니다. 비밀 데이터를 다루는 연산은 2.21.5가 정의하는 대로 상수 시간(constant time)에 실행됩니다.
 
-`core::crypto` 안에서 하나뿐인 이름(`Secret`, `constant_time_eq`, `HashAlgorithm`, `Digest`, SHA-3와 SHAKE 상태, `Hmac`, `AeadAlgorithm`, `Aead`, `EcCurve`)은 `core::crypto::`에서 쓸 수 있습니다. 주석은 그 항목을 함께 내보내는 하위 모듈을 가리킵니다. 키와 HKDF는 알고리듬 모듈로만 닿습니다(`crypto::ed25519::SigningKey`, `crypto::hkdf::extract`). `PublicKey`가 있는 모듈이 여럿이기 때문입니다.
+`core::crypto` 안에서 하나뿐인 이름(`Secret`, `constant_time_eq`, `HashAlgorithm`, `Digest`, SHA-3와 SHAKE 상태, `Hmac`, `Sha1`, `Blake2b`, `Blake3`, `AeadAlgorithm`, `Aead`, `EcCurve`)은 `core::crypto::`에서 쓸 수 있습니다. 주석은 그 항목을 함께 내보내는 하위 모듈을 가리킵니다. 키, HKDF, PBKDF2, Argon2는 알고리듬 모듈로만 닿습니다(`crypto::ed25519::SigningKey`, `crypto::hkdf::extract`, `crypto::argon2::derive`). `PublicKey`가 있는 모듈이 여럿이기 때문입니다.
 
 바이트 인자는 모두 `AsBytes`([2.11.13](211-conversion.md#21113-asbytes-트레잇-바이트-뷰))에 대해 제네릭입니다. `str`은 UTF-8 바이트를, `List<u8>`·`Slice<u8>`·`[u8; N]`은 그 바이트를, `Secret`은 제자리의 바이트를, 프로그램이 정의한 타입은 `byte_slice`가 돌려주는 바이트를 줍니다. 한 함수의 바이트 인자는 저마다 타입 매개변수를 따로 가지므로 키와 메시지의 타입이 같지 않아도 됩니다.
 
@@ -198,7 +198,10 @@ ECDSA 서명 키는 곡선의 크기 이하인 빅 엔디언 스칼라 `1 <= d <
 
 - AES(암호화와 키 스케줄), GHASH, ChaCha20, Poly1305, tag 비교
 - X25519, Ed25519 서명, ECDSA 서명과 키 유도, RSA 개인 키 연산
-- ML-KEM 키 생성과 decapsulation, HMAC, HKDF
+- ML-KEM 키 생성과 decapsulation, HMAC, HKDF, PBKDF2
+- 키를 쓰는 BLAKE2b와 BLAKE3, 첫 패스의 절반까지의 Argon2id
+
+Argon2id는 설계상 유일한 예외입니다. 첫 패스의 절반부터는 다음에 읽을 메모리 블록이 비밀번호에 의존합니다([2.21.6](#2216-sha-1-blake2b-blake3-pbkdf2-argon2id)).
 
 구현 방식은 다음과 같습니다.
 
@@ -221,16 +224,72 @@ ECDSA 서명 키는 곡선의 크기 이하인 빅 엔디언 스칼라 `1 <= d <
 **메모리 안의 키 자료.** 비밀 바이트는 **비밀 저장소**에 있습니다. 비밀 저장소는 수집기가 large-object space([refs-lang 7.1.2](../../refs-lang/007-runtime/701-object-layout.md#712-메모리-공간))에 할당하는 버퍼입니다. 수집기는 이 버퍼를 옮기거나 복사하지 않고, 메모리를 놓기 전에 0으로 덮어씁니다. `Secret`(2.21)은 그 공개 형태입니다.
 
 - `Secret`의 바이트는 힙에서 정확히 한 곳에만 있습니다. 다른 스레드로 넘기면(2.13.9) 비밀 저장소에 두 번째 `Secret`이 생기고, 같은 규칙으로 지워집니다. 이 바이트를 0으로 덮어쓰는 때는 세 가지입니다. `wipe`를 부를 때, `using` 바인딩이 `Secret`을 해제할 때(직접 또는 drop glue를 거쳐), 그리고 늦어도 그 버퍼를 해제하는 수집 때입니다. 0으로 지우는 쓰기는 최적화기가 없앨 수 없는 store입니다.
-- 알고리듬은 키에 의존하는 상태를 비밀 저장소나 지역 변수에만 둡니다. 보통의 힙 객체에는 두지 않습니다. 그 상태는 다음과 같습니다. AES 라운드 키, GHASH 키, ChaCha20 키(`Aead`), HMAC과 HKDF(패딩한 키, chaining 값, 출력 블록), X25519 개인 키, X25519와 ML-KEM의 공유 키, ML-KEM decapsulation 키와 그 비밀 다항식, seed, 메시지, Ed25519의 seed와 확장 키와 nonce 해시, ECDSA 스칼라, RSA의 소수와 CRT 지수와 `q^-1`입니다. 결과가 키 자료인 함수는 `Secret`을 돌려줍니다. 비밀 저장소의 임시 값은 함수가 반환하기 전에 지웁니다. 함수가 에러를 던지면 수집이 지웁니다.
+- 알고리듬은 키에 의존하는 상태를 비밀 저장소나 지역 변수에만 둡니다. 보통의 힙 객체에는 두지 않습니다. 그 상태는 다음과 같습니다. AES 라운드 키, GHASH 키, ChaCha20 키(`Aead`), HMAC, HKDF, PBKDF2(패딩한 키, chaining 값, 출력 블록), Argon2id의 메모리, X25519 개인 키, X25519와 ML-KEM의 공유 키, ML-KEM decapsulation 키와 그 비밀 다항식, seed, 메시지, Ed25519의 seed와 확장 키와 nonce 해시, ECDSA 스칼라, RSA의 소수와 CRT 지수와 `q^-1`입니다. 결과가 키 자료인 함수는 `Secret`을 돌려줍니다. 비밀 저장소의 임시 값은 함수가 반환하기 전에 지웁니다. 함수가 에러를 던지면 수집이 지웁니다.
 - `net::tls`([3.2.5](../300-std/302-net.md#325-tls-13-nettls))는 traffic, handshake, resumption secret, record 키, 키 교환 secret, ticket PSK, Ed25519 / EC 개인 키를 비밀 저장소에 둡니다. 그리고 KeyUpdate 때, 핸드셰이크가 끝날 때, close 때 지웁니다.
 
 이 보장에는 구현이 밝히고 숨기지 않는 한계가 있습니다.
 
-- **레지스터와 스택.** 지역 변수는 레지스터와 스레드의 스택에 있고 지우지 않습니다. 고정 크기 배열, `Digest`, `Hmac`, SHA-3와 암호 상태 같은 struct 값, 그리고 X25519, Ed25519, ECDSA의 field element와 스칼라도 여기에 들어갑니다. 컴파일러가 만드는 spill도 지우지 않습니다. 슬롯은 스택을 다시 쓸 때만 덮어써집니다. 이들을 지우는 코드 생성은 없습니다. Rust의 `zeroize`, Go의 `crypto/subtle` 도우미, libsodium의 `sodium_memzero`도 마찬가지로 받은 메모리에만 닿고, 컴파일러가 만든 사본에는 닿지 않습니다.
+- **레지스터와 스택.** 지역 변수는 레지스터와 스레드의 스택에 있고 지우지 않습니다. 고정 크기 배열, `Digest`, `Hmac`, SHA-1, SHA-3, BLAKE2b, BLAKE3와 암호 상태 같은 struct 값, 그리고 X25519, Ed25519, ECDSA의 field element와 스칼라도 여기에 들어갑니다. 컴파일러가 만드는 spill도 지우지 않습니다. 슬롯은 스택을 다시 쓸 때만 덮어써집니다. 이들을 지우는 코드 생성은 없습니다. Rust의 `zeroize`, Go의 `crypto/subtle` 도우미, libsodium의 `sodium_memzero`도 마찬가지로 받은 메모리에만 닿고, 컴파일러가 만든 사본에는 닿지 않습니다.
 - **보통의 객체.** 힙 객체에 저장한 값은 그 객체 안에 있습니다. 수집기는 evacuation 중에 그 값을 복사할 수 있고, 지우지 않은 채 해제합니다. `List` 원소, GC가 가진 struct의 필드, 클로저 환경, 중단 지점을 넘는 `async` / 제너레이터 프레임([refs-lang 7.8.2](../../refs-lang/007-runtime/708-coroutine.md#782-코루틴-프레임))이 여기에 해당합니다. `Secret`의 바이트를 꺼내 복사하면(`as_bytes().to_list()`, `str`, 포맷) 보통의 사본이 생깁니다.
-- **보통의 입력과 출력.** 다음은 다루지 않습니다. `List<u8>`나 `str`로 넘긴 키, 평문과 암호문, `Hmac` tag, `Digest` 출력, 디코드한 키 파일입니다. PEM / DER 디코드는 `PrivateKey`가 키를 복사하기 전에 보통의 리스트를 만듭니다.
+- **보통의 입력과 출력.** 다음은 다루지 않습니다. `List<u8>`나 `str`로 넘긴 키, 평문과 암호문, `Hmac`과 키를 쓰는 해시의 tag, `Digest` 출력, 디코드한 키 파일입니다. PEM / DER 디코드는 `PrivateKey`가 키를 복사하기 전에 보통의 리스트를 만듭니다.
 - **서명.** ECDSA와 RSA 서명은 다루지 않습니다. RFC 6979 상태와 `bignum` limb는 보통의 리스트입니다. RSA 연산은 보통의 리스트로 계산합니다. `rsa::PrivateKey`는 소수, CRT 지수, `q^-1`을 비밀 저장소에 두고 연산마다 modulus를 다시 만듭니다.
 - **RAM에 고정하지 않음.** 비밀 저장소는 메모리에 고정하지 않습니다(`mlock` / `VirtualLock`). 스왑이나 최대 절전 파일에 쓰일 수 있고, 코어 덤프와 프로세스 스냅숏에 나타납니다. 고정은 페이지 단위이고, 프로세스마다 제한되며(RLIMIT_MEMLOCK), 페이지 단위로 풀립니다. 그래서 고정하려면 페이지 단위로 할당하는 자체 할당기가 필요합니다.
 - **프로세스 종료와 wasm.** 프로세스가 끝나면서 놓이는 메모리는 지우지 않습니다. wasm 타깃에서는 호스트가 언제든 선형 메모리를 읽을 수 있습니다.
 
 **난수.** 알고리듬은 모든 무작위 입력을 인자로 받습니다. 호출자는 무작위 입력을 OS의 CSPRNG인 `std::random`(3.9)에서 꺼냅니다. ML-KEM seed, X25519와 Ed25519 secret, ECDSA 개인 키, PSS salt는 그런 원천의 새 출력이어야 합니다.
+
+## 2.21.6. SHA-1, BLAKE2b, BLAKE3, PBKDF2, Argon2id
+
+```nabi
+struct Sha1 {                                       // crypto::sha1 (FIPS 180-4, RFC 3174); 레거시
+    const OUTPUT_LEN: usize;                        // 20
+    fn new() -> Sha1; fn update<B: AsBytes>(ref self, data: B); fn finish(self) -> List<u8>;
+    fn digest<B: AsBytes>(data: B) -> List<u8>;
+}
+struct Blake2b {                                    // crypto::blake2 (RFC 7693)
+    const OUTPUT_LEN: usize;                        // 64: 가장 긴 digest와 키
+    fn new(out_len: usize) throws (ValueError) -> Blake2b;                                // 1..=64
+    fn new_keyed<K: AsBytes>(key: K, out_len: usize) throws (ValueError) -> Blake2b;   // 키는 64바이트까지
+    fn output_len(self) -> usize;
+    fn update<B: AsBytes>(ref self, data: B); fn finish(self) -> List<u8>;
+    fn digest<B: AsBytes>(data: B) -> List<u8>;     // BLAKE2b-512
+}
+struct Blake3 {                                     // crypto::blake3
+    const OUTPUT_LEN: usize;                        // 32
+    fn new() -> Blake3;
+    fn new_keyed<K: AsBytes>(key: K) throws (ValueError) -> Blake3;   // 32바이트 키
+    fn new_derive_key(context: str) -> Blake3;
+    fn update<B: AsBytes>(ref self, data: B);
+    fn finish(self) -> List<u8>;                    // 32 바이트
+    fn finish_xof(self, len: usize) -> List<u8>;    // 길이 제한 없음, finish는 그 처음 32바이트
+    fn digest<B: AsBytes>(data: B) -> List<u8>;
+    fn keyed_hash<K: AsBytes, D: AsBytes>(key: K, data: D) throws (ValueError) -> List<u8>;
+    fn derive_key<M: AsBytes>(context: str, material: M, len: usize) -> Secret;
+}
+mod pbkdf2 {                                        // crypto::pbkdf2 (RFC 8018)
+    fn derive<P: AsBytes, S: AsBytes>(alg: HashAlgorithm, password: P, salt: S, iterations: u32, len: usize) throws (ValueError) -> Secret;
+}
+mod argon2 {                                        // crypto::argon2 (RFC 9106), Argon2id만
+    struct Params {                                 // Copy, Eq, Hash, Debug
+        fn new(memory_kib: u32, iterations: u32, parallelism: u32) throws (ValueError) -> Params;
+        fn recommended() -> Params;                 // 64 MiB, 3 패스, 4 레인
+        fn memory_kib(self) -> u32; fn iterations(self) -> u32; fn parallelism(self) -> u32;
+    }
+    fn derive<P: AsBytes, S: AsBytes>(password: P, salt: S, params: Params, len: usize) throws (ValueError) -> Secret;
+    fn derive_keyed<P: AsBytes, S: AsBytes, K: AsBytes, D: AsBytes>(password: P, salt: S, secret: K, data: D, params: Params, len: usize) throws (ValueError) -> Secret;
+}
+```
+
+`Sha1`, `Blake2b`, `Blake3`는 `Digest`처럼 값입니다. 복사본은 각자 독립적으로 이어 갑니다. 어느 것도 `HashAlgorithm`이 아니므로 실행 시간에 해시를 고르는 곳(HMAC, HKDF, PBKDF2, 서명)은 이들을 고를 수 없습니다.
+
+SHA-1은 레거시입니다. 충돌을 실제로 만들 수 있으므로 서명, 인증서, 비밀번호 저장이나 새로운 보안 용도에 써서는 안 됩니다. WebSocket 핸드셰이크(RFC 6455)나 git 객체 id처럼 아직 SHA-1을 요구하는 프로토콜을 위해 제공합니다.
+
+BLAKE2b는 만들 때 고른 1~64바이트의 digest를 줍니다. `new_keyed`는 64바이트까지의 키를 받아 HMAC 없이 MAC을 만듭니다. 빈 키는 `new`와 같습니다. 이 범위를 벗어난 길이나 키는 `ValueError`입니다. 알고리듬은 RFC 7693의 것이고, Argon2id가 이 위에 만들어집니다.
+
+BLAKE3는 해시, 32바이트 키를 쓰는 keyed hash(MAC), 키 유도를 합니다. 키 길이가 32바이트가 아니면 `ValueError`입니다. `new_derive_key`는 애플리케이션과 용도를 가리키는 context 문자열을 받습니다. 이 문자열은 프로그램에 고정된 고유한 값이어야 하고, 비밀이나 호출마다 바뀌는 값이어서는 안 됩니다. 키 자료는 그다음에 `update`로 넣습니다. 출력 길이에는 제한이 없습니다. `finish_xof(n)`은 처음 `n`바이트를 주고, 짧은 출력은 긴 출력의 접두사입니다. 구현은 호출한 스레드에서 SIMD 없이 트리를 돌며, 출력은 참조 구현과 같습니다. tag는 `constant_time_eq`로 비교합니다.
+
+`pbkdf2::derive`는 임의의 `HashAlgorithm` 위의 HMAC을 쓰는 PBKDF2입니다. `iterations`가 0이거나 `len`이 `(2^32 - 1) * output_len`을 넘으면 `ValueError`를 던집니다. PBKDF2는 시간만 들고 메모리는 들지 않으므로 전용 하드웨어로 싸게 추측할 수 있습니다. 새로 비밀번호를 저장할 때는 Argon2id를 쓰고, PBKDF2는 그것을 요구하는 형식과 정책에 씁니다.
+
+`argon2`는 Argon2id, 버전 0x13입니다. Argon2d와 Argon2i는 제공하지 않습니다. `Params::new`는 비용을 검사합니다. `parallelism`이 1~2^24 - 1이고 `iterations`가 1 이상이고 `memory_kib`가 `8 * parallelism` 이상이 아니면 `ValueError`를 던집니다. 메모리는 RFC 9106처럼 `4 * parallelism` KiB의 배수로 내림합니다. `Params::recommended`는 RFC 9106의 두 번째 권장 설정으로, 추측 한 번에 2 GiB가 너무 클 때 씁니다. `derive`와 `derive_keyed`는 salt가 8바이트보다 짧거나(권장 형태는 비밀번호마다 고유한 무작위 16바이트입니다), 출력이 4바이트보다 짧거나, 입력이나 출력이 2^32 - 1바이트보다 길면 `ValueError`를 던집니다. `derive_keyed`는 RFC 9106의 선택 입력인 비밀 키 `K`(저장한 해시와 따로 두는 pepper)와 연관 데이터 `X`를 더합니다. 레인은 호출한 스레드에서 하나씩 차례로 채웁니다. 결과는 RFC 9106이 병렬 레인에 대해 정의한 값과 같습니다. 메모리는 비밀 저장소에 두고, 함수가 반환하기 전에 지웁니다.
+
+Argon2id는 첫 패스의 절반까지 상수 시간([2.21.5](#2215-보안-고려-사항))입니다. 그다음부터는 읽을 메모리 블록을 앞선 블록에서 고르므로 읽는 주소가 비밀번호에 의존합니다. 이것은 RFC 9106이 시간-메모리 트레이드오프에 맞서려고 정한 데이터 의존 절반입니다. 캐시나 메모리 접근을 관찰할 수 있는 공격자는 이를 써서 비밀번호 추측을 더 빨리 걸러 낼 수 있습니다.
