@@ -186,7 +186,7 @@ nabic build --message-format=json
 
 範圍有 `file_name`、`line_start`、`col_start`、`byte_start`、`byte_end`、`is_primary`、`label`、`line_end` 與 `col_end`。`line_end` / `col_end` 是範圍結束之處（恰好越過其最後一個字元的位置），與 `line_start` / `col_start` 一樣以碼位計算；手邊沒有原始碼文字時為 `null`。只知道檔案而不知道位置的診斷只有 `{"file_name": .., "is_primary": true}`。修正有 `file_name`、`line_start`、`col_start`、`byte_start`、`byte_end`、`text`、`title`（``convert with `as i32` ``）、`line_end` 與 `col_end`；語言伺服器把它作為快速修正提供（[9.9.13](#9913-lsp-伺服器)）。
 
-在同一個 `schema` 內，欄位只會新增，絕不會被移除、重新命名或賦予另一個意義，因此讀取者應當忽略它不認識的欄位。測試、基準測試與 `nabi deps` 的紀錄（[9.9.12](#9912-ci--測試整合)、[9.10.4](910-nabi-frontend.md#9104-相依套件nabi-add--remove--update--deps)）以它們自己的 `schema`（目前是 `1`）遵循相同的規則。
+在同一個 `schema` 內，欄位只會新增，絕不會被移除、重新命名或賦予另一個意義，因此讀取者應當忽略它不認識的欄位。測試、基準測試、`nabi deps` 與 `nabi outdated` 的紀錄（[9.9.12](#9912-ci--測試整合)、[9.10.4](910-nabi-frontend.md#9104-相依套件nabi-add--remove--update--deps)）以它們自己的 `schema`（目前是 `1`）遵循相同的規則。
 
 這個格式讓 IDE 與 CI 系統能以機械方式讀取診斷。
 

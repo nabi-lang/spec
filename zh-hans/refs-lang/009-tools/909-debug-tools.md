@@ -186,7 +186,7 @@ nabic build --message-format=json
 
 范围包含 `file_name`、`line_start`、`col_start`、`byte_start`、`byte_end`、`is_primary`、`label`、`line_end` 和 `col_end`。`line_end` / `col_end` 是范围结束的位置（紧接其最后一个字符之后的位置），与 `line_start` / `col_start` 一样以码位计数；手头没有源文本时，它们为 `null`。只知道文件而不知道位置的诊断只有 `{"file_name": .., "is_primary": true}`。修正包含 `file_name`、`line_start`、`col_start`、`byte_start`、`byte_end`、`text`、`title`（``convert with `as i32` ``）、`line_end` 和 `col_end`；语言服务器把它作为快速修复提供（[9.9.13](#9913-lsp-服务器)）。
 
-在同一个 `schema` 内，字段只会增加，不会删除、改名或改变含义，因此读取方应当忽略它不认识的字段。测试、基准测试和 `nabi deps` 的记录（[9.9.12](#9912-ci--测试集成)、[9.10.4](910-nabi-frontend.md#9104-依赖nabi-add--remove--update--deps)）遵循同样的规则，各有自己的 `schema`，目前为 `1`。
+在同一个 `schema` 内，字段只会增加，不会删除、改名或改变含义，因此读取方应当忽略它不认识的字段。测试、基准测试、`nabi deps` 和 `nabi outdated` 的记录（[9.9.12](#9912-ci--测试集成)、[9.10.4](910-nabi-frontend.md#9104-依赖nabi-add--remove--update--deps)）遵循同样的规则，各有自己的 `schema`，目前为 `1`。
 
 借助这一格式，IDE 和 CI 系统可以机械地读取诊断。
 

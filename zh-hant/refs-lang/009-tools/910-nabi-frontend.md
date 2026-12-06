@@ -9,8 +9,8 @@
 | 子指令                                                            | 動作                                    |
 |-------------------------------------------------------------------|-----------------------------------------|
 | `new`、`init`                                                     | 建立套件（9.10.2）                      |
-| `add`、`remove`、`update`、`deps`                                 | 相依套件（9.10.4）                      |
-| `search`、`publish`、`yank`、`login`、`logout`                    | 登錄庫套件（9.10.4a）                   |
+| `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`   | 相依套件（9.10.4）                      |
+| `search`、`publish`、`yank`、`owner`、`login`、`logout`           | 登錄庫套件（9.10.4a）                   |
 | `env`                                                             | 環境（9.10.5）                          |
 | `component`                                                       | 選用元件：官方套件，供沒有網路的建置使用（9.10.4a） |
 | `toolchain`、`cache`                                              | 工具鏈及其建置快取（9.10.6）            |
@@ -19,6 +19,7 @@
 | `test`、`bench`                                                   | `nabic` 附上相依套件建置 harness；`nabi` 執行它（[9.1](901-nabic-cli.md)） |
 | `run`、`dev`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc` | 工具，附上相依套件（9.10.8）          |
 | `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附相依套件（9.10.8）     |
+| `watch`                                                           | 套件有變更時重新執行指令（9.10.8）      |
 | `cc`                                                              | C 編譯器 `nabicc`，引數原樣傳入（[9.13](913-c-compiler.md)） |
 | `version`、`help`                                                 | 版本；說明（見下文）                    |
 | （無）                                                            | 與 `nabi repl` 相同：啟動 REPL          |
@@ -27,7 +28,7 @@
 
 - 每個相依套件一個 `--extern name=<source directory>`。它們依照 `nabi.lock` 準備，相依套件排在其相依者之前（即 `nabi deps` 印出的順序）。預先建置由 `nabic` 進行（[9.2.3](902-aot-pipeline.md#預先建置的相依套件)）。
 - 每個套件的每個相依套件一個 `--extern-dep <package>=<name>`（`pkg` 表示正在建置的套件），讓每個套件只看得到它自己的相依套件（[5.7.14](../005-modules/507-paths.md#5714-套件之間的路徑)）。
-- 套件自己的 feature 以 `--cfg feature=<f>` 傳入，每個相依套件的 feature 以 `--extern-feature <name>=<f>` 傳入（9.10.4c）。build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps 的 feature 選項 `--features <f,..>`（可重複；也可以是 `<dep>/<f>`）、`--all-features` 與 `--no-default-features` 由 `nabi` 消耗（位於 `--` 之前）。
+- 套件自己的 feature 以 `--cfg feature=<f>` 傳入，每個相依套件的 feature 以 `--extern-feature <name>=<f>` 傳入（9.10.4c）。build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps / tree 的 feature 選項 `--features <f,..>`（可重複；也可以是 `<dep>/<f>`）、`--all-features` 與 `--no-default-features` 由 `nabi` 消耗（位於 `--` 之前）。
 - 清單的 `lints` 以 `-A` / `-W` / `-D` 傳入（位於引數之前）。清單是路徑所選擇之專案的清單：對 `.nabi` 檔案而言，是該檔案所在或其上方最近一個含有 `src/main.nabi`、`src/lib.nabi` 或 `nabi.nabion` 的目錄。位於套件 `src/` 中的檔案選擇該套件（[9.1.1](901-nabic-cli.md#911-一般形式)）。位於某個有 `nabi.nabion` 之目錄中其他地方的單獨檔案（套件 `src/` 旁邊的指令碼，或只有 `nabi.nabion` 的目錄），會以該清單的 `lints`（以及 `lints_from`）與相依套件，作為單一檔案套件編譯。
 - 在套件之外（環境、指令碼），`--target-dir` 設為該環境或指令碼的 `target/`。
 
@@ -162,6 +163,7 @@ Package {
                                      // { macos: "13.0", ios: "16.0" } for iOS too)
     metadata: { docs: { all_features: true } },   // table, optional (for other tools)
     publish: true,                   // bool, optional (false: `nabi publish` refuses)
+    vendor: "vendor",                // string, optional (where `nabi vendor` copied the dependencies)
     deps: {                          // dependency name (string) -> Dep
         "util": Dep::path("../util"),
         "parser": Dep::git("https://example.com/parser.git", tag: "v1.2"),
@@ -214,6 +216,7 @@ Package {
 - `links` 指名套件所連結的原生函式庫。同一個建置中兩個套件有相同的 `links` 是錯誤，錯誤訊息會指出兩者。
 - `default_run` 指名 `nabi run` 所執行的執行檔；一個套件最多有一個執行檔（`src/main.nabi`，以套件命名），因此它就是那個名稱。
 - `deployment_target` 是套件的程式能執行的最舊 macOS，以數字表示（`"13.0"`；其他形式是會顯示它的錯誤）；省略時為 `11.0`。紀錄形式 `{ macos: "13.0", ios: "16.0" }` 也給出最舊的 iOS（省略時為 `13.4`；更舊的是錯誤），每個欄位都是選用的。`nabi` 把它們以 `MACOSX_DEPLOYMENT_TARGET` 與 `IPHONEOS_DEPLOYMENT_TARGET` 傳給 `nabic`，除非其中之一已經設定，此時以已設定的為準。比它更新的 Objective-C API 只在 `objc::available` 之下呼叫（[std 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-可用性與部署目標)）。
+- `vendor` 指名 `nabi vendor` 將 git 相依套件與登錄庫相依套件複製到的目錄，相對於清單所在的目錄；由 `nabi vendor` 寫入，以 `/` 作為分隔符號（[`nabi vendor`](#nabi-vendor相依套件副本)）。有了它，建置會依 `nabi.lock` 的釘選從副本取得這些套件，不再為它們取得索引、git 儲存庫或封存檔。缺少 `<dir>/vendor.nabion` 是錯誤（`` nabi.nabion says `vendor: "vendor"`, but vendor/vendor.nabion is missing: run `nabi vendor` ``）。只有正在建置的套件會讀取它：`nabi update`、工作區成員與指令碼會忽略它。
 - `nabi` 不認識的欄位是帶有 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，有接近的欄位時附上建議），清單在沒有它的情況下被讀取；`nabi publish` 會把它依寫出的樣子放在 `meta` 中送出（9.10.4a），讓較新的登錄庫可以使用它。
 - 錯誤：未知的 `Dep` 種類 / 具名引數、重複、違反 9.10.4c 規則的 `features`、違反規則的套件名稱、不是 NABION 的語法、單一 `Package { .. }` 以外的任何東西、結尾多餘的語彙單元。診斷以 `file:line:col` 與插入符號顯示位置。
 
@@ -300,6 +303,9 @@ nabi add .. <file.nabi>                    # into a script's //! nabion block
 nabi remove [--native] <name> <file.nabi>
 nabi update [name...]
 nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [--format json]
+nabi tree [path] [--depth <n>] [--invert <name>] [--dev] [--features <f,..>] [--all-features] [--no-default-features]
+nabi outdated [--all] [--format json]
+nabi vendor [<dir>] [--no-config]
 ```
 
 - `add` / `remove` 編輯套件的 `nabi.nabion`，並保留註解與版面。`--dev` 新增到 `dev_deps`。以指令碼檔案作為最後一個引數時，`add` / `remove` 改為編輯該檔案的 `//! nabion` 區塊（9.10.7）：缺少的區塊會建立在 shebang 行與開頭的 `//!` 行之後（以標準形式寫出；既有的區塊保留其版面與註解），變成空的區塊會被移除，路徑寫成相對於指令碼，而 `--dev` / `--optional` 是錯誤。位於套件內的指令碼是錯誤（它使用套件的 `nabi.nabion`）。在套件之外又沒有指令碼時，或搭配 `--env` 時，它們是錯誤，錯誤訊息會提示 `nabi add <name> <file.nabi>` 以及 `nabi install` / `nabi uninstall`（[9.10.5a](#9105a-nabi-install--nabi-uninstall)）。新增不帶需求的套件會寫入 `^<newest version>`。`--features`、`--no-default-features` 與 `--optional` 會寫進 `Dep::..`；`--optional` 還會新增 feature `"<name>": ["dep:<name>"]`，除非套件已有同名的 feature。
@@ -311,6 +317,127 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - `nabi.lock` 要提交到版本控制中。
 - `update` 為鎖定檔中的每項改變印出一行 `Updated <name> v0.1.0 -> v0.1.1`（git 相依套件以其短提交表示；新釘選的以 `Locked` 表示，被捨棄的以 `Removed` 表示），或 `note: all dependencies are up to date`；沒有相依套件時為 `` note: no dependencies to update; add one: `nabi add <name>` ``。在套件之外且沒有 `--env` 時，若在套件之外使用的環境（9.10.5）有函式庫，它會更新該環境（有改變時以 `` Updated environment `<name>` `` 結尾）；否則是錯誤：`` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``。
 - `nabi update` 重新解析 `nabi.lock`；`nabi toolchain update` 取代工具鏈（9.10.6）。
+
+### `nabi tree`：相依套件樹
+
+`nabi tree` 像 `nabi deps` 一樣解析相依套件，接受相同的 `--dev` 與 feature 選項，並以樹狀印出。路徑像 `nabi run` 一樣選擇專案；在套件之外或搭配 `--env` 時，它顯示環境（9.10.5）。解析會像建置一樣更新 `nabi.lock`。
+
+第一行是套件本身：`<name> v<version>`（沒有 `version` 時只有名稱，沒有 `name` 時是目錄名稱），或 `` environment `<name>` ``。每個套件之下是它在這次建置中相依的套件，依各自的行排序。一個套件的行由以下部分組成：
+
+- `<name> v<version>`，套件沒有版本時省略版本；
+- 來源，預設索引除外：`(git <url>#<commit>)`，提交取前 7 個十六進位數字；`(path <dir>)`（位於目前目錄之下時相對於它）；其他索引則為 `(<index url>)`；
+- 程式碼所用的名稱與套件名稱不同時（`package`，9.10.3），加上 ` as <code name>`；
+- 有已啟用的 feature（9.10.4c）時，加上 ` [<f>, ..]`。
+
+相依套件已在上方畫出的套件再次出現時，只畫它的行並在後面加上 ` (*)`，不再畫它的相依套件。
+
+- `--depth <n>` 在第一行之下最多畫 `n` 層（`0`：只有第一行）。不是整數的值是錯誤（`` `--depth` takes a number of levels, not `x`: e.g. `nabi tree --depth 1` ``）。
+- `--invert <name>`（`-i <name>`）把樹倒過來：第一行是套件 `<name>`，每個套件之下是相依於它的套件，一直到根。不在相依圖中的名稱是錯誤（`` `nope` is not in the dependency graph; `nabi tree` shows what is ``）。
+
+```
+app v0.1.0
+├── geom v0.3.0
+│   └── num v1.1.0
+├── greet (git https://example.com/greet.git#4f0c2a9)
+└── util v0.2.0 (path util) [fast]
+    └── geom v0.3.0 (*)
+```
+
+對同一個套件，`nabi tree --invert num` 印出：
+
+```
+num v1.1.0
+└── geom v0.3.0
+    ├── app v0.1.0
+    └── util v0.2.0 (path util) [fast]
+        └── app v0.1.0
+```
+
+### `nabi outdated`：較新的版本
+
+`nabi outdated` 將 `nabi.lock` 釘選的每個登錄庫套件與其索引比較；它不改變任何東西，包括鎖定檔。它作用於目前的套件，在套件之外（或搭配 `--env` 時）作用於環境（9.10.5），不接受路徑。沒有 `nabi.lock` 是錯誤（`` there is no nabi.lock here: run `nabi update` (or a build) to make one first ``）。對每個套件，它找出兩個版本，兩者都未被撤回：
+
+- `compatible`：滿足對該套件的每項需求、且其 `nabi_version` 接受正在執行的 `nabi`（[9.10.6 相容性](#相容性)）的最新版本，也就是 `nabi update` 會選的版本。這些需求來自根的 `deps` 與 `dev_deps`，以及鎖定檔中其他登錄庫套件的索引行。
+- `latest`：最新版本。
+
+索引的取得方式與解析時相同；`--offline` 使用快取的索引，沒有快取時是錯誤。對預設索引，工具鏈附帶的版本（官方套件，9.10.4a）也算數；無法取得索引時，只看這些版本。
+
+它列出落後的套件：`compatible` 或 `latest` 比釘選的版本新，或釘選的版本已被撤回。`--all` 列出鎖定檔中的每個登錄庫套件。表格寫到標準輸出，各欄以兩個空格分隔：
+
+| 欄           | 內容 |
+|--------------|------|
+| `name`       | 套件 |
+| `locked`     | `nabi.lock` 釘選的版本；已被撤回時後接 ` (yanked)` |
+| `compatible` | 見上；沒有時為 `-` |
+| `latest`     | 見上；沒有時為 `-` |
+| `kind`       | 根的 `deps` 或 `dev_deps` 指名它時為 `direct`，否則為 `transitive` |
+
+```
+name  locked  compatible  latest  kind
+num   1.0.0   1.1.0       2.0.0   direct
+```
+
+有套件落後時，後面接著一則提示：`` `nabi update` takes the compatible versions; a newer latest needs its requirement changed in nabi.nabion ``。沒有可列出的內容時，提示為 `all registry dependencies are up to date` 或 `no registry dependencies in nabi.lock`。`-q` 省略這些提示。不論是否有套件落後，結束碼都是 `0`。
+
+`--format json` 則每行印出一個 JSON 物件：每個列出的套件一筆 `package` 紀錄，帶有 `name`、`locked`、`compatible` 與 `latest`（字串，沒有時為 `null`）、`yanked` 與 `direct`；接著是一筆 `summary` 紀錄，其 `outdated` 計算落後的套件數（與是否使用 `--all` 無關）。紀錄帶有 `schema`（目前是 `1`）與 `type`，並遵循 JSON 診斷的規則（[9.9.4](909-debug-tools.md#994-診斷--錯誤訊息)）。`--format human` 是預設值；其他值是錯誤。
+
+### `nabi vendor`：相依套件副本
+
+`nabi vendor` 將相依圖中的每個 git 套件與登錄庫套件複製到套件內的一個目錄，讓建置從那裡取得它們，不再取得任何東西。
+
+- `<dir>`（預設 `vendor`）是套件內的相對路徑，不含 `.` 或 `..` 步驟；其他路徑是錯誤（`` `../out`: the vendor directory goes inside the package, as a relative path without `..`: e.g. `nabi vendor vendor` ``）。這個指令需要帶有 `nabi.nabion` 的套件；在工作區成員中是錯誤，因為工作區共用的鎖定檔目前還無法複製。
+- 它像建置一樣解析，但不使用副本，因此會視需要取得索引、git 儲存庫與封存檔，並像建置一樣更新 `nabi.lock`。整個相依圖的每個套件都會被複製，包括選用的套件與其他目標的套件。路徑相依套件不複製；原生套件也不複製，它們仍從其索引取得（一則提示會列出它們）。
+- 登錄庫套件放到 `<dir>/<name>-<version>/`，git 套件放到 `<dir>/<name>-<commit>/`，提交取前 12 個十六進位數字。套件的每個檔案都會被複製，`.git` 目錄除外；`<dir>/vendor.nabion` 列出這些副本（見下文）。
+- 新目錄先在 `<dir>` 旁邊建好，再取代它的位置，因此失敗時舊目錄保持原樣。既有的 `<dir>` 只有在含有 `vendor.nabion` 或是空的時候才會被取代；否則是錯誤，且不會動到任何東西（`` mine exists and is not a vendor directory (no vendor.nabion): move it, or name another: `nabi vendor <dir>` ``）。
+- 接著它在 `nabi.nabion` 中設定 `vendor: "<dir>"`，保留檔案的版面；已經這樣設定時不更動。`--no-config` 不更動 `nabi.nabion`，改由一則提示給出應加入的行。它印出 `Vendored <n> packages into <dir>`。
+
+`nabi.nabion` 中有 `vendor`（9.10.3）時，解析會從副本取得套件：
+
+- git 相依套件是 `nabi.lock` 依其 url 與 `rev` / `tag` / `branch` 所釘選之提交的副本。鎖定檔沒有這樣釘選的相依套件是錯誤（`` `greet` is not in nabi.lock (or its source changed); a vendored build takes the locked commits: run `nabi vendor` to lock and copy it ``）。
+- 登錄庫套件的版本就是已複製的版本，從它們的 `entry` 行讀取：不取得索引，也不使用工具鏈附帶的官方套件。沒有副本的套件是錯誤（`` `json` is not vendored in vendor: run `nabi vendor` to copy the dependencies again ``），`nabi.lock` 中的版本沒有副本也是錯誤（`` `num` 1.1.0 (in nabi.lock) is not vendored in vendor: run `nabi vendor` ``）。沒有任何已複製版本滿足的需求是一般的錯誤，並附上說明 `` these are the versions vendored in vendor; after changing the dependencies, run `nabi vendor` to copy them again ``。
+- 每個副本在使用前都會檢查：其檔案的 SHA-256 必須等於它的 `sha256`。被改動的副本會讓建置停止（`` vendor/num-1.1.0 has SHA-256 .., but vendor/vendor.nabion says ..: the copy was changed; run `nabi vendor` to copy it again ``）。
+- 不會為這些套件取得任何東西，因此搭配 `--offline` 與空的快取也能建置。原生套件仍從其索引取得。`nabi update` 忽略 `vendor`，從索引與 git 解析；在它之後，或在相依套件改變之後，請再次執行 `nabi vendor`。
+
+`vendor.nabion` 是由 `nabi vendor` 寫出的 NABION，每個副本一個 `Vendored`，依名稱排序：
+
+```nabion
+Vendor {
+    packages: [
+        Vendored {
+            name: "greet",
+            source: "https://example.com/greet.git",
+            commit: "4f0c2a9e1b7d3c58a6e09f21d4b8c7a3e5f60123",
+            tree: "9a1e7c3b5d2f4a6081c9e3b7d5f2a4c6e8b0d1f3",
+            dir: "greet-4f0c2a9e1b7d",
+            sha256: "<64 hex>",
+        },
+        Vendored {
+            name: "num",
+            version: "1.1.0",
+            source: "https://github.com/nabi-lang/packages-index",
+            commit: "0b6d..",
+            tree: "77e1..",
+            dir: "num-1.1.0",
+            sha256: "<64 hex>",
+            entry: Package { name: "num", version: "1.1.0", deps: [], source: Dep::git("https://example.com/num.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" },
+        },
+    ],
+}
+```
+
+| 欄位      | 意義 |
+|-----------|------|
+| `name`    | 套件名稱 |
+| `version` | 僅限登錄庫套件：版本 |
+| `source`  | 登錄庫套件為索引 url；git 套件為儲存庫 url |
+| `commit`  | 提交，與 `nabi.lock` 中相同 |
+| `tree`    | 該提交的 git tree 雜湊，與 `nabi.lock` 中相同 |
+| `dir`     | 副本在 vendor 目錄中的目錄：單一名稱，不以 `.` 開頭（否則是錯誤） |
+| `sha256`  | 副本檔案的 SHA-256（見下文） |
+| `entry`   | 僅限登錄庫套件：解析時所用的索引行（[9.10.4a 索引格式](#索引格式)） |
+
+- 副本檔案的 SHA-256 是這樣一段文字的 SHA-256：每個檔案一行 `<path>\0<sha256>\n`，依路徑排序；`<path>` 相對於副本，以 `/` 作為分隔符號，`<sha256>` 是該檔案的 SHA-256，寫成 64 個小寫十六進位數字。`.git` 目錄不計入。
+- 缺少 `packages` 視為空清單；`Vendor` 中 `nabi` 不認識的欄位會被略過。
 
 ### 快取
 
@@ -347,7 +474,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 
 ### 哪一個索引
 
-不帶 `registry:` 的需求（單純的需求）一律表示預設登錄庫的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 與 `nabi add --registry` 為該單一相依套件設定索引；`nabi publish`、`yank`、`login` 與 `logout` 接受 `--registry <url>` 以使用其他索引。
+不帶 `registry:` 的需求（單純的需求）一律表示預設登錄庫的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 與 `nabi add --registry` 為該單一相依套件設定索引；`nabi publish`、`yank`、`owner`、`login` 與 `logout` 接受 `--registry <url>` 以使用其他索引。
 
 `$NABI_HOME/sources.nabion` 取代擷取索引的來源（來源替換）：
 
@@ -461,7 +588,8 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   - `GET <api>/api/v1/me` → `Me { login: "..", publish: <bool> }`
   - `POST <api>/api/v1/publish`，主體 `Publish { entry: <index line>, meta: { .. } }`（該行是 `Package { .. }` / `Native { .. }`）→ `Published { name, version, file, warnings: ["..", ..] }`；`nabi` 印出每則警告。
   - `POST <api>/api/v1/yank`，主體 `Yank { name, version, undo: <bool>, native: <bool>, message: ".." }`（`message` 只在有時寫入）→ `Yanked { name, version, yanked }`
-  - `GET <api>/api/v1/packages/<name>` 與 `/api/v1/native/<name>`，不需權杖 → `Package { name, native, owners, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`；`GET <api>/api/v1/packages/<name>/<version>/readme` → 以 markdown 表示的 README。
+  - `GET <api>/api/v1/packages/<name>` 與 `/api/v1/native/<name>`，不需權杖 → `Package { name, native, owners, orgs, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`，其中 `owners`（帳號）與 `orgs`（組織與團隊）是 `Owner { login: ".." }` 的清單；`GET <api>/api/v1/packages/<name>/<version>/readme` → 以 markdown 表示的 README。
+  - `POST <api>/api/v1/owners`，本文 `Owner { package: "<name>", login: "<login>" }` → 帳號為 `Invited { .. }`（接受之後才擁有該套件），否則為 `Added { .. }`；`POST <api>/api/v1/owners/remove`，本文相同 → `Removed { .. }`；`POST <api>/api/v1/owners/accept`，本文 `Owner { package: "<name>" }` → `Accepted { .. }`。`nabi` 只讀取回應紀錄的名稱。
 
   失敗是帶有 `Error { message: ".." }` 的 4xx / 5xx 狀態，`nabi` 會回報其訊息；401 表示權杖無效。`nabi` 會略過它不認識的回覆欄位。
 - `meta` 容納描述套件、不參與解析的內容，來自清單（9.10.3）與套件。沒有值的欄位會被省略。
@@ -481,6 +609,29 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
 - 在 Unix 上，`tokens.nabion` 以模式 0600 寫入。在 Windows 上，它取得位於使用者設定檔之下的 `$NABI_HOME` 的預設權限。
 - `nabi logout` 從 `tokens.nabion` 移除預設登錄庫的權杖；`--registry <url>` 移除該索引的項目；`--all` 移除每個權杖。
 - 權杖只經由 `curl` 的標準輸入交給它：絕不出現在命令列或環境中，也絕不被印出（錯誤顯示 `***`）。
+
+### `nabi owner`：套件擁有者
+
+```
+nabi owner [<name>] [--list] [--registry <url>]
+nabi owner [<name>] [--add <login>].. [--remove <login>].. [--registry <url>]
+nabi owner [<name>] --accept [--registry <url>]
+```
+
+登錄庫套件的擁有者是可以發布與撤回它的帳號，以及擁有它的組織與團隊。`nabi owner` 經由預設登錄庫，或 `--registry <url>` 所指名之索引的登錄庫 API（見上文）列出或變更擁有者。
+
+- `<name>` 是套件；省略時為目前套件之 `nabi.nabion` 的 `name`（沒有時：`` name the package: `nabi owner <name>` ``）。含有 ASCII 字母、數字、`-` 與 `_` 以外字元的名稱是錯誤。
+- `--list`（`-l`）是預設行為：不帶權杖詢問 `GET <api>/api/v1/packages/<name>`，每行印出一個帳號的 login，接著將每個組織或團隊印為 `<login> (organisation)`。一個都沒有時，一則提示說明該套件由登錄庫的管理員管理。
+- `--add <login>`（`-a`）與 `--remove <login>`（`-r`）可以重複，也可以一起使用；先依序執行加入，再執行移除。`<login>` 是帳號、組織 `<org>` 或團隊 `<org>/<team>`。帳號會被邀請（`` Invited bob to own num; they own it once they accept (`nabi owner num --accept`) ``），接受之後才擁有該套件；組織或團隊會立即加入（`Added nabi-lang/core as an owner of num`）。移除時印出 `Removed bob from the owners of num`。
+- `--accept` 接受權杖所屬帳號收到的邀請（`Accepted the invitation to own num`）。
+- `--list`、`--add` / `--remove` 與 `--accept` 最多只能給一種；多給是錯誤。變更需要登錄庫權杖，與 `nabi publish` 相同（`NABI_REGISTRY_TOKEN` 或 `nabi login`），且權杖須具有 owners 範圍。`--offline` 是錯誤（`` `nabi owner` asks the registry API; drop `--offline` ``）。
+
+```
+nabi owner num                 # who owns num
+nabi owner num --add alice     # invite alice
+nabi owner num --remove bob
+nabi owner num --accept        # accept an invitation
+```
 
 ## 9.10.4b. 原生套件
 
@@ -785,6 +936,29 @@ nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
 ```
 nabi test --target wasm32-wasip2
 NABI_RUNNER="qemu-aarch64 -L /opt/sysroot" nabi run --target aarch64-unknown-linux-gnu
+```
+
+### `nabi watch`：變更時重新執行
+
+```
+nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
+```
+
+`nabi watch` 執行 `nabi <command> [args..]`（預設 `nabi check`），之後每當套件有變更就再執行一次，直到被停止。某次執行失敗不會讓它停止。
+
+- 它自己的選項寫在指令之前。從指令開始的所有內容，包括 `--`，都交給該指令（`nabi watch run -- input.txt` 執行 `nabi run -- input.txt`）；指令之前的 `--` 結束 `nabi watch` 的選項。指令之前的未知選項是錯誤；`nabi` 沒有的指令（以未知子指令回報，9.10.1）與 `watch` 本身（`` `nabi watch watch` would never run anything: name another command ``）也是錯誤。
+- 它需要一個套件：目前目錄或其上層中含有 `src/main.nabi`、`src/lib.nabi` 或 `nabi.nabion` 的目錄。在其他地方是錯誤（`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``）。
+- 它監看套件目錄之下的 `.nabi` 檔案（略過隱藏目錄與 `target/`）以及套件的 `nabi.nabion` 與 `nabi.lock`；套件是工作區根或成員時，同樣監看工作區的成員，以及上述每一個的路徑相依套件（`deps` 與 `dev_deps`），並沿著它們自己的清單繼續追蹤。
+- 變更像 `nabi dev` 一樣以輪詢發現：每 100 ms 檢查一次修改時間與大小。指令自己寫出的東西（例如 `nabi.lock`）不算變更：每次執行之後的檔案狀態作為基準。發生變更後，`nabi watch` 會等到連續 `--debounce <ms>` 毫秒（預設 200）沒有檔案變更，因此一次儲存造成的編輯只觸發一次執行。不是整數的值是錯誤（`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``）。
+- `--clear`（`-c`）在每次執行之前清除畫面及其捲動緩衝區。
+- 指令以同一個 `nabi` 的子行程執行，並帶上 `nabi watch` 收到的全域選項（`+<toolchain>`、`--offline`、`--locked` 或 `--frozen`、`--env`、`--color`、`-q`、`-v`）。每次執行之前印出 `` Running `nabi check` ``，之後印出一則提示：`` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``，失敗時 `succeeded` 換成 `failed (exit status <n>)`。`-q` 省略這兩者。
+- 被訊號結束的執行也會讓 `nabi watch` 停止，結束碼為 130；Ctrl-C 會同時送到兩者。
+
+```
+nabi watch                     # nabi check on every save
+nabi watch test
+nabi watch --clear lint        # a clean screen each time
+nabi watch run -- input.txt    # a program with its arguments
 ```
 
 ### `nabi lint`：linter

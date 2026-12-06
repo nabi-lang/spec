@@ -186,7 +186,7 @@ Each diagnostic is one line of JSON object on stdout; no human-format diagnostic
 
 A span has `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `is_primary`, `label`, `line_end` and `col_end`. `line_end` / `col_end` are where the span ends (the position just past its last character), counted like `line_start` / `col_start` in code points; they are `null` when the source text is not at hand. A diagnostic that knows only the file and no position has just `{"file_name": .., "is_primary": true}`. A fix has `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `text`, `title` (``convert with `as i32` ``), `line_end` and `col_end`; the language server offers it as a quick fix ([9.9.13](#9913-lsp-server)).
 
-Within one `schema`, fields are only added, never removed, renamed or given another meaning, so a reader should ignore fields it does not know. The test, bench and `nabi deps` records ([9.9.12](#9912-ci--test-integration), [9.10.4](910-nabi-frontend.md#9104-dependencies-nabi-add--remove--update--deps)) follow the same rule with their own `schema`, now `1`.
+Within one `schema`, fields are only added, never removed, renamed or given another meaning, so a reader should ignore fields it does not know. The test, bench, `nabi deps` and `nabi outdated` records ([9.9.12](#9912-ci--test-integration), [9.10.4](910-nabi-frontend.md#9104-dependencies-nabi-add--remove--update--deps)) follow the same rule with their own `schema`, now `1`.
 
 This format lets IDEs and CI systems read diagnostics mechanically.
 
