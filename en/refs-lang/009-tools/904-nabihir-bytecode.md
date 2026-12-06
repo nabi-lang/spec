@@ -32,6 +32,8 @@ NABIHIR file (little-endian):
 |    gc type offset       varint    |
 |    gc type count        varint    |
 |    features  varint n, n × str    |
+|    deps      varint n, n × str    |
+|    sha256 (optional)    str       |  full package hash
 +-----------------------------------+
 |  Body (at body_offset)            |
 |    file count           varint    |
@@ -83,6 +85,8 @@ A PrefixVarInt, a variant of LEB128. The number of leading 1 bits of the first b
 | source dir       | The directory holding the package source at build time. The base for file paths in the body; downstream reads the body, not the disk |
 | gc type offset / count | This package's GC type id range `[offset, offset + count)` (9.4.8)          |
 | features         | The `feature` cfg values the package was built with. Downstream parses the body with the build's other cfg and these features |
+| deps             | The packages it was built with (`--extern` names), whose `pub` operator tokens its files lex |
+| sha256           | The full package hash, 64 hex digits, whose first 8 are `hash`; what module descriptors carry ([8.12.3](../008-abi/812-module-abi.md#8123-moduledesc)). Written since 0.1.14; a reader takes it only when the meta does not end before it, and an empty or missing value means unknown |
 
 ## 9.4.7. Body
 

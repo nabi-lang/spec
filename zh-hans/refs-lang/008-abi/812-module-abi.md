@@ -19,7 +19,7 @@
 |-------|------|---------|
 | `magic` | `u32` | 以小端 `u32` 表示的 `"NABM"` |
 | `version` | `u16` | 1 |
-| `flags` | `u16` | `HOST` 1、`PLUGIN` 2、`HOT` 4（热重载构建）、`NO_UNLOAD` 8（把自身代码的 C 回调交了出去） |
+| `flags` | `u16` | `HOST` 1、`PLUGIN` 2、`HOT` 4（热重载构建）、`NO_UNLOAD` 8（把自身代码的 C 回调交了出去）、`FULL_HASH` 16（每个 `PkgDesc.sha256` 都是完整的包哈希） |
 | `hot_version` | `u64` | 除非设置了 `HOT`，否则为 0 |
 | `text_lo`、`text_hi` | `usize` | 模块的代码为 `[text_lo, text_hi)` |
 | `toolchain` | `Str` | 编译器 id；同一进程中的每个模块都相同 |
@@ -40,7 +40,7 @@
 
 | 结构体 | 字段 |
 |-----------|--------|
-| `PkgDesc` | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（该包在其 `_Y` 符号中的包哈希的十六进制数字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（包的完整内容哈希） |
+| `PkgDesc` | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（该包在其 `_Y` 符号中的包哈希的十六进制数字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（包的完整内容哈希，其前 4 字节的十六进制即 `pkg8`；未设 `FULL_HASH` 时只填这 4 字节，其余为 0） |
 | `Import` | `sym: Str`（修饰后的名字）、`sig: u64`、`slot: *mut usize`、`kind: usize`（`FN` 0、`DATA` 1、`HOT_FN` 2） |
 | `Export` | `sym: Str`、`path: Str`（对 `pub` 非泛型函数或静态变量为 `enemies::spawn` 这样的路径，否则为空）、`sig: u64`、`addr: usize`、`kind: usize`（同 `Import`，另加 `FN_VALUE` 3：函数的值 thunk）、`sig_text: Str`（`sig` 所哈希的类型，按 `type_name` 的写法，如 `fn(i32) -> List<str>`，用于错误消息；`sig` 为 0 时为空） |
 | `GcTypes` | `tables: *const *const u8`、`ids: *mut u32`、`n: u32`、`reserved: u32` |
@@ -51,6 +51,10 @@
 | `FnRange` | `start: u32`（相对于 `text_lo`）、`len: u32`、`frame: *const u8`、`reserved: usize` |
 
 `sig` 是用类型键写成的规范签名文本（如 `fn(Y3f8a1c2b:game::Player, i32) -> str`）的 SHA-256 的前 64 位。对数据而言，它是该静态变量类型键的哈希。`FN` 导入通过一个经 `slot` 跳转的桩来调用；`DATA` 导入的 `slot` 存放数据的地址。
+
+当进程中某个模块在 `provides` 中以相同的 `pkg8` 和相同的 `sha256` 列出 `needs` 中的包时，该包即被提供：两个描述符都带 `FULL_HASH` 时比较全部 32 字节，否则比较前 4 字节。没有这样的条目时，导出该 `pkg8` 符号的模块提供它；但若两个描述符都带 `FULL_HASH`，且某个相同 `pkg8` 的条目有另一个 `sha256`，那就是 8 位数字相同的另一份源码，加载以缺少包失败。
+
+`FULL_HASH` 是一个标志，而不是新的 `version`：布局不变，`version` 只计追加的字段，而拒绝其他 `version` 的加载器会在读取 `toolchain` 之前就报告该文件不是插件。0.1.13 及更早的工具链不设此标志。这类工具链的模块会被 `toolchain` 检查（[9.12.6](../009-tools/912-plugins.md#9126-稳定性与错误)）拒绝，其消息会提示重新构建插件，因此 4 字节比较只供读取这类描述符的工具使用。
 
 ## 8.12.4. 运行时入口
 
@@ -78,7 +82,7 @@
 
 | 字段 | 插件 | 宿主 |
 |---|---|---|
-| `flags` | `PLUGIN` | `HOST` |
+| `flags` | `PLUGIN \| FULL_HASH` | `HOST \| FULL_HASH` |
 | `text_lo`、`text_hi` | 指向 `nabi.module.text_lo` / `nabi.module.text_hi` 的重定位，这两个符号由链接器定义；加载器从映射的映像中获取代码范围 | 同左 |
 | `provides` | 它自己的包以及它捆绑的包（[9.12.2](../009-tools/912-plugins.md#9122-构建)） | 它链接的除标准库外的每个包 |
 | `needs` | 构建中除标准库外的其他所有包 | 空 |

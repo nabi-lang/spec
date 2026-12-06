@@ -19,7 +19,7 @@
 |-------|------|---------|
 | `magic` | `u32` | 以小端序 `u32` 表示的 `"NABM"` |
 | `version` | `u16` | 1 |
-| `flags` | `u16` | `HOST` 1、`PLUGIN` 2、`HOT` 4（熱重載建置）、`NO_UNLOAD` 8（已把它自己程式碼的 C 回呼交出去） |
+| `flags` | `u16` | `HOST` 1、`PLUGIN` 2、`HOT` 4（熱重載建置）、`NO_UNLOAD` 8（已把它自己程式碼的 C 回呼交出去）、`FULL_HASH` 16（每個 `PkgDesc.sha256` 都是完整的套件雜湊） |
 | `hot_version` | `u64` | 除非 `HOT`，否則為 0 |
 | `text_lo`、`text_hi` | `usize` | 模組的程式碼是 `[text_lo, text_hi)` |
 | `toolchain` | `Str` | 編譯器 id；一個行程的每個模組都相同 |
@@ -40,7 +40,7 @@
 
 | 結構 | 欄位 |
 |-----------|--------|
-| `PkgDesc` | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（套件雜湊在其 `_Y` 符號中的十六進位數字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（套件的完整內容雜湊） |
+| `PkgDesc` | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（套件雜湊在其 `_Y` 符號中的十六進位數字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（套件的完整內容雜湊，其前 4 位元組的十六進位即 `pkg8`；未設 `FULL_HASH` 時只填這 4 位元組，其餘為 0） |
 | `Import` | `sym: Str`（修飾後的名稱）、`sig: u64`、`slot: *mut usize`、`kind: usize`（`FN` 0、`DATA` 1、`HOT_FN` 2） |
 | `Export` | `sym: Str`、`path: Str`（`pub` 非泛型函式或 static 為 `enemies::spawn`，否則為空）、`sig: u64`、`addr: usize`、`kind: usize`（與 `Import` 相同，另加 `FN_VALUE` 3：函式的值 thunk）、`sig_text: Str`（`sig` 所雜湊的型別，依 `type_name` 的寫法，例如 `fn(i32) -> List<str>`，供錯誤訊息使用；`sig` 為 0 時為空） |
 | `GcTypes` | `tables: *const *const u8`、`ids: *mut u32`、`n: u32`、`reserved: u32` |
@@ -51,6 +51,10 @@
 | `FnRange` | `start: u32`（從 `text_lo` 算起）、`len: u32`、`frame: *const u8`、`reserved: usize` |
 
 `sig` 是以型別鍵寫出之標準簽章文字的 SHA-256 的前 64 位元，例如 `fn(Y3f8a1c2b:game::Player, i32) -> str`。對資料而言，它是 static 之型別鍵的雜湊。`FN` 匯入經由一個透過 `slot` 跳躍的 stub 呼叫；`DATA` 匯入的 `slot` 容納資料的位址。
+
+當行程中某個模組在 `provides` 中以相同的 `pkg8` 與相同的 `sha256` 列出 `needs` 中的套件時，該套件即被提供：兩個描述子都帶 `FULL_HASH` 時比較全部 32 位元組，否則比較前 4 位元組。沒有這樣的項目時，匯出該 `pkg8` 符號的模組提供它；但若兩個描述子都帶 `FULL_HASH`，且某個相同 `pkg8` 的項目有另一個 `sha256`，那就是 8 位數字相同的另一份原始碼，載入以缺少套件失敗。
+
+`FULL_HASH` 是一個旗標，而不是新的 `version`：佈局不變，`version` 只計附加的欄位，而拒絕其他 `version` 的載入器會在讀取 `toolchain` 之前就回報該檔案不是外掛。0.1.13 及更早的工具鏈不設此旗標。這類工具鏈的模組會被 `toolchain` 檢查（[9.12.6](../009-tools/912-plugins.md#9126-穩定性與錯誤)）拒絕，其訊息會提示重新建置外掛，因此 4 位元組比較只供讀取這類描述子的工具使用。
 
 ## 8.12.4. 執行環境進入點
 
@@ -78,7 +82,7 @@
 
 | 欄位 | 外掛 | 主機 |
 |---|---|---|
-| `flags` | `PLUGIN` | `HOST` |
+| `flags` | `PLUGIN \| FULL_HASH` | `HOST \| FULL_HASH` |
 | `text_lo`、`text_hi` | 指向 `nabi.module.text_lo` / `nabi.module.text_hi` 的重定位，由連結器定義；載入器從對應的映像取得程式碼的範圍 | 相同 |
 | `provides` | 它自己的套件以及它所打包的套件（[9.12.2](../009-tools/912-plugins.md#9122-建置)） | 它所連結的每個套件，標準函式庫除外 |
 | `needs` | 建置中的其他每個套件，標準函式庫除外 | 空 |
