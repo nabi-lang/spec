@@ -244,7 +244,7 @@ These attributes change the level of lint diagnostics within the scope of the it
 
 The level is determined in the following order, later overriding earlier: each lint's default level < the `lints` field of `nabi.nabion` (after its `lints_from` chain) ([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)) < CLI `-A` / `-W` / `-D` < attributes in source (the innermost wins). `lints` is treated as if prepended to the CLI flags, so CLI flags written after it override it. The code of lint diagnostics is `E0131`.
 
-The default level of every lint is `warn`, except `nan_comparison` and `self_assignment`, which are always a mistake and default to `deny`, and `missing_docs`, which is `allow`. The Since column is the release that added the lint.
+Every lint is in one of six groups by the kind of code it finds, and the group sets its default level: `correctness` (deny: code that is wrong), `suspicious` (warn: code that is most likely a mistake), `complexity` (warn: code that does nothing, or something simple in a roundabout way), `perf` (warn: code that does needless work at run time), `style` (warn: code not written the usual way) and `pedantic` (allow: stricter checks most code does not want). A group's name sets the level of all its lints wherever a lint name is accepted: `-W pedantic`, `#![deny(complexity)]`, `"perf": "deny"` in `lints`, and the language server's `lints` setting. A lint is also in any of `unused` and `nonstandard_style`. The Since column is the release that added the lint.
 
 | lint                     | Since   | Checks                                                              |
 |--------------------------|---------|---------------------------------------------------------------------|
@@ -280,9 +280,20 @@ The default level of every lint is `warn`, except `nan_comparison` and `self_ass
 | `missing_docs`           | 0.1.0   | A `pub` item, a `pub` method of an inherent impl, a method of a `pub` trait or an inline `pub mod` without a `///` doc comment; `#[doc(hidden)]` counts as documented, a trait impl's methods are not checked (allow) |
 | `borrowed_ref_call`      | 0.1.9   | A `ref self` method called on a `Drop` parameter the function only borrows (plain data, not kept, read nowhere else in the body): the change is lost with the callee's copy; take `ref x` ([stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop---cleanup-on-release)) |
 | `resize_while_iterating` | 0.1.0   | `for x in xs` over a `List` whose body changes the length of `xs` (`push`, `remove`, ...) with no `break`, `return` or `throw` after it in the same block: the loop sees the new length ([3.13.3](../003-expressions/313-loop-expressions.md#3133-for-iterator-based-repetition)) |
+| `needless_bool`          | 0.1.14  | `if c { true } else { false }`, or the other way round: the `if` is `c` (or `!c`); write that. An `if` that is the `else` of another `if` is not checked |
+| `identity_op`            | 0.1.14  | `x + 0`, `0 + x`, `x - 0`, `x * 1`, `1 * x` or `x / 1` on integers: the value is `x`; write `x`. Floats are not checked (`-0.0 + 0` is `0.0`), nor compound assignments |
+| `needless_format`        | 0.1.14  | `f"{s}"` whose one hole, with no format spec and no text around it, is a `str`: it copies `s`; write `s` |
+| `needless_return`        | 0.1.14  | `return x;` as the last statement of a function or method body (not a generator); end the body with `x` (allow: a final `return` is a common way to write a body) |
+| `too_many_params`        | 0.1.14  | A function or inherent method with more than 7 parameters without a default (`self` not counted); group them in a struct, or give the rarely changed ones a default. A trait's methods are not checked (allow) |
 
 | Group               | Includes                                                                                     |
 |---------------------|----------------------------------------------------------------------------------------------|
+| `correctness`       | deny: `nan_comparison`, `self_assignment` |
+| `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating` |
+| `complexity`        | warn: `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `bool_comparison`, `redundant_cast`, `needless_bool`, `identity_op` |
+| `perf`              | warn: `redundant_clone`, `needless_format` |
+| `style`             | warn: `while_true`, `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`, `unused_doc_comments`, `plain_module_doc` |
+| `pedantic`          | allow: `needless_return`, `missing_docs`, `too_many_params` |
 | `unused`            | `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `unreachable_code`, `unused_must_use`, `unused_result`, `unused_doc_comments` |
 | `nonstandard_style` | `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use` |
 | `warnings`          | Every lint whose level is warn, including those later releases add                           |
@@ -294,7 +305,7 @@ Some warnings come from the compiler itself rather than from a lint pass, and st
 
 Each lint diagnostic says where its level came from: `` `#[warn(unused_variables)]` on by default ``, `` `-D unused` on the command line ``, `` `"unused_variables": "deny"` in `lints` of nabi.nabion `` for a level from the manifest, or a label on the attribute that set it. An unknown lint or group name is a warning that names the closest known one and points to `nabi lint --list`. A removed lint (most became errors) named in an attribute, `-A` / `-W` / `-D` or `lints` is accepted and does nothing; it is not reported, even under `-D warnings`.
 
-`nabi lint --list` prints the lints with their default levels and the release that added each, then the groups.
+`nabi lint --list` prints the lints by group, each with its default level and the release that added it, then the other groups.
 
 Some findings carry an edit that resolves them (`while true` -> `loop`, an unused `use` deleted); editors offer it as a quick fix, and `nabi fix` ([9.10.8](../009-tools/910-nabi-frontend.md#nabi-fix-apply-fixes)) applies them across the package.
 

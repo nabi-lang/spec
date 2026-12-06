@@ -814,6 +814,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T` 變成 `x` |
 | `redundant_clone` | 刪除 `.clone()` |
 | `missing_f_prefix` | 字串加上 `f` 前綴 |
+| `needless_bool` | `if` 變成 `c` 或 `!c`（含運算子時為 `!(c)`） |
+| `identity_op` | `x + 0` 之類變成 `x`（`x` 不需要另加括號時） |
+| `needless_format` | `f"{s}"` 變成 `s`（含運算子時為 `(s)`） |
+| `needless_return` | `return x;` 變成 `x` |
 
 lint 等級（`-A` / `-W` / `-D`、清單的 `lints`、屬性）決定回報什麼，因而也決定修正什麼：`nabi fix -A unused_imports` 會保留未使用的匯入。當套件位於其目錄下有未提交變更的 git 工作樹中時，`nabi fix` 會拒絕（``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``）；`--allow-dirty` 仍會修正。在 git 之外沒有這項檢查。`--diff` 與 `nabi fmt --diff` 一樣印出第一輪的編輯，不寫入任何東西。沒有任何修正能解決的錯誤會以結束碼 `1` 與 ``N errors to fix by hand first; nothing was changed`` 停止它（在某一輪之後則是 ``the files fixed so far are kept``）。它以每個被改變之檔案的 `Fixed <file> (N fixes)`，或 `<name>: nothing to fix` 結束。
 

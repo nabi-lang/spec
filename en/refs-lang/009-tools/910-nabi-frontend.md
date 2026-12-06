@@ -814,6 +814,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T` becomes `x` |
 | `redundant_clone` | `.clone()` is deleted |
 | `missing_f_prefix` | the string gets the `f` prefix |
+| `needless_bool` | the `if` becomes `c`, or `!c` (`!(c)` around an operator) |
+| `identity_op` | `x + 0` and the like become `x`, when `x` needs no parentheses added |
+| `needless_format` | `f"{s}"` becomes `s` (`(s)` around an operator) |
+| `needless_return` | `return x;` becomes `x` |
 
 The lint levels (`-A` / `-W` / `-D`, the manifest's `lints`, attributes) choose what is reported and so what is fixed: `nabi fix -A unused_imports` keeps the unused imports. When the package is in a git work tree with uncommitted changes under its directory, `nabi fix` refuses (``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``); `--allow-dirty` fixes anyway. Outside git there is no such check. `--diff` prints the edits of the first round as `nabi fmt --diff` does and writes nothing. An error that no fix resolves stops it with exit code `1` and ``N errors to fix by hand first; nothing was changed`` (after a round: ``the files fixed so far are kept``). It ends with `Fixed <file> (N fixes)` for each changed file, or `<name>: nothing to fix`.
 

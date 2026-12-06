@@ -814,6 +814,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T` 变为 `x` |
 | `redundant_clone` | 删除 `.clone()` |
 | `missing_f_prefix` | 字符串加上 `f` 前缀 |
+| `needless_bool` | `if` 变成 `c` 或 `!c`（含运算符时为 `!(c)`） |
+| `identity_op` | `x + 0` 之类变成 `x`（`x` 不需要另加括号时） |
+| `needless_format` | `f"{s}"` 变成 `s`（含运算符时为 `(s)`） |
+| `needless_return` | `return x;` 变成 `x` |
 
 lint 级别（`-A` / `-W` / `-D`、清单的 `lints`、属性）决定报告什么，因而决定修复什么：`nabi fix -A unused_imports` 保留未使用的导入。当包位于 git 工作树中，且其目录下有未提交的改动时，`nabi fix` 拒绝执行（``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``）；`--allow-dirty` 照样修复。在 git 之外没有这项检查。`--diff` 像 `nabi fmt --diff` 那样打印第一轮的编辑，不写入任何内容。没有修复能解决的错误会使它以退出码 `1` 停止，并打印 ``N errors to fix by hand first; nothing was changed``（在某一轮之后则为 ``the files fixed so far are kept``）。最后，它对每个改动的文件打印 `Fixed <file> (N fixes)`，或打印 `<name>: nothing to fix`。
 
