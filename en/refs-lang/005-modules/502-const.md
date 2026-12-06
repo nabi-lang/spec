@@ -82,18 +82,43 @@ Nabi has no `&` operator, so no expression takes the address of a `const`. Raw p
 
 What can be evaluated:
 
-- Values: integers of every width, floating-point, `bool`, `char`, `str`, tuples, `struct`, `enum`, sum types, fixed-size arrays.
-- Expressions: literals, references to other `const`s, const generic parameters, operators, `const fn` calls.
+- Values: integers of every width, floating-point, `bool`, `char`, `str`, tuples, `struct`, `enum`, sum types, fixed-size arrays, and heap values such as `List`, `Dict`, `Set`, `Deque` and `StrBuf` (5.2.5).
+- Expressions: literals, references to other `const`s, const generic parameters, operators, `const fn` calls, and calls of the program's own functions that are not `const fn` (below).
 - Control flow: `if`, `match`, `loop` / `while` / `for`, labeled `break`, `return`, `throw`. Recursion and generic `const fn` are allowed.
 
-What cannot be evaluated: calls to functions that are not `const fn` (I/O, time, random numbers, etc.), reading a `static`, references to outer `let` variables.
+What cannot be evaluated: calls to standard library functions that are not `const fn` (I/O, time, random numbers, etc.) and to `extern` functions, reading a `static`, raw memory, references to outer `let` variables.
+
+### Calls of plain functions
+
+Where a constant is required (every position above but a literal handler), the evaluator also runs a function that is not a `const fn` when it belongs to the program or one of its dependencies rather than to the standard library: generic functions, methods and closures included.
+
+```nabi
+fn table_size(bits: usize) -> usize { 1 << bits }
+fn squares(n: i64) -> List<i64> {
+    let xs: List<i64> = [];
+    for i in 0..n { xs.push(i * i); }
+    xs
+}
+
+const SIZE: usize = table_size(4);      // 16, at compile time
+const SQ: List<i64> = squares(100);     // computed once (5.2.5)
+let buf: [u8; table_size(3)] = [0; 8];
+```
+
+Such a call evaluates only while it needs nothing of the run time. One that reaches I/O, a `static`, raw memory, an `extern` function or a standard library function that is not a `const fn` is a compile error that names the calls that led there and says to make the call at run time instead (`let v = f(..);`):
+
+```
+error[E0079]: const `A` cannot be evaluated at compile time: calls `println`, which is not a `const fn` (in `build` -> `show`)
+```
+
+The rule for `const fn` is unchanged: a `const fn` calls only `const fn`s (5.2.5), since it promises to be evaluable for any arguments.
 
 The following are compile errors:
 
 - Integer overflow (including the result of folding an expression made only of literals and constants, `let m: u8 = 2 * 200`), division by zero, `MIN / -1`, shifts by the bit width or more, and out-of-range floating-point → integer conversions. Wrapping arithmetic is only via `wrapping_*`.
   Code that a constant condition rules out never runs and is not checked: in a generic instance with `N = 0`, the `N - 1` of `if N == 0 { 0 } else { a[N - 1] }`, of the rest of a block after `if N == 0 { return ..; }`, and of `N > 0 && a[N - 1] == x` is no error. An overflow in an instance is reported with the call that made the instance and its const arguments.
 - A panic or an uncaught `throw` during evaluation.
-- Exceeding the limit on evaluation steps or call depth. The limits are implementation-defined (nabi: 4,000,000 steps, depth 128).
+- Exceeding the limit on evaluation steps or call depth. A string costs steps in proportion to its length and a buffer to its number of elements, so the step limit also bounds the memory an evaluation uses. The limits are implementation-defined (nabi: 4,000,000 steps, one more per 16 bytes of a string made and per element of a buffer allocated, depth 128). The error names the calls the evaluation was in and says to compute the value at run time instead, or to make the constant do less work.
 - Circular references between `const`s.
 
 ## 5.2.5. `const fn`: functions evaluable at compile time
@@ -129,7 +154,9 @@ const A: i32 = id(42i32);                        // evaluated after monomorphiza
 
 ### Results that use the heap
 
-If the result contains a heap allocation (`List`, buffers, closures, etc.), it is not embedded in the binary. Such a `const` is evaluated and checked at compile time and constructed at runtime at each use.
+If the result contains heap values (`List`, `Dict`, `Set`, `Deque`, `StrBuf`, or a `struct` or tuple holding them), its evaluated contents are embedded in the binary, not the computation: each use allocates new buffers and fills them from those contents, a long run of numbers or strings copied from read-only data. A use costs a copy and is a value of its own. Buffers the result shares (`(xs, xs)`) stay shared within each use. A `Dict` or `Set` built at compile time is hashed again with the process key on its first use at run time.
+
+A result that holds a function value or closure, or a buffer that contains itself, is instead constructed at run time at each use by its own expression, with the same value. An implementation may do the same for others (nabi: a result of more than 65,536 non-zero elements, and a function-body `const` that reads generic parameters).
 
 Each use is a fresh value, so a mutating call on a `const` (`XS.push(4)` on a `List`, or a `ref self` method on a `const` struct) would change a copy that is dropped. It is a compile error: copy the value into a variable and change that (`let xs = XS; xs.push(4);`).
 
@@ -145,7 +172,7 @@ The three mechanisms are orthogonal. Their domains do not overlap, so they may b
 
 ## 5.2.7. When `const` is evaluated
 
-Module-level, function-body and `impl`-level `const`s are evaluated once at package build. A `const` that depends on generic parameters (an associated `const` of a generic `impl`, a function-body `const` or a `const { .. }` block that reads a const parameter) is evaluated per monomorphization. Results that do not use the heap are embedded in the binary and have no runtime cost.
+Module-level, function-body and `impl`-level `const`s are evaluated once at package build. A `const` that depends on generic parameters (an associated `const` of a generic `impl`, a function-body `const` or a `const { .. }` block that reads a const parameter) is evaluated per monomorphization. Results that do not use the heap are embedded in the binary and have no runtime cost; a heap result costs one copy per use (5.2.5).
 
 ## 5.2.8. Relation to `struct` field defaults
 
