@@ -1,6 +1,6 @@
 # 3. Std tier
 
-The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload, the terminal and captured backtraces, and availability varies with the user's environment (operating system / platform).
+The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload, the terminal, captured backtraces and notebook display updates and comms, and availability varies with the user's environment (operating system / platform).
 
 ## Location
 
@@ -22,7 +22,7 @@ use std::thread::Builder;
 
 ## Module index
 
-This tier consists of the following fourteen modules.
+This tier consists of the following modules.
 
 - [3.1. `fs::` - file system (atomic ops, Dir capability, reflink copy)](301-fs.md)
 - [3.2. `net::` - TCP / UDP / Unix + TLS 1.3](302-net.md)
@@ -39,6 +39,7 @@ This tier consists of the following fourteen modules.
 - [3.13. `reload::` - hot reload hooks and state (`point` / `on_reload` / `State`)](313-reload.md)
 - [3.14. `terminal::` - terminal size and raw mode (`size` / `raw_mode`)](314-terminal.md)
 - [3.15. `backtrace::` - capturing the call stack (`Backtrace::capture`)](315-backtrace.md)
+- [3.16. `notebook::` - display updates and comms under `nabi jupyter` (`show` / `update` / `open`)](316-notebook.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](../100-bare/108-wit.md)). Bindings-internal: public so the generated code can reach it, not meant to be called directly, and not specified here.
 
 ## Argument conventions

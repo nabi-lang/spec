@@ -10,7 +10,7 @@ Jupyter는 Nabi 커널을 별도 프로세스로 실행하고, ZeroMQ 기반 Jup
 
 ### 입력
 
-셀은 클라이언트를 거쳐 stdin을 읽습니다. `execute_request`에 `allow_stdin: true`가 있으면 런타임은 stdin을 읽을 때마다 그 요청의 클라이언트에 stdin 채널로 `input_request`를 보냅니다. 이때 `prompt`는 빈 문자열, `password`는 false입니다. 셀이 읽기 전에 쓴 것(출력한 프롬프트 등)은 먼저 `stream`으로 보냅니다. `input_reply`의 `value`에 줄바꿈을 붙인 것이 그 읽기의 결과입니다. `allow_stdin`이 없거나 `silent` 요청이면 읽기는 곧바로 입력의 끝을 만납니다. 셀이 응답을 기다리는 동안 인터럽트하면 셀이 끝납니다(9.8.4).
+셀은 클라이언트를 거쳐 stdin을 읽습니다. `execute_request`에 `allow_stdin: true`가 있으면 런타임은 stdin을 읽을 때마다 그 요청의 클라이언트에 stdin 채널로 `input_request`를 보냅니다. 이때 `prompt`는 빈 문자열, `password`는 false입니다. 셀이 읽기 전에 쓴 것(출력한 프롬프트 등)은 먼저 `stream`으로 보냅니다. `input_reply`의 `value`에 줄바꿈을 붙인 것이 그 읽기의 결과입니다. `allow_stdin`이 없거나 `silent` 요청이면 읽기는 곧바로 입력의 끝을 만납니다. 셀이 응답을 기다리는 동안 인터럽트하면 셀이 끝납니다(9.8.4). `std::notebook` 호출의 답(9.8.1, comm)도 같은 stdin으로 셀에 갑니다. 이때는 `input_request` 없이 가고, `allow_stdin`과 상관이 없습니다.
 
 ### 노트북 셀과 REPL 셀
 
@@ -67,7 +67,10 @@ nabi jupyter --connection-file <path>        # 의존성을 해소함. --feature
 | `complete_request`     | REPL의 자동 완성 후보(9.8.5)                                                          |
 | `inspect_request`      | 커서 위 이름의 `text/plain` 도움말과 `found: true`(9.8.6), 없으면 `false`          |
 | `history_request`      | 이 커널이 실행한 셀                                                                    |
-| `comm_info_request`    | 빈 목록                                                                                |
+| `comm_info_request`    | 세션이 열고 아직 닫지 않은 comm, `{ <comm_id>: { target_name } }` 꼴. `target_name`이 있으면 그 target의 것만 |
+| `comm_open`            | shell에서, 응답 없음. 커널에는 comm target이 없으므로 곧바로 iopub `comm_close`        |
+| `comm_msg`             | shell에서, 응답 없음. 세션의 comm에서 `recv`할 수 있게 쌓아 둠("comm" 참고)          |
+| `comm_close`           | shell에서, 응답 없음. 세션의 comm을 닫고, 아직 받지 않은 메시지는 버림                 |
 | `shutdown_request`     | shell이나 control에서. 응답 후 종료                                                  |
 | `interrupt_request`    | control에서(9.8.4)                                                                    |
 
@@ -81,7 +84,11 @@ nabi jupyter --connection-file <path>        # 의존성을 해소함. --feature
 4. 실패하면 iopub `error`. `evalue`는 아직 보내지 않은 stderr의 첫 줄이고, `traceback`은 그 줄 전체입니다. 이 stderr는 컴파일되지 않는 셀의 진단이거나 실행이 어떻게 끝났는지 알리는 보고입니다. panic 메시지처럼 셀 자신이 stderr에 쓴 것은 그 전에 스트림으로 이미 보냈습니다.
 5. shell `execute_reply`(`execution_count` 포함, 성공 / 실패 status).
 
-출력 MIME은 `text/plain`과 `RichDisplay` 묶음의 타입들입니다. `display(x)`는 셀 실행 중에 `display_data`를 보내며, 셀이 스트리밍한 출력 사이의 제자리에 들어갑니다. `display`는 틀을 씌운 묶음을 stdout에 쓰고(커널은 자신이 실행하는 셀에 `NABI_JUPYTER`를 설정합니다), 커널은 그것을 텍스트에서 빼냅니다. 표시를 제자리에서 바꾸는 것(`update_display_data`)은 지원하지 않습니다.
+출력 MIME은 `text/plain`과 `RichDisplay` 묶음의 타입들입니다. `display(x)`는 셀 실행 중에 `display_data`를 보내며, 셀이 스트리밍한 출력 사이의 제자리에 들어갑니다. `display`는 틀을 씌운 묶음을 stdout에 쓰고(커널은 자신이 실행하는 셀에 `NABI_JUPYTER`를 설정합니다), 커널은 그것을 텍스트에서 빼냅니다. `std::notebook::show(id, x)`는 같은 `display_data`를 `transient.display_id`를 `id`로 하여 보내고, `std::notebook::update(id, x)`는 그 id로 `update_display_data`를 보냅니다([stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)).
+
+### comm
+
+셀은 `std::notebook::open`으로 comm을 엽니다([stdlib 3.16](../../refs-standard-libraries/300-std/316-notebook.md)). 커널은 새 `comm_id`와 `target_name`, `data`를 담은 iopub `comm_open`을 보내고, 그 뒤 `send`마다 `comm_msg`를, `close`에는 `comm_close`를 보냅니다. 모두 `execute_request`를 부모로 합니다. 그 comm에 대한 프런트엔드의 `comm_msg`와 `comm_close`는 shell 채널에서 도착하는 대로 받습니다. 셀이 실행 중일 때도 받으며, 실행 중인 셀을 기다리지 않습니다. 메시지는 `recv`가 가져갈 때까지 쌓여 있습니다. 셀과 셀 사이에서는 다른 요청처럼 iopub `busy` / `idle`로 감싸고, 셀이 실행 중이면 그 셀의 `busy`가 그대로 유지됩니다.
 
 ## 9.8.3. kernelspec 설치
 
@@ -118,7 +125,9 @@ kernelspec은 다음 디렉터리 아래의 `kernels/nabi/kernel.json`입니다.
 
 ### 인터럽트
 
-`interrupt_mode`가 `"message"`이므로 인터럽트는 control 소켓의 `interrupt_request`로 옵니다. 커널은 실행 중인 셀을 끝내고, 세션은 그 셀 이전의 상태로 계속됩니다(실패한 셀과 같음, [9.7.0](907-jit-cells.md#970-셀-세션의-규칙)). `input_reply`를 기다리는 셀도 끝납니다. 아직 컴파일 중인 셀은 인터럽트할 수 없습니다.
+`interrupt_mode`가 `"message"`이므로 인터럽트는 control 소켓의 `interrupt_request`로 옵니다. 커널은 실행 중인 셀을 끝내고, 세션은 그 셀 이전의 상태로 계속됩니다(실패한 셀과 같음, [9.7.0](907-jit-cells.md#970-셀-세션의-규칙)). `input_reply`를 기다리는 셀도 끝납니다. 아직 컴파일 중인 셀은 수 밀리초 안에 멈추고, 오류는 `interrupted (Ctrl-C) while compiling; the session is unchanged`입니다. 그 컴파일은 백그라운드에서 끝까지 진행되고 결과는 버립니다. 셀이 처음 쓰는 공식 패키지의 빌드는 인터럽트하지 않습니다. 셀은 빌드가 끝난 뒤에 멈춥니다.
+
+Windows가 아니면 커널 프로세스에 보낸 `SIGINT`도 같은 방식으로 인터럽트합니다. `interrupt_mode: "message"`인 Jupyter는 `SIGINT`를 보내지 않지만, 다른 클라이언트나 `kill -INT`는 보낼 수 있습니다. Windows에서는 `interrupt_request`만 인터럽트합니다.
 
 ### 종료(kernel restart)
 

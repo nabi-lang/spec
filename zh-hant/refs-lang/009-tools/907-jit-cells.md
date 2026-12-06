@@ -139,6 +139,7 @@ uncaught throw    the cell threw `<error>`; the session is unchanged
                     raised at <the throw that raised it, when known and elsewhere>
 exit(n)           the cell called exit(n); the session is unchanged (`exit` or `:quit` ends the session)
 Ctrl-C            interrupted (Ctrl-C); the session is unchanged
+Ctrl-C, compiling interrupted (Ctrl-C) while compiling; the session is unchanged
 fault             the cell crashed: <what>; the session is unchanged
                     in <the item the faulting instruction is in, when known>
 link failure      the linker's error, then: the cell could not be linked (see the error above); the session is unchanged
