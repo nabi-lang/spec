@@ -2,7 +2,7 @@
 
 `core::crypto` 以纯计算的形式提供 TLS 栈所需的算法：它们在每个目标上的行为都相同，所以放在 `core` 中（0.1）。随机性需要操作系统，属于 `std::random`（3.9）；需要随机输入的函数（密钥、nonce、封装）把随机输入作为参数接受。对机密数据的操作按 2.21.5 的定义以常数时间运行。
 
-在 `core::crypto` 中唯一的名称（`Secret`、`constant_time_eq`、`HashAlgorithm`、`Digest`、SHA-3 和 SHAKE 状态、`Hmac`、`AeadAlgorithm`、`Aead`、`EcCurve`）可以通过 `core::crypto::` 使用；注释中写出了同样导出它们的子模块。密钥和 HKDF 只能通过其算法模块访问（`crypto::ed25519::SigningKey`、`crypto::hkdf::extract`），因为好几个模块都有 `PublicKey`。
+在 `core::crypto` 中唯一的名称（`Secret`、`constant_time_eq`、`HashAlgorithm`、`Digest`、SHA-3 和 SHAKE 状态、`Hmac`、`Sha1`、`Blake2b`、`Blake3`、`AeadAlgorithm`、`Aead`、`EcCurve`）可以通过 `core::crypto::` 使用；注释中写出了同样导出它们的子模块。密钥、HKDF、PBKDF2 和 Argon2 只能通过其算法模块访问（`crypto::ed25519::SigningKey`、`crypto::hkdf::extract`、`crypto::argon2::derive`），因为好几个模块都有 `PublicKey`。
 
 每个字节参数都对 `AsBytes` 泛型（[2.11.13](211-conversion.md#21113-asbytes-trait字节视图)）：`str` 给出其 UTF-8 字节，`List<u8>`、`Slice<u8>` 或 `[u8; N]` 给出其字节，`Secret` 原地给出其字节，程序自己的类型给出其 `byte_slice` 返回的内容。同一个函数的多个字节参数各有自己的类型参数，因此密钥与消息不必是同一类型。
 
@@ -194,7 +194,7 @@ ECDSA 签名密钥是大端标量 `1 <= d < n`，长度不超过曲线的大小�
 
 **状态**。`core::crypto` 和 `net::tls`（[3.2.5](../300-std/302-net.md#325-tls-13nettls)）是实验性的：它们依据已发布的标准编写，以 NIST CAVP 和 Wycheproof 测试向量进行测试，并检查了不同机密输入之间的时间差异，但尚未经过独立的安全审计。在涉及真实机密的场合，它们不能替代经过审计的库。
 
-**常数时间**。在对机密进行的操作中，没有任何分支或内存索引依赖于机密数据：AES（加密和密钥编排）、GHASH、ChaCha20、Poly1305、标签比较、X25519、Ed25519 签名、ECDSA 签名和密钥派生、RSA 私钥操作、ML-KEM 密钥生成和解封装、HMAC 和 HKDF。AES 采用位切片（bitsliced）实现（不查表），GHASH 用稀疏操作数的整数乘积做乘法（无表），标量乘法通过扫描每个表项来读取其预计算表，求逆通过公开指数的幂运算（ECDSA、Ed25519）或定长二进制 GCD（RSA 盲化）完成，RSA 幂运算对每个指数位都在素数的完整宽度上做平方和乘法，ML-KEM 用乘法加移位而不是除法来约简，条件选择使用编译器无法证明为 0 或全 1 的掩码，因此编译器无法把它们变回分支。运行时间只取决于公开的值：长度、算法、曲线和密钥大小，以及本来就公开的结果（无法通过验证的标签或签名，超出范围的 RFC 6979 候选 nonce）。无论密文能否重新加密成功，ML-KEM 解封装都走同一条路径；隐式拒绝密钥通过掩码选出。
+**常数时间**。在对机密进行的操作中，没有任何分支或内存索引依赖于机密数据：AES（加密和密钥编排）、GHASH、ChaCha20、Poly1305、标签比较、X25519、Ed25519 签名、ECDSA 签名和密钥派生、RSA 私钥操作、ML-KEM 密钥生成和解封装、HMAC、HKDF、PBKDF2、带密钥的 BLAKE2b 和 BLAKE3，以及第一遍前半部分的 Argon2id。Argon2id 是设计上唯一的例外：从第一遍的中间起，接下来读取哪个内存块取决于口令（[2.21.6](#2216-sha-1blake2bblake3pbkdf2argon2id)）。AES 采用位切片（bitsliced）实现（不查表），GHASH 用稀疏操作数的整数乘积做乘法（无表），标量乘法通过扫描每个表项来读取其预计算表，求逆通过公开指数的幂运算（ECDSA、Ed25519）或定长二进制 GCD（RSA 盲化）完成，RSA 幂运算对每个指数位都在素数的完整宽度上做平方和乘法，ML-KEM 用乘法加移位而不是除法来约简，条件选择使用编译器无法证明为 0 或全 1 的掩码，因此编译器无法把它们变回分支。运行时间只取决于公开的值：长度、算法、曲线和密钥大小，以及本来就公开的结果（无法通过验证的标签或签名，超出范围的 RFC 6979 候选 nonce）。无论密文能否重新加密成功，ML-KEM 解封装都走同一条路径；隐式拒绝密钥通过掩码选出。
 
 这一保证有一些界限，实现会说明而不隐瞒：
 - 它假设目标的 32 × 32 → 64 位整数乘法及其移位和循环移位以常数时间运行（当前的 x86-64、AArch64、ARMv7-A 和 i686 核心如此；某些微控制器和较旧的嵌入式核心并非如此），在 wasm 目标上，它的可靠程度取决于引擎的代码生成；
@@ -205,16 +205,72 @@ ECDSA 签名密钥是大端标量 `1 <= d < n`，长度不超过曲线的大小�
 **内存中的密钥材料**。机密字节存放在*机密存储*中：这是收集器在大对象空间（[refs-lang 7.1.2](../../refs-lang/007-runtime/701-object-layout.md#712-内存空间)）中分配的缓冲区，从不移动或复制，并在释放内存之前用零覆盖。`Secret`（2.21）是它的公开形式。
 
 - `Secret` 的字节在堆中只存在于一个位置；交接给另一个线程（2.13.9）会在机密存储中生成第二个 `Secret`，按同样的规则擦除。这些字节会在 `wipe` 时、在 `using` 绑定释放该 `Secret` 时（直接释放或通过 drop glue），以及最迟在释放该缓冲区的那次回收时被零覆盖。清零使用优化器不得删除的存储操作。
-- 算法只在机密存储或局部变量中保存依赖于密钥的状态，从不放在普通堆对象中。这些状态包括 AES 轮密钥、GHASH 密钥和 ChaCha20 密钥（`Aead`），HMAC 和 HKDF（填充后的密钥、链值、输出块），X25519 私钥以及 X25519 和 ML-KEM 的共享密钥，ML-KEM 解封装密钥及其机密多项式、种子和消息，Ed25519 的种子、扩展密钥和 nonce 哈希，ECDSA 标量，以及 RSA 的素数、CRT 指数和 `q^-1`。结果为密钥材料的函数返回 `Secret`。机密存储中的临时值会在函数返回之前擦除，除非函数抛出错误；这时由回收来擦除。
+- 算法只在机密存储或局部变量中保存依赖于密钥的状态，从不放在普通堆对象中。这些状态包括 AES 轮密钥、GHASH 密钥和 ChaCha20 密钥（`Aead`），HMAC、HKDF 和 PBKDF2（填充后的密钥、链值、输出块），Argon2id 的内存，X25519 私钥以及 X25519 和 ML-KEM 的共享密钥，ML-KEM 解封装密钥及其机密多项式、种子和消息，Ed25519 的种子、扩展密钥和 nonce 哈希，ECDSA 标量，以及 RSA 的素数、CRT 指数和 `q^-1`。结果为密钥材料的函数返回 `Secret`。机密存储中的临时值会在函数返回之前擦除，除非函数抛出错误；这时由回收来擦除。
 - `net::tls`（[3.2.5](../300-std/302-net.md#325-tls-13nettls)）把其流量、握手和恢复机密、记录密钥、密钥交换机密、票据 PSK 以及 Ed25519 / EC 私钥保存在机密存储中，并在 KeyUpdate 时、握手结束时和关闭时擦除它们。
 
 这一保证有一些界限，实现会说明而不隐瞒：
 
-- **寄存器和栈**。局部变量存放在寄存器和线程的栈上，不会被清除。这包括定长数组以及 `Digest`、`Hmac`、SHA-3 和密码状态等结构体值，以及 X25519、Ed25519 和 ECDSA 的域元素和标量。编译器产生的溢出（spill）也不会被清除；栈槽只在栈被复用时才被覆盖。没有清除它们的代码生成；Rust 的 `zeroize`、Go 的 `crypto/subtle` 辅助函数和 libsodium 的 `sodium_memzero` 同样只能触及交给它们的内存，触及不到编译器产生的副本。
+- **寄存器和栈**。局部变量存放在寄存器和线程的栈上，不会被清除。这包括定长数组以及 `Digest`、`Hmac`、SHA-1、SHA-3、BLAKE2b、BLAKE3 和密码状态等结构体值，以及 X25519、Ed25519 和 ECDSA 的域元素和标量。编译器产生的溢出（spill）也不会被清除；栈槽只在栈被复用时才被覆盖。没有清除它们的代码生成；Rust 的 `zeroize`、Go 的 `crypto/subtle` 辅助函数和 libsodium 的 `sodium_memzero` 同样只能触及交给它们的内存，触及不到编译器产生的副本。
 - **普通对象**。存储在堆对象中的值存在于该对象中：收集器可能在疏散（evacuation）期间复制它，并且不清除就释放它。这包括 `List` 元素、由 GC 持有的结构体字段、闭包环境，以及跨越挂起点的 `async` / 生成器帧（[refs-lang 7.8.2](../../refs-lang/007-runtime/708-coroutine.md#782-协程帧)）。把 `Secret` 的字节复制出来（`as_bytes().to_list()`、`str`、格式化）会产生普通副本。
-- **普通输入和输出**。不在保证范围内的有：以 `List<u8>` 或 `str` 传入的密钥、明文和密文、`Hmac` 标签、`Digest` 输出，以及解码后的密钥文件（PEM / DER 解码会先生成普通列表，然后 `PrivateKey` 才复制密钥）。
+- **普通输入和输出**。不在保证范围内的有：以 `List<u8>` 或 `str` 传入的密钥、明文和密文、`Hmac` 和带密钥哈希的标签、`Digest` 输出，以及解码后的密钥文件（PEM / DER 解码会先生成普通列表，然后 `PrivateKey` 才复制密钥）。
 - **签名**。ECDSA 和 RSA 签名不在保证范围内：RFC 6979 状态和 `bignum` 的 limb 是普通列表，RSA 操作在普通列表上计算（`rsa::PrivateKey` 把其素数、CRT 指数和 `q^-1` 保存在机密存储中，并为每次操作重建模数）。
 - **未锁定在内存中**。机密存储没有锁定（`mlock` / `VirtualLock`）。它可能被写入交换区或休眠文件，并出现在核心转储和进程快照中。锁定以页为单位，受每进程限制（RLIMIT_MEMLOCK），也以页为单位解除，所以需要一个自己的页粒度分配器。
 - **进程退出和 wasm**。进程退出时释放的内存不会被擦除。在 wasm 目标上，宿主可以随时读取线性内存。
 
 **随机性**。算法把每个随机输入都作为参数接受；调用方从 `std::random`（3.9）即操作系统的 CSPRNG 获取它们。ML-KEM 种子、X25519 和 Ed25519 机密、ECDSA 私钥以及 PSS 盐必须是这种随机源的新鲜输出。
+
+## 2.21.6. SHA-1、BLAKE2b、BLAKE3、PBKDF2、Argon2id
+
+```nabi
+struct Sha1 {                                       // crypto::sha1 (FIPS 180-4, RFC 3174); 遗留算法
+    const OUTPUT_LEN: usize;                        // 20
+    fn new() -> Sha1; fn update<B: AsBytes>(ref self, data: B); fn finish(self) -> List<u8>;
+    fn digest<B: AsBytes>(data: B) -> List<u8>;
+}
+struct Blake2b {                                    // crypto::blake2 (RFC 7693)
+    const OUTPUT_LEN: usize;                        // 64: 最长的摘要和密钥
+    fn new(out_len: usize) throws (ValueError) -> Blake2b;                                // 1..=64
+    fn new_keyed<K: AsBytes>(key: K, out_len: usize) throws (ValueError) -> Blake2b;   // 密钥最多 64 字节
+    fn output_len(self) -> usize;
+    fn update<B: AsBytes>(ref self, data: B); fn finish(self) -> List<u8>;
+    fn digest<B: AsBytes>(data: B) -> List<u8>;     // BLAKE2b-512
+}
+struct Blake3 {                                     // crypto::blake3
+    const OUTPUT_LEN: usize;                        // 32
+    fn new() -> Blake3;
+    fn new_keyed<K: AsBytes>(key: K) throws (ValueError) -> Blake3;   // 32 字节密钥
+    fn new_derive_key(context: str) -> Blake3;
+    fn update<B: AsBytes>(ref self, data: B);
+    fn finish(self) -> List<u8>;                    // 32 字节
+    fn finish_xof(self, len: usize) -> List<u8>;    // 任意长度；finish 是其前 32 字节
+    fn digest<B: AsBytes>(data: B) -> List<u8>;
+    fn keyed_hash<K: AsBytes, D: AsBytes>(key: K, data: D) throws (ValueError) -> List<u8>;
+    fn derive_key<M: AsBytes>(context: str, material: M, len: usize) -> Secret;
+}
+mod pbkdf2 {                                        // crypto::pbkdf2 (RFC 8018)
+    fn derive<P: AsBytes, S: AsBytes>(alg: HashAlgorithm, password: P, salt: S, iterations: u32, len: usize) throws (ValueError) -> Secret;
+}
+mod argon2 {                                        // crypto::argon2 (RFC 9106), 仅 Argon2id
+    struct Params {                                 // Copy, Eq, Hash, Debug
+        fn new(memory_kib: u32, iterations: u32, parallelism: u32) throws (ValueError) -> Params;
+        fn recommended() -> Params;                 // 64 MiB、3 遍、4 条通道
+        fn memory_kib(self) -> u32; fn iterations(self) -> u32; fn parallelism(self) -> u32;
+    }
+    fn derive<P: AsBytes, S: AsBytes>(password: P, salt: S, params: Params, len: usize) throws (ValueError) -> Secret;
+    fn derive_keyed<P: AsBytes, S: AsBytes, K: AsBytes, D: AsBytes>(password: P, salt: S, secret: K, data: D, params: Params, len: usize) throws (ValueError) -> Secret;
+}
+```
+
+`Sha1`、`Blake2b` 和 `Blake3` 与 `Digest` 一样都是值：副本独立地继续计算。它们都不是 `HashAlgorithm`，因此在运行时选择哈希的地方（HMAC、HKDF、PBKDF2、签名）无法选到它们。
+
+SHA-1 是遗留算法。碰撞已可实际构造，因此不得用于签名、证书、口令存储或任何新的安全用途。提供它是为了仍然要求它的协议，例如 WebSocket 握手（RFC 6455）和 git 对象 id。
+
+BLAKE2b 给出 1 到 64 字节的摘要，长度在创建时选定。`new_keyed` 接受最多 64 字节的密钥，不借助 HMAC 即构成 MAC；空密钥与 `new` 相同。超出这些范围的长度或密钥是 `ValueError`。算法本身是 RFC 7693 的；Argon2id 建立在它之上。
+
+BLAKE3 可以做哈希、使用 32 字节密钥的带密钥哈希（MAC，其他长度是 `ValueError`）以及密钥派生。`new_derive_key` 接受一个上下文字符串，它指明应用和用途，在程序中固定且唯一，绝不能是机密或每次调用都不同的值；之后用 `update` 输入密钥材料。输出可以是任意长度：`finish_xof(n)` 给出前 `n` 个字节，较短的输出是较长输出的前缀。实现在调用线程上不使用 SIMD 遍历树，其输出与参考实现相同。请用 `constant_time_eq` 比较标签。
+
+`pbkdf2::derive` 是基于任意 `HashAlgorithm` 之上 HMAC 的 PBKDF2。当 `iterations` 为 0 或 `len` 超过 `(2^32 - 1) * output_len` 时抛出 `ValueError`。PBKDF2 只花费时间而不花费内存，因此专用硬件可以廉价地猜测口令；新的口令存储应使用 Argon2id，PBKDF2 用于要求它的格式和策略。
+
+`argon2` 是 Argon2id，版本 0x13；不提供 Argon2d 和 Argon2i。`Params::new` 检查代价参数，除非 `parallelism` 为 1 到 2^24 - 1、`iterations` 至少为 1 且 `memory_kib` 至少为 `8 * parallelism`，否则抛出 `ValueError`；与 RFC 9106 一样，内存向下取整到 `4 * parallelism` KiB 的倍数。`Params::recommended` 是 RFC 9106 的第二个推荐选项，用于每次猜测 2 GiB 过多的情况。当盐短于 8 字节（推荐形式是每个口令唯一的 16 个随机字节）、输出短于 4 字节，或者输入或输出长于 2^32 - 1 字节时，`derive` 和 `derive_keyed` 抛出 `ValueError`。`derive_keyed` 加入 RFC 9106 的可选输入：机密密钥 `K`（与存储的哈希分开保存的 pepper）和关联数据 `X`。各通道在调用线程上依次填充；结果就是 RFC 9106 为并行通道定义的结果。内存位于机密存储中，并在函数返回之前擦除。
+
+Argon2id 在第一遍的前半部分是常数时间的（[2.21.5](#2215-安全注意事项)）；此后它根据先前的块选择要读取的内存块，因此读取的地址依赖于口令。这正是 RFC 9106 为抵御时间-内存权衡而规定的数据依赖的那一半；能够观察缓存或内存访问的攻击者可以借此更快地排除口令猜测。
