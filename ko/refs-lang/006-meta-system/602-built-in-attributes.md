@@ -244,7 +244,7 @@ fn strict_zone() { ... }
 
 수준은 다음 순서로 정해지고, 뒤에 오는 것이 앞의 것보다 우선합니다. 각 린트의 기본 수준 < `nabi.nabion`의 `lints` 필드(`lints_from` 사슬을 적용한 뒤)([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)) < CLI의 `-A` / `-W` / `-D` < 소스의 속성(가장 안쪽 것이 우선). `lints`는 CLI 플래그 앞에 붙은 것처럼 처리되므로 뒤에 쓴 CLI 플래그가 이 설정을 덮어씁니다. 린트 진단의 코드는 `E0131`입니다.
 
-모든 린트의 기본 수준은 `warn`입니다. 다만 늘 실수인 `nan_comparison`과 `self_assignment`는 `deny`이고, `missing_docs`는 `allow`입니다. 도입 열은 그 린트를 추가한 릴리스입니다.
+모든 린트는 찾아내는 코드의 종류에 따라 여섯 그룹 중 하나에 속하고, 그 그룹이 기본 수준을 정합니다. `correctness`(deny: 틀린 코드), `suspicious`(warn: 실수일 가능성이 높은 코드), `complexity`(warn: 아무 일도 하지 않거나 간단한 일을 돌아서 하는 코드), `perf`(warn: 실행 중에 필요 없는 일을 하는 코드), `style`(warn: 흔히 쓰는 방식대로 쓰지 않은 코드), `pedantic`(allow: 대부분의 코드에는 필요 없는 더 엄격한 검사)입니다. 그룹 이름은 린트 이름을 쓸 수 있는 모든 곳에서 그 그룹의 모든 린트 수준을 정합니다. `-W pedantic`, `#![deny(complexity)]`, `lints`의 `"perf": "deny"`, 언어 서버의 `lints` 설정이 그렇습니다. 린트는 `unused`와 `nonstandard_style`에도 속할 수 있습니다. 도입 열은 그 린트를 추가한 릴리스입니다.
 
 | 린트                     | 도입    | 검사                                                               |
 |--------------------------|---------|--------------------------------------------------------------------|
@@ -280,9 +280,20 @@ fn strict_zone() { ... }
 | `missing_docs`           | 0.1.0   | `///` 문서 주석이 없는 `pub` 항목, 고유 impl의 `pub` 메서드, `pub` 트레잇의 메서드, 인라인 `pub mod`. `#[doc(hidden)]`은 문서가 있는 것으로 보고, 트레잇 impl의 메서드는 검사하지 않음 (allow) |
 | `borrowed_ref_call`      | 0.1.9   | 함수가 빌리기만 하는 `Drop` 매개변수(일반 데이터, 간직하지 않고 본문의 다른 곳에서 읽지 않음)에 `ref self` 메서드를 부름. 바뀐 내용은 호출된 쪽의 복사본과 함께 사라짐. `ref x`로 받기 ([stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop-해제-시-정리)) |
 | `resize_while_iterating` | 0.1.0   | `List`를 도는 `for x in xs`의 본문이 `xs`의 길이를 바꾸고(`push`, `remove` 등), 같은 블록에서 그 뒤에 `break`, `return`, `throw`가 없음. 루프가 바뀐 길이를 봄 ([3.13.3](../003-expressions/313-loop-expressions.md#3133-for-반복자-기반-반복)) |
+| `needless_bool`          | 0.1.14  | `if c { true } else { false }` 또는 그 반대: 이 `if`는 `c`(또는 `!c`)이므로 그렇게 씀. 다른 `if`의 `else`인 `if`는 검사하지 않음 |
+| `identity_op`            | 0.1.14  | 정수의 `x + 0`, `0 + x`, `x - 0`, `x * 1`, `1 * x`, `x / 1`: 값은 `x`이므로 `x`라고 씀. 부동소수점(`-0.0 + 0`은 `0.0`)과 복합 대입은 검사하지 않음 |
+| `needless_format`        | 0.1.14  | 구멍 하나뿐이고 형식 지정도, 앞뒤 글자도 없는 `f"{s}"`에서 구멍이 `str`: `s`를 복사할 뿐이므로 `s`라고 씀 |
+| `needless_return`        | 0.1.14  | 함수나 메서드 본문(제너레이터 제외)의 마지막 문장인 `return x;`. 본문을 `x`로 끝냄. 끝에 `return`을 쓰는 것도 흔한 방식이므로 기본은 allow |
+| `too_many_params`        | 0.1.14  | 기본값 없는 매개변수가 7개보다 많은 함수나 고유 impl의 메서드(`self`는 세지 않음). 구조체로 묶거나, 잘 바꾸지 않는 것에 기본값을 줌. 트레잇의 메서드는 검사하지 않음 (allow) |
 
 | 그룹                | 포함                                                                                         |
 |---------------------|----------------------------------------------------------------------------------------------|
+| `correctness`       | deny: `nan_comparison`, `self_assignment` |
+| `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating` |
+| `complexity`        | warn: `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `bool_comparison`, `redundant_cast`, `needless_bool`, `identity_op` |
+| `perf`              | warn: `redundant_clone`, `needless_format` |
+| `style`             | warn: `while_true`, `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`, `unused_doc_comments`, `plain_module_doc` |
+| `pedantic`          | allow: `needless_return`, `missing_docs`, `too_many_params` |
 | `unused`            | `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `unreachable_code`, `unused_must_use`, `unused_result`, `unused_doc_comments` |
 | `nonstandard_style` | `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use` |
 | `warnings`          | 수준이 warn인 모든 린트. 이후 릴리스가 추가하는 린트도 포함                                  |
@@ -294,7 +305,7 @@ fn strict_zone() { ... }
 
 린트 진단은 수준이 어디서 왔는지 알려 줍니다. `` `#[warn(unused_variables)]` on by default ``, `` `-D unused` on the command line ``, 매니페스트에서 온 수준이면 `` `"unused_variables": "deny"` in `lints` of nabi.nabion ``, 속성이 정했으면 그 속성에 붙은 레이블입니다. 모르는 린트나 그룹 이름은 경고이며, 가장 가까운 이름을 알려 주고 `nabi lint --list`를 가리킵니다. 제거된 린트(대부분 에러가 됨)의 이름은 속성, `-A` / `-W` / `-D`, `lints` 어디에 써도 받아들여지고 아무 일도 하지 않습니다. `-D warnings`에서도 보고하지 않습니다.
 
-`nabi lint --list`는 린트를 기본 수준, 추가된 릴리스와 함께 출력하고, 이어서 그룹을 출력합니다.
+`nabi lint --list`는 린트를 그룹별로 기본 수준, 추가된 릴리스와 함께 출력하고, 이어서 나머지 그룹을 출력합니다.
 
 어떤 결과에는 그것을 푸는 편집이 딸려 있습니다(`while true` -> `loop`, 쓰지 않는 `use` 삭제). 에디터는 이를 빠른 수정으로 보여 주고, `nabi fix`([9.10.8](../009-tools/910-nabi-frontend.md#nabi-fix-수정-적용))는 패키지 전체에 적용합니다.
 

@@ -856,6 +856,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T`를 `x`로 바꿈 |
 | `redundant_clone` | `.clone()`을 지움 |
 | `missing_f_prefix` | 문자열에 `f` 접두사를 붙임 |
+| `needless_bool` | `if`가 `c` 또는 `!c`가 됨(연산자가 있으면 `!(c)`) |
+| `identity_op` | `x + 0` 같은 식이 `x`가 됨(`x`에 괄호를 더할 필요가 없을 때) |
+| `needless_format` | `f"{s}"`가 `s`가 됨(연산자가 있으면 `(s)`) |
+| `needless_return` | `return x;`가 `x`가 됨 |
 
 린트 수준(`-A` / `-W` / `-D`, 매니페스트의 `lints`, 속성)이 무엇을 보고할지, 곧 무엇을 고칠지 정합니다. `nabi fix -A unused_imports`는 쓰지 않는 import를 남깁니다. 패키지가 git 작업 트리 안에 있고 그 디렉터리 아래에 커밋하지 않은 변경이 있으면 `nabi fix`는 거절합니다(``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``). `--allow-dirty`이면 그래도 고칩니다. git 밖에서는 이 검사가 없습니다. `--diff`는 첫 차례의 편집을 `nabi fmt --diff`처럼 출력하고 아무것도 쓰지 않습니다. 수정으로 풀리지 않는 에러가 있으면 종료 코드 `1`과 ``N errors to fix by hand first; nothing was changed``로 멈춥니다(한 차례 뒤라면 ``the files fixed so far are kept``). 끝에 바뀐 파일마다 `Fixed <file> (N fixes)`, 없으면 `<name>: nothing to fix`를 알립니다.
 
