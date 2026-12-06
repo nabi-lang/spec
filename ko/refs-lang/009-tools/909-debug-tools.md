@@ -186,7 +186,7 @@ nabic build --message-format=json
 
 span에는 `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `is_primary`, `label`, `line_end`, `col_end`가 있습니다. `line_end` / `col_end`는 span이 끝나는 위치(마지막 문자 바로 다음)이고, `line_start` / `col_start`처럼 코드 포인트로 셉니다. 소스 텍스트가 없으면 `null`입니다. 위치 없이 파일만 아는 진단은 `{"file_name": .., "is_primary": true}`만 둡니다. fix에는 `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `text`, `title`(``convert with `as i32` ``), `line_end`, `col_end`가 있습니다. LSP 서버는 이것을 빠른 수정으로 내놓습니다([9.9.13](#9913-lsp-서버)).
 
-같은 `schema` 안에서는 필드를 더하기만 하고, 빼거나 이름이나 뜻을 바꾸지 않습니다. 그러니 읽는 쪽은 모르는 필드를 무시해야 합니다. 테스트, 벤치, `nabi deps` 레코드([9.9.12](#9912-ci--테스트-통합), [9.10.4](910-nabi-frontend.md#9104-의존성-nabi-add--remove--update--deps))도 각자의 `schema`로 같은 규칙을 따르며, 그 번호는 지금 `1`입니다.
+같은 `schema` 안에서는 필드를 더하기만 하고, 빼거나 이름이나 뜻을 바꾸지 않습니다. 그러니 읽는 쪽은 모르는 필드를 무시해야 합니다. 테스트, 벤치, `nabi deps`, `nabi outdated` 레코드([9.9.12](#9912-ci--테스트-통합), [9.10.4](910-nabi-frontend.md#9104-의존성-nabi-add--remove--update--deps))도 각자의 `schema`로 같은 규칙을 따르며, 그 번호는 지금 `1`입니다.
 
 IDE와 CI 시스템은 이 형식으로 진단을 기계적으로 읽을 수 있습니다.
 
