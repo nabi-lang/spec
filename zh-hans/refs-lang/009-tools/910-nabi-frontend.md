@@ -474,7 +474,7 @@ Vendor {
 
 ### 使用哪个索引
 
-不带 `registry:` 的要求（裸要求）总是指默认注册表的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 和 `nabi add --registry` 为该依赖单独设置索引；`nabi publish`、`yank`、`owner`、`login` 和 `logout` 接受 `--registry <url>` 以使用其他索引。
+不带 `registry:` 的要求（裸要求）总是指默认注册表的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 和 `nabi add --registry` 为该依赖单独设置索引；`nabi search`、`publish`、`yank`、`owner`、`login` 和 `logout` 接受 `--registry <url>` 以使用其他索引。
 
 `$NABI_HOME/sources.nabion` 替换获取索引的位置（源替换）：
 
@@ -508,8 +508,9 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 | `deps`      | 依赖：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
 | `features`  | 可选：特性（9.10.4c） |
 | `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `tree`      | 该提交的 git 树哈希 |
-| `archive`   | 可选，由注册表写入：注册表为该提交保存的源代码压缩包的 SHA-256（64 位小写十六进制数字） |
+| `path`      | 可选：包在仓库中的目录，以 `/` 分隔（见下文） |
+| `tree`      | 该提交中包目录的 git 树哈希 |
+| `archive`   | 可选，由注册表写入：注册表为该提交中包目录保存的源代码压缩包的 SHA-256（64 位小写十六进制数字） |
 | `yanked`    | 是否已撤回 |
 | `nabi_version` | 能构建它的最旧工具链，`x.y.z`（9.10.3） |
 | `links`     | 可选：它链接的原生库（9.10.3） |
@@ -522,8 +523,8 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 标准库层级的文件（`3/s/std`、`co/re/core`、`ba/re/bare`）保存一行 `Library { name: "std", official: true }`：这是注册表中随工具链提供的库的条目，归 Nabi 项目所有，没有版本，也没有压缩包。进行解析的读取方跳过它，任何版本都不能以它的名称发布。
 - 这是唯一的行格式：每行没有格式版本。
 - 读取方跳过索引行中不认识的字段（`Package`、它的 `deps` 条目、`Native`、`Artifact`）。自己的 `Native { .. }` 文件（`Dep::native(url:)`、`nabi publish --native`）仍然拒绝它们。注册表严格检查各行。
-- 包位于 `source` 仓库的根目录。`tree` 是该提交的 git 树哈希，在检出后验证。
-- 版本发布时，注册表保存该提交的 gzip 压缩 tar 包（`git archive`，每个路径都位于 `<name>-<version>/` 下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，并把其 SHA-256 作为 `archive` 写在 `tree` 之后；`nabi publish` 从不发送 `archive`。不是 64 位小写十六进制数字的值视为不存在。
+- 包位于 `source` 仓库的根目录；有 `path` 时位于仓库的该目录。`path` 是相对路径，以 `/` 分隔，不含空名称、`.`、`..`、`\` 或 `:`（`path: "pkgs/json"`，写在 `source` 之后）；读取方拒绝其他值（`` `path` "../json" is not a directory in the repository: .. ``）。`tree` 是该提交中包目录的 git 树哈希，在检出后验证；不认识 `path` 的读取方会在这项验证中失败，而不会构建别的目录。
+- 版本发布时，注册表保存该提交中包目录的 gzip 压缩 tar 包（`git archive`，有 `path` 时为 `<commit>:<path>` 的，每个路径都位于 `<name>-<version>/` 下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，并把其 SHA-256 作为 `archive` 写在 `tree` 之后；`nabi publish` 从不发送 `archive`。不是 64 位小写十六进制数字的值视为不存在。
 - 注册表包按以下顺序获取：对默认索引，先用工具链自带的副本（见下文“官方包”）；然后是缓存中已有的该提交的 git 检出；然后是它的压缩包（给出了 `archive` 时），来自 `cache/registry/src/<sha256>/` 或从索引的 `config.nabion` 的 `api` 下载（`Downloading <name> <version>`）；最后是它的 git `source`。SHA-256 不等于 `archive` 的下载是错误（`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``），构建停止。无法获得压缩包（没有保存、无法访问、没有 `api`，或在 `--offline` 下没有缓存）时给出提示（note），改为获取 git 源。有压缩包时，既不需要 git，也不需要包的仓库；无论哪种方式，锁文件固定的都是同一个提交和树。
 
 ### 解析
@@ -571,15 +572,16 @@ nabi component remove packages
 ### `nabi search` / `publish` / `yank` / `login` / `logout`
 
 ```
-nabi search [--native] <query>
+nabi search [--native] [--registry <url>] <query>..
 nabi login [--registry <url>] [<token>]
 nabi logout [--registry <url> | --all]
 nabi publish [--dry-run] [--registry <url> | --index-dir <checkout>]
 nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <url> | --index-dir <checkout>]
 ```
 
-- `search` 按名称搜索索引，每个匹配项打印一行：`<name> <newest version> - <description>`。说明来自注册表 API（`GET <api>/api/v1/packages/<name>`，最新版本的 `meta.description`）；API 没有说明或没有应答时，以及在 `--offline` 下，省略说明。索引查找接受 `-` 或 `_` 任一种拼写。
-- `publish` 执行发布（与 `cargo publish` 相同）；`publish --dry-run` 是试运行。带有 `publish: false` 的包被拒绝，错误消息会指出应当删除的那一行。readme（9.10.3）必须存在。它要求工作树干净、包位于仓库根目录，并具有 `src/lib.nabi`、`src/main.nabi` 或两者都有。只有 `src/main.nabi` 的包是程序：由 `nabi install` 构建，不能作为依赖。普通的路径依赖以其 `version:` 要求发布，没有该要求时被拒绝（`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``）；普通的 git 依赖被拒绝，没有 `version:` 的路径 / git 开发依赖被丢弃。它检查与同一版本的冲突，以及与在 `-` / `_` 等同和大小写折叠下相同的名称的冲突。已被以其他拼写占用的名称会被拒绝。不带 `--index-dir` 的试运行只打印条目；带 `--index-dir` 时还会对照该检出进行检查。条目的源是按配置的 git 远程 `origin` 的 url（在 `insteadOf` 改写之前）；它必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。
+- `search` 把查询中的词（所有参数中的词，以空格连接）发给注册表的搜索 API（`GET <api>/api/v1/search`，见下），并按其顺序为它列出的每个包打印一行：`<name> <version> - <description>`（说明为空时为 `<name> <version>`）。注册表列出名称、说明或关键词包含每个词的包，不区分大小写，`-` 与 `_` 视为相同：名称包含每个词的在前，其余在后，各自按名称排序，最多 100 个。`--native` 发送 `native=1`，并只打印原生包。查询最多 16 个词、256 字节；超出时在发送前即报错（`` the query has 17 words, and a search takes at most 16: keep the words that matter, as `nabi search json parser` ``）。400、429 或 503 会连同注册表的消息一起报告；429 和 503 的错误提示稍后再运行 `nabi search` 或使用 `--offline`。无法连接 API 时的错误会提到 `--offline`。
+- 索引未指定 API、注册表没有搜索 API（404）或在 `--offline` 下时，`search` 只匹配索引（`--registry <url>`，否则为默认索引）中的名称：每个词都要包含，不区分大小写，`-` 与 `_` 视为相同，按名称排序。此时说明来自 `GET <api>/api/v1/packages/<name>`（`/api/v1/native/<name>`）中最新版本的 `meta.description`；在 `--offline` 下，以及 API 没有说明或没有应答时，省略说明。
+- `publish` 执行发布（与 `cargo publish` 相同）；`publish --dry-run` 是试运行。带有 `publish: false` 的包被拒绝，错误消息会指出应当删除的那一行。readme（9.10.3）必须存在。它要求包目录中的改动都已提交（仓库其他位置的改动不算），并具有 `src/lib.nabi`、`src/main.nabi` 或两者都有。位于仓库根目录之下的包以其目录作为 `path` 发布（见上文索引格式）。只有 `src/main.nabi` 的包是程序：由 `nabi install` 构建，不能作为依赖。普通的路径依赖以其 `version:` 要求发布，没有该要求时被拒绝（`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``）；普通的 git 依赖被拒绝，没有 `version:` 的路径 / git 开发依赖被丢弃。它检查与同一版本的冲突，以及与在 `-` / `_` 等同和大小写折叠下相同的名称的冲突。已被以其他拼写占用的名称会被拒绝。不带 `--index-dir` 的试运行只打印条目；带 `--index-dir` 时还会对照该检出进行检查。条目的源是按配置的 git 远程 `origin` 的 url（在 `insteadOf` 改写之前）；它必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。
 - 不带 `--dry-run` 时，`publish` 添加条目：使用 `--index-dir` 时，作为该检出中的一个提交“Publish <name> <version>”（不推送）；不使用时，通过 `--registry <url>` 所指索引的注册表 API，否则通过默认注册表的 API（见“使用哪个索引”），由注册表把它添加到索引中。`--index-dir` 和 `--registry` 不能同时使用。客户端从不自己写入索引仓库。
 - `yank` 为该版本设置（使用 `--undo` 时清除）`yanked`：使用 `--index-dir` 时，作为该检出中的一个提交；否则通过 `--registry <url>` 所指索引的注册表 API，再否则通过默认注册表的 API。
 - `--commit`（`publish`）、`--index`（`publish` 和 `yank`）和 `--vers`（`yank`）是错误，错误消息会指出应当写的形式：不带选项的 `publish`、`--index-dir <dir>` 和 `yank <name>@<version>`。
@@ -589,6 +591,7 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   - `POST <api>/api/v1/publish`，请求体 `Publish { entry: <index line>, meta: { .. } }`（该行是 `Package { .. }` / `Native { .. }`）→ `Published { name, version, file, warnings: ["..", ..] }`；`nabi` 打印每条警告。
   - `POST <api>/api/v1/yank`，请求体 `Yank { name, version, undo: <bool>, native: <bool>, message: ".." }`（`message` 只在有说明时写出）→ `Yanked { name, version, yanked }`
   - `GET <api>/api/v1/packages/<name>` 和 `/api/v1/native/<name>`，不需要令牌 → `Package { name, native, owners, orgs, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`，其中 `owners`（账号）和 `orgs`（组织和团队）是 `Owner { login: ".." }` 的列表；`GET <api>/api/v1/packages/<name>/<version>/readme` → markdown 格式的 README。
+  - `GET <api>/api/v1/search?q=<words>[&native=1]`，不需要令牌，`q` 以空格分隔各词并经 URL 编码 → JSON `[{ "name": "..", "version": "..", "description": "..", "keywords": ["..", ..], "native": <bool> }, ..]`：最多 100 个包，顺序即 `search` 打印的顺序；`version` 是注册表显示的最新版本，可能是预发布版本；`native=1` 时也包括原生包。其错误为 JSON `{ "message": ".." }`：`q` 为空、超过 256 字节或多于 16 个词时为 400；`GET` 以外的方法为 405；触发请求限制时为 429（带 `Retry-After`）；注册表正在构建包列表时为 503；服务器错误为 500。
   - `POST <api>/api/v1/owners`，请求体 `Owner { package: "<name>", login: "<login>" }` → 账号为 `Invited { .. }`（接受后才拥有该包），否则为 `Added { .. }`；`POST <api>/api/v1/owners/remove`，请求体相同 → `Removed { .. }`；`POST <api>/api/v1/owners/accept`，请求体 `Owner { package: "<name>" }` → `Accepted { .. }`。`nabi` 只读取应答记录的名称。
 
   失败是带有 `Error { message: ".." }` 的 4xx / 5xx 状态，`nabi` 报告其中的消息；401 表示令牌无效。`nabi` 跳过应答中不认识的字段。
