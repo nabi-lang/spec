@@ -1,6 +1,6 @@
 # 3. Std tier
 
-The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook and hot reload, and availability varies with the user's environment (operating system / platform).
+The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload and captured backtraces, and availability varies with the user's environment (operating system / platform).
 
 ## Location
 
@@ -22,7 +22,7 @@ use std::thread::Builder;
 
 ## Module index
 
-This tier consists of the following thirteen modules.
+This tier consists of the following fourteen modules.
 
 - [3.1. `fs::` - file system (atomic ops, Dir capability, reflink copy)](301-fs.md)
 - [3.2. `net::` - TCP / UDP / Unix + TLS 1.3](302-net.md)
@@ -37,6 +37,7 @@ This tier consists of the following thirteen modules.
 - [3.11. `plugin::` - loading plugins into the program](311-plugin.md)
 - [3.12. `panic::` - the panic hook (`set_hook` / `take_hook`)](312-panic.md)
 - [3.13. `reload::` - hot reload hooks and state (`point` / `on_reload` / `State`)](313-reload.md)
+- [3.14. `backtrace::` - capturing the call stack (`Backtrace::capture`)](314-backtrace.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](../100-bare/108-wit.md)). Bindings-internal: public so the generated code can reach it, not meant to be called directly, and not specified here.
 
 ## Argument conventions

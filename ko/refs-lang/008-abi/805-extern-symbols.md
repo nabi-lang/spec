@@ -703,6 +703,15 @@ extern "nabi" {
     fn nabi_panic_set_hook(hook: extern "C" fn(Ptr<u8>, ConstPtr<u8>, usize, ConstPtr<u8>, usize) | null, ud: Ptr<u8>) -> Ptr<u8>;
         // hook(ud, msg, msg_len, at, at_len) 이 모든 panic 의 보고 뒤에 돔;
         // 이전 ud 를 돌려주어 그 주인이 release 하게 함
+
+    // backtraces (std::backtrace); a frame is a return address
+    fn nabi_backtrace_mode() -> i32;                       // NABI_BACKTRACE: 0 off, 1 short, 2 full
+    fn nabi_backtrace_capture(out: GcBuf<usize>, cap: usize) -> usize;
+        // the caller's frames into out (at most cap), innermost first; how many
+    fn nabi_backtrace_name(pc: usize) -> str;              // its function's Nabi path, "" when unknown
+    fn nabi_backtrace_file(pc: usize) -> str;              // the call's source path, "" when unknown
+    fn nabi_backtrace_line(pc: usize) -> u32;              // and its line, 0 when unknown
+
     fn nabi_errno_get() -> i32;                            // 저장된 errno
     fn nabi_errno_set(v: i32);                             // 저장된 errno 와 C 라이브러리의 errno
     fn nabi_last_error_get() -> u32;                       // 저장된 GetLastError (Windows 밖에서는 0)
@@ -742,6 +751,6 @@ extern "nabi" {
 
 다음 규칙을 적용합니다.
 
-- 사용자 코드는 이 심볼에 의존하면 안 됩니다. 시그니처는 예고 없이 바뀌거나 제거될 수 있습니다. 표준 라이브러리는 런타임과 함께 배포되며 그중 일부(`nabi_free`, `nabi_gc_weak_new`, `nabi_gc_weak_get`, `nabi_gc_pinned`, `nabi_panic_set_hook`, `nabi_handle_*`, `nabi_errno_*`, `nabi_last_error_*`, `nabi_session_*`, `nabi_lock_*` 함수)를 호출합니다.
+- 사용자 코드는 이 심볼에 의존하면 안 됩니다. 시그니처는 예고 없이 바뀌거나 제거될 수 있습니다. 표준 라이브러리는 런타임과 함께 배포되며 그중 일부(`nabi_free`, `nabi_gc_weak_new`, `nabi_gc_weak_get`, `nabi_gc_pinned`, `nabi_panic_set_hook`, `nabi_backtrace_*`, `nabi_handle_*`, `nabi_errno_*`, `nabi_last_error_*`, `nabi_session_*`, `nabi_lock_*` 함수)를 호출합니다.
 - `nabi_` 접두사를 함께 쓰지만 8.5.8의 영역 표에는 들어가지 않습니다. 이름 충돌을 피하려고 사양의 규범 심볼은 위 이름을 다시 쓰지 않습니다.
 - `nabi_panic`은 이 부록에 속하지 않습니다. 시그니처는 [8.5.7](#857-진단-영역)의 `nabi_panic(msg: ConstPtr<u8>, msg_len: usize)`가 기준입니다. 구현이 이와 다른 시그니처를 내보내면 사양에 맞지 않습니다(non-conformance).
