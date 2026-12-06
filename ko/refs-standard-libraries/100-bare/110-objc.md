@@ -15,7 +15,7 @@ objc_block  ::= objc_attr "extern" "\"objc\"" "{" method* "}"
 objc_attr   ::= "#[objc::class(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::protocol(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::category(" ident ")]"
-method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ")"
+method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ("," "...")? ")"
                 ("throws" "(" type ")")? ("->" type)? ";"
 ```
 
@@ -70,6 +70,7 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 | `Id<T> \| none` | 객체 또는 nil. 매개변수로는 정확히 `Id<T>`(`x.upcast::<T>()`로 만듦)나 `none`을 받습니다 |
 | `Id<NSObject>`(매개변수) | 아무 객체: 매개변수는 어떤 클래스 `A`든 받는 `Id<A>`입니다. `Id<NSObject> \| none`은 `x.as_object()`나 `none`을 받습니다 |
 | `fn(A, ..) -> R`(매개변수) | 클로저를 부르는 블록(1.10.9) |
+| `fn(A, ..) -> R`(결과) | 메서드가 돌려준 블록을 부르는 클로저(1.10.9). nil일 수 있으면 `(fn(A, ..) -> R) \| none` |
 | `bool` | `BOOL`(arm64) |
 | `Sel`, `Class` | `SEL`, `Class` |
 | 그 밖의 타입 | `extern "C"` 선언([1.7](107-ffi.md))과 같습니다. 정수, 부동소수점, 원시 포인터, 값으로 넘기는 `#[repr(C)]` 구조체, NUL로 끝나는 `char *`인 `str` |
@@ -78,7 +79,24 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 
 메서드 호출은 안전합니다. 다만 원시 포인터 매개변수(`Ptr`, `ConstPtr`, `ManyPtr`, `CPtr`)가 있거나 `unsafe fn`으로 선언한 메서드는 C 함수처럼 `unsafe`로 불러야 합니다. 선언 자체는 클래스와 맞는지 검사하지 않습니다. 틀린 선언은 틀린 `extern "C"` 선언처럼 정의되지 않은 동작입니다.
 
-가변 인자 메서드, 기본 인자, 제네릭이나 `async` 메서드, `ref self`는 오류입니다.
+기본 인자, 제네릭이나 `async` 메서드, `ref self`는 오류입니다.
+
+### 가변 인자 메서드
+
+C의 `...`를 마지막에 선언한 메서드는 가변 인자 메서드입니다(`+[NSString stringWithFormat:]`, `+[NSArray arrayWithObjects:]`). 호출은 셀렉터의 인자 뒤에 `objc::VarArg`를 구현하는 타입의 값을 몇 개든 받고, 래퍼는 이를 `R (*)(id, SEL, A.., ...)`로 선언한 `objc_msgSend`로 보냅니다.
+
+```nabi
+#[objc::category(NSString)]
+extern "objc" {
+    fn stringWithFormat(format: Id<NSString>, ...) -> Id<Self>;
+}
+
+let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2.5);
+```
+
+가변 인자 하나는 clang이 arm64 Apple(DarwinPCS)에서 넘기는 대로 순서대로 8바이트 스택 슬롯 하나입니다. 가변 인자는 모두 스택으로 가고 레지스터로는 가지 않습니다. 슬롯은 `VarArg`가 정합니다. 정수와 `char`는 C의 기본 인자 승격대로 부호 확장 또는 0 확장하고, `bool`은 `0` / `1`, `f32`는 `f64`로 승격하고 `f64`는 그 비트 그대로(`%f`가 읽도록), `Id<T>`, `Class`, `Sel`, `CPtr<T>`는 주소입니다. `CPtr::null()`은 nil을 넘기며, `arrayWithObjects:`를 끝냅니다. 한 호출은 가변 인자를 16개까지 넘깁니다. 그보다 많으면 실행 중에 메서드 이름과 함께 panic합니다(`NSArray`를 넘기거나 여러 번 보내십시오). 다른 값 타입(struct, `str`)은 `VarArg`를 구현하지 않습니다. 문자열은 `ns(s)`로 넘기십시오.
+
+`args: ...T` 매개변수는 `...`를 쓰라고 알려 주는 오류입니다. `throws`가 붙은 가변 인자 메서드는 `NSError **`가 `...` 뒤에 오게 되므로 오류입니다(`throws`를 빼고 `NSError **`를 인자 사이에 직접 넘기십시오). arm64가 아닌 Apple 타깃(Nabi에는 없습니다)에서는 가변 인자 메서드가 오류입니다.
 
 ## 1.10.5. 소유권: `Id<T>`
 
@@ -146,7 +164,26 @@ a.enumerateObjectsUsingBlock(|o, i, stop| { seen.push(f"{i}:{o}"); });
 cmd.addCompletedHandler(|buf| { done.store(buf.status() as i64); });  // Metal 스레드에서
 ```
 
-블록은 다른 스레드에서 실행될 수 있습니다(완료 핸들러). 그러면 클로저는 그 스레드에서, 다른 C 콜백처럼 런타임에 붙어([1.7](107-ffi.md)) 실행되고, 캡처한 것을 함께 씁니다. 스레드에 안전한 값(`Atomic`, `Mutex`, 채널)을 쓰십시오. 블록을 받는 블록 매개변수와 블록 결과는 지원하지 않습니다.
+블록은 다른 스레드에서 실행될 수 있습니다(완료 핸들러). 그러면 클로저는 그 스레드에서, 다른 C 콜백처럼 런타임에 붙어([1.7](107-ffi.md)) 실행되고, 캡처한 것을 함께 씁니다. 스레드에 안전한 값(`Atomic`, `Mutex`, 채널)을 쓰십시오.
+
+클로저 타입 `fn(A, ..) -> R`인 결과는 메서드가 돌려준 블록을 클로저로 받은 것입니다. 래퍼는 블록을 `_Block_copy`로 붙잡거나(힙 블록은 retain, 스택이나 전역 블록은 복사), 메서드가 `+1`로 돌려주면(1.10.5) 그대로 받습니다. 클로저의 복사본이 하나도 남지 않으면 컬렉터가 그 복사본을 `_Block_release`로 돌려주므로, 블록은 그것을 돌려준 객체보다 오래 살 수 있습니다. 클로저를 부르면 clang처럼 블록을 먼저, 그다음 인자를 넘겨 블록의 `invoke`(오프셋 16)를 부릅니다. 인자와 결과는 1.10.4의 표대로 건너가고, 객체 결과는 autorelease된 것으로 받습니다.
+
+```nabi
+#[objc::class(NSSortDescriptor)]
+extern "objc" {
+    fn comparator(self) -> fn(Id<NSObject>, Id<NSObject>) -> isize;
+}
+#[objc::class(NSOperation)]
+extern "objc" {
+    fn completionBlock(self) -> (fn()) | none;
+}
+
+let cmp = d.comparator();
+println(cmp(ns("a").as_object(), ns("b").as_object()));  // -1
+match op.completionBlock() { f: fn() => f(), none => {} }
+```
+
+`fn(..)`로 선언한 블록 결과가 nil이면 메서드 이름을 대며 `(fn(..) -> R) | none`으로 선언하라고 panic합니다. 블록을 받거나 돌려주는 블록은 매개변수든 결과든 오류이며, 그 블록을 raw 포인터(`CPtr<u8>`)로 선언하고 `BlockRef<F>`를 쓰라고 알려 줍니다. 클로저 매개변수는 nil이 될 수 없습니다. 매개변수의 `(fn(..)) | none`은 `fn(..)`으로, 또는 nil을 넘기려면 raw 포인터로 선언하라고 알려 주는 오류입니다. `extern "C" fn(..)` 매개변수나 결과는 블록이 아니라 C 함수 포인터입니다.
 
 `Block<F>`는 Nabi가 소유한 블록으로, 블록을 받는 C 함수(`dispatch_block_t`)에 씁니다. `Block::new(f: fn() + Send)`는 어느 스레드에서든 실행되고, `Block::new_main_thread(f: fn())`는 `Send`가 아니어도 되는 클로저를 받으며 메인 스레드 밖에서 실행되면 panic합니다. `b.as_raw()`는 C 매개변수로 넘길 블록이고, `b.call()`은 그것을 부르며, 블록은 수집기가 해제합니다(`_Block_release`). `BlockRef<F>`는 Objective-C가 넘겨준 블록입니다. 그 호출이 도는 동안 유효하고, `r.call()`로 부르며, `r.copy() -> Block<F>`로 간직합니다(`_Block_copy`).
 
@@ -190,13 +227,15 @@ use ns::*;
 | `id`, `id<P>`, `instancetype`, `__kindof C *` | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>` |
 | `Class`, `SEL`, `BOOL` | `Class`, `Sel`, `bool` |
 | `NSArray<NSString *> *`, 클래스의 타입 매개변수 `ObjectType` | `Id<NSArray>`, `Id<NSObject>`: 경량 제네릭 인자는 버림 |
-| 블록 `void (^)(A)` 매개변수 | `fn(A)`(1.10.9). 블록 결과는 주석을 남기고 건너뜀 |
+| 블록 `void (^)(A)` 매개변수 | `fn(A)`(1.10.9) |
+| 블록 `R (^)(A)` 결과 | `fn(A) -> R`, nullable이면 `(fn(A) -> R) \| none`(1.10.9) |
+| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R`(1.10.4). `NSError **`도 있으면 주석을 남기고 건너뜀 |
 | `BOOL`이나 객체 결과와 마지막 `NSError **` | `throws (objc::Error)`(1.10.8) |
 | `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM` | `Copy`, `Eq`와 값마다 `const`를 가진 `#[repr(transparent)] pub struct E(pub isize)` |
 | `NS_OPTIONS(NSUInteger, O)` | 같은 구조체에 `\|`, `&`, `o.contains(flags)` |
 | `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`, `#[returns_not_retained]` |
 | 11.0보다 새로운 `API_AVAILABLE(macos(13.0))` | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` 메서드, 가변 인자 메서드, `dealloc` / `retain` / `release` / `autorelease` | 바인딩하지 않음 |
+| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` 메서드, `dealloc` / `retain` / `release` / `autorelease` | 바인딩하지 않음 |
 | 객체 매개변수나 결과가 있는 C 함수(`MTLCreateSystemDefaultDevice`) | `extern "C"` 선언 위에서 `Id`를 주고받는 함수(`NS_RETURNS_RETAINED`면 `+1`, 아니면 retain) |
 | `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
 
