@@ -87,7 +87,7 @@ core 層級提供的模組，依領域分組。每個項目最後列出它所規
 
 ### 編碼
 
-- [2.22. `encoding::`：hex 與 base64](222-encoding.md)：`encoding`
+- [2.22. `encoding::`：hex、base32、base64 與百分比編碼](222-encoding.md)：`encoding`
 
 ### I/O
 

@@ -488,6 +488,8 @@ impl str {
     fn grapheme_slice(self, a: usize, b: usize) -> str;  // clusters a..b
     fn split_word_bounds(self) -> WordBounds;            // every piece between word boundaries
     fn words(self) -> Words;                             // the pieces holding a letter or a digit
+    fn display_width(self) -> usize;                     // terminal columns
+    fn display_width_cjk(self) -> usize;                 // ambiguous characters as 2
 }
 ```
 
@@ -550,3 +552,41 @@ s.grapheme_slice(0, 2);                        //→ "é🇰🇷"
 `split_word_bounds` yields every piece between the default word boundaries of UAX #29 (WB1-WB999): words, runs of spaces and each punctuation mark, so joining the pieces gives back the text. `words` keeps the pieces holding an alphabetic or numeric char. The boundaries are the default ones, without dictionaries or locale tailoring: each ideograph is a word of its own, and a run of Thai letters is one piece.
 
 The segmentation passes every line of UCD 18.0.0 `GraphemeBreakTest.txt` and `WordBreakTest.txt`, and normalization every line of `NormalizationTest.txt`.
+
+### Display width
+
+```nabi
+impl str {
+    fn display_width(self) -> usize;       // terminal columns
+    fn display_width_cjk(self) -> usize;   // ambiguous characters take 2
+}
+impl char {
+    fn display_width(self) -> usize;       // 0, 1 or 2
+    fn display_width_cjk(self) -> usize;
+}
+```
+
+Text in a monospace terminal does not take one column per char: an ideograph, a Hangul syllable or a full-width letter takes two, a combining mark none. `display_width` counts the columns, so text lines up in tables, prompts and progress bars where `char_count` and `len` do not.
+
+```nabi
+"abc".display_width();                 //→ 3
+"한국어".display_width();              //→ 6
+"e\u{301}".display_width();            //→ 1
+"👩\u{200D}💻🇰🇷".display_width();     //→ 4
+"±".display_width();                   //→ 1
+"±".display_width_cjk();               //→ 2
+
+// Pad a cell to n columns.
+fn pad(s: str, n: usize) -> str { s + " ".repeat(n - s.display_width()) }
+```
+
+A char's width follows UAX #11 `East_Asian_Width` with the conventions of `wcwidth`:
+
+| Columns | Characters |
+|---------|------------|
+| 2       | `East_Asian_Width` W (wide) or F (full-width), including the unassigned code points of the CJK ideograph blocks and planes 2 and 3; emoji with `Emoji_Presentation` |
+| 0       | controls (C0, C1, DEL); combining marks (Mn, Me); format characters (Cf) but U+00AD SOFT HYPHEN and the prepended concatenation marks; U+200B; line and paragraph separators; conjoining Hangul vowels and finals (U+1160..U+11FF, U+D7B0..U+D7FF) |
+| 1 or 2  | `East_Asian_Width` A, ambiguous (`±`, `α`, `○`, ...): 1, or 2 with `display_width_cjk`, as East Asian fonts and terminals set to that width draw them |
+| 1       | everything else, half-width forms (H) included |
+
+A `str` is measured by grapheme cluster. An emoji sequence draws one glyph and takes 2 columns, whatever follows its base: a ZWJ and more emoji, a skin tone modifier, the second regional indicator of a flag, tag characters. U+FE0F after an emoji makes it 2 (`"❤\u{FE0F}"`, the keycap `"1\u{FE0F}\u{20E3}"`) and U+FE0E makes it 1. Any other cluster takes the sum of its chars: `"e\u{301}"` takes 1 and the jamo `"\u{1100}\u{1161}\u{11A8}"` 2. A byte that is not UTF-8 counts as U+FFFD. `char::display_width` sees one char alone, so measure text with `str::display_width`. Terminals differ on some emoji sequences and scripts; these are the rules most of them follow. The tables are UCD 18.0.0 like the rest of this section.

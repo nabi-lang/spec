@@ -87,7 +87,7 @@ The modules provided by the core tier, grouped by area. Each entry ends with the
 
 ### Encoding
 
-- [2.22. `encoding::` - hex and base64](222-encoding.md): `encoding`
+- [2.22. `encoding::` - hex, base32, base64 and percent encoding](222-encoding.md): `encoding`
 
 ### I/O
 
