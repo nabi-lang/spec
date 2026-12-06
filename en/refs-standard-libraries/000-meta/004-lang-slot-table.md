@@ -178,7 +178,7 @@ A few `pub` items are called by another tier of the toolchain, not by the compil
 | `core::io::IoError::retold`       | `std::fs` (an error told again for a path)            | 2.23 |
 | `core::io::IoError::resolver`     | `std::net` (a failed name lookup)                     | 2.23 |
 | `core::io::Owned::of`            | `std::net` (`TcpListener::into_incoming`)             | 2.23 |
-| `core::io::Read::copy_handle` / `Write::copy_handle` | `std` fs, net, process and `net::unix` (the OS handle `io::copy` gives the kernel) | 2.23 |
+| `core::io::Read::copy_handle` / `Write::copy_handle` | `std` fs, net, process and `os::unix::net` (the OS handle `io::copy` gives the kernel) | 2.23 |
 | `core::num::bigint::Int::from_literal` / `bigfloat::Float::from_literal` | `std::nabion` (a number literal's digits) | 2.1 |
 | `bare::gc::Pinnable::gc_object`   | `core::marker` (a hand-off copying a `GcPtr`)         | 1.6  |
 

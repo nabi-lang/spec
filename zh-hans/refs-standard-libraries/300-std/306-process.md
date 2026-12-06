@@ -27,9 +27,9 @@ impl Command {
     fn stderr(self, cfg: Stdio) -> Command;
 
     fn kill_on_drop(self, on: bool) -> Command;         // kill when the spawned Child is released (Drop)
-    fn process_group(self, pgid: i32) -> Command;      // 0: a new group the child leads (3.6.6)
     fn pty(self, size: terminal::Size) -> Command;      // run on a new pseudo-terminal (3.6.6)
-    // unix: CommandExt (3.10.5)
+    // unix: process_group, CommandExt (3.10.5)
+    // Windows: new_process_group, CommandExt (3.10.7)
 
     // execution
     fn spawn(self) throws (IoError) -> Child;
@@ -235,7 +235,7 @@ impl SignalError {
 // + Display, Debug, Error, PartialEq, Eq, Clone
 ```
 
-`on_signal` 处理函数不在信号上下文（信号处理函数内部）中运行。运行时接收信号，并把它交给专用的分发线程 `nabi-signal`，处理函数在那里像普通函数一样运行。因此处理函数必须是 `Send`；它会被保存下来，每个信号调用一次，所以它也是 `Sync`。处理函数可以分配内存或获取锁。对同一个信号再次调用 `on_signal` 会替换处理函数。没有处理函数的 `SIGTERM`、`SIGINT` 或 `SIGHUP` 在进程因其终止之前仍会写出 stdout 缓冲区（[2.23.8](../200-core/223-io.md#2238-标准流)）；有处理函数时，是否结束进程由处理函数决定，`exit` 会刷新缓冲区。`Signal` 在每个操作系统上为信号命名。`Command::process_group` 和 `Child::signal_group` 向子进程及其启动的进程一并发送信号（3.6.6）。
+`on_signal` 处理函数不在信号上下文（信号处理函数内部）中运行。运行时接收信号，并把它交给专用的分发线程 `nabi-signal`，处理函数在那里像普通函数一样运行。因此处理函数必须是 `Send`；它会被保存下来，每个信号调用一次，所以它也是 `Sync`。处理函数可以分配内存或获取锁。对同一个信号再次调用 `on_signal` 会替换处理函数。没有处理函数的 `SIGTERM`、`SIGINT` 或 `SIGHUP` 在进程因其终止之前仍会写出 stdout 缓冲区（[2.23.8](../200-core/223-io.md#2238-标准流)）；有处理函数时，是否结束进程由处理函数决定，`exit` 会刷新缓冲区。`Signal` 在每个操作系统上为信号命名。`process_group`（`CommandExt`，unix）、`new_process_group`（`CommandExt`，Windows）和 `Child::signal_group` 向子进程及其启动的进程一并发送信号（3.6.6）。
 
 在 Windows 上，控制台事件映射为信号：Ctrl-C → `Interrupt`（2），关闭控制台 / 注销 / 关机 → `Hangup`（1）。Ctrl-Break 没有对应的 `Signal`；由 `os::windows::process::on_ctrl_break` 转发它（[3.10.7](310-os.md#3107-oswindowsprocessctrl-break)）。`send_signal` 只发送 `Signal::Kill` 和 `Signal::Terminate`，两者都作为 `TerminateProcess`（退出码 1）；`raise` 只引发 `Interrupt` 和 `Hangup`；其他任何 `Signal` 都是 `IoError`（`Unsupported`），对 `Interrupt` 或 `Hangup` 以外的信号调用 `on_signal` 是 `SignalError`。
 
@@ -245,9 +245,10 @@ impl SignalError {
 
 ```nabi
 impl Command {
-    fn process_group(self, pgid: i32) -> Command;
     fn pty(self, size: terminal::Size) -> Command;
 }
+// unix: CommandExt::process_group(self, pgid: i32) (3.10.5)
+// Windows: CommandExt::new_process_group(self) (3.10.7)
 impl Child {
     fn take_pty(ref self) -> Pty | none;
     fn signal_group(self, sig: Signal) throws (IoError);
@@ -267,9 +268,9 @@ impl io::Close for Pty { ... }
 impl Drop for Pty { ... }                // releases on an error path
 ```
 
-`process_group(pgid)` 把子进程放入进程组 `pgid`；`0` 表示新建一个由子进程领导的组。之后 `signal_group` 向整个组发送信号：子进程，以及它启动的、仍留在组中的每个进程，这些是 `send_signal` 达不到的。没有领导自己的组的子进程（没有 `process_group`、`setsid` 或 `pty`）得到 `InvalidInput`。与 `send_signal` 一样，子进程正在被回收时它不做任何事。
+在 Unix 上，`process_group(pgid)`（`CommandExt`）把子进程放入进程组 `pgid`；`0` 表示新建一个由子进程领导的组。之后 `signal_group` 向整个组发送信号：子进程，以及它启动的、仍留在组中的每个进程，这些是 `send_signal` 达不到的。没有领导自己的组的子进程（没有 `process_group`、`setsid` 或 `pty`）得到 `InvalidInput`。与 `send_signal` 一样，子进程正在被回收时它不做任何事。
 
-在 Windows 上，`process_group` 只接受 `0`（其他值使 spawn 抛出 `Unsupported`）：子进程在新的控制台进程组（`CREATE_NEW_PROCESS_GROUP`）中启动，并位于一个容纳它及其启动的一切进程的作业对象中。`signal_group(Kill)` 和 `signal_group(Terminate)` 结束作业中的每个进程（`TerminateJobObject`，退出码 1）；`signal_group(Interrupt)` 向该组发送 Ctrl-C（`GenerateConsoleCtrlEvent`），新组会忽略它，除非其程序重新启用 Ctrl-C（Nabi 程序安装 `on_signal(Signal::Interrupt, ..)` 即会重新启用）。其他任何 `Signal` 都是 `Unsupported`。
+在 Windows 上由 `new_process_group()`（`CommandExt`）完成这件事：子进程在新的控制台进程组（`CREATE_NEW_PROCESS_GROUP`）中启动，并位于一个容纳它及其启动的一切进程的作业对象中。`signal_group(Kill)` 和 `signal_group(Terminate)` 结束作业中的每个进程（`TerminateJobObject`，退出码 1）；`signal_group(Interrupt)` 向该组发送 Ctrl-C（`GenerateConsoleCtrlEvent`），新组会忽略它，除非其程序重新启用 Ctrl-C（Nabi 程序安装 `on_signal(Signal::Interrupt, ..)` 即会重新启用）。其他任何 `Signal` 都是 `Unsupported`。
 
 `pty(size)` 在大小为 `size`（[3.14](314-terminal.md)）的新伪终端上运行子进程。子进程的标准输入、输出和错误都是该终端，因此 `stdin` / `stdout` / `stderr` 设置被忽略，`take_pty` 给出另一端。写入 `Pty` 的内容是子进程收到的键入输入，从中读出的是终端的输出，包括转义序列；当子进程和终端上的其他所有使用者都放开终端后，读取结束（0）。`resize` 把新大小告诉子进程。`close` 挂断终端。`Pty` 与 `File` 一样是 affine 的，由取走它的一方关闭。请配合 `spawn` 使用：`output` 和 `status` 会立即关闭终端。一个 `Pty` 值同时负责读和写；目前还没有 `split`。
 
@@ -286,7 +287,7 @@ impl Drop for Pty { ... }                // releases on an error path
 | `posix_spawn`    | ✓          | ✓     | （CreateProcess）| ✗    |
 | `pidfd`          | linux 5.3+（`os::linux`） | ✗ | ✗         | ✗    |
 | `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
-| `process_group`  | ✓          | ✓     | 仅 `0`（作业对象） | ✗ |
+| `process_group`  | ✓          | ✓     | `new_process_group`（作业对象） | ✗ |
 | `pty`            | ✓          | ✓     | 10 1809+（伪控制台） | ✗ |
 | 信号处理函数     | ✓          | ✓     | （有限）        | ✗    |
 | `process::id()`  | ✓          | ✓     | ✓               | panic（wasm32） |
