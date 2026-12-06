@@ -41,7 +41,7 @@ C89, C99, C11, C17, C23은 하나의 방언으로 읽습니다. 어느 표준용
 
 시스템 헤더가 쓰는 GNU, Clang, Apple, Microsoft 확장을 읽습니다. `__attribute__((..))`, `__declspec(..)`, `__asm__("symbol")` 레이블, `__extension__`, `typeof`, 문장 표현식, `__builtin_*` 호출(9.13.4), nullability 한정자, 이름 없는 구조체와 공용체, `#pragma pack`, `#include_next`, `__has_include`, `__has_attribute`, `__has_builtin`, `__has_feature`입니다. 타입은 clang이 그 타깃에서 하듯이 타깃의 C ABI로 배치합니다.
 
-미리 정의된 매크로는 그 타깃에서 clang이 정의하는 것(`__x86_64__`, `__aarch64__`, `__linux__`, `__APPLE__`, `_WIN32`, `__SIZEOF_LONG__`, MSVC가 아닌 타깃의 `__GNUC__`, MSVC 타깃의 `_MSC_VER` 등)에 `__nabicc__`(`1`)를 더한 것입니다. 벡터 확장과 그 기능 매크로(`__SSE__`, `__SSE2__` .. `__AVX512F__`, `__ARM_NEON`, `__ARM_FEATURE_*`, `__wasm_simd128__`, `__riscv_vector`, `__ALTIVEC__` 등)와 `__SIZEOF_INT128__`는 정의하지 않습니다. 아직 벡터 intrinsic이 없으므로, 이 매크로를 검사하는 라이브러리는 스칼라 경로를 탑니다.
+미리 정의된 매크로는 그 타깃에서 clang이 정의하는 것(`__x86_64__`, `__aarch64__`, `__linux__`, `__APPLE__`, `_WIN32`, `__SIZEOF_LONG__`, MSVC가 아닌 타깃의 `__GNUC__`, MSVC 타깃의 `_MSC_VER` 등)에 `__nabicc__`(`1`)를 더한 것입니다. 벡터 확장과 그 기능 매크로(`__SSE__`, `__SSE2__` .. `__AVX512F__`, `__ARM_NEON`, `__ARM_FEATURE_*`, `__wasm_simd128__`, `__riscv_vector`, `__ALTIVEC__` 등)는 정의하지 않습니다. 아직 벡터 intrinsic이 없으므로, 이 매크로를 검사하는 라이브러리는 스칼라 경로를 탑니다. `__SIZEOF_INT128__`(`16`)는 `__int128`가 호출을 건너는 x86-64와 AArch64 타깃에서 정의합니다(9.13.6).
 
 ## 9.13.3. 거부하는 것
 
@@ -51,13 +51,15 @@ C89, C99, C11, C17, C23은 하나의 방언으로 읽습니다. 어느 표준용
 |------|------------|
 | 인라인 어셈블리(`asm`, `__asm__`). 빈 배리어(`asm("")`, `asm volatile("" ::: "memory")`)와 피연산자 없는 스핀 힌트 하나(`"pause"`, `"yield"`, `"nop"`)는 예외이고, 아무 코드도 만들지 않습니다 | C로 쓴 코드, 또는 라이브러리의 이식 가능한 경로를 고르는 매크로 |
 | 레이블의 주소(`&&label`)와 계산된 `goto *p` | `switch` |
-| 가변 길이 배열(크기가 상수가 아닌 배열). 포인터인 매개변수는 예외 | 고정 크기, 또는 `malloc`과 `free` |
-| `alloca`(`__builtin_alloca`, `_alloca`) | `malloc`과 `free`, 또는 고정 크기 배열 |
+| 블록 범위 객체가 아닌 가변 길이 배열. `typedef`, 캐스트, `sizeof(T)` 안, `static`이나 `extern` 객체, 포인터 뒤(`int (*p)[n]`), 안쪽 크기가 바뀌는 매개변수(`int a[n][m]`) | 블록 범위 배열(`int a[n][m];`), 또는 `a[i * m + j]`로 인덱싱하는 평평한 포인터 |
+| 초기화식이 있거나 16바이트보다 크게 정렬된 가변 길이 배열 | 반복문이나 `memset`으로 채우는 배열, `aligned_alloc`과 `free` |
+| 가변 길이 배열의 선언을 지나 그 범위 안으로 뛰는 `goto` | 선언 앞의 레이블, 또는 따로 둔 블록 안의 배열 |
+| 128비트보다 큰 정렬을 준 `__builtin_alloca_with_align` | 메모리가 16바이트로 정렬되는 `alloca` |
+| 그 C에 이 타입이 없는 타깃(32비트 타깃)의 `__int128`와 `unsigned __int128`. x86-64와 AArch64가 아닌 타깃에서 매개변수나 결과인 것. `...`로 넘기거나 `switch`나 builtin에 쓰는 것 | 64비트 반쪽 둘, 또는 값을 가리키는 포인터. `if` .. `else if`. 연산자 |
+| `static` 없는 블록 안의 스레드 지역 변수. `_Thread_local`을 붙인 선언과 붙이지 않은 선언이 함께 있는 변수. 정적 초기화식 안의 스레드 지역 변수 주소 | `static _Thread_local`. 모든 선언에 같은 `_Thread_local`. 실행 중에 구한 주소 |
 | `_Complex` 값의 산술(`__real__`, `__imag__`, 연산자) | 실수부와 허수부를 두 변수에 |
-| `__int128`와 `unsigned __int128` | 64비트 반쪽 둘 |
 | `long double`이 `double`보다 넓은 곳의 `long double` 값(x86과 x86-64 Linux, FreeBSD의 80비트 x87, aarch64, riscv64, powerpc64le, s390x Linux와 Android, riscv32, wasm32의 128비트) | `double`(많은 라이브러리가 `-DLONGDOUBLE_TYPE=double` 같은 옵션을 받음) |
 | `_Float16`, `__fp16`, `__bf16`의 산술 | 먼저 `float`로 변환 |
-| 스레드 지역 변수(`_Thread_local`, `thread_local`, `__thread`, `__declspec(thread)`)의 정의. wasi-libc의 `errno` 같은 `extern` 선언은 읽고 씀 | 매개변수로 넘기는 상태, 또는 스레드마다 받는 구조체에 담은 상태 |
 | `aarch64-pc-windows-msvc`의 가변 인자 함수 정의(다른 타깃은 컴파일함) | `va_list` 판(`int vf(const char *fmt, va_list ap)`)과 그것을 부르는 가변 인자 없는 래퍼 |
 | Windows 구조적 예외 처리(`__try`, `__except`, `__finally`, `__leave`) | 그것 없이 빌드한 라이브러리(sqlite: `-DSQLITE_OMIT_SEH`) |
 | 벡터 타입(`__attribute__((vector_size(N)))`, `__m128`, `float32x4_t`, SVE 타입) | 라이브러리의 스칼라 경로(`NO_SIMD` / `NO_SSE` 옵션) |
@@ -95,6 +97,7 @@ Apple 타깃, Windows, 32비트 Arm에서는 타깃의 C ABI가 `long double`을
 | `add_overflow`, `sub_overflow`, `mul_overflow`와 타입별 형태(`sadd_overflow`, `umulll_overflow` 등) | 감싼 결과를 저장하고 오버플로 여부를 돌려주는 산술 |
 | 메모리, 문자열, 수학 함수(`memcpy`, `memset`, `strlen`, `strcmp`, `malloc`, `abs`, `sqrt`, `sin`, `pow`, `fabsf` 등) | 접두사를 뗀 이름의 C 라이브러리 함수 호출 |
 | fortify 호출(`__builtin___memcpy_chk`, `__builtin___snprintf_chk` 등) | 일반 함수(`memcpy`, `snprintf`) 호출. 객체 크기를 알 수 없으므로(위) 검사는 통과했을 것입니다 |
+| `alloca`, `alloca_with_align`(`_alloca`, `<alloca.h>`를 거친 `alloca`도) | 함수가 돌아갈 때까지 사는 16바이트 정렬 메모리(9.13.6) |
 | `offsetof`(`__builtin_offsetof`) | 멤버의 오프셋. 상수 표현식입니다 |
 | `__atomic_*`, `__sync_*`, `__c11_atomic_*`, `_InterlockedIncrement`, `_InterlockedDecrement`, `_InterlockedExchange`, `_InterlockedExchangeAdd`, `_InterlockedCompareExchange`, `_ReadWriteBarrier` | 각 builtin의 뜻대로 하는 load, store, exchange, compare-and-swap, fetch-and-op. `__atomic_is_lock_free` / `__atomic_always_lock_free`는 포인터 두 개 크기까지의 2의 거듭제곱 크기에서 `1` |
 
@@ -149,6 +152,12 @@ C 함수는 저마다 nabi-mir의 C 함수로 하강합니다. `#[export_name]`�
 `-g`는 DWARF(Linux, Apple, wasm32)나 CodeView(Windows)의 줄 테이블과 타입을 냅니다. Apple 타깃에서는 링크가 DWARF를 실행 파일 옆의 `.dSYM` 번들로 모으고, Windows에서는 링커가 PDB를 씁니다([9.2.14](902-aot-pipeline.md#9214-링킹실행-파일의-경우)).
 
 실행 파일은 Nabi의 링커가 타깃의 C 라이브러리(9.13.7)와 링크합니다. ELF 타깃에서는 `-lm`을 언제나 더합니다. `-lc`, `-lpthread`, `-ldl`, `-lrt`는 링크에 이미 있는 C 라이브러리의 일부를 가리키므로 뺍니다. `-nostdlib`, `-nodefaultlibs`, `-nostartfiles`도 뺍니다. Windows에서는 toolchain의 시작 코드가 C의 `main(argc, argv, envp)`을 부르고(`wmain`은 부르지 않음), 링크가 `atexit`를 줍니다. 32비트 Arm과 wasm32에서는 링크가 컴파일러 도우미 함수(`__aeabi_idiv`, `__multi3`, ..)를 타깃용 toolchain 런타임 아카이브에서 가져옵니다.
+
+`__int128`와 `unsigned __int128`는 16바이트로 정렬된(s390x에서는 8) 64비트 반쪽 둘이고, 산술은 반쪽 단위로 합니다. 호출을 건널 때는 타깃에서 clang이 따르는 ABI를 따릅니다. x86-64 System V에서는 범용 레지스터 둘을 쓰고, 남은 레지스터가 모자라면 스택의 16바이트 정렬 자리를 씁니다. AArch64에서는 짝수 레지스터 쌍(Apple 타깃에서는 아무 레지스터 둘)을 쓰거나 스택의 16바이트 정렬 자리를 쓰고, 둘에 나누어 싣지 않습니다. x86-64 Windows에서는 매개변수를 참조로 넘기고 결과를 `xmm0`으로 돌려줍니다. 다른 타깃에서 이런 매개변수나 결과는 에러입니다(9.13.3).
+
+스레드 지역 변수(`_Thread_local`, `thread_local`, `__thread`, `__declspec(thread)`)는 그 타깃에서 Nabi 자신의 스레드 지역 변수가 쓰는 스레드 지역 저장소로 정의합니다. ELF에서는 `.tdata`와 `.tbss` 섹션, Apple 타깃에서는 스레드 지역 변수 서술자, Windows에서는 `.tls$` 섹션, wasm32에서는 스레드 타깃의 `.tdata` 세그먼트(스레드가 없으면 한 벌)입니다. 다른 곳에서 컴파일한 C도 같은 변수를 읽고 씁니다.
+
+가변 길이 배열은 선언에 이를 때마다 `malloc`으로 메모리를 받고, 블록을 떠날 때 풉니다. 블록 끝, 그리고 `break`, `continue`, `goto`, `return`으로 떠날 때입니다. 그 `sizeof`는 실행 중에 계산합니다. `alloca` 메모리도 `malloc`에서 오고, 16바이트로 정렬되며, 함수가 돌아갈 때 풉니다. 함수 밖으로 나가는 `longjmp`는 둘 다 풀지 않습니다.
 
 ## 9.13.7. 헤더와 C 라이브러리
 

@@ -41,7 +41,7 @@ C89、C99、C11、C17 和 C23 作为同一种方言读取：为其中任何一�
 
 系统头文件所用的 GNU、Clang、Apple 和 Microsoft 扩展都能读取：`__attribute__((..))`、`__declspec(..)`、`__asm__("symbol")` 标签、`__extension__`、`typeof`、语句表达式、`__builtin_*` 调用（9.13.4）、可空性限定符、匿名结构体和联合体、`#pragma pack`、`#include_next`、`__has_include`、`__has_attribute`、`__has_builtin` 和 `__has_feature`。类型按目标的 C ABI 布局，与 clang 为该目标布局的方式相同。
 
-预定义宏是 clang 为该目标定义的宏（`__x86_64__`、`__aarch64__`、`__linux__`、`__APPLE__`、`_WIN32`、`__SIZEOF_LONG__`、非 MSVC 目标上的 `__GNUC__`、MSVC 目标上的 `_MSC_VER` 等），另加 `__nabicc__`（`1`）。向量扩展及其特性宏（`__SSE__`、`__SSE2__` .. `__AVX512F__`、`__ARM_NEON`、`__ARM_FEATURE_*`、`__wasm_simd128__`、`__riscv_vector`、`__ALTIVEC__` 等）均未定义，`__SIZEOF_INT128__` 也未定义：目前还没有向量内建函数，因此检查这些宏的库会走标量路径。
+预定义宏是 clang 为该目标定义的宏（`__x86_64__`、`__aarch64__`、`__linux__`、`__APPLE__`、`_WIN32`、`__SIZEOF_LONG__`、非 MSVC 目标上的 `__GNUC__`、MSVC 目标上的 `_MSC_VER` 等），另加 `__nabicc__`（`1`）。向量扩展及其特性宏（`__SSE__`、`__SSE2__` .. `__AVX512F__`、`__ARM_NEON`、`__ARM_FEATURE_*`、`__wasm_simd128__`、`__riscv_vector`、`__ALTIVEC__` 等）均未定义：目前还没有向量内建函数，因此检查这些宏的库会走标量路径。`__SIZEOF_INT128__`（`16`）在 x86-64 和 AArch64 目标上有定义，`__int128` 在这些目标上可以跨调用传递（9.13.6）。
 
 ## 9.13.3. 拒绝的内容
 
@@ -51,13 +51,15 @@ C89、C99、C11、C17 和 C23 作为同一种方言读取：为其中任何一�
 |-----------|---------------|
 | 内联汇编（`asm`、`__asm__`），但空屏障（`asm("")`、`asm volatile("" ::: "memory")`）和不带操作数的单独自旋提示（`"pause"`、`"yield"`、`"nop"`）除外，它们编译后不产生任何代码 | 用 C 编写这段代码，或使用选择库的可移植代码路径的宏 |
 | 标签的地址（`&&label`）和计算型 `goto *p` | `switch` |
-| 变长数组（大小不是常量的数组），但参数除外，参数是指针 | 固定大小，或 `malloc` 和 `free` |
-| `alloca`（`__builtin_alloca`、`_alloca`） | `malloc` 和 `free`，或定长数组 |
+| 不是块作用域对象的变长数组：在 `typedef`、强制转换或 `sizeof(T)` 中，作为 `static` 或 `extern` 对象，位于指针之后（`int (*p)[n]`），或作为内层大小可变的参数（`int a[n][m]`） | 块作用域数组（`int a[n][m];`），或以 `a[i * m + j]` 索引的扁平指针 |
+| 带初始化式或对齐超过 16 字节的变长数组 | 用循环或 `memset` 填充数组；`aligned_alloc` 和 `free` |
+| 越过变长数组的声明跳入其作用域的 `goto` | 把标签放在声明之前，或把数组放进单独的块 |
+| 对齐超过 128 位的 `__builtin_alloca_with_align` | `alloca`，其内存按 16 字节对齐 |
+| 在 C 没有该类型的目标（32 位目标）上的 `__int128` 和 `unsigned __int128`；在 x86-64 和 AArch64 以外的目标上作为参数或结果；经 `...` 传递、用于 `switch` 或传给内建函数 | 两个 64 位的半部分，或指向该值的指针；`if` .. `else if`；运算符 |
+| 块中没有 `static` 的线程局部变量；同时有带和不带 `_Thread_local` 声明的变量；静态初始化式中线程局部变量的地址 | `static _Thread_local`；每个声明都用相同的 `_Thread_local`；在运行时取地址 |
 | `_Complex` 值上的运算（`__real__`、`__imag__`、运算符） | 用两个变量分别保存实部和虚部 |
-| `__int128` 和 `unsigned __int128` | 两个 64 位的半部分 |
 | `long double` 比 `double` 宽时的 `long double` 值（x86 和 x86-64 Linux 及 FreeBSD 上为 80 位 x87；aarch64、riscv64、powerpc64le 和 s390x Linux、Android、riscv32 以及 wasm32 上为 128 位） | `double`（许多库接受诸如 `-DLONGDOUBLE_TYPE=double` 的选项） |
 | `_Float16`、`__fp16` 和 `__bf16` 上的运算 | 先转换为 `float` |
-| 定义线程局部变量（`_Thread_local`、`thread_local`、`__thread`、`__declspec(thread)`）；线程局部变量的 `extern` 声明（例如 wasi-libc 的 `errno`）可以读取和使用 | 通过参数传递状态，或保存在每个线程各有一份的结构体中 |
 | `aarch64-pc-windows-msvc` 上的可变参数函数定义（其他目标可以编译） | `va_list` 版本 `int vf(const char *fmt, va_list ap)`，由一个非可变参数的包装函数调用 |
 | Windows 结构化异常处理（`__try`、`__except`、`__finally`、`__leave`） | 不使用它来构建该库（sqlite：`-DSQLITE_OMIT_SEH`） |
 | 向量类型（`__attribute__((vector_size(N)))`、`__m128`、`float32x4_t`、SVE 类型） | 库的标量代码路径（其 `NO_SIMD` / `NO_SSE` 选项） |
@@ -95,6 +97,7 @@ C89、C99、C11、C17 和 C23 作为同一种方言读取：为其中任何一�
 | `add_overflow`、`sub_overflow`、`mul_overflow` 及其带类型的形式（`sadd_overflow`、`umulll_overflow` 等） | 存储回绕后的结果并返回是否溢出的算术运算 |
 | 内存、字符串和数学函数（`memcpy`、`memset`、`strlen`、`strcmp`、`malloc`、`abs`、`sqrt`、`sin`、`pow`、`fabsf` 等） | 调用 C 库中去掉前缀后同名的函数 |
 | 强化调用（`__builtin___memcpy_chk`、`__builtin___snprintf_chk` 等） | 调用普通函数（`memcpy`、`snprintf`）：对象大小未知（见上），因此这些检查总会通过 |
+| `alloca`、`alloca_with_align`（还有 `_alloca`，以及经 `<alloca.h>` 的 `alloca`） | 存活到函数返回的内存，按 16 字节对齐（9.13.6） |
 | `offsetof`（`__builtin_offsetof`） | 成员的偏移，为常量表达式 |
 | `__atomic_*`、`__sync_*`、`__c11_atomic_*`、`_InterlockedIncrement`、`_InterlockedDecrement`、`_InterlockedExchange`、`_InterlockedExchangeAdd`、`_InterlockedCompareExchange`、`_ReadWriteBarrier` | 加载、存储、交换、比较并交换以及取值并运算，含义与各内建函数相同；`__atomic_is_lock_free` / `__atomic_always_lock_free` 对于不超过两个指针大小的 2 的幂大小为 `1` |
 
@@ -149,6 +152,12 @@ C89、C99、C11、C17 和 C23 作为同一种方言读取：为其中任何一�
 `-g` 生成 DWARF（Linux、Apple、wasm32）或 CodeView（Windows）的行表和类型。在 Apple 目标上，链接会把 DWARF 收集到可执行文件旁边的 `.dSYM` bundle 中；在 Windows 上，链接器写出 PDB（[9.2.14](902-aot-pipeline.md#9214-链接可执行文件)）。
 
 可执行文件由 Nabi 的链接器针对目标的 C 库链接（9.13.7）。在 ELF 目标上总是添加 `-lm`。`-lc`、`-lpthread`、`-ldl` 和 `-lrt` 指的是链接中已有的 C 库组成部分，因而被丢弃，`-nostdlib`、`-nodefaultlibs` 和 `-nostartfiles` 也一样。在 Windows 上，工具链的启动代码调用 C 的 `main(argc, argv, envp)`（不调用 `wmain`），并由链接提供 `atexit`。在 32 位 Arm 和 wasm32 上，链接从工具链为该目标提供的运行时归档文件中获取编译器辅助函数（`__aeabi_idiv`、`__multi3` 等）。
+
+`__int128` 和 `unsigned __int128` 是两个 64 位的半部分，按 16 字节对齐（s390x 上为 8），算术按半部分进行。跨调用时遵循 clang 在该目标上的 ABI。在 x86-64 System V 上占两个通用寄存器，剩余寄存器不够时占栈上 16 字节对齐的位置。在 AArch64 上占一对偶数编号的寄存器（Apple 目标上为任意两个寄存器），或栈上 16 字节对齐的位置，不会拆到两处。在 x86-64 Windows 上参数按引用传递，结果经 `xmm0` 返回。在其他目标上，这样的参数或结果是错误（9.13.3）。
+
+线程局部变量（`_Thread_local`、`thread_local`、`__thread`、`__declspec(thread)`）用该目标上 Nabi 自身线程局部变量所用的线程局部存储来定义：ELF 上的 `.tdata` 和 `.tbss` 节，Apple 目标上的线程局部变量描述符，Windows 上的 `.tls$` 节，wasm32 上线程目标的 `.tdata` 段（没有线程时只有一份）。在别处编译的 C 读写的是同一些变量。
+
+变长数组每次执行到其声明时从 `malloc` 取得内存，离开其所在块时释放：在块末尾，以及经 `break`、`continue`、`goto` 和 `return` 离开时。其 `sizeof` 在运行时计算。`alloca` 的内存同样来自 `malloc`，按 16 字节对齐，在函数返回时释放。跳出函数的 `longjmp` 两者都不释放。
 
 ## 9.13.7. 头文件与 C 库
 
