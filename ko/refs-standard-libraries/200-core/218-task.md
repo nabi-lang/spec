@@ -23,13 +23,15 @@ fn id() -> TaskId;                                      // 현재 task 의 id, t
 fn current_id() -> TaskId | none;                       // 현재 task 의 id, task 밖이면 none
 async fn join<I: IntoIterator<Item = Task<T>>, T>(tasks: I) -> List<T>;   // 모두 완료 후
 async fn timeout<T>(dur: Duration, task: Task<T>) throws (TimeoutError) -> T;   // try await 에서 던짐. task 를 취소
+const fn within<F: Future>(dur: Duration, fut: F) -> Within<F>;   // try await: fut 의 결과 또는 TimeoutError. fut 를 이 task 에서 실행
+fn interval(period: Duration) -> Interval;              // await iv.tick(): period 마다 한 번, 고정된 격자 위에서
 async fn sleep(dur: Duration);
 async fn sleep_until(when: Instant);
 async fn yield_now();                                   // await: 다른 ready task 에 한 번 양보
 fn registrations() -> usize;                            // 진단용: 실행 중 pool 의 park 한 waker + 대기 timer 수 (구현이 정함)
 ```
 
-`sleep`과 `timeout`은 첫 poll부터 시간을 잽니다. 직접 작성한 `Future`는 `Waker`로 기다립니다([2.20](220-future.md)). `ctx.waker()`를 보관하고 `Pending`을 돌려주면, 상태를 바꾸는 쪽이 그 waker의 `wake()`를 부릅니다.
+`sleep`, `timeout`, `within`은 첫 poll부터, `interval`은 호출 시점부터 시간을 잽니다. 직접 작성한 `Future`는 `Waker`로 기다립니다([2.20](220-future.md)). `ctx.waker()`를 보관하고 `Pending`을 돌려주면, 상태를 바꾸는 쪽이 그 waker의 `wake()`를 부릅니다.
 
 이 함수들이 돌려주는 future와 에러는 다음과 같습니다.
 
@@ -42,7 +44,12 @@ impl<T> Join<T> {
     fn poll(ref self, ref ctx: Context) throws (CancellationError) -> Poll<T>;
 }
 
-struct TimeoutError;                                // task::timeout 시간 초과; message() 와 Display 는 "timed out"
+struct Within<F> { /* ... */ }                      // task::within, try await 로 기다림
+impl<F: Future> Within<F> {
+    fn poll(ref self, ref ctx: Context) throws (TimeoutError) -> Poll<F::Output>;
+}
+
+struct TimeoutError;                                // task::timeout / task::within 시간 초과; message() 와 Display 는 "timed out"
 ```
 
 ### 사용 예
@@ -159,6 +166,80 @@ let (_, ev) = await task::select([
     async { Ev::Line(await read_line()) },
     async { await task::sleep(Duration::secs(5)); Ev::Timeout },
 ]);
+```
+
+### `within`: 아무 future에나 거는 시간 제한
+
+```nabi
+const fn within<F: Future>(dur: Duration, fut: F) -> Within<F>;
+
+let line = try await task::within(Duration::secs(5), read_line()) catch _: TimeoutError { "" };
+```
+
+`timeout`은 띄운 `Task`를 받아 시간이 다 되면 취소합니다. `within`은 아무 future나 받아 `select`처럼 기다리는 task **안에서** 실행합니다. 그래서 future가 `Send`일 필요가 없고, 아무것도 띄우지 않습니다.
+
+- `fut`의 결과를 돌려주거나, 첫 poll부터 `dur`가 지나면 `TimeoutError`를 던집니다. 기한이 지나는 바로 그 poll에서 `fut`가 끝나면 `fut`가 이깁니다.
+- 시간이 다 되면, 시작한 `fut`는 취소된 상태로 한 번 더 폴링되어 `finally` / `using`이 실행되고(2.18.4) 버려집니다. 정리 중에 `await`하면 따로 task가 되어 백그라운드에서 정리를 마치며, `within`은 그것을 기다리지 않습니다. 그 깨우기 등록은 풀립니다.
+- 기다리는 task가 취소되면 `fut`도 취소됩니다.
+- `within`에 준 `Task`도 다른 future와 같습니다. 시간이 다 되면 `within`은 기다리기를 멈출 뿐 그 task를 취소하지 않습니다(그것은 `timeout`입니다).
+- throw하는 `async` body(`TryAsyncFuture`)는 `Future`가 아닙니다. 그 에러를 잡는 `async` 블록으로 감싸 `within`에 줍니다.
+
+### `interval`: 일정 간격의 tick
+
+```nabi
+fn interval(period: Duration) -> Interval;
+
+struct Interval { /* ... */ }           // !Sync. 복사본은 같은 ticker 를 공유
+impl Interval {
+    fn tick(self) -> Tick;              // await iv.tick(): 다음 tick (Tick: Future<Output = ()>)
+    fn period(self) -> Duration;
+    fn reset(self);                     // 다음 tick 을 지금부터 한 period 뒤로
+}
+
+let iv = task::interval(Duration::secs(1));
+loop {
+    await iv.tick();
+    report();
+}
+```
+
+tick은 `interval` 호출 시점부터의 고정된 격자 위에 놓입니다. `start + period`, `start + 2 * period`, ... 이므로 루프 본문이 걸린 시간 때문에 밀리지 않습니다. 첫 tick은 호출하고 한 period 뒤입니다. 늦은 tick(task가 바빴거나 한동안 `tick`을 기다리지 않은 경우)은 바로 끝나고, 그사이 놓친 tick은 몰아서 채우지 않고 **건너뜁니다**. 다음 tick은 지금 이후의 첫 격자 지점입니다. period가 양수가 아니면 panic이 일어납니다.
+
+### `TaskGroup`: 끝나는 대로 합류하는 task 묶음
+
+```nabi
+struct TaskGroup<T> { /* ... */ }       // Drop: 아직 실행 중인 task 를 취소
+impl<T> TaskGroup<T> {
+    fn new() -> TaskGroup<T>;
+    #[discardable]
+    fn spawn<F: Future<Output = T> + Send>(self, fut: F) -> Task<T> where T: Send;   // 그룹 안으로 task::spawn
+    #[discardable]
+    fn spawn_local<F: Future<Output = T>>(self, fut: F) -> Task<T>;   // 그룹 안으로 task::spawn_local
+    fn len(self) -> usize;                       // 아직 합류하지 않은 task 수
+    fn is_empty(self) -> bool;
+    fn join_next(self) -> JoinNext<T>;           // try await: 끝난 task 의 결과, 비면 none
+    fn join_all(self) -> AsyncFuture<List<T>>;   // await: 모든 결과, spawn 순서대로
+    fn cancel_all(self);                         // 아직 실행 중인 task 마다 Task::cancel
+}
+
+struct JoinNext<T> { /* ... */ }
+impl<T> JoinNext<T> {
+    fn poll(ref self, ref ctx: Context) throws (CancellationError) -> Poll<T | none>;
+}
+```
+
+그룹은 그 안에 띄운 task를 소유합니다. `try await g.join_next()`는 끝난 task 하나를 그룹에서 꺼내 그 결과를 돌려주고(여럿이 끝났으면 가장 먼저 띄운 것), 그룹이 비면 `none`을 돌려줍니다. 취소로 끝난 task도 꺼내며, 그때 `join_next`는 `CancellationError`를 던집니다. `await g.join_all()`은 모든 task를 기다려 결과를 spawn 순서대로 돌려주고 그룹을 비웁니다. 취소로 끝난 task는 결과가 없으므로 빠집니다.
+
+`TaskGroup`은 `Drop`을 구현합니다([2.13.4](213-marker.md#2134-drop-해제-시-정리)). 그룹이 해제될 때, 곧 `using` 블록이 끝나거나 소유자가 스코프를 벗어날 때(그룹을 가진 task가 취소되는 경우를 포함한 모든 출구에서) 아직 실행 중인 task를 취소합니다. 그래서 task가 실수로 그룹보다 오래 남지 않습니다. drop은 그 정리를 기다리지 않습니다. 기다리려면 `cancel_all` 다음에 `join_all`을 씁니다. 그룹 자체는 affine이고 `List`를 담으므로 한 task가 소유하며, `Sync`가 아닙니다.
+
+```nabi
+let g: task::TaskGroup<Page> = task::TaskGroup::new();
+for url in urls {
+    g.spawn(fetch(url));
+}
+while let page: Page = try await g.join_next() {
+    show(page);                          // fetch 가 끝나는 대로
+}
 ```
 
 ### `TaskId`
@@ -303,6 +384,9 @@ task 함수가 받는 시간 타입은 `core::time::Duration`(부호 있는 `i64
 | `task::race`         | `core::task`                     | first-completed selector |
 | `task::join`         | `core::task`                     | join all                 |
 | `task::timeout`      | `core::task`                     | race + timer             |
+| `task::within`, `Within` | `core::task`                 | select + timer, 기다리는 task 안에서 |
+| `task::interval`, `Interval`, `Tick` | `core::task`     | 고정 격자 위의 timer     |
+| `TaskGroup`, `JoinNext` | `core::task`                  | 띄운 task, 끝나는 대로 합류 |
 | `Task<T>`            | `core::task`                     | coroutine frame ref      |
 | `Duration`/`Instant` | `core::time`                     | i64 ns + monotonic clock |
 | `Future` (lang slot) | `core::future`                   | poll-based               |

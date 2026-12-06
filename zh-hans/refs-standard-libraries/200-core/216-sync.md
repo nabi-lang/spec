@@ -21,6 +21,9 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 | `Once`      | 恰好运行一次初始化函数（2.16.4a）          | 延迟的全局初始化               |
 | `Condvar`   | 在 `Mutex` 下等待条件（2.16.4a）           | 生产者 / 消费者                |
 | `Frozen<T>` | 只读共享一个复制的值（2.16.4b）            | 共享配置                       |
+| `Semaphore` | 许可（permit）计数（2.16.4c）             | 限制并发数                     |
+| `Barrier`   | `n` 个调用者互相等待（2.16.4c）            | 分阶段的工作                   |
+| `OnceCell<T>`, `Lazy<T>` | 只设置一次、之后只读的值（2.16.4d） | 延迟初始化的全局值 |
 | `FrozenList<T>`、`FrozenDict<K, V>` | 没有人修改、无需复制即可共享的集合（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s只读集合类型)） | 表、以读为主的映射 |
 
 ## 2.16.2. `Atomic<T>`：无锁原子操作
@@ -351,6 +354,92 @@ fn add_route(path: str, r: Route) {
 
 `RwLock<FrozenDict<..>>` 用 `read_with` / `write` 以同样的方式工作；如果锁保护的只是取快照这一操作，`Mutex` 就够了。
 
+## 2.16.4c. `Semaphore` / `Barrier`
+
+`Semaphore` 限制同时做某件事的任务或线程数；`Barrier` 让固定数量的调用者互相等待。两者都像 `lock` / `lock_async` 一样，既有阻塞线程的形式，也有只挂起任务的 `_async` 形式。
+
+```nabi
+struct Semaphore { /* ... */ }
+impl Semaphore {
+    const fn new(permits: usize) -> Semaphore;          // panics past i32::MAX
+    fn acquire(self) -> SemaphorePermit;                // blocks the thread
+    fn acquire_async(self) -> AcquireFuture;            // await s.acquire_async(): suspends only the task
+    fn try_acquire(self) -> SemaphorePermit | none;     // non-blocking
+    fn add_permits(self, n: usize);                     // n more free permits, waking waiters
+    fn available(self) -> usize;                        // free permits now
+}
+
+struct SemaphorePermit { /* ... */ }    // Drop gives the permit back
+
+struct Barrier { /* ... */ }
+impl Barrier {
+    const fn new(n: usize) -> Barrier;                  // n callers per round; 0 counts as 1
+    #[discardable]
+    fn wait(self) -> bool;                              // blocks until n wait; true for the round's leader
+    fn wait_async(self) -> BarrierWait;                 // await b.wait_async(): suspends only the task
+}
+```
+
+许可不是锁守卫，而是普通的 `Drop` 值（[2.13.4](213-marker.md#2134-drop释放时的清理)）：它在自己的 `using` 块结束时或其所有者离开作用域时归还许可，并且可以像其他仿射值一样被移动、返回或存储。等待者不按顺序获得服务：归还的许可归先拿到它的等待者。
+
+```nabi
+static CONNS: Semaphore = Semaphore::new(16);
+
+async fn fetch(url: str) throws (IoError) -> str {
+    using p = await CONNS.acquire_async() {     // at most 16 fetches at once
+        try await get(url)
+    }
+}
+```
+
+屏障按轮次工作。`wait` 在有 `n` 个调用者等待时返回，下一轮随即开始；每轮恰好有一个调用者，即最后到达者，得到 `true`（领导者），用来做每轮只做一次的工作。一个屏障每轮由同样的 `n` 个调用者使用。
+
+```nabi
+let b = Barrier::new(workers);
+// in each worker
+for step in 0..steps {
+    compute(step);
+    if b.wait() { publish(step); }    // the leader publishes once per round
+    b.wait();                         // nobody starts step + 1 before the publish
+}
+```
+
+`acquire_async` 和 `wait_async` 的 future 遵循异步锁的规则（2.16.4a）：被取消的轮询不获取许可，也不算到达。等待许可时被取消的任务不会拿走许可。到达屏障后被取消的任务在该轮中仍被计入，该轮会像它仍在等待一样完成。
+
+## 2.16.4d. `OnceCell<T>` / `Lazy<T>`
+
+`OnceCell<T>` 保存至多设置一次、之后只读的值；`Lazy<T>` 是在第一次读取时由自己的初始化函数填充的 cell。两者都遵循 `Frozen<T>`（2.16.4b）：任何线程都可以不加锁地读取，cell 保存值所到达的集合的副本，每次读取都给读者一份自己的副本（`Sync` 的部分仍然共享）。大的表用 `FrozenList` / `FrozenDict` 保存，就能无复制地共享。
+
+```nabi
+struct OnceCell<T> { /* ... */ }        // Sync when T: Send
+impl<T> OnceCell<T> {
+    const fn new() -> OnceCell<T>;
+    fn get(self) -> T | none;                   // a copy, or none while empty; never blocks
+    #[discardable]
+    fn set(self, value: T) -> bool;             // false if it was set already (the old value stays)
+    fn get_or_init(self, f: fn() -> T) -> T;    // runs f if empty; concurrent callers wait for it
+}
+
+struct Lazy<T> { /* ... */ }            // Sync when T: Send
+impl<T> Lazy<T> {
+    const fn new(init: fn() -> T + Sync) -> Lazy<T>;
+    fn get(self) -> T;                          // get_or_init(init)
+    fn is_initialized(self) -> bool;
+}
+```
+
+`get_or_init` 在一个调用者上运行 `f`；其他调用者无论在哪个线程，都像 `Once::call_once` 一样阻塞到它完成，然后读取它的值。再次到达同一个 cell 的 `f` 永远不会完成。`f` 中的 panic 会结束进程，所以没有读者会看到做了一半的值。
+
+带非字面量初始化式的 `static` 本身就在首次访问时创建（[refs-lang 5.3.9](../../refs-lang/005-modules/503-static.md#539-初始化式编译期或首次使用时)）。`Lazy` 用于在第一次 `get` 时而不是在第一次提到该 static 时创建的值，或者根本不是 static 的值（字段、传来传去的值）；`is_initialized` 表明它是否已经创建。
+
+```nabi
+static ROUTES: Lazy<FrozenDict<str, Route>> = Lazy::new(load_routes);
+
+fn route(path: str) -> Route | none {
+    ROUTES.get().get(path)          // load_routes runs once, on the first call
+}
+```
+
 ## 2.16.5. `Cell<T>`：单线程内部可变性
 
 最后，`Cell<T>` 提供只在单个任务内有效的内部可变性。
@@ -389,6 +478,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 - `RwLock<T>`：`T: Send` 时为 Send；`T: Send + Sync` 时为 Sync。它的读者同时共享该值，所以集合（`!Sync`）的 `RwLock` 不能在线程之间共享；请使用 `Mutex<T>`。
 - `MutexGuard<T>`、`RwLockReadGuard<T>`、`RwLockWriteGuard<T>`：Send，`!Sync`。守卫只在其 `using` 块内有效，其 `get` 返回的视图既不是 `Send` 也不是 `Sync`（由 E0106 追踪，2.16.3）
 - `Frozen<T>`：`T: Send` 时为 Sync（2.16.4b）
+- `OnceCell<T>`、`Lazy<T>`：`T: Send` 时为 Sync（2.16.4d）
+- `Semaphore`、`Barrier`：Send + Sync；`SemaphorePermit`：Send（2.16.4c）
 - `FrozenList<T>`、`FrozenSet<T, S>`：元素（及哈希器）为 `Send + Sync` 时为 Sync；`FrozenDict<K, V, S>` 在 `K`、`V` 和 `S` 都是时为 Sync（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s只读集合类型)）
 - `Cell<T>`：两者都不是（仅限单个任务）。上面的 `task::spawn` 之所以是错误，是因为 `async` 块捕获了 `Cell`，因而不是 `Send`
 
@@ -408,5 +499,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 | `Once`       | `core::sync` | 状态字 + 等待队列                     |
 | `Condvar`、`CondvarWait` | `core::sync` | 等待队列；`CondvarWait` 是 `wait_async` 的 future |
 | `Frozen<T>`  | `core::sync` | 其他人无法到达的副本                  |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | 许可计数 + 等待队列；`AcquireFuture` 是 `acquire_async` 的 future |
+| `Barrier`, `BarrierWait` | `core::sync` | 轮次计数器 + 等待队列；`BarrierWait` 是 `wait_async` 的 future |
+| `OnceCell<T>`, `Lazy<T>` | `core::sync` | 状态字 + 等待队列 + 其他人无法到达的副本 |
 | `LoadOrdering`、`StoreOrdering`、`UpdateOrdering` | `core::sync` | 内存排序（2.16.2） |
 | `AtomicPrimitive` | `core::sync` | 密封的标记 trait                 |

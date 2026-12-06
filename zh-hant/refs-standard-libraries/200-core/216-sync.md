@@ -21,6 +21,9 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 | `Once`      | 只執行一次初始化（2.16.4a） | 惰性的全域設定              |
 | `Condvar`   | 在 `Mutex` 之下等待條件（2.16.4a） | 生產者 / 消費者       |
 | `Frozen<T>` | 以唯讀方式共用複製的值（2.16.4b） | 共用的設定    |
+| `Semaphore` | 許可（permit）計數（2.16.4c）     | 限制並行數    |
+| `Barrier`   | `n` 個呼叫者互相等待（2.16.4c）    | 分階段的工作  |
+| `OnceCell<T>`, `Lazy<T>` | 只設定一次、之後唯讀的值（2.16.4d） | 延遲初始化的全域值 |
 | `FrozenList<T>`, `FrozenDict<K, V>` | 無人修改、不需複製即可共用的集合型別（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s唯讀集合型別)） | 表格、以讀取為主的對應 |
 
 ## 2.16.2. `Atomic<T>`：無鎖原子
@@ -351,6 +354,92 @@ fn add_route(path: str, r: Route) {
 
 `RwLock<FrozenDict<..>>` 搭配 `read_with` / `write` 的運作方式相同；若鎖所保護的只有取得快照這件事，`Mutex` 就足夠了。
 
+## 2.16.4c. `Semaphore` / `Barrier`
+
+`Semaphore` 限制同時做某件事的任務或執行緒數；`Barrier` 讓固定數量的呼叫者互相等待。兩者都像 `lock` / `lock_async` 一樣，既有阻塞執行緒的形式，也有只暫停任務的 `_async` 形式。
+
+```nabi
+struct Semaphore { /* ... */ }
+impl Semaphore {
+    const fn new(permits: usize) -> Semaphore;          // panics past i32::MAX
+    fn acquire(self) -> SemaphorePermit;                // blocks the thread
+    fn acquire_async(self) -> AcquireFuture;            // await s.acquire_async(): suspends only the task
+    fn try_acquire(self) -> SemaphorePermit | none;     // non-blocking
+    fn add_permits(self, n: usize);                     // n more free permits, waking waiters
+    fn available(self) -> usize;                        // free permits now
+}
+
+struct SemaphorePermit { /* ... */ }    // Drop gives the permit back
+
+struct Barrier { /* ... */ }
+impl Barrier {
+    const fn new(n: usize) -> Barrier;                  // n callers per round; 0 counts as 1
+    #[discardable]
+    fn wait(self) -> bool;                              // blocks until n wait; true for the round's leader
+    fn wait_async(self) -> BarrierWait;                 // await b.wait_async(): suspends only the task
+}
+```
+
+許可不是鎖守衛，而是一般的 `Drop` 值（[2.13.4](213-marker.md#2134-drop釋放時的清理)）：它在自己的 `using` 區塊結束時或其擁有者離開作用域時歸還許可，並且可以像其他仿射值一樣被移動、回傳或儲存。等待者不依順序取得服務：歸還的許可歸先拿到它的等待者。
+
+```nabi
+static CONNS: Semaphore = Semaphore::new(16);
+
+async fn fetch(url: str) throws (IoError) -> str {
+    using p = await CONNS.acquire_async() {     // at most 16 fetches at once
+        try await get(url)
+    }
+}
+```
+
+屏障以輪次運作。`wait` 在有 `n` 個呼叫者等待時返回，下一輪隨即開始；每輪恰好有一個呼叫者，即最後到達者，得到 `true`（領導者），用來做每輪只做一次的工作。一個屏障每輪由同樣的 `n` 個呼叫者使用。
+
+```nabi
+let b = Barrier::new(workers);
+// in each worker
+for step in 0..steps {
+    compute(step);
+    if b.wait() { publish(step); }    // the leader publishes once per round
+    b.wait();                         // nobody starts step + 1 before the publish
+}
+```
+
+`acquire_async` 與 `wait_async` 的 future 遵循非同步鎖的規則（2.16.4a）：被取消的輪詢不取得許可，也不算到達。等待許可時被取消的任務不會拿走許可。到達屏障後被取消的任務在該輪中仍被計入，該輪會像它仍在等待一樣完成。
+
+## 2.16.4d. `OnceCell<T>` / `Lazy<T>`
+
+`OnceCell<T>` 保存至多設定一次、之後唯讀的值；`Lazy<T>` 是在第一次讀取時由自己的初始化函式填入的 cell。兩者都遵循 `Frozen<T>`（2.16.4b）：任何執行緒都可以不加鎖地讀取，cell 保存值所觸及的集合的複本，每次讀取都給讀者一份自己的複本（`Sync` 的部分仍然共用）。大的表以 `FrozenList` / `FrozenDict` 保存，就能不經複製地共用。
+
+```nabi
+struct OnceCell<T> { /* ... */ }        // Sync when T: Send
+impl<T> OnceCell<T> {
+    const fn new() -> OnceCell<T>;
+    fn get(self) -> T | none;                   // a copy, or none while empty; never blocks
+    #[discardable]
+    fn set(self, value: T) -> bool;             // false if it was set already (the old value stays)
+    fn get_or_init(self, f: fn() -> T) -> T;    // runs f if empty; concurrent callers wait for it
+}
+
+struct Lazy<T> { /* ... */ }            // Sync when T: Send
+impl<T> Lazy<T> {
+    const fn new(init: fn() -> T + Sync) -> Lazy<T>;
+    fn get(self) -> T;                          // get_or_init(init)
+    fn is_initialized(self) -> bool;
+}
+```
+
+`get_or_init` 在一個呼叫者上執行 `f`；其他呼叫者無論在哪個執行緒，都像 `Once::call_once` 一樣阻塞到它完成，然後讀取它的值。再次觸及同一個 cell 的 `f` 永遠不會完成。`f` 中的 panic 會結束行程，所以沒有讀者會看到做了一半的值。
+
+帶非字面值初始化式的 `static` 本身就在第一次存取時建立（[refs-lang 5.3.9](../../refs-lang/005-modules/503-static.md#539-初始化式編譯期或第一次使用)）。`Lazy` 用於在第一次 `get` 時而非第一次提到該 static 時建立的值，或根本不是 static 的值（欄位、傳來傳去的值）；`is_initialized` 表示它是否已經建立。
+
+```nabi
+static ROUTES: Lazy<FrozenDict<str, Route>> = Lazy::new(load_routes);
+
+fn route(path: str) -> Route | none {
+    ROUTES.get().get(path)          // load_routes runs once, on the first call
+}
+```
+
 ## 2.16.5. `Cell<T>`：單執行緒內部可變性
 
 最後，`Cell<T>` 提供只在單一任務內有效的內部可變性。
@@ -389,6 +478,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 - `RwLock<T>`：`T: Send` 時為 Send；`T: Send + Sync` 時為 Sync。其讀取者同時共用該值，因此集合型別（`!Sync`）的 `RwLock` 不能在執行緒之間共用；請使用 `Mutex<T>`。
 - `MutexGuard<T>`、`RwLockReadGuard<T>`、`RwLockWriteGuard<T>`：Send、`!Sync`。守衛只在其 `using` 區塊內有效，而其 `get` 回傳的檢視既不是 `Send` 也不是 `Sync`（由 E0106 追蹤，2.16.3）
 - `Frozen<T>`：`T: Send` 時為 Sync（2.16.4b）
+- `OnceCell<T>`、`Lazy<T>`：`T: Send` 時為 Sync（2.16.4d）
+- `Semaphore`、`Barrier`：Send + Sync；`SemaphorePermit`：Send（2.16.4c）
 - `FrozenList<T>`、`FrozenSet<T, S>`：元素（以及雜湊器）為 `Send + Sync` 時為 Sync；`FrozenDict<K, V, S>` 則在 `K`、`V` 和 `S` 皆如此時為 Sync（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s唯讀集合型別)）
 - `Cell<T>`：兩者皆非（僅限單一任務）。上面的 `task::spawn` 之所以是錯誤，是因為 `async` 區塊擷取了 `Cell`，因而不是 `Send`
 
@@ -408,5 +499,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 | `Once`       | `core::sync` | 狀態字組 + 等待佇列          |
 | `Condvar`, `CondvarWait` | `core::sync` | 等待佇列；`CondvarWait` 是 `wait_async` 的 future |
 | `Frozen<T>`  | `core::sync` | 其他人無法觸及的複本       |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | 許可計數 + 等待佇列；`AcquireFuture` 是 `acquire_async` 的 future |
+| `Barrier`, `BarrierWait` | `core::sync` | 輪次計數器 + 等待佇列；`BarrierWait` 是 `wait_async` 的 future |
+| `OnceCell<T>`, `Lazy<T>` | `core::sync` | 狀態字 + 等待佇列 + 其他人無法觸及的複本 |
 | `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | 記憶體順序（2.16.2） |
 | `AtomicPrimitive` | `core::sync` | 封閉的標記 trait          |

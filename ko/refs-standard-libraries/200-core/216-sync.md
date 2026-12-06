@@ -21,6 +21,9 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 | `Once`      | 초기화를 정확히 한 번 실행 (2.16.4a)       | 지연 전역 설정                 |
 | `Condvar`   | `Mutex` 아래에서 조건을 기다림 (2.16.4a)   | 생산자 / 소비자                |
 | `Frozen<T>` | 복사한 값을 읽기 전용으로 공유 (2.16.4b)   | 공유 설정                      |
+| `Semaphore` | 허가(permit) 개수 (2.16.4c)               | 동시 실행 수 제한              |
+| `Barrier`   | `n`개 호출자가 서로를 기다림 (2.16.4c)     | 단계별 작업                    |
+| `OnceCell<T>`, `Lazy<T>` | 한 번 정한 뒤 읽기만 하는 값 (2.16.4d) | 지연 전역 값 |
 | `FrozenList<T>`, `FrozenDict<K, V>` | 아무도 바꾸지 않는 컬렉션을 복사 없이 공유 ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s-읽기-전용-컬렉션)) | 테이블, 읽기 위주 맵 |
 
 ## 2.16.2. `Atomic<T>`: lock-free 원자 타입
@@ -359,6 +362,92 @@ fn add_route(path: str, r: Route) {
 
 `RwLock<FrozenDict<..>>`도 `read_with` / `write`로 같은 식으로 씁니다. 잠금이 지키는 것이 스냅샷 꺼내기뿐이라면 `Mutex`로 충분합니다.
 
+## 2.16.4c. `Semaphore` / `Barrier`
+
+`Semaphore`는 동시에 무언가를 하는 task나 스레드의 수를 제한하고, `Barrier`는 정해진 수의 호출자가 서로를 기다리게 합니다. 둘 다 `lock` / `lock_async`처럼 스레드를 막는 형태와 task만 중단하는 `_async` 형태가 있습니다.
+
+```nabi
+struct Semaphore { /* ... */ }
+impl Semaphore {
+    const fn new(permits: usize) -> Semaphore;          // i32::MAX 를 넘으면 panic
+    fn acquire(self) -> SemaphorePermit;                // 스레드를 막음
+    fn acquire_async(self) -> AcquireFuture;            // await s.acquire_async(): task 만 중단
+    fn try_acquire(self) -> SemaphorePermit | none;     // non-blocking
+    fn add_permits(self, n: usize);                     // 빈 허가 n 개 추가, 기다리는 쪽을 깨움
+    fn available(self) -> usize;                        // 지금 빈 허가 수
+}
+
+struct SemaphorePermit { /* ... */ }    // Drop 이 허가를 돌려줌
+
+struct Barrier { /* ... */ }
+impl Barrier {
+    const fn new(n: usize) -> Barrier;                  // 한 라운드에 n 개 호출자, 0 은 1 로 셈
+    #[discardable]
+    fn wait(self) -> bool;                              // n 개가 기다릴 때까지 막음, 라운드의 리더면 true
+    fn wait_async(self) -> BarrierWait;                 // await b.wait_async(): task 만 중단
+}
+```
+
+허가는 잠금 가드가 아니라 보통의 `Drop` 값입니다([2.13.4](213-marker.md#2134-drop-해제-시-정리)). 자기 `using` 블록이 끝나거나 소유자가 스코프를 벗어날 때 허가를 돌려주며, 다른 affine 값처럼 옮기고 돌려주고 저장할 수 있습니다. 기다리는 쪽은 순서대로 받지 않습니다. 돌아온 허가는 먼저 잡는 쪽이 가져갑니다.
+
+```nabi
+static CONNS: Semaphore = Semaphore::new(16);
+
+async fn fetch(url: str) throws (IoError) -> str {
+    using p = await CONNS.acquire_async() {     // fetch 는 한 번에 최대 16 개
+        try await get(url)
+    }
+}
+```
+
+배리어는 라운드 단위로 동작합니다. `wait`는 `n`개 호출자가 기다리면 돌아오고, 다음 라운드가 시작됩니다. 라운드마다 마지막에 도착한 호출자 하나만 `true`(리더)를 받으므로, 라운드에 한 번 할 일을 맡깁니다. 한 배리어는 라운드마다 같은 `n`개 호출자가 씁니다.
+
+```nabi
+let b = Barrier::new(workers);
+// 각 worker 에서
+for step in 0..steps {
+    compute(step);
+    if b.wait() { publish(step); }    // 리더가 라운드마다 한 번 publish
+    b.wait();                         // publish 전에는 아무도 step + 1 을 시작하지 않음
+}
+```
+
+`acquire_async`와 `wait_async`의 future는 async 잠금의 규칙(2.16.4a)을 따릅니다. 취소된 poll은 허가를 잡지 않고 도착하지도 않습니다. 허가를 기다리다 취소된 task는 허가를 가져가지 않습니다. 배리어에 도착한 뒤 취소된 task는 그 라운드에 계속 셈에 들어가며, 라운드는 그 task가 아직 기다리는 것처럼 끝납니다.
+
+## 2.16.4d. `OnceCell<T>` / `Lazy<T>`
+
+`OnceCell<T>`는 최대 한 번 정한 뒤 읽기만 하는 값을 담습니다. `Lazy<T>`는 첫 읽기 때 자기 초기화 함수가 채우는 cell입니다. 둘 다 `Frozen<T>`(2.16.4b)를 따릅니다. 어느 스레드든 잠금 없이 읽고, cell은 값이 닿는 컬렉션의 복사본을 두며, 읽을 때마다 읽는 쪽만의 복사본을 줍니다(`Sync`인 부분은 공유된 채 남습니다). 큰 표는 `FrozenList` / `FrozenDict`로 두면 복사 없이 공유합니다.
+
+```nabi
+struct OnceCell<T> { /* ... */ }        // T: Send 이면 Sync
+impl<T> OnceCell<T> {
+    const fn new() -> OnceCell<T>;
+    fn get(self) -> T | none;                   // 복사본, 비어 있으면 none. 막지 않음
+    #[discardable]
+    fn set(self, value: T) -> bool;             // 이미 정해져 있으면 false (이전 값이 남음)
+    fn get_or_init(self, f: fn() -> T) -> T;    // 비어 있으면 f 실행, 동시 호출자는 끝날 때까지 대기
+}
+
+struct Lazy<T> { /* ... */ }            // T: Send 이면 Sync
+impl<T> Lazy<T> {
+    const fn new(init: fn() -> T + Sync) -> Lazy<T>;
+    fn get(self) -> T;                          // get_or_init(init)
+    fn is_initialized(self) -> bool;
+}
+```
+
+`get_or_init`은 호출자 하나에서 `f`를 실행합니다. 다른 호출자는 어느 스레드에 있든 `Once::call_once`처럼 그것이 끝날 때까지 막혔다가 그 값을 읽습니다. 같은 cell에 다시 닿는 `f`는 끝나지 않습니다. `f`의 panic은 프로세스를 끝내므로, 반쯤 만든 값을 읽는 쪽은 없습니다.
+
+리터럴이 아닌 초기값을 가진 `static`도 첫 접근 때 만들어집니다([refs-lang 5.3.9](../../refs-lang/005-modules/503-static.md#539-초기값과-const)). `Lazy`는 static을 처음 언급할 때가 아니라 첫 `get` 때 만들 값, 또는 static이 아닌 값(필드, 주고받는 값)에 씁니다. `is_initialized`는 값이 만들어졌는지 알려 줍니다.
+
+```nabi
+static ROUTES: Lazy<FrozenDict<str, Route>> = Lazy::new(load_routes);
+
+fn route(path: str) -> Route | none {
+    ROUTES.get().get(path)          // load_routes 는 첫 호출에서 한 번 실행
+}
+```
+
 ## 2.16.5. `Cell<T>`: 단일 스레드 내부 가변성
 
 `Cell<T>`는 단일 task 안에서만 동작하는 내부 가변성(interior mutability)입니다.
@@ -397,6 +486,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell 은 cross-task 안전 X
 - `RwLock<T>`: `T: Send`이면 Send, `T: Send + Sync`이면 Sync. 여러 읽는 쪽이 값을 동시에 공유하므로 컬렉션(`!Sync`)의 `RwLock`은 스레드 사이에서 공유할 수 없습니다. `Mutex<T>`를 씁니다.
 - `MutexGuard<T>`, `RwLockReadGuard<T>`, `RwLockWriteGuard<T>`: Send, `!Sync`. 가드는 자기 `using` 블록 안에서만 쓰며, `get`이 돌려주는 뷰는 `Send`도 `Sync`도 아닙니다(E0106가 추적합니다, 2.16.3).
 - `Frozen<T>`: `T: Send`이면 Sync (2.16.4b)
+- `OnceCell<T>`, `Lazy<T>`: `T: Send`이면 Sync (2.16.4d)
+- `Semaphore`, `Barrier`: Send + Sync. `SemaphorePermit`: Send (2.16.4c)
 - `FrozenList<T>`, `FrozenSet<T, S>`: 원소(와 해셔)가 `Send + Sync`이면 Sync. `FrozenDict<K, V, S>`는 `K`, `V`, `S`가 그러면 Sync ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s-읽기-전용-컬렉션))
 - `Cell<T>`: 둘 다 아님(단일 task 전용). 위 `task::spawn`이 에러인 이유는 `async` 블록이 `Cell`을 캡처해서 `Send`가 아니기 때문입니다.
 
@@ -416,5 +507,8 @@ task::spawn(async { c.set(100) });       // ERROR: Cell 은 cross-task 안전 X
 | `Once`       | `core::sync` | 상태 워드 + 대기 큐              |
 | `Condvar`, `CondvarWait` | `core::sync` | 대기 큐, `CondvarWait`는 `wait_async`의 future |
 | `Frozen<T>`  | `core::sync` | 다른 것이 닿지 않는 복사본       |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | 허가 수 + 대기 큐, `AcquireFuture`는 `acquire_async`의 future |
+| `Barrier`, `BarrierWait` | `core::sync` | 라운드 카운터 + 대기 큐, `BarrierWait`는 `wait_async`의 future |
+| `OnceCell<T>`, `Lazy<T>` | `core::sync` | 상태 워드 + 대기 큐 + 다른 것이 닿지 않는 복사본 |
 | `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | 메모리 순서 (2.16.2) |
 | `AtomicPrimitive` | `core::sync` | sealed 마커 트레잇           |

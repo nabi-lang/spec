@@ -23,13 +23,15 @@ fn id() -> TaskId;                                      // id of the current tas
 fn current_id() -> TaskId | none;                       // id of the current task; none outside a task
 async fn join<I: IntoIterator<Item = Task<T>>, T>(tasks: I) -> List<T>;   // after all complete
 async fn timeout<T>(dur: Duration, task: Task<T>) throws (TimeoutError) -> T;   // throws in try await; cancels the task
+const fn within<F: Future>(dur: Duration, fut: F) -> Within<F>;   // try await: fut's output or TimeoutError; runs fut in this task
+fn interval(period: Duration) -> Interval;              // await iv.tick(): once per period, on a fixed grid
 async fn sleep(dur: Duration);
 async fn sleep_until(when: Instant);
 async fn yield_now();                                   // await: yields once to other ready tasks
 fn registrations() -> usize;                            // diagnostic: parked wakers + pending timers of the running pool (implementation-defined)
 ```
 
-`sleep` and `timeout` measure their duration from the first poll. A hand-written `Future` waits through its `Waker` ([2.20](220-future.md)): it keeps `ctx.waker()`, returns `Pending`, and whoever changes the state calls `wake()` on it.
+`sleep`, `timeout` and `within` measure their duration from the first poll; `interval` from its call. A hand-written `Future` waits through its `Waker` ([2.20](220-future.md)): it keeps `ctx.waker()`, returns `Pending`, and whoever changes the state calls `wake()` on it.
 
 The futures and the error these functions return:
 
@@ -42,7 +44,12 @@ impl<T> Join<T> {
     fn poll(ref self, ref ctx: Context) throws (CancellationError) -> Poll<T>;
 }
 
-struct TimeoutError;                                // task::timeout ran out; message() and Display "timed out"
+struct Within<F> { /* ... */ }                      // task::within, awaited with try await
+impl<F: Future> Within<F> {
+    fn poll(ref self, ref ctx: Context) throws (TimeoutError) -> Poll<F::Output>;
+}
+
+struct TimeoutError;                                // task::timeout / task::within ran out; message() and Display "timed out"
 ```
 
 ### Example
@@ -157,6 +164,80 @@ let (_, ev) = await task::select([
     async { Ev::Line(await read_line()) },
     async { await task::sleep(Duration::secs(5)); Ev::Timeout },
 ]);
+```
+
+### `within` - a time limit on any future
+
+```nabi
+const fn within<F: Future>(dur: Duration, fut: F) -> Within<F>;
+
+let line = try await task::within(Duration::secs(5), read_line()) catch _: TimeoutError { "" };
+```
+
+`timeout` takes a spawned `Task` and cancels it on expiry. `within` takes any future and runs it **inside** the waiting task, as `select` does, so the future need not be `Send` and nothing is spawned.
+
+- It returns `fut`'s output, or throws `TimeoutError` once `dur` has passed since its first poll. A `fut` that completes in the same poll as the deadline passes wins.
+- On expiry `fut`, if it has started, is polled once more in the cancelled state so that its `finally` / `using` run (2.18.4), and is dropped; cleanups that `await` go on in the background as a task of their own, which `within` does not wait for. Its wakeup registrations are released.
+- If the waiting task is cancelled, `fut` is cancelled too.
+- A `Task` given to `within` is a future like any other: on expiry `within` stops waiting for it but does not cancel it (that is `timeout`).
+- A throwing `async` body (`TryAsyncFuture`) is not a `Future`; give `within` an `async` block that catches its error instead.
+
+### `interval` - a ticker
+
+```nabi
+fn interval(period: Duration) -> Interval;
+
+struct Interval { /* ... */ }           // !Sync; copies share the ticker
+impl Interval {
+    fn tick(self) -> Tick;              // await iv.tick(): the next tick (Tick: Future<Output = ()>)
+    fn period(self) -> Duration;
+    fn reset(self);                     // the next tick is one period from now
+}
+
+let iv = task::interval(Duration::secs(1));
+loop {
+    await iv.tick();
+    report();
+}
+```
+
+The ticks lie on a fixed grid from the `interval` call: `start + period`, `start + 2 * period`, and so on, so the time the loop body takes does not shift them. The first tick is one period after the call. A tick that is late (the task was busy, or did not await `tick` for a while) completes at once, and the ticks missed meanwhile are **skipped**, not made up in a burst: the next tick is the first grid point after now. A period that is not positive panics.
+
+### `TaskGroup` - tasks joined as they finish
+
+```nabi
+struct TaskGroup<T> { /* ... */ }       // Drop: cancels the tasks still running
+impl<T> TaskGroup<T> {
+    fn new() -> TaskGroup<T>;
+    #[discardable]
+    fn spawn<F: Future<Output = T> + Send>(self, fut: F) -> Task<T> where T: Send;   // task::spawn into the group
+    #[discardable]
+    fn spawn_local<F: Future<Output = T>>(self, fut: F) -> Task<T>;   // task::spawn_local into the group
+    fn len(self) -> usize;                       // tasks not joined yet
+    fn is_empty(self) -> bool;
+    fn join_next(self) -> JoinNext<T>;           // try await: a finished task's result, none once empty
+    fn join_all(self) -> AsyncFuture<List<T>>;   // await: every result, in spawn order
+    fn cancel_all(self);                         // Task::cancel on each task still running
+}
+
+struct JoinNext<T> { /* ... */ }
+impl<T> JoinNext<T> {
+    fn poll(ref self, ref ctx: Context) throws (CancellationError) -> Poll<T | none>;
+}
+```
+
+A group owns the tasks spawned into it. `try await g.join_next()` takes the next finished task out of the group and returns its result (when several have finished, the earliest spawned), or `none` once the group is empty; a task that ended cancelled is taken out too, and `join_next` throws `CancellationError` for it. `await g.join_all()` waits for every task and returns their results in spawn order, leaving the group empty; tasks that ended cancelled have no result and are left out.
+
+`TaskGroup` implements `Drop` ([2.13.4](213-marker.md#2134-drop---cleanup-on-release)): when the group is released, at the end of its `using` block or where its owner leaves scope, on every exit, the cancellation of the task that owns it included, it cancels the tasks still running. A task does not outlive its group by accident. The drop does not wait for their cleanups; `cancel_all` followed by `join_all` does. The group itself is affine and holds a `List`, so one task owns it: it is not `Sync`.
+
+```nabi
+let g: task::TaskGroup<Page> = task::TaskGroup::new();
+for url in urls {
+    g.spawn(fetch(url));
+}
+while let page: Page = try await g.join_next() {
+    show(page);                          // as each fetch finishes
+}
 ```
 
 ### `TaskId`
@@ -301,6 +382,9 @@ The module where each item lives:
 | `task::race`         | `core::task`                     | first-completed selector |
 | `task::join`         | `core::task`                     | join all                 |
 | `task::timeout`      | `core::task`                     | race + timer             |
+| `task::within`, `Within` | `core::task`                 | select + timer, in the waiting task |
+| `task::interval`, `Interval`, `Tick` | `core::task`     | timer on a fixed grid    |
+| `TaskGroup`, `JoinNext` | `core::task`                  | spawned tasks, joined as they finish |
 | `Task<T>`            | `core::task`                     | coroutine frame ref      |
 | `Duration`/`Instant` | `core::time`                     | i64 ns + monotonic clock |
 | `Future` (lang slot) | `core::future`                   | poll-based               |
