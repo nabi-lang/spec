@@ -27,7 +27,9 @@ impl Command {
     fn stderr(self, cfg: Stdio) -> Command;
 
     fn kill_on_drop(self, on: bool) -> Command;         // kill when the spawned Child is released (Drop)
-    // unix: process_group, CommandExt (3.10.5)
+    fn process_group(self, pgid: i32) -> Command;      // 0: a new group the child leads (3.6.6)
+    fn pty(self, size: terminal::Size) -> Command;      // run on a new pseudo-terminal (3.6.6)
+    // unix: CommandExt (3.10.5)
 
     // execution
     fn spawn(self) throws (IoError) -> Child;
@@ -80,14 +82,17 @@ impl Child {
     fn take_stdin(ref self) -> ChildStdin | none;        // none: not Piped, or taken already
     fn take_stdout(ref self) -> ChildStdout | none;
     fn take_stderr(ref self) -> ChildStderr | none;
+    fn take_pty(ref self) -> Pty | none;                 // none: no Command::pty, or taken already
     fn kill(self) throws (IoError);
     fn wait(ref self) throws (IoError) -> ExitStatus;
     async fn wait_async(ref self) throws (IoError) -> ExitStatus;
     fn try_wait(self) throws (IoError) -> ExitStatus | none;
 
     // Linux: pidfd, ChildExt (3.10.5)
+    // Windows: send_ctrl_break, ChildExt (3.10.7)
 
-    fn send_signal(self, sig: Signal) throws (IoError);  // Windows: Kill only
+    fn send_signal(self, sig: Signal) throws (IoError);  // Windows: Kill and Terminate only
+    fn signal_group(self, sig: Signal) throws (IoError); // the child's process group (3.6.6)
     fn handle(self) -> ChildHandle;                      // signals the child from another thread or task
 }
 
@@ -96,7 +101,8 @@ struct ChildHandle { /* opaque: pid */ }                 // Send + Sync; copies 
 impl ChildHandle {
     fn id(self) -> u32;                                  // pid
     fn kill(self) throws (IoError);
-    fn send_signal(self, sig: Signal) throws (IoError);  // Windows: Kill only
+    fn send_signal(self, sig: Signal) throws (IoError);  // Windows: Kill and Terminate only
+    fn signal_group(self, sig: Signal) throws (IoError); // the child's process group (3.6.6)
 }
 
 impl ChildStdin {                        // write end of the child's stdin pipe; impl io::Write + io::Close, io::AsyncWrite + io::AsyncClose
@@ -229,13 +235,48 @@ impl SignalError {
 // + Display, Debug, Error, PartialEq, Eq, Clone
 ```
 
-`on_signal` 的處理常式不在訊號情境（訊號處理常式內部）中執行。執行環境接收訊號後，把它交給專用的分派執行緒 `nabi-signal`，處理常式在那裡像一般函式一樣執行。因此處理常式必須是 `Send`；它會被保存並在每次訊號時呼叫一次，所以也是 `Sync`。它可以配置記憶體或取得鎖。對同一個訊號再次呼叫 `on_signal` 會取代處理常式。沒有處理常式的 `SIGTERM`、`SIGINT` 或 `SIGHUP` 在行程因其結束之前仍會寫出 stdout 緩衝區（[2.23.8](../200-core/223-io.md#2238-標準串流)）；有處理常式時，是否結束行程由處理常式決定，`exit` 會排清緩衝區。`Signal` 在每個作業系統上都能指稱訊號。`process_group(pgid)`（`CommandExt`，unix）把子行程放入該行程群組（`0` 表示以子行程的 pid 建立新群組）。
+`on_signal` 的處理常式不在訊號情境（訊號處理常式內部）中執行。執行環境接收訊號後，把它交給專用的分派執行緒 `nabi-signal`，處理常式在那裡像一般函式一樣執行。因此處理常式必須是 `Send`；它會被保存並在每次訊號時呼叫一次，所以也是 `Sync`。它可以配置記憶體或取得鎖。對同一個訊號再次呼叫 `on_signal` 會取代處理常式。沒有處理常式的 `SIGTERM`、`SIGINT` 或 `SIGHUP` 在行程因其結束之前仍會寫出 stdout 緩衝區（[2.23.8](../200-core/223-io.md#2238-標準串流)）；有處理常式時，是否結束行程由處理常式決定，`exit` 會排清緩衝區。`Signal` 在每個作業系統上都能指稱訊號。`Command::process_group` 與 `Child::signal_group` 對子行程及其啟動的行程一併傳送訊號（3.6.6）。
 
-在 Windows 上，主控台事件對應到訊號：Ctrl-C → `Interrupt`（2），主控台關閉 / 登出 / 關機 → `Hangup`（1）。Ctrl-Break 沒有對應的 `Signal`；由 `os::windows::process::on_ctrl_break` 轉送（[3.10.7](310-os.md#3107-oswindowsprocessctrl-break)）。`send_signal` 只傳送 `Signal::Kill`（即 `TerminateProcess`），`raise` 只引發 `Interrupt` 與 `Hangup`；其他任何 `Signal` 都是 `IoError`（`Unsupported`），而對 `Interrupt` 或 `Hangup` 以外的訊號呼叫 `on_signal` 會得到 `SignalError`。
+在 Windows 上，主控台事件對應到訊號：Ctrl-C → `Interrupt`（2），主控台關閉 / 登出 / 關機 → `Hangup`（1）。Ctrl-Break 沒有對應的 `Signal`；由 `os::windows::process::on_ctrl_break` 轉送（[3.10.7](310-os.md#3107-oswindowsprocessctrl-break)）。`send_signal` 只傳送 `Signal::Kill` 與 `Signal::Terminate`（兩者皆為 `TerminateProcess`，結束代碼 1），`raise` 只引發 `Interrupt` 與 `Hangup`；其他任何 `Signal` 都是 `IoError`（`Unsupported`），而對 `Interrupt` 或 `Hangup` 以外的訊號呼叫 `on_signal` 會得到 `SignalError`。
 
 大多數使用者永遠不需要碰這些。只有在必須正面處理訊號的地方，例如常駐程式、伺服器與互動式 CLI，才需要這些工具。
 
-## 3.6.6. 平台可用性
+## 3.6.6. 行程群組與虛擬終端機
+
+```nabi
+impl Command {
+    fn process_group(self, pgid: i32) -> Command;
+    fn pty(self, size: terminal::Size) -> Command;
+}
+impl Child {
+    fn take_pty(ref self) -> Pty | none;
+    fn signal_group(self, sig: Signal) throws (IoError);
+}
+impl ChildHandle {
+    fn signal_group(self, sig: Signal) throws (IoError);
+}
+
+struct Pty { /* opaque: the terminal's ends */ }
+
+impl Pty {
+    fn resize(self, size: terminal::Size) throws (IoError);
+    fn close(self) throws (IoError);
+}
+impl io::Read for Pty { ... }            // and io::Write, io::AsyncRead, io::AsyncWrite
+impl io::Close for Pty { ... }
+impl Drop for Pty { ... }                // releases on an error path
+```
+
+`process_group(pgid)` 把子行程放入行程群組 `pgid`；`0` 表示建立由子行程帶領的新群組。之後 `signal_group` 對整個群組傳送訊號：子行程，以及它啟動且仍留在群組中的每個行程，這些是 `send_signal` 碰不到的。沒有帶領自己群組的子行程（沒有 `process_group`、`setsid` 或 `pty`）會得到 `InvalidInput`。與 `send_signal` 一樣，子行程正在被回收時它不做任何事。
+
+在 Windows 上，`process_group` 只接受 `0`（其他值會讓 spawn 擲回 `Unsupported`）：子行程在新的主控台行程群組（`CREATE_NEW_PROCESS_GROUP`）中啟動，並位於一個容納它及其啟動的一切行程的工作物件中。`signal_group(Kill)` 與 `signal_group(Terminate)` 結束工作中的每個行程（`TerminateJobObject`，結束代碼 1）；`signal_group(Interrupt)` 對該群組傳送 Ctrl-C（`GenerateConsoleCtrlEvent`），新群組會忽略它，除非其程式重新啟用 Ctrl-C（Nabi 程式安裝 `on_signal(Signal::Interrupt, ..)` 即會重新啟用）。其他任何 `Signal` 都是 `Unsupported`。
+
+`pty(size)` 在大小為 `size`（[3.14](314-terminal.md)）的新虛擬終端機上執行子行程。子行程的標準輸入、輸出與錯誤都是該終端機，因此 `stdin` / `stdout` / `stderr` 設定會被忽略，`take_pty` 給出另一端。寫入 `Pty` 的內容是子行程收到的鍵入輸入，從中讀出的是終端機的輸出，包含跳脫序列；當子行程與終端機上的其他所有使用者都放開終端機後，讀取結束（0）。`resize` 把新大小告訴子行程。`close` 掛斷終端機。`Pty` 與 `File` 一樣是 affine 的，由取走它的一方關閉。請搭配 `spawn` 使用：`output` 與 `status` 會立即關閉終端機。一個 `Pty` 值同時負責讀與寫；目前還沒有 `split`。
+
+- Unix：`posix_openpt`。子行程帶領一個以該終端機為控制終端機的新工作階段，因此也帶領一個行程群組，`signal_group` 可以到達它。`resize` 是 `TIOCSWINSZ`，終端機的前景群組會收到 `SIGWINCH`；`close` 對仍在執行的工作階段傳送 `SIGHUP`。
+- Windows（10 1809 及以後）：虛擬主控台（`CreatePseudoConsole`）；更早的 Windows 擲回 `Unsupported`。讀到的是主控台對子行程輸出的繪製結果（游標移動與重繪，而不是子行程寫出的原始位元組）。子行程結束時主控台關閉，讀完其最後的輸出後讀取結束。`resize` 是 `ResizePseudoConsole`，子行程結束後不做任何事。
+
+## 3.6.7. 平台可用性
 
 各平台的支援：
 
@@ -245,6 +286,8 @@ impl SignalError {
 | `posix_spawn`    | ✓          | ✓     | （CreateProcess） | ✗    |
 | `pidfd`          | linux 5.3+（`os::linux`） | ✗ | ✗         | ✗    |
 | `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
+| `process_group`  | ✓          | ✓     | 僅 `0`（工作物件） | ✗ |
+| `pty`            | ✓          | ✓     | 10 1809+（虛擬主控台） | ✗ |
 | 訊號處理常式   | ✓          | ✓     | （有限）       | ✗    |
 | `process::id()`  | ✓          | ✓     | ✓               | 觸發 panic（wasm32） |
 
