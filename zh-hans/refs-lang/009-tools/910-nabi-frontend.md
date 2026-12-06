@@ -447,6 +447,7 @@ Vendor {
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | 仓库的裸克隆（每个 url 一个）                           |
 | `cache/registry/db/<repo>-<hash>/`         | 注册表索引的裸克隆（每个索引一个）                      |
+| `cache/registry/sparse/<name>-<hash>/`     | 稀疏索引的文件（最后一次获取时的样子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a） |
 | `cache/registry/src/<sha256>/`             | 注册表包的文件，来自注册表中具有该 SHA-256 的压缩包（9.10.4a）；不会再次获取 |
 | `cache/git/checkouts/<commit>/`            | 某个提交的检出。使用前按树哈希验证，不一致时重新检出    |
 | `cache/scripts/<hash>/`                    | 脚本的 `nabi.lock` 和 `target/`；`<hash>` 涵盖脚本的路径，以及它所到达的每个文件的路径和块（[9.10.7](#9107-单文件脚本的内联清单)） |
@@ -482,7 +483,22 @@ Vendor {
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- 每个键是一个索引 url（忽略末尾的 `/`），其值是内容相同的镜像的 git url。`nabi` 从镜像获取索引；其余一切，包括锁文件（9.10.3）、令牌和消息，都指称索引本身。文件不存在时不进行替换；`nabi` 不认识的字段被跳过。
+- 每个键是一个索引 url（忽略末尾的 `/`），其值是内容相同的镜像的 url：git url，或稀疏索引（`sparse+https://..`，见下文）。`nabi` 从镜像获取索引；其余一切，包括锁文件（9.10.3）、令牌和消息，都指称索引本身。文件不存在时不进行替换；`nabi` 不认识的字段被跳过。
+
+### 稀疏索引
+
+url 为 `sparse+https://<host>/<path>` 的索引，或其镜像的 url 为此形式的索引，是**稀疏索引**：索引的文件（见下文索引格式）各自通过 HTTPS 在该 url 下的对应路径提供（`<url>/config.nabion`、`<url>/ge/om/geom`、`<url>/native/..`）。`nabi` 只获取它读取的文件，而不是整个索引。
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- 获取索引（需要索引的解析、`nabi update`、`add`、`search`、`publish` 等）会获取其 `config.nabion`；没有它是错误（`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``）。此后，每个文件在该次运行中第一次被读取时获取，至多一次。
+- 文件连同获取时附带的 `ETag` 和 `Last-Modified` 缓存在 `cache/registry/sparse/<name>-<hash>/<path>`。下次获取它时，以 `If-None-Match` 和 `If-Modified-Since` 发送它们；304 保留缓存的文件，200 替换它，404 或 410 表示索引中没有该文件（缓存的副本被删除）。其他任何状态，或无法连接主机，都是错误。
+- 不获取时读取缓存的文件，与缓存的 git 索引相同：锁定的构建读取它们，`--offline` 只读取它们。`config.nabion` 已缓存时，索引视为已缓存。文件未缓存的包在获取索引之前不存在；解析会在那时获取索引，与过时的 git 索引相同（见下文解析）。
+- url 及每次重定向都必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。锁文件、令牌和消息按所写的样子（包括 `sparse+`）指称索引：相同文件的 git 索引和稀疏索引是两个索引。
+- `nabi --offline search` 以及为缺失的包建议的名称只知道缓存的文件。
+- 各行的检查与 git 索引相同：检出后检查 `tree`，下载后检查 `archive`。
 
 ### 索引格式
 

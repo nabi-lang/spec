@@ -458,6 +458,7 @@ Vendor {
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | 저장소의 bare clone(url마다 하나)                      |
 | `cache/registry/db/<repo>-<hash>/`         | 레지스트리 index의 bare clone(index마다 하나)          |
+| `cache/registry/sparse/<name>-<hash>/`     | sparse index의 파일(마지막으로 받은 그대로). 그 `ETag` / `Last-Modified`는 `.meta/` 아래에 둡니다(9.10.4a) |
 | `cache/registry/src/<sha256>/`             | 그 SHA-256의 레지스트리 아카이브에서 푼 레지스트리 패키지의 파일(9.10.4a). 다시 받지 않음 |
 | `cache/git/checkouts/<commit>/`            | 커밋의 checkout. 쓰기 전에 tree 해시로 검증하고, 다르면 다시 풀어 놓음 |
 | `cache/scripts/<hash>/`                    | 스크립트의 `nabi.lock`과 `target/`. `<hash>`는 스크립트의 경로와, 스크립트가 닿는 모든 파일의 경로와 블록을 반영함([9.10.7](#9107-단일-파일-스크립트의-인라인-매니페스트)) |
@@ -493,7 +494,22 @@ pre-release 버전(`1.3.0-beta.1`)은 요구에 같은 major.minor.patch의 pre-
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- 키는 index url(끝의 `/`는 무시)이고, 값은 같은 내용을 가진 미러의 git url입니다. `nabi`는 index를 미러에서 받아 옵니다. 그 밖의 모든 것, 곧 lock(9.10.3), 토큰, 메시지는 index를 적습니다. 파일이 없으면 바꾸지 않고, `nabi`가 모르는 필드는 건너뜁니다.
+- 키는 index url(끝의 `/`는 무시)이고, 값은 같은 내용을 가진 미러의 url입니다. git url이거나 sparse index(`sparse+https://..`, 아래)입니다. `nabi`는 index를 미러에서 받아 옵니다. 그 밖의 모든 것, 곧 lock(9.10.3), 토큰, 메시지는 index를 적습니다. 파일이 없으면 바꾸지 않고, `nabi`가 모르는 필드는 건너뜁니다.
+
+### sparse index
+
+url이 `sparse+https://<host>/<path>`인 index, 또는 미러의 url이 그런 index는 **sparse index**입니다. index의 파일(아래 index 형식)을 각각 그 url 아래의 경로에서 HTTPS로 내줍니다(`<url>/config.nabion`, `<url>/ge/om/geom`, `<url>/native/..`). `nabi`는 index 전체가 아니라 읽는 파일만 받아 옵니다.
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- index를 받아 오면(index가 필요한 해소, `nabi update`, `add`, `search`, `publish` 등) 그 `config.nabion`을 받아 옵니다. 그것이 없으면 오류입니다(`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``). 그 뒤로 각 파일은 그 실행에서 처음 읽을 때, 한 번만 받아 옵니다.
+- 파일은 받을 때 함께 온 `ETag`, `Last-Modified`와 함께 `cache/registry/sparse/<name>-<hash>/<path>`에 둡니다. 다음에 그 파일을 받을 때 이것을 `If-None-Match`, `If-Modified-Since`로 보냅니다. 304이면 캐시된 파일을 그대로 쓰고, 200이면 바꾸며, 404나 410이면 index에 그 파일이 없는 것입니다(캐시된 것은 지웁니다). 그 밖의 상태나 닿지 않는 호스트는 오류입니다.
+- 받아 오지 않으면 캐시된 git index처럼 캐시된 파일을 읽습니다. lock된 빌드는 그것을 읽고, `--offline`은 그것만 읽습니다. `config.nabion`이 캐시되어 있으면 index가 캐시된 것으로 칩니다. 파일이 캐시되지 않은 패키지는 index를 받아 올 때까지 없는 것입니다. 해소는 오래된 git index에서처럼 그때 index를 받아 옵니다(아래 해소).
+- url과 모든 redirect는 `https://`여야 합니다. `http://127.0.0.1`과 `http://localhost`만 예외입니다. lock, 토큰, 메시지는 index를 `sparse+`까지 적힌 그대로 적습니다. 같은 파일의 git index와 sparse index는 서로 다른 index입니다.
+- `nabi --offline search`와 없는 패키지에 제안하는 이름은 캐시된 파일만 압니다.
+- 줄은 git index의 줄처럼 검사합니다. `tree`는 checkout 뒤에, `archive`는 내려받은 뒤에 검사합니다.
 
 ### index 형식
 

@@ -447,6 +447,7 @@ Fetched git sources are kept in `$NABI_HOME/cache/` and shared by all projects.
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | Bare clone of the repository (one per url)              |
 | `cache/registry/db/<repo>-<hash>/`         | Bare clone of a registry index (one per index)            |
+| `cache/registry/sparse/<name>-<hash>/`     | Files of a sparse index as last served, their `ETag` / `Last-Modified` under `.meta/` (9.10.4a) |
 | `cache/registry/src/<sha256>/`             | A registry package's files from the registry's archive with that SHA-256 (9.10.4a); never fetched again |
 | `cache/git/checkouts/<commit>/`            | Checkout of a commit. Verified by tree hash before use, and re-extracted if different |
 | `cache/scripts/<hash>/`                    | `nabi.lock` and `target/` of a script; `<hash>` covers the script's path and the path and block of every file it reaches ([9.10.7](#9107-inline-manifest-for-single-file-scripts)) |
@@ -482,7 +483,22 @@ A requirement without `registry:` (a bare requirement) always means the default 
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- Each key is an index url (a trailing `/` ignored), its value the git url of a mirror that has the same content. `nabi` fetches the index from the mirror; everything else, the lock (9.10.3), tokens and messages, names the index. A missing file is no replacement; fields `nabi` does not know are skipped.
+- Each key is an index url (a trailing `/` ignored), its value the url of a mirror that has the same content: a git url, or a sparse index (`sparse+https://..`, below). `nabi` fetches the index from the mirror; everything else, the lock (9.10.3), tokens and messages, names the index. A missing file is no replacement; fields `nabi` does not know are skipped.
+
+### Sparse indexes
+
+An index whose url is `sparse+https://<host>/<path>`, or whose mirror's is, is a **sparse index**: the files of an index (Index format, below), each served over HTTPS at its path below that url (`<url>/config.nabion`, `<url>/ge/om/geom`, `<url>/native/..`). `nabi` fetches the files it reads, not the whole index.
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- Fetching the index (resolution that needs it, `nabi update`, `add`, `search`, `publish`, ..) fetches its `config.nabion`; one that has none is an error (`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``). After that, each file is fetched when it is first read in that run, at most once.
+- A file is cached at `cache/registry/sparse/<name>-<hash>/<path>` with the `ETag` and `Last-Modified` it came with. The next fetch of it sends them as `If-None-Match` and `If-Modified-Since`; a 304 keeps the cached file, a 200 replaces it, and a 404 or 410 means the index has no such file (a cached one is removed). Any other status, or a host that cannot be reached, is an error.
+- Without a fetch the cached files are read, as a cached git index is: a locked build reads them, and `--offline` reads only them. The index counts as cached when its `config.nabion` is. A package whose file is not cached is absent until the index is fetched; resolution fetches it then, as it does for a stale git index (Resolution, below).
+- The url, and every redirect, must be `https://`, except `http://127.0.0.1` and `http://localhost`. The lock, tokens and messages name the index as written, `sparse+` included: a git index and a sparse index of the same files are two indexes.
+- `nabi --offline search` and the names suggested for a missing package know only the cached files.
+- Lines are checked as those of a git index: `tree` after checkout, `archive` after download.
 
 ### Index format
 
