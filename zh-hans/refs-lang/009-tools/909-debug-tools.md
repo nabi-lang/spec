@@ -470,7 +470,11 @@ cdb -c ".nvload $(nabic --print natvis)" my_binary.exe
 
 ### panic 栈回溯
 
-`NABI_BACKTRACE=1` 或 `full` 使 panic 打印调用栈（[4.14.13](../004-functions/414-throws.md#41413-panic-与致命错误)）。它不需要 `-g`：运行时从对运行时 panic 入口点（`nabi_panic`、`nabi_panic_at`、`nabi_panic_str`、`nabi_try_failed`）的调用开始，沿着 nabic 生成的每个函数都保留的帧指针遍历，并根据 Nabi 的链接器写入每个可执行文件的函数表（`.nabi_symbols`、`__TEXT,__nabi_symbols`，或在 Windows 上作为 `.rdata` 的一部分）为每个返回地址命名：该表按地址排序，记录每个存活 Nabi 函数的地址范围和 Nabi 路径。运行时的字 `nabi_backtrace_symbols` 保存该表相对于自身的偏移，因此该表不需要重定位。
+`NABI_BACKTRACE=1` 或 `full` 使 panic 打印调用栈（[4.14.13](../004-functions/414-throws.md#41413-panic-与致命错误)）。它不需要 `-g`：运行时从对运行时 panic 入口点（`nabi_panic`、`nabi_panic_at`、`nabi_panic_str`、`nabi_try_failed`）的调用开始，沿着 nabic 生成的每个函数都保留的帧指针遍历，并根据 Nabi 的链接器写入每个可执行文件的函数表（`.nabi_symbols`、`__TEXT,__nabi_symbols`，或在 Windows 上作为 `.rdata` 的一部分）为每个返回地址命名：该表按地址排序，记录每个存活 Nabi 函数的地址范围、Nabi 路径及其行表。运行时的字 `nabi_backtrace_symbols` 保存该表相对于自身的偏移，因此该表不需要重定位。
+
+- 行表为每个帧给出该调用的源路径和行号（`at path:line`），在所有优化级别下都有，也不需要 `-g`。nabic 不论调试信息如何都会把行表写入每个目标文件（函数的代码偏移以及该处的路径和行号，只在行号变化处有一行），放在链接器读取、但不放进映像的节中（`.nabi_lines`、`__LD,__nabi_lines`、`.nabilin`）；链接器把存活函数的行连接到函数表，每个路径只放一次。这些路径与 panic 位置显示的路径相同，包括 `--remap-path-prefix`（[9.1.2](901-nabic-cli.md#912-核心子命令)）。内联到函数中的函数体，其行给出该函数中最外层调用的行号，因此帧的位置位于它所命名的函数之中。失败的运行时检查（溢出、除以零）具有该检查所在的行。
+- 代码既不会到达 panic 也不会到达捕获的程序没有该表，大小不增加；否则该表按行（每行几个字节）和路径增长。
+- `std::backtrace` 读取相同的遍历和表（[stdlib 3.15](../../refs-standard-libraries/300-std/315-backtrace.md)）。
 
 - 被内联到调用方中的函数没有自己的帧，因此优化构建显示的帧更少。被折叠的副本（[9.2](902-aot-pipeline.md)）显示保留下来的那个副本的名称。
 - 遍历在第一个不是 Nabi 代码的帧处停止：C 代码和运行时不保留可供遍历的帧指针。

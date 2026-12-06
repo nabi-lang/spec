@@ -1,6 +1,6 @@
 # 3. Std 계층
 
-타깃에 의존하는 영역의 표준 라이브러리입니다. 파일 시스템, 네트워크, 시간, OS 스레드, 환경 변수, 프로세스, 경로, NABION 형식, OS 난수 원천, OS 고유 항목, 플러그인, panic hook, 핫 리로드, 터미널을 다룹니다. 사용자 환경(운영체제 / 플랫폼)에 따라 쓸 수 있는 기능이 다릅니다.
+타깃에 의존하는 영역의 표준 라이브러리입니다. 파일 시스템, 네트워크, 시간, OS 스레드, 환경 변수, 프로세스, 경로, NABION 형식, OS 난수 원천, OS 고유 항목, 플러그인, panic hook, 핫 리로드, 터미널, 백트레이스 캡처를 다룹니다. 사용자 환경(운영체제 / 플랫폼)에 따라 쓸 수 있는 기능이 다릅니다.
 
 ## 위치
 
@@ -38,6 +38,7 @@ use std::thread::Builder;
 - [3.12. `panic::` - panic hook (`set_hook` / `take_hook`)](312-panic.md)
 - [3.13. `reload::` - 핫 리로드 hook과 상태(`point` / `on_reload` / `State`)](313-reload.md)
 - [3.14. `terminal::` - 터미널 크기와 raw 모드 (`size` / `raw_mode`)](314-terminal.md)
+- [3.15. `backtrace::` - 호출 스택 캡처(`Backtrace::capture`)](315-backtrace.md)
 - `wit::` - 생성된 WIT 바인딩이 부르는 component model의 async ABI([1.8](../100-bare/108-wit.md)). 바인딩 내부용입니다. 생성된 코드가 닿을 수 있도록 공개했지만 직접 호출하라고 둔 것은 아닙니다. 여기서 정의하지 않습니다.
 
 ## 인자 규약

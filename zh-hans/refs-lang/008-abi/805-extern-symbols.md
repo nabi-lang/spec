@@ -703,6 +703,15 @@ extern "nabi" {
     fn nabi_panic_set_hook(hook: extern "C" fn(Ptr<u8>, ConstPtr<u8>, usize, ConstPtr<u8>, usize) | null, ud: Ptr<u8>) -> Ptr<u8>;
         // hook(ud, msg, msg_len, at, at_len) runs on every panic after its report;
         // returns the previous ud, for its owner to release
+
+    // backtraces (std::backtrace); a frame is a return address
+    fn nabi_backtrace_mode() -> i32;                       // NABI_BACKTRACE: 0 off, 1 short, 2 full
+    fn nabi_backtrace_capture(out: GcBuf<usize>, cap: usize) -> usize;
+        // the caller's frames into out (at most cap), innermost first; how many
+    fn nabi_backtrace_name(pc: usize) -> str;              // its function's Nabi path, "" when unknown
+    fn nabi_backtrace_file(pc: usize) -> str;              // the call's source path, "" when unknown
+    fn nabi_backtrace_line(pc: usize) -> u32;              // and its line, 0 when unknown
+
     fn nabi_errno_get() -> i32;                            // the saved errno
     fn nabi_errno_set(v: i32);                             // the saved errno and the C library's
     fn nabi_last_error_get() -> u32;                       // the saved GetLastError (0 off Windows)
@@ -742,6 +751,6 @@ extern "nabi" {
 
 适用以下规则。
 
-- 用户代码不得依赖这些符号。它们的签名可能在不另行通知的情况下变更或被移除。标准库与运行时一同发布，并调用其中的一部分（`nabi_free`、`nabi_gc_weak_new`、`nabi_gc_weak_get`、`nabi_gc_pinned`、`nabi_panic_set_hook`，以及 `nabi_handle_*`、`nabi_errno_*`、`nabi_last_error_*`、`nabi_session_*` 和 `nabi_lock_*` 函数）。
+- 用户代码不得依赖这些符号。它们的签名可能在不另行通知的情况下变更或被移除。标准库与运行时一同发布，并调用其中的一部分（`nabi_free`、`nabi_gc_weak_new`、`nabi_gc_weak_get`、`nabi_gc_pinned`、`nabi_panic_set_hook`，以及 `nabi_backtrace_*`、`nabi_handle_*`、`nabi_errno_*`、`nabi_last_error_*`、`nabi_session_*` 和 `nabi_lock_*` 函数）。
 - 它们共用 `nabi_` 前缀，但不包含在 8.5.8 的区域表中。为避免名称冲突，规范中的规范性符号不复用这些名称。
 - `nabi_panic` 不属于本附录。[8.5.7](#857-诊断区域) 中的签名 `nabi_panic(msg: ConstPtr<u8>, msg_len: usize)` 具有权威性，导出不同签名的实现不符合规范。
