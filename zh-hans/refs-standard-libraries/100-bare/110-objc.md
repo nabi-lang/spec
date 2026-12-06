@@ -15,7 +15,7 @@ objc_block  ::= objc_attr "extern" "\"objc\"" "{" method* "}"
 objc_attr   ::= "#[objc::class(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::protocol(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::category(" ident ")]"
-method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ")"
+method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ("," "...")? ")"
                 ("throws" "(" type ")")? ("->" type)? ";"
 ```
 
@@ -70,6 +70,7 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 | `Id<T> \| none` | 对象或 nil；作为参数时只接受 `Id<T>`（可以用 `x.upcast::<T>()` 得到）或 `none` |
 | `Id<NSObject>`（参数） | 任何对象：该参数对任何类 `A` 都是 `Id<A>`；`Id<NSObject> \| none` 接受 `x.as_object()` 或 `none` |
 | `fn(A, ..) -> R`（参数） | 调用该闭包的块（1.10.9） |
+| `fn(A, ..) -> R`（结果） | 调用方法所返回之块的闭包（1.10.9）；可能为 nil 时写 `(fn(A, ..) -> R) \| none` |
 | `bool` | `BOOL`（arm64） |
 | `Sel`、`Class` | `SEL`、`Class` |
 | 其他类型 | 与 `extern "C"` 声明中相同（[1.7](107-ffi.md)）：整数、浮点数、裸指针、按值传递的 `#[repr(C)]` 结构体，`str` 作为以 NUL 结尾的 `char *` |
@@ -78,7 +79,24 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 
 调用方法是安全的，但带有裸指针参数（`Ptr`、`ConstPtr`、`ManyPtr`、`CPtr`）或声明为 `unsafe fn` 的方法除外，它们与 C 函数一样必须在 `unsafe` 中调用。声明本身不会与类核对：错误的声明是未定义行为，与错误的 `extern "C"` 声明一样。
 
-可变参数方法、默认实参、泛型方法和 `async` 方法，以及 `ref self`，都是错误。
+默认实参、泛型方法和 `async` 方法，以及 `ref self`，都是错误。
+
+### 可变参数方法
+
+最后声明了 C 的 `...` 的方法是可变参数方法（`+[NSString stringWithFormat:]`、`+[NSArray arrayWithObjects:]`）：在选择子的实参之后，调用可以接受任意多个类型实现了 `objc::VarArg` 的值，包装函数通过声明为 `R (*)(id, SEL, A.., ...)` 的 `objc_msgSend` 发送它们。
+
+```nabi
+#[objc::category(NSString)]
+extern "objc" {
+    fn stringWithFormat(format: Id<NSString>, ...) -> Id<Self>;
+}
+
+let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2.5);
+```
+
+每个可变实参按顺序占一个 8 字节栈槽，与 clang 在 arm64 Apple（DarwinPCS）上的传法相同：所有可变实参都放在栈上，不放在寄存器中。槽的内容由 `VarArg` 给出：整数和 `char` 按 C 的默认实参提升做符号扩展或零扩展，`bool` 为 `0` / `1`，`f32` 提升为 `f64`，`f64` 按其位模式传递（以便 `%f` 读取），`Id<T>`、`Class`、`Sel` 和 `CPtr<T>` 传其地址；`CPtr::null()` 传 nil，用来结束 `arrayWithObjects:`。一次调用最多传 16 个可变实参；更多时在运行时 panic 并给出方法名（改为传 `NSArray`，或分多次发送）。其他值类型（结构体、`str`）没有实现 `VarArg`：字符串请传 `ns(s)`。
+
+参数 `args: ...T` 是错误，错误会提示改写为 `...`；带 `throws` 的可变参数方法是错误，因为其 `NSError **` 会位于 `...` 之后（去掉 `throws`，在实参中自行传入 `NSError **`）。在非 arm64 的 Apple 目标上（Nabi 没有这样的目标），可变参数方法是错误。
 
 ## 1.10.5. 所有权：`Id<T>`
 
@@ -146,7 +164,26 @@ a.enumerateObjectsUsingBlock(|o, i, stop| { seen.push(f"{i}:{o}"); });
 cmd.addCompletedHandler(|buf| { done.store(buf.status() as i64); });  // on a Metal thread
 ```
 
-块可能在另一个线程上运行（完成处理程序）；这时闭包在那里运行，与任何 C 回调一样附加到运行时（[1.7](107-ffi.md)），并共享它捕获的内容：应当使用线程安全的值（`Atomic`、`Mutex`、通道）。不支持块的块参数，也不支持块结果。
+块可能在另一个线程上运行（完成处理程序）；这时闭包在那里运行，与任何 C 回调一样附加到运行时（[1.7](107-ffi.md)），并共享它捕获的内容：应当使用线程安全的值（`Atomic`、`Mutex`、通道）。
+
+闭包类型 `fn(A, ..) -> R` 的结果是方法所返回的块，以闭包的形式给出。包装函数用 `_Block_copy` 保留该块（对堆块是 retain，对栈块或全局块是复制），方法以 `+1` 返回时（1.10.5）则直接接管；当闭包的副本一个都不剩时，回收器用 `_Block_release` 归还这份副本，因此块可以比返回它的对象活得更久。调用闭包会像 clang 那样调用块的 `invoke`（偏移 16），先传块，再传实参；实参和结果按 1.10.4 的表传递，对象结果按 autorelease 的方式接收。
+
+```nabi
+#[objc::class(NSSortDescriptor)]
+extern "objc" {
+    fn comparator(self) -> fn(Id<NSObject>, Id<NSObject>) -> isize;
+}
+#[objc::class(NSOperation)]
+extern "objc" {
+    fn completionBlock(self) -> (fn()) | none;
+}
+
+let cmp = d.comparator();
+println(cmp(ns("a").as_object(), ns("b").as_object()));  // -1
+match op.completionBlock() { f: fn() => f(), none => {} }
+```
+
+声明为 `fn(..)` 的块结果若返回 nil 会 panic，给出方法名并提示声明为 `(fn(..) -> R) | none`。接受或返回块的块，不论作参数还是结果，都是错误，错误会提示把那个块声明为裸指针（`CPtr<u8>`）并使用 `BlockRef<F>`。闭包参数永远不为 nil：参数写 `(fn(..)) | none` 是错误，错误会提示声明为 `fn(..)`，或者要传 nil 时声明为裸指针。`extern "C" fn(..)` 参数或结果是 C 函数指针，不是块。
 
 `Block<F>` 是 Nabi 拥有的块，用于接受块的 C 函数（`dispatch_block_t`）：`Block::new(f: fn() + Send)` 可在任何线程上运行；`Block::new_main_thread(f: fn())` 接受不必是 `Send` 的闭包，在主线程之外运行时会触发 panic；`b.as_raw()` 是传给 C 参数的块，`b.call()` 调用它，回收器负责释放它（`_Block_release`）。`BlockRef<F>` 是 Objective-C 传入的块：在该次调用期间有效，`r.call()` 调用它，`r.copy() -> Block<F>` 保留它（`_Block_copy`）。
 
@@ -190,13 +227,15 @@ use ns::*;
 | `id`、`id<P>`、`instancetype`、`__kindof C *` | `Id<NSObject>`、`Id<P>`、`Id<Self>`、`Id<C>` |
 | `Class`、`SEL`、`BOOL` | `Class`、`Sel`、`bool` |
 | `NSArray<NSString *> *`，类的类型参数 `ObjectType` | `Id<NSArray>`、`Id<NSObject>`：轻量泛型实参被丢弃 |
-| 块 `void (^)(A)` 参数 | `fn(A)`（1.10.9）；块结果会被跳过并留下注释 |
+| 块 `void (^)(A)` 参数 | `fn(A)`（1.10.9） |
+| 块 `R (^)(A)` 结果 | `fn(A) -> R`，可为空时为 `(fn(A) -> R) \| none`（1.10.9） |
+| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R`（1.10.4）；同时带 `NSError **` 时跳过并留下注释 |
 | 带 `BOOL` 或对象结果的末尾 `NSError **` | `throws (objc::Error)`（1.10.8） |
 | `NS_ENUM(NSInteger, E)`、`NS_CLOSED_ENUM` | `#[repr(transparent)] pub struct E(pub isize)`，带 `Copy`、`Eq`，每个值一个 `const` |
 | `NS_OPTIONS(NSUInteger, O)` | 同样的结构体，带 `\|`、`&` 和 `o.contains(flags)` |
 | `NS_RETURNS_RETAINED`、`NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`、`#[returns_not_retained]` |
 | 比 11.0 新的 `API_AVAILABLE(macos(13.0))` | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`、`API_UNAVAILABLE(macos)`、`@optional` 方法、可变参数方法、`dealloc` / `retain` / `release` / `autorelease` | 不绑定 |
+| `NS_UNAVAILABLE`、`API_UNAVAILABLE(macos)`、`@optional` 方法、`dealloc` / `retain` / `release` / `autorelease` | 不绑定 |
 | 带对象参数或对象结果的 C 函数（`MTLCreateSystemDefaultDevice`） | 基于其 `extern "C"` 声明、接受并返回 `Id` 的函数（带 `NS_RETURNS_RETAINED` 时为 `+1`，否则会 retain） |
 | `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
 

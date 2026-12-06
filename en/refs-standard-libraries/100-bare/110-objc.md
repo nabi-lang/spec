@@ -15,7 +15,7 @@ objc_block  ::= objc_attr "extern" "\"objc\"" "{" method* "}"
 objc_attr   ::= "#[objc::class(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::protocol(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::category(" ident ")]"
-method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ")"
+method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ("," "...")? ")"
                 ("throws" "(" type ")")? ("->" type)? ";"
 ```
 
@@ -70,6 +70,7 @@ A method's selector is its name with each `_` read as the end of a part and a `:
 | `Id<T> \| none` | the object or nil; as a parameter it takes exactly an `Id<T>` (`x.upcast::<T>()` makes one) or `none` |
 | `Id<NSObject>` (parameter) | any object: the parameter is `Id<A>` for any class `A`; `Id<NSObject> \| none` takes `x.as_object()` or `none` |
 | `fn(A, ..) -> R` (parameter) | a block that calls the closure (1.10.9) |
+| `fn(A, ..) -> R` (result) | a closure that calls the block the method returned (1.10.9); `(fn(A, ..) -> R) \| none` when it may be nil |
 | `bool` | `BOOL` (arm64) |
 | `Sel`, `Class` | `SEL`, `Class` |
 | anything else | as in an `extern "C"` declaration ([1.7](107-ffi.md)): integers, floats, raw pointers, `#[repr(C)]` structs by value, `str` as a NUL-terminated `char *` |
@@ -78,7 +79,24 @@ A result declared `Id<T>` that comes back nil panics: "`-[NSArray firstObject]` 
 
 Calling a method is safe, except a method with a raw pointer parameter (`Ptr`, `ConstPtr`, `ManyPtr`, `CPtr`) or one declared `unsafe fn`, which is `unsafe` to call as C functions are. The declarations themselves are not checked against the class: a wrong one is undefined behavior, as a wrong `extern "C"` declaration is.
 
-Variadic methods, default arguments, generic and `async` methods, and `ref self` are errors.
+Default arguments, generic and `async` methods, and `ref self` are errors.
+
+### Variadic methods
+
+A method declared with C's `...` last is variadic (`+[NSString stringWithFormat:]`, `+[NSArray arrayWithObjects:]`): after the selector's arguments, the call takes any number of values whose type implements `objc::VarArg`, and the wrapper sends them through an `objc_msgSend` declared `R (*)(id, SEL, A.., ...)`.
+
+```nabi
+#[objc::category(NSString)]
+extern "objc" {
+    fn stringWithFormat(format: Id<NSString>, ...) -> Id<Self>;
+}
+
+let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2.5);
+```
+
+A variadic argument is one 8-byte stack slot, in order, as clang passes it on arm64 Apple (DarwinPCS): every variadic argument goes on the stack, none in registers. `VarArg` gives the slot: signed integers and `char` sign- or zero-extended as C's default argument promotions say, `bool` as `0` / `1`, `f32` promoted to `f64` and `f64` as its bits (so `%f` reads it), `Id<T>`, `Class`, `Sel` and `CPtr<T>` as their address; `CPtr::null()` passes nil, which ends `arrayWithObjects:`. A call passes at most 16 variadic arguments; more panic at run time with the method's name (pass an `NSArray`, or send more than once). Other value types (structs, `str`) do not implement `VarArg`: pass `ns(s)` for a string.
+
+A parameter `args: ...T` is an error that says to write `...` instead; a variadic method that `throws` is an error, since its `NSError **` would follow the `...` (drop the `throws` and pass the `NSError **` among the arguments). On a non-arm64 Apple target, which Nabi does not have, a variadic method is an error.
 
 ## 1.10.5. Ownership: `Id<T>`
 
@@ -146,7 +164,26 @@ a.enumerateObjectsUsingBlock(|o, i, stop| { seen.push(f"{i}:{o}"); });
 cmd.addCompletedHandler(|buf| { done.store(buf.status() as i64); });  // on a Metal thread
 ```
 
-A block may run on another thread (a completion handler); the closure then runs there, attached to the runtime as any C callback is ([1.7](107-ffi.md)), and shares what it captured: use thread-safe values (`Atomic`, `Mutex`, channels). A block parameter of a block, and a block result, are not supported.
+A block may run on another thread (a completion handler); the closure then runs there, attached to the runtime as any C callback is ([1.7](107-ffi.md)), and shares what it captured: use thread-safe values (`Atomic`, `Mutex`, channels).
+
+A result of closure type `fn(A, ..) -> R` is the block the method returned, as a closure. The wrapper keeps the block with `_Block_copy` (a retain of a heap block, a copy of a stack or global one), or takes it as is when the method returns it `+1` (1.10.5); the collector gives that copy back with `_Block_release` once no copy of the closure is left, so the block outlives the object that returned it. Calling the closure calls the block's `invoke` (at offset 16) with the block first and then the arguments, as clang does; arguments and results cross as the table of 1.10.4 says, an object result taken as autoreleased.
+
+```nabi
+#[objc::class(NSSortDescriptor)]
+extern "objc" {
+    fn comparator(self) -> fn(Id<NSObject>, Id<NSObject>) -> isize;
+}
+#[objc::class(NSOperation)]
+extern "objc" {
+    fn completionBlock(self) -> (fn()) | none;
+}
+
+let cmp = d.comparator();
+println(cmp(ns("a").as_object(), ns("b").as_object()));  // -1
+match op.completionBlock() { f: fn() => f(), none => {} }
+```
+
+A block result declared `fn(..)` that comes back nil panics, naming the method and saying to declare `(fn(..) -> R) | none`. A block that takes or returns a block, as a parameter or a result, is an error that says to declare that block as a raw pointer (`CPtr<u8>`) and use `BlockRef<F>`. A closure parameter is never nil: `(fn(..)) | none` as a parameter is an error that says to declare `fn(..)`, or a raw pointer to pass nil. An `extern "C" fn(..)` parameter or result is a C function pointer, not a block.
 
 `Block<F>` is a block Nabi owns, for a C function that takes one (`dispatch_block_t`): `Block::new(f: fn() + Send)` runs on any thread, `Block::new_main_thread(f: fn())` takes a closure that need not be `Send` and panics if it runs off the main thread; `b.as_raw()` is the block for the C parameter, `b.call()` calls it, and the collector releases it (`_Block_release`). `BlockRef<F>` is a block Objective-C passed in: valid while that call runs, `r.call()` calls it, `r.copy() -> Block<F>` keeps it (`_Block_copy`).
 
@@ -190,13 +227,15 @@ What is bound: every class, protocol and category declared in the named headers'
 | `id`, `id<P>`, `instancetype`, `__kindof C *` | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>` |
 | `Class`, `SEL`, `BOOL` | `Class`, `Sel`, `bool` |
 | `NSArray<NSString *> *`, a class's type parameter `ObjectType` | `Id<NSArray>`, `Id<NSObject>`: lightweight generic arguments are dropped |
-| block `void (^)(A)` parameter | `fn(A)` (1.10.9); a block result is skipped with a comment |
+| block `void (^)(A)` parameter | `fn(A)` (1.10.9) |
+| block `R (^)(A)` result | `fn(A) -> R`, or `(fn(A) -> R) \| none` when nullable (1.10.9) |
+| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R` (1.10.4); skipped with a comment when it also has an `NSError **` |
 | a last `NSError **` with a `BOOL` or object result | `throws (objc::Error)` (1.10.8) |
 | `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM` | `#[repr(transparent)] pub struct E(pub isize)` with `Copy`, `Eq` and a `const` per value |
 | `NS_OPTIONS(NSUInteger, O)` | the same struct with `\|`, `&` and `o.contains(flags)` |
 | `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`, `#[returns_not_retained]` |
 | `API_AVAILABLE(macos(13.0))` newer than 11.0 | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` methods, variadic methods, `dealloc` / `retain` / `release` / `autorelease` | not bound |
+| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` methods, `dealloc` / `retain` / `release` / `autorelease` | not bound |
 | a C function with object parameters or result (`MTLCreateSystemDefaultDevice`) | a function taking and returning `Id`s (`+1` with `NS_RETURNS_RETAINED`, else retained), over its `extern "C"` declaration |
 | `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
 

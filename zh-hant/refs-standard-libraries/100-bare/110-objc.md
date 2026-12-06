@@ -15,7 +15,7 @@ objc_block  ::= objc_attr "extern" "\"objc\"" "{" method* "}"
 objc_attr   ::= "#[objc::class(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::protocol(" ident ("," "extends(" ident ")")? ("," "conforms(" idents ")")? ")]"
               | "#[objc::category(" ident ")]"
-method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ")"
+method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," params)? | params?) ("," "...")? ")"
                 ("throws" "(" type ")")? ("->" type)? ";"
 ```
 
@@ -70,6 +70,7 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 | `Id<T> \| none` | 物件或 nil；作為參數時，恰好接受 `Id<T>`（可用 `x.upcast::<T>()` 產生）或 `none` |
 | `Id<NSObject>`（參數） | 任何物件：參數是任何類別 `A` 的 `Id<A>`；`Id<NSObject> \| none` 接受 `x.as_object()` 或 `none` |
 | `fn(A, ..) -> R`（參數） | 呼叫該閉包的 block（1.10.9） |
+| `fn(A, ..) -> R`（結果） | 呼叫方法所回傳之 block 的閉包（1.10.9）；可能為 nil 時寫 `(fn(A, ..) -> R) \| none` |
 | `bool` | `BOOL`（arm64） |
 | `Sel`, `Class` | `SEL`, `Class` |
 | 其他任何型別 | 與 `extern "C"` 宣告相同（[1.7](107-ffi.md)）：整數、浮點數、原始指標、以值傳遞的 `#[repr(C)]` 結構、以 NUL 結尾的 `char *` 形式的 `str` |
@@ -78,7 +79,24 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 
 呼叫方法是安全的，但帶有原始指標參數（`Ptr`、`ConstPtr`、`ManyPtr`、`CPtr`）或宣告為 `unsafe fn` 的方法除外，這類方法和 C 函式一樣必須在 `unsafe` 中呼叫。宣告本身不會與類別比對檢查：錯誤的宣告是未定義行為，與錯誤的 `extern "C"` 宣告相同。
 
-可變引數方法、預設引數、泛型和 `async` 方法，以及 `ref self`，都是錯誤。
+預設引數、泛型和 `async` 方法，以及 `ref self`，都是錯誤。
+
+### 可變引數方法
+
+最後宣告了 C 的 `...` 的方法是可變引數方法（`+[NSString stringWithFormat:]`、`+[NSArray arrayWithObjects:]`）：在選擇器的引數之後，呼叫可以接受任意多個型別實作了 `objc::VarArg` 的值，包裝函式透過宣告為 `R (*)(id, SEL, A.., ...)` 的 `objc_msgSend` 傳送它們。
+
+```nabi
+#[objc::category(NSString)]
+extern "objc" {
+    fn stringWithFormat(format: Id<NSString>, ...) -> Id<Self>;
+}
+
+let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2.5);
+```
+
+每個可變引數依序佔一個 8 位元組堆疊槽，與 clang 在 arm64 Apple（DarwinPCS）上的傳法相同：所有可變引數都放在堆疊上，不放在暫存器中。槽的內容由 `VarArg` 給出：整數與 `char` 依 C 的預設引數提升做符號擴充或零擴充，`bool` 為 `0` / `1`，`f32` 提升為 `f64`，`f64` 依其位元模式傳遞（以便 `%f` 讀取），`Id<T>`、`Class`、`Sel` 與 `CPtr<T>` 傳其位址；`CPtr::null()` 傳 nil，用來結束 `arrayWithObjects:`。一次呼叫最多傳 16 個可變引數；更多時在執行期 panic 並給出方法名稱（改為傳 `NSArray`，或分多次傳送）。其他值型別（結構、`str`）沒有實作 `VarArg`：字串請傳 `ns(s)`。
+
+參數 `args: ...T` 是錯誤，錯誤會提示改寫為 `...`；帶 `throws` 的可變引數方法是錯誤，因為其 `NSError **` 會位於 `...` 之後（拿掉 `throws`，在引數中自行傳入 `NSError **`）。在非 arm64 的 Apple 目標上（Nabi 沒有這樣的目標），可變引數方法是錯誤。
 
 ## 1.10.5. 所有權：`Id<T>`
 
@@ -146,7 +164,26 @@ a.enumerateObjectsUsingBlock(|o, i, stop| { seen.push(f"{i}:{o}"); });
 cmd.addCompletedHandler(|buf| { done.store(buf.status() as i64); });  // on a Metal thread
 ```
 
-block 可能在其他執行緒上執行（completion handler）；此時閉包在該執行緒上執行，與任何 C 回呼一樣附加到執行環境（[1.7](107-ffi.md)），並共用它所擷取的內容：請使用執行緒安全的值（`Atomic`、`Mutex`、通道）。不支援 block 的 block 參數，也不支援 block 結果。
+block 可能在其他執行緒上執行（completion handler）；此時閉包在該執行緒上執行，與任何 C 回呼一樣附加到執行環境（[1.7](107-ffi.md)），並共用它所擷取的內容：請使用執行緒安全的值（`Atomic`、`Mutex`、通道）。
+
+閉包型別 `fn(A, ..) -> R` 的結果是方法所回傳的 block，以閉包的形式給出。包裝函式用 `_Block_copy` 保留該 block（對堆積 block 是 retain，對堆疊或全域 block 是複製），方法以 `+1` 回傳時（1.10.5）則直接接管；當閉包的副本一個都不剩時，回收器用 `_Block_release` 歸還這份副本，因此 block 可以比回傳它的物件活得更久。呼叫閉包會像 clang 那樣呼叫 block 的 `invoke`（位移 16），先傳 block，再傳引數；引數與結果依 1.10.4 的表傳遞，物件結果依 autorelease 的方式接收。
+
+```nabi
+#[objc::class(NSSortDescriptor)]
+extern "objc" {
+    fn comparator(self) -> fn(Id<NSObject>, Id<NSObject>) -> isize;
+}
+#[objc::class(NSOperation)]
+extern "objc" {
+    fn completionBlock(self) -> (fn()) | none;
+}
+
+let cmp = d.comparator();
+println(cmp(ns("a").as_object(), ns("b").as_object()));  // -1
+match op.completionBlock() { f: fn() => f(), none => {} }
+```
+
+宣告為 `fn(..)` 的 block 結果若回傳 nil 會 panic，給出方法名稱並提示宣告為 `(fn(..) -> R) | none`。接受或回傳 block 的 block，不論作參數還是結果，都是錯誤，錯誤會提示把那個 block 宣告為裸指標（`CPtr<u8>`）並使用 `BlockRef<F>`。閉包參數永遠不為 nil：參數寫 `(fn(..)) | none` 是錯誤，錯誤會提示宣告為 `fn(..)`，或者要傳 nil 時宣告為裸指標。`extern "C" fn(..)` 參數或結果是 C 函式指標，不是 block。
 
 `Block<F>` 是 Nabi 擁有的 block，用於接受 block 的 C 函式（`dispatch_block_t`）：`Block::new(f: fn() + Send)` 可在任何執行緒上執行，`Block::new_main_thread(f: fn())` 接受不必是 `Send` 的閉包，若在主執行緒以外執行則觸發 panic；`b.as_raw()` 是給 C 參數的 block，`b.call()` 呼叫它，回收器負責釋放它（`_Block_release`）。`BlockRef<F>` 是 Objective-C 傳入的 block：在該次呼叫執行期間有效，`r.call()` 呼叫它，`r.copy() -> Block<F>` 保留它（`_Block_copy`）。
 
@@ -190,13 +227,15 @@ use ns::*;
 | `id`, `id<P>`, `instancetype`, `__kindof C *` | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>` |
 | `Class`, `SEL`, `BOOL` | `Class`, `Sel`, `bool` |
 | `NSArray<NSString *> *`、類別的型別參數 `ObjectType` | `Id<NSArray>`、`Id<NSObject>`：輕量泛型引數會被捨棄 |
-| block `void (^)(A)` 參數 | `fn(A)`（1.10.9）；block 結果會以註解標示略過 |
+| block `void (^)(A)` 參數 | `fn(A)`（1.10.9） |
+| block `R (^)(A)` 結果 | `fn(A) -> R`，可為空時為 `(fn(A) -> R) \| none`（1.10.9） |
+| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R`（1.10.4）；同時帶 `NSError **` 時略過並以註解標示 |
 | 最後一個 `NSError **`，搭配 `BOOL` 或物件結果 | `throws (objc::Error)`（1.10.8） |
 | `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM` | `#[repr(transparent)] pub struct E(pub isize)`，具備 `Copy`、`Eq`，每個值一個 `const` |
 | `NS_OPTIONS(NSUInteger, O)` | 同樣的結構，另有 `\|`、`&` 和 `o.contains(flags)` |
 | `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`, `#[returns_not_retained]` |
 | 比 11.0 新的 `API_AVAILABLE(macos(13.0))` | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`、`API_UNAVAILABLE(macos)`、`@optional` 方法、可變引數方法、`dealloc` / `retain` / `release` / `autorelease` | 不繫結 |
+| `NS_UNAVAILABLE`、`API_UNAVAILABLE(macos)`、`@optional` 方法、`dealloc` / `retain` / `release` / `autorelease` | 不繫結 |
 | 帶有物件參數或結果的 C 函式（`MTLCreateSystemDefaultDevice`） | 接受並回傳 `Id` 的函式（有 `NS_RETURNS_RETAINED` 時為 `+1`，否則 retain），建立在其 `extern "C"` 宣告之上 |
 | `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
 
