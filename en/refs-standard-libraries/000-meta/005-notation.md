@@ -199,10 +199,10 @@ Stream operations get their twins from traits, not from methods of each type: a 
 | Type | Async traits | Inherent twins |
 |---|---|---|
 | `File` | `AsyncRead`, `AsyncWrite`, `AsyncSeek`, `AsyncClose` | `open_async` and the other open functions, `sync_all_async`, `set_len_async`, `metadata_async`, `lock_exclusive_async`, `lock_shared_async` (`unlock` never waits) |
-| `TcpStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async` |
+| `TcpStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `peek_async` |
 | `TcpListener` | `AsyncClose` | `accept_async` |
-| `UdpSocket` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_to_async`, `recv_from_async` |
-| `Socket` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `accept_async`, `shutdown_async`, `send_to_async`, `recv_from_async` |
+| `UdpSocket` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async` |
+| `Socket` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `accept_async`, `shutdown_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async` |
 | `UnixStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` |
 | `UnixListener` | `AsyncClose` | `accept_async` |
 | `UnixDatagram` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` |

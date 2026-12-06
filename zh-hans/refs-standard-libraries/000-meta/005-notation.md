@@ -199,10 +199,10 @@ let z = x + y;        //→ 4.0 (f64)
 | 类型 | 异步 trait | 固有孪生版本 |
 |---|---|---|
 | `File` | `AsyncRead`、`AsyncWrite`、`AsyncSeek`、`AsyncClose` | `open_async` 及其他打开函数、`sync_all_async`、`set_len_async`、`metadata_async`、`lock_exclusive_async`、`lock_shared_async`（`unlock` 从不等待） |
-| `TcpStream` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`shutdown_async` |
+| `TcpStream` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`shutdown_async`、`peek_async` |
 | `TcpListener` | `AsyncClose` | `accept_async` |
-| `UdpSocket` | `AsyncClose` | `connect_async`、`send_async`、`recv_async`、`send_to_async`、`recv_from_async` |
-| `Socket` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`accept_async`、`shutdown_async`、`send_to_async`、`recv_from_async` |
+| `UdpSocket` | `AsyncClose` | `connect_async`、`send_async`、`recv_async`、`send_to_async`、`recv_from_async`、`peek_async`、`peek_from_async` |
+| `Socket` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`accept_async`、`shutdown_async`、`send_to_async`、`recv_from_async`、`peek_async`、`peek_from_async` |
 | `UnixStream` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`shutdown_async`、`send_with_fd_async`、`recv_with_fd_async` |
 | `UnixListener` | `AsyncClose` | `accept_async` |
 | `UnixDatagram` | `AsyncClose` | `connect_async`、`send_async`、`recv_async`、`send_with_fd_async`、`recv_with_fd_async` |
