@@ -122,7 +122,7 @@ const HEX: Codec;                      // Hex, PresentOptional
 const HEX_NO_PAD: Codec;               // Hex, Absent
 ```
 
-`base32::encode`는 5바이트마다 5비트 값 여덟 개로 나누고 값마다 글자 하나를 씁니다. 마지막 묶음이 1, 2, 3, 4바이트이면 글자는 2, 4, 5, 7개이고, `=`로 8개까지 패딩할 수 있습니다. `Alphabet::Standard`는 RFC 4648 6절(`A`-`Z`, `2`-`7`)이고, `Alphabet::Hex`는 7절의 base32hex(`0`-`9`, `A`-`V`)로, 텍스트가 인코딩한 바이트와 같은 순서로 정렬됩니다. `base32::Padding`은 `base64::Padding`과 같은 타입이고 뜻도 같습니다([2.22.2](#2222-base64)). 함수, `encoded_len`, `decoded_len_max`, `_into` 형태도 base64와 똑같이 동작합니다.
+`base32::encode`는 5바이트마다 5비트 값 여덟 개로 나누고 값마다 글자 하나를 씁니다. 마지막 묶음이 1, 2, 3, 4바이트이면 글자는 2, 4, 5, 7개이고, `=`로 8개까지 패딩할 수 있습니다. `Alphabet::Standard`는 RFC 4648 6절(`A`-`Z`, `2`-`7`)이고, `Alphabet::Hex`는 7절의 base32hex(`0`-`9`, `A`-`V`)로, 텍스트가 인코딩한 바이트와 같은 순서로 정렬됩니다. 패딩 방식은 `base64::Padding`을 그대로 쓰고 뜻도 같습니다([2.22.2](#2222-base64)). 함수, `encoded_len`, `decoded_len_max`, `_into` 형태도 base64와 똑같이 동작합니다.
 
 | 입력       | `STANDARD`           | `HEX`                |
 |------------|----------------------|----------------------|

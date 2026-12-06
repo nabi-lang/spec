@@ -122,7 +122,7 @@ const HEX: Codec;                      // Hex, PresentOptional
 const HEX_NO_PAD: Codec;               // Hex, Absent
 ```
 
-`base32::encode` takes each 5 bytes as eight 5-bit values and writes one character per value. A final group of 1, 2, 3 or 4 bytes gives 2, 4, 5 or 7 characters, which `=` may pad to 8. `Alphabet::Standard` is RFC 4648 section 6 (`A`-`Z`, `2`-`7`); `Alphabet::Hex` is base32hex, section 7 (`0`-`9`, `A`-`V`), whose text sorts in the order of the bytes it encodes. `base32::Padding` is `base64::Padding` with the same meaning ([2.22.2](#2222-base64)), and the functions, `encoded_len`, `decoded_len_max` and the `_into` forms work as base64's.
+`base32::encode` takes each 5 bytes as eight 5-bit values and writes one character per value. A final group of 1, 2, 3 or 4 bytes gives 2, 4, 5 or 7 characters, which `=` may pad to 8. `Alphabet::Standard` is RFC 4648 section 6 (`A`-`Z`, `2`-`7`); `Alphabet::Hex` is base32hex, section 7 (`0`-`9`, `A`-`V`), whose text sorts in the order of the bytes it encodes. The padding policy is `base64::Padding` itself, with the same meaning ([2.22.2](#2222-base64)), and the functions, `encoded_len`, `decoded_len_max` and the `_into` forms work as base64's.
 
 | Input      | `STANDARD`           | `HEX`                |
 |------------|----------------------|----------------------|

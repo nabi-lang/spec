@@ -122,7 +122,7 @@ const HEX: Codec;                      // Hex, PresentOptional
 const HEX_NO_PAD: Codec;               // Hex, Absent
 ```
 
-`base32::encode` 把每 5 個位元組分成八個 5 位元的值，每個值寫一個字元。最後一組為 1、2、3 或 4 個位元組時得到 2、4、5 或 7 個字元，可以用 `=` 填補到 8 個。`Alphabet::Standard` 是 RFC 4648 第 6 節（`A`-`Z`、`2`-`7`）；`Alphabet::Hex` 是第 7 節的 base32hex（`0`-`9`、`A`-`V`），其文字的排序與所編碼位元組的順序一致。`base32::Padding` 就是 `base64::Padding`，意義相同（[2.22.2](#2222-base64)）；各函式、`encoded_len`、`decoded_len_max` 與 `_into` 形式的行為都與 base64 相同。
+`base32::encode` 把每 5 個位元組分成八個 5 位元的值，每個值寫一個字元。最後一組為 1、2、3 或 4 個位元組時得到 2、4、5 或 7 個字元，可以用 `=` 填補到 8 個。`Alphabet::Standard` 是 RFC 4648 第 6 節（`A`-`Z`、`2`-`7`）；`Alphabet::Hex` 是第 7 節的 base32hex（`0`-`9`、`A`-`V`），其文字的排序與所編碼位元組的順序一致。填補方式直接使用 `base64::Padding`，意義相同（[2.22.2](#2222-base64)）；各函式、`encoded_len`、`decoded_len_max` 與 `_into` 形式的行為都與 base64 相同。
 
 | 輸入       | `STANDARD`           | `HEX`                |
 |------------|----------------------|----------------------|
