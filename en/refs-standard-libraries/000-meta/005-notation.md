@@ -230,7 +230,7 @@ A function whose result has an order states it:
 | `Set::union`, `Set::symmetric_difference` | the members from `self` in its order, then those only in `other` in its order |
 | `Set::intersection`, `Set::difference` | `self`'s order |
 | `fs::walk` | depth first in pre-order (a directory before its entries), each directory's entries sorted by name |
-| `net::resolve` | the system resolver's order, its preferred address first |
+| `net::resolve`, `net::resolve_async` | the system resolver's order, its preferred address first |
 | `env::vars`, `env::vars_os` | the order the OS keeps the environment in; not sorted |
 | `task::race` | the first task to finish wins; tasks found finished at the same wake-up go to the lowest index; the others are cancelled |
 | `task::select` | polled in list order; a tie goes to the lower index |

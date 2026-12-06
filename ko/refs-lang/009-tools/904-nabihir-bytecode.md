@@ -32,6 +32,8 @@ NABIHIR file (little-endian):
 |    gc type offset       varint    |
 |    gc type count        varint    |
 |    features  varint n, n × str    |
+|    deps      varint n, n × str    |
+|    sha256 (optional)    str       |  full package hash
 +-----------------------------------+
 |  Body (at body_offset)            |
 |    file count           varint    |
@@ -83,6 +85,8 @@ PrefixVarInt이고 LEB128의 변형입니다. 첫 바이트 앞쪽에 이어지�
 | source dir       | 빌드 때 패키지 소스가 있던 디렉터리. 본문 파일 경로의 기준. 다운스트림은 디스크가 아니라 본문을 읽음 |
 | gc type offset / count | 이 패키지의 GC 타입 id 구간 `[offset, offset + count)` (9.4.8)              |
 | features         | 패키지를 빌드할 때 쓴 `feature` cfg 값. 다운스트림은 빌드의 다른 cfg와 이 feature 값으로 본문을 파싱함 |
+| deps             | 빌드에 쓴 패키지(`--extern` 이름). 파일을 렉싱할 때 이 패키지들의 `pub` 연산자 토큰을 씀 |
+| sha256           | 패키지 해시 전체(16진 64자리)이며 앞 8자리가 `hash`. 모듈 디스크립터가 담는 값([8.12.3](../008-abi/812-module-abi.md#8123-moduledesc)). 0.1.14부터 씀. 읽는 쪽은 meta가 그 앞에서 끝나지 않을 때만 읽고, 비었거나 없으면 모르는 것으로 봄 |
 
 ## 9.4.7. Body
 

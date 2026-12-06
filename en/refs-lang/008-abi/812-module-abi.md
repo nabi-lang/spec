@@ -19,7 +19,7 @@ All pointers are absolute and fixed by the operating system's relocations. A `St
 |-------|------|---------|
 | `magic` | `u32` | `"NABM"` as a little-endian `u32` |
 | `version` | `u16` | 1 |
-| `flags` | `u16` | `HOST` 1, `PLUGIN` 2, `HOT` 4 (a hot-reload build), `NO_UNLOAD` 8 (gave a C callback of its own code out) |
+| `flags` | `u16` | `HOST` 1, `PLUGIN` 2, `HOT` 4 (a hot-reload build), `NO_UNLOAD` 8 (gave a C callback of its own code out), `FULL_HASH` 16 (every `PkgDesc.sha256` is the full package hash) |
 | `hot_version` | `u64` | 0 unless `HOT` |
 | `text_lo`, `text_hi` | `usize` | The module's code is `[text_lo, text_hi)` |
 | `toolchain` | `Str` | The compiler id; every module of a process has the same one |
@@ -40,7 +40,7 @@ The parts:
 
 | Structure | Fields |
 |-----------|--------|
-| `PkgDesc` | `name: Str`, `version: Str`, `pkg8: [u8; 8]` (the hex digits of the package hash in its `_Y` symbols, [9.5](../009-tools/905-symbol-mangling.md)), `sha256: [u8; 32]` (the package's full content hash) |
+| `PkgDesc` | `name: Str`, `version: Str`, `pkg8: [u8; 8]` (the hex digits of the package hash in its `_Y` symbols, [9.5](../009-tools/905-symbol-mangling.md)), `sha256: [u8; 32]` (the package's full content hash, whose first 4 bytes `pkg8` writes in hex; with `FULL_HASH` unset only those 4 are set and the rest is 0) |
 | `Import` | `sym: Str` (the mangled name), `sig: u64`, `slot: *mut usize`, `kind: usize` (`FN` 0, `DATA` 1, `HOT_FN` 2) |
 | `Export` | `sym: Str`, `path: Str` (`enemies::spawn` for a `pub` non-generic function or static, else empty), `sig: u64`, `addr: usize`, `kind: usize` (as `Import`, plus `FN_VALUE` 3: a function's value thunk), `sig_text: Str` (the type `sig` hashes as `type_name` writes it, `fn(i32) -> List<str>`, for error messages; empty when `sig` is 0) |
 | `GcTypes` | `tables: *const *const u8`, `ids: *mut u32`, `n: u32`, `reserved: u32` |
@@ -51,6 +51,10 @@ The parts:
 | `FnRange` | `start: u32` (from `text_lo`), `len: u32`, `frame: *const u8`, `reserved: usize` |
 
 `sig` is the first 64 bits of SHA-256 over the canonical signature text written with type keys, such as `fn(Y3f8a1c2b:game::Player, i32) -> str`. For data it is the hash of the static's type key. A `FN` import is called through a stub that jumps through `slot`; a `DATA` import's `slot` holds the data's address.
+
+A package under `needs` is provided when a module of the process lists it under `provides` with the same `pkg8` and the same `sha256`: all 32 bytes when both descriptors have `FULL_HASH`, else the first 4. Without such an entry, a module that exports a symbol of that `pkg8` provides it, unless both descriptors have `FULL_HASH` and an entry of the same `pkg8` has another `sha256`: that is other sources of the package whose 8 digits are the same, and the load fails with a missing package.
+
+`FULL_HASH` is a flag, not a new `version`: the layout is the same, `version` counts only appended fields, and a loader that refuses another `version` reports that the file is not a plugin before it reads `toolchain`. Toolchains up to 0.1.13 leave the flag unset. A module from one of them is refused by the `toolchain` check ([9.12.6](../009-tools/912-plugins.md#9126-stability-and-errors)), whose message says to rebuild the plugin, so the 4-byte comparison is only for readers of such descriptors.
 
 ## 8.12.4. Runtime entries
 
@@ -78,7 +82,7 @@ A plugin's glue ([8.7](807-code-generation.md)) emits `nabi_module` and the tabl
 
 | Field | Plugin | Host |
 |---|---|---|
-| `flags` | `PLUGIN` | `HOST` |
+| `flags` | `PLUGIN \| FULL_HASH` | `HOST \| FULL_HASH` |
 | `text_lo`, `text_hi` | relocations to `nabi.module.text_lo` / `nabi.module.text_hi`, which the linker defines; the loader takes the code's extent from the mapped image | same |
 | `provides` | its own package and those it bundles ([9.12.2](../009-tools/912-plugins.md#9122-building)) | every package it links but the standard library |
 | `needs` | every other package of the build but the standard library | empty |

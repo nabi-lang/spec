@@ -1,6 +1,6 @@
 # 3. Std 层级
 
-依赖目标的那部分标准库。它涵盖文件系统、网络、时间、操作系统线程、环境变量、进程、路径、NABION 格式、操作系统随机源、操作系统特有的项、插件、panic 钩子和热重载，可用性随用户环境（操作系统 / 平台）而不同。
+依赖目标的那部分标准库。它涵盖文件系统、网络、时间、操作系统线程、环境变量、进程、路径、NABION 格式、操作系统随机源、操作系统特有的项、插件、panic 钩子、热重载、终端和栈回溯捕获，可用性随用户环境（操作系统 / 平台）而不同。
 
 ## 位置
 
@@ -22,7 +22,7 @@ use std::thread::Builder;
 
 ## 模块索引
 
-本层级由以下十三个模块组成。
+本层级由以下十四个模块组成。
 
 - [3.1. `fs::`：文件系统（原子操作、Dir 能力、reflink 复制）](301-fs.md)
 - [3.2. `net::`：TCP / UDP / Unix + TLS 1.3](302-net.md)
@@ -37,6 +37,8 @@ use std::thread::Builder;
 - [3.11. `plugin::`：把插件加载到程序中](311-plugin.md)
 - [3.12. `panic::`：panic 钩子（`set_hook` / `take_hook`）](312-panic.md)
 - [3.13. `reload::`：热重载钩子和状态（`point` / `on_reload` / `State`）](313-reload.md)
+- [3.14. `terminal::`：终端尺寸与 raw 模式（`size` / `raw_mode`）](314-terminal.md)
+- [3.15. `backtrace::`：捕获调用栈（`Backtrace::capture`）](315-backtrace.md)
 - `wit::`：生成的 WIT 绑定所调用的组件模型异步 ABI（[1.8](../100-bare/108-wit.md)）。仅供绑定内部使用：它是公开的，以便生成的代码能够访问，但不应直接调用，本规范也不对它作规定。
 
 ## 参数约定
@@ -171,5 +173,6 @@ fn load_config() throws (ConfigError) -> Config {
 | `std::wit`     | 空                  | ✓             | ✓                   | 空               |
 | `std::os`      | 仅限各自的操作系统（3.10） | 不存在   | 不存在              | 不存在           |
 | `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
+| `std::terminal` | ✓                  | 无终端（3.14） | 无终端（3.14） | 无终端（3.14） |
 
 ✗ 表示该模块可以构建，但其操作在运行时以 `IoErrorKind::Unsupported` 失败；这并不是编译时不存在。`os::unix`、`os::linux` 和 `os::windows` 是例外：它们只存在于各自的目标上。`wit` 在所有目标上都存在，但只在 WASI 目标上有项（“空”）。在浏览器中，stdout / stderr 输出到宿主控制台，stdin 处于 EOF。各模块规范的可用性一节会更详细地给出各平台上的行为。

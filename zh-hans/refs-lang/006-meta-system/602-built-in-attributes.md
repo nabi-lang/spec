@@ -244,7 +244,7 @@ fn strict_zone() { ... }
 
 级别按以下顺序确定，后者覆盖前者：各 lint 的默认级别 < `nabi.nabion` 的 `lints` 字段（经过其 `lints_from` 链之后）（[9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)）< 命令行的 `-A` / `-W` / `-D` < 源代码中的属性（最内层的优先）。`lints` 被视为加在命令行标志之前，因此写在它之后的命令行标志会覆盖它。lint 诊断的代码是 `E0131`。
 
-每个 lint 的默认级别都是 `warn`，例外是 `nan_comparison` 和 `self_assignment`：它们总是错误写法，默认为 `deny`；以及 `missing_docs`，默认为 `allow`。“起始版本”一列是加入该 lint 的版本。
+每个 lint 按它找出的代码类别属于六个组之一，由该组决定默认级别：`correctness`（deny：错误的代码）、`suspicious`（warn：很可能是失误的代码）、`complexity`（warn：什么也不做，或绕弯子做简单事的代码）、`perf`（warn：运行时做多余工作的代码）、`style`（warn：没有按惯常方式写的代码）、`pedantic`（allow：多数代码不需要的更严格检查）。凡是接受 lint 名的地方都可以写组名，设置该组所有 lint 的级别：`-W pedantic`、`#![deny(complexity)]`、`lints` 中的 `"perf": "deny"`，以及语言服务器的 `lints` 设置。一个 lint 还可以属于 `unused` 和 `nonstandard_style`。“起始版本”一列是加入该 lint 的版本。
 
 | lint                     | 起始版本 | 检查内容                                                            |
 |--------------------------|---------|---------------------------------------------------------------------|
@@ -280,9 +280,20 @@ fn strict_zone() { ... }
 | `missing_docs`           | 0.1.0   | 没有 `///` 文档注释的 `pub` 项、固有 impl 的 `pub` 方法、`pub` trait 的方法或内联 `pub mod`；`#[doc(hidden)]` 视为已有文档，trait impl 的方法不检查（allow） |
 | `borrowed_ref_call`      | 0.1.9   | 在函数只借用的 `Drop` 形参（普通数据、未被保留、主体中别处未被读取）上调用 `ref self` 方法：改动随被调用者的副本一起丢失；改用 `ref x`（[stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop释放时的清理)） |
 | `resize_while_iterating` | 0.1.0   | 对 `List` 的 `for x in xs`，其循环体改变了 `xs` 的长度（`push`、`remove` 等），且同一块中其后没有 `break`、`return` 或 `throw`：循环会看到新的长度（[3.13.3](../003-expressions/313-loop-expressions.md#3133-for基于迭代器的重复)） |
+| `needless_bool`          | 0.1.14  | `if c { true } else { false }` 或反过来：这个 `if` 就是 `c`（或 `!c`），直接这样写。作为另一个 `if` 的 `else` 的 `if` 不检查 |
+| `identity_op`            | 0.1.14  | 整数上的 `x + 0`、`0 + x`、`x - 0`、`x * 1`、`1 * x` 或 `x / 1`：值就是 `x`，写 `x`。浮点数（`-0.0 + 0` 是 `0.0`）和复合赋值不检查 |
+| `needless_format`        | 0.1.14  | 只有一个 `{s}`、没有格式说明符、前后没有文字的 `f"{s}"`，且 `s` 是 `str`：只是复制 `s`，写 `s` |
+| `needless_return`        | 0.1.14  | 函数或方法体（生成器除外）的最后一条语句是 `return x;`：以 `x` 结束函数体；末尾写 `return` 也是常见写法（allow） |
+| `too_many_params`        | 0.1.14  | 没有默认值的参数超过 7 个的函数或固有 impl 的方法（不计 `self`）；把它们放进结构体，或给很少改变的参数默认值。trait 的方法不检查（allow） |
 
 | 组                  | 包含                                                                                         |
 |---------------------|----------------------------------------------------------------------------------------------|
+| `correctness`       | deny: `nan_comparison`、`self_assignment` |
+| `suspicious`        | warn: `unreachable_code`、`unused_must_use`、`unused_result`、`ignored_error`、`closed_type_switch`、`deprecated`、`deprecated_safe`、`confusable_idents`、`hidden_chars`、`missing_f_prefix`、`literal_spread_mismatch`、`assoc_type_shadowing`、`borrowed_ref_call`、`resize_while_iterating` |
+| `complexity`        | warn: `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`bool_comparison`、`redundant_cast`、`needless_bool`、`identity_op` |
+| `perf`              | warn: `redundant_clone`、`needless_format` |
+| `style`             | warn: `while_true`、`non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use`、`unused_doc_comments`、`plain_module_doc` |
+| `pedantic`          | allow: `needless_return`、`missing_docs`、`too_many_params` |
 | `unused`            | `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`unreachable_code`、`unused_must_use`、`unused_result`、`unused_doc_comments` |
 | `nonstandard_style` | `non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use` |
 | `warnings`          | 级别为 warn 的所有 lint，包括后续版本加入的                                                  |
@@ -294,7 +305,7 @@ fn strict_zone() { ... }
 
 每条 lint 诊断都会说明其级别从何而来：`` `#[warn(unused_variables)]` on by default ``、`` `-D unused` on the command line ``，级别来自清单时为 `` `"unused_variables": "deny"` in `lints` of nabi.nabion ``，或者用一个标签指向设置该级别的属性。未知的 lint 名或组名会产生警告，警告给出最接近的已知名称，并指向 `nabi lint --list`。在属性、`-A` / `-W` / `-D` 或 `lints` 中写出的已移除 lint（大多已变成错误）会被接受但不起作用；即使在 `-D warnings` 下也不会报告。
 
-`nabi lint --list` 打印所有 lint 及其默认级别和加入的版本，然后打印各组。
+`nabi lint --list` 按组打印所有 lint 及其默认级别和加入的版本，然后打印其他各组。
 
 有些检查结果带有能解决问题的编辑（`while true` -> `loop`，删除未使用的 `use`）；编辑器把它作为快速修复提供，`nabi fix`（[9.10.8](../009-tools/910-nabi-frontend.md#nabi-fix应用修复)）则在整个包中应用这些编辑。
 

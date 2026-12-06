@@ -115,6 +115,8 @@ std   (target-dep; uses core + bare)
 - 3.9. [`random::`: 난수 바이트, 생성기, 분포](300-std/309-random.md)
 - 3.10. [`os::`: 일부 OS에만 있는 것 (`unix` / `linux` / `windows`)](300-std/310-os.md)
 - 3.12. [`panic::`: panic hook (`set_hook` / `take_hook`)](300-std/312-panic.md)
+- 3.14. [`terminal::`: 터미널 크기와 raw 모드 (`size` / `raw_mode`)](300-std/314-terminal.md)
+- 3.15. [`backtrace::`: 호출 스택 캡처 (`Backtrace::capture`)](300-std/315-backtrace.md)
 - `wit::`: 생성된 WIT 바인딩이 호출하는 component model 비동기 ABI([1.8](100-bare/108-wit.md)). 바인딩 내부용이며 여기서 명세하지 않습니다.
 
 ---

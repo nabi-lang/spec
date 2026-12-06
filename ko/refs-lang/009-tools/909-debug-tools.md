@@ -186,7 +186,7 @@ nabic build --message-format=json
 
 span에는 `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `is_primary`, `label`, `line_end`, `col_end`가 있습니다. `line_end` / `col_end`는 span이 끝나는 위치(마지막 문자 바로 다음)이고, `line_start` / `col_start`처럼 코드 포인트로 셉니다. 소스 텍스트가 없으면 `null`입니다. 위치 없이 파일만 아는 진단은 `{"file_name": .., "is_primary": true}`만 둡니다. fix에는 `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `text`, `title`(``convert with `as i32` ``), `line_end`, `col_end`가 있습니다. LSP 서버는 이것을 빠른 수정으로 내놓습니다([9.9.13](#9913-lsp-서버)).
 
-같은 `schema` 안에서는 필드를 더하기만 하고, 빼거나 이름이나 뜻을 바꾸지 않습니다. 그러니 읽는 쪽은 모르는 필드를 무시해야 합니다. 테스트, 벤치, `nabi deps` 레코드([9.9.12](#9912-ci--테스트-통합), [9.10.4](910-nabi-frontend.md#9104-의존성-nabi-add--remove--update--deps))도 각자의 `schema`로 같은 규칙을 따르며, 그 번호는 지금 `1`입니다.
+같은 `schema` 안에서는 필드를 더하기만 하고, 빼거나 이름이나 뜻을 바꾸지 않습니다. 그러니 읽는 쪽은 모르는 필드를 무시해야 합니다. 테스트, 벤치, `nabi deps`, `nabi outdated` 레코드([9.9.12](#9912-ci--테스트-통합), [9.10.4](910-nabi-frontend.md#9104-의존성-nabi-add--remove--update--deps))도 각자의 `schema`로 같은 규칙을 따르며, 그 번호는 지금 `1`입니다.
 
 IDE와 CI 시스템은 이 형식으로 진단을 기계적으로 읽을 수 있습니다.
 
@@ -475,7 +475,11 @@ Visual Studio에서는 이 파일을 `%USERPROFILE%\Documents\Visual Studio 2022
 
 ### panic 백트레이스
 
-`NABI_BACKTRACE=1`이나 `full`이면 panic이 호출 스택을 출력합니다([4.14.13](../004-functions/414-throws.md#41413-panic과-fatal-에러)). `-g`는 필요 없습니다. 런타임은 nabic이 내보내는 모든 함수가 유지하는 프레임 포인터를 따라갑니다. 출발점은 런타임의 panic 진입점(`nabi_panic`, `nabi_panic_at`, `nabi_panic_str`, `nabi_try_failed`)을 부른 호출입니다. 각 반환 주소의 이름은 Nabi의 링커가 모든 실행 파일에 써 넣는 함수 표(`.nabi_symbols`, `__TEXT,__nabi_symbols`, Windows에서는 `.rdata`의 일부)에서 찾습니다. 표에는 살아 있는 Nabi 함수마다 주소 범위와 Nabi 경로가 주소 순으로 들어 있습니다. 런타임의 워드 `nabi_backtrace_symbols`가 자기 위치에서 표까지의 거리를 담으므로 표에는 재배치가 필요 없습니다.
+`NABI_BACKTRACE=1`이나 `full`이면 panic이 호출 스택을 출력합니다([4.14.13](../004-functions/414-throws.md#41413-panic과-fatal-에러)). `-g`는 필요 없습니다. 런타임은 nabic이 내보내는 모든 함수가 유지하는 프레임 포인터를 따라갑니다. 출발점은 런타임의 panic 진입점(`nabi_panic`, `nabi_panic_at`, `nabi_panic_str`, `nabi_try_failed`)을 부른 호출입니다. 각 반환 주소의 이름은 Nabi의 링커가 모든 실행 파일에 써 넣는 함수 표(`.nabi_symbols`, `__TEXT,__nabi_symbols`, Windows에서는 `.rdata`의 일부)에서 찾습니다. 표에는 살아 있는 Nabi 함수마다 주소 범위, Nabi 경로, 줄 표가 주소 순으로 들어 있습니다. 런타임의 워드 `nabi_backtrace_symbols`가 자기 위치에서 표까지의 거리를 담으므로 표에는 재배치가 필요 없습니다.
+
+- 줄 표는 각 프레임에 호출의 소스 경로와 줄(`at path:line`)을 줍니다. 모든 최적화 단계에서, `-g` 없이도 그렇습니다. nabic은 디버그 정보와 상관없이 각 오브젝트에 줄 표를 씁니다(함수의 코드 오프셋과 그 자리의 경로와 줄, 줄이 바뀌는 곳에만 행). 링커가 읽고 이미지에서는 빼는 섹션(`.nabi_lines`, `__LD,__nabi_lines`, `.nabilin`)에 들어가며, 링커는 살아 있는 함수의 행을 함수 표에 붙이고 경로는 한 번씩만 넣습니다. 경로는 panic 위치가 보여 주는 경로와 같습니다(`--remap-path-prefix` 포함, [9.1.2](901-nabic-cli.md#912-핵심-서브명령)). 함수에 인라인된 본문의 행은 그 함수 안의 가장 바깥 호출의 줄을 주므로, 프레임의 위치는 프레임이 가리키는 함수 안에 있습니다. 실패한 런타임 검사(오버플로, 0으로 나누기)는 검사한 줄을 가집니다.
+- 코드가 panic에도 캡처에도 닿지 않는 프로그램에는 표가 없고 크기도 늘지 않습니다. 그 밖에는 표가 줄 행(행마다 몇 바이트)과 경로만큼 커집니다.
+- `std::backtrace`도 같은 걷기와 표를 읽습니다([stdlib 3.15](../../refs-standard-libraries/300-std/315-backtrace.md)).
 
 - 호출한 쪽에 인라인된 함수는 자기 프레임이 없습니다. 그래서 최적화 빌드는 프레임이 더 적게 보입니다. 합쳐진 사본([9.2](902-aot-pipeline.md))은 남은 사본의 이름으로 보입니다.
 - 걷기는 Nabi 코드가 아닌 첫 프레임에서 멈춥니다. C 코드와 런타임에는 따라갈 프레임 포인터가 없습니다.

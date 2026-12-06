@@ -115,6 +115,8 @@ Target-dependent area. Explicit import.
 - 3.9. [`random::` - random bytes, generators and distributions](300-std/309-random.md)
 - 3.10. [`os::` - what only some OSes have (`unix` / `linux` / `windows`)](300-std/310-os.md)
 - 3.12. [`panic::` - the panic hook (`set_hook` / `take_hook`)](300-std/312-panic.md)
+- 3.14. [`terminal::` - terminal size and raw mode (`size` / `raw_mode`)](300-std/314-terminal.md)
+- 3.15. [`backtrace::` - capturing the call stack (`Backtrace::capture`)](300-std/315-backtrace.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](100-bare/108-wit.md)); bindings-internal, not specified here.
 
 ---

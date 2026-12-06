@@ -230,7 +230,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `Set::union`、`Set::symmetric_difference` | 先是来自 `self` 的成员，按其顺序；然后是只在 `other` 中的成员，按其顺序 |
 | `Set::intersection`、`Set::difference` | `self` 的顺序 |
 | `fs::walk` | 深度优先的前序（目录在其条目之前），每个目录的条目按名称排序 |
-| `net::resolve` | 系统解析器的顺序，其首选地址在前 |
+| `net::resolve`、`net::resolve_async` | 系统解析器的顺序，其首选地址在前 |
 | `env::vars`、`env::vars_os` | 操作系统保存环境的顺序；不排序 |
 | `task::race` | 最先完成的任务胜出；同一次唤醒时发现已完成的多个任务中，索引最小的胜出；其他任务被取消 |
 | `task::select` | 按列表顺序轮询；平局时索引较小者胜出 |

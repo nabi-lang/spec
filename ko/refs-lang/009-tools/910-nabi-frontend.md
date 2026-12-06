@@ -9,8 +9,8 @@
 | 서브명령                                                          | 동작                                    |
 |-------------------------------------------------------------------|-----------------------------------------|
 | `new`, `init`                                                     | 패키지 생성(9.10.2)                     |
-| `add`, `remove`, `update`, `deps`                                 | 의존성(9.10.4)                          |
-| `search`, `publish`, `yank`, `login`, `logout`                    | 레지스트리 패키지(9.10.4a)               |
+| `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`   | 의존성(9.10.4)                          |
+| `search`, `publish`, `yank`, `owner`, `login`, `logout`           | 레지스트리 패키지(9.10.4a)               |
 | `env`                                                             | 환경(9.10.5)                            |
 | `component`                                                       | 선택 구성 요소: 네트워크 없는 빌드를 위한 공식 패키지(9.10.4a) |
 | `toolchain`, `cache`                                              | toolchain과 그 빌드 캐시(9.10.6)        |
@@ -19,6 +19,7 @@
 | `test`, `bench`                                                   | `nabic`가 의존성을 붙여 하네스를 빌드하고, `nabi`가 실행([9.1](901-nabic-cli.md)) |
 | `run`, `dev`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc` | 도구. 의존성을 붙임(9.10.8)             |
 | `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | 도구. 의존성 없음(9.10.8)        |
+| `watch`                                                           | 패키지가 바뀌면 명령을 다시 실행(9.10.8) |
 | `cc`                                                              | C 컴파일러 `nabicc`. 인자는 그대로([9.13](913-c-compiler.md)) |
 | `version`, `help`                                                 | 버전, 도움말(아래)                      |
 | (없음)                                                            | `nabi repl`과 같음. REPL 시작           |
@@ -27,7 +28,7 @@
 
 - 의존 패키지마다 `--extern name=<source directory>`. `nabi.lock`을 따라 준비하고, 의존되는 쪽이 의존하는 쪽보다 앞에 옵니다(`nabi deps`가 출력하는 순서). 미리 빌드는 `nabic`가 합니다([9.2.3](902-aot-pipeline.md#미리-빌드한-의존-패키지)).
 - 패키지마다 그 의존성마다 `--extern-dep <package>=<name>`(빌드 중인 패키지는 `pkg`). 그래서 각 패키지는 자기 의존성만 봅니다([5.7.14](../005-modules/507-paths.md#5714-패키지-사이-경로)).
-- 패키지 자신의 feature는 `--cfg feature=<f>`로, 각 의존 패키지의 feature는 `--extern-feature <name>=<f>`로 넘깁니다(9.10.4c). build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps의 feature 옵션은 `nabi`가 소비합니다(`--` 앞). 이런 옵션에는 `--features <f,..>`(여러 번 가능, `<dep>/<f>`도), `--all-features`, `--no-default-features`가 있습니다.
+- 패키지 자신의 feature는 `--cfg feature=<f>`로, 각 의존 패키지의 feature는 `--extern-feature <name>=<f>`로 넘깁니다(9.10.4c). build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps / tree의 feature 옵션은 `nabi`가 소비합니다(`--` 앞). 이런 옵션에는 `--features <f,..>`(여러 번 가능, `<dep>/<f>`도), `--all-features`, `--no-default-features`가 있습니다.
 - 매니페스트의 `lints`를 `-A` / `-W` / `-D`로 넘깁니다(인자 앞에). 매니페스트는 경로가 고르는 프로젝트의 것입니다. `.nabi` 파일이면 그 파일 위치나 그 위에서 `src/main.nabi`, `src/lib.nabi`, `nabi.nabion` 중 하나가 있는 가장 가까운 디렉터리입니다. 패키지 `src/` 안의 파일은 그 패키지를 고릅니다([9.1.1](901-nabic-cli.md#911-일반-형태)). `nabi.nabion`이 있는 디렉터리의 그 밖의 단독 파일이 있습니다. 패키지 `src/` 옆의 스크립트나 `nabi.nabion`만 있는 디렉터리의 파일이 그렇습니다. 이런 파일은 그 매니페스트의 `lints`(와 `lints_from`)와 의존성을 쓰는 단일 파일 패키지로 컴파일합니다.
 - 패키지 밖(환경, 스크립트)이면 `--target-dir`에 그 환경이나 스크립트의 `target/`을 넘깁니다.
 
@@ -162,6 +163,7 @@ Package {
                                      // iOS도 정하려면 { macos: "13.0", ios: "16.0" })
     metadata: { docs: { all_features: true } },   // 표, 선택 (다른 도구용)
     publish: true,                   // bool, 선택 (false: `nabi publish` 가 거부)
+    vendor: "vendor",                // 문자열, 선택 (`nabi vendor` 가 의존성을 복사한 곳)
     deps: {                          // 의존 이름 (문자열) -> Dep
         "util": Dep::path("../util"),
         "parser": Dep::git("https://example.com/parser.git", tag: "v1.2"),
@@ -221,6 +223,7 @@ Package {
 - `links`는 패키지가 링크하는 native 라이브러리의 이름입니다. 한 빌드의 두 패키지가 같은 `links`를 쓰면 둘을 밝히는 에러입니다.
 - `default_run`은 `nabi run`이 실행할 실행 파일의 이름입니다. 패키지의 실행 파일은 많아야 하나(`src/main.nabi`, 패키지 이름)이므로 그 이름입니다.
 - `deployment_target`은 패키지의 프로그램이 도는 가장 오래된 macOS로, 숫자로 씁니다(`"13.0"`. 다른 형태는 그것을 보여 주는 에러). 생략하면 `11.0`입니다. 레코드 형태 `{ macos: "13.0", ios: "16.0" }`는 가장 오래된 iOS도 정하며(생략하면 `13.4`, 그보다 낮으면 에러), 각 필드는 선택입니다. `nabi`는 이 값들을 `MACOSX_DEPLOYMENT_TARGET`과 `IPHONEOS_DEPLOYMENT_TARGET`으로 `nabic`에 넘기며, 그 변수가 이미 있으면 그쪽이 우선합니다. 이보다 새로운 Objective-C API는 `objc::available` 안에서만 부릅니다([std 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-가용성과-배포-타깃)).
+- `vendor`는 `nabi vendor`가 git 의존성과 레지스트리 의존성을 복사해 둔 디렉터리로, 매니페스트의 디렉터리 기준입니다. `nabi vendor`가 구분자를 `/`로 하여 적습니다([`nabi vendor`](#nabi-vendor-의존성-복사본)). 이 필드가 있으면 빌드는 그 패키지들을 `nabi.lock`이 고정한 대로 복사본에서 가져오고, 그 패키지들을 위해 index, git 저장소, 아카이브를 가져오지 않습니다. `<dir>/vendor.nabion`이 없으면 에러입니다(`` nabi.nabion says `vendor: "vendor"`, but vendor/vendor.nabion is missing: run `nabi vendor` ``). 이 필드는 빌드하는 패키지만 읽습니다. `nabi update`, 워크스페이스 멤버, 스크립트는 무시합니다.
 - `nabi`가 모르는 필드는 `file:line:col`이 붙은 경고이고(`` unknown field `licence` is ignored; did you mean `license`? ``, 가까운 이름이 있으면 제안), 매니페스트는 그 필드 없이 읽습니다. `nabi publish`는 그 필드를 적은 그대로 `meta`에 담아 보냅니다(9.10.4a). 그래서 새 레지스트리가 그 필드를 쓸 수 있습니다.
 - 다음은 에러입니다. 모르는 `Dep` 종류 / 이름 있는 인자, 중복, 9.10.4c의 규칙을 어기는 `features`, 규칙에 맞지 않는 패키지 이름, NABION이 아닌 문법, `Package { .. }` 하나가 아닌 값, 뒤에 남은 토큰. 진단은 `file:line:col`과 캐럿(^)으로 위치를 보여 줍니다.
 
@@ -307,6 +310,9 @@ nabi add .. <file.nabi>                    # 스크립트의 //! nabion 블록�
 nabi remove [--native] <name> <file.nabi>
 nabi update [name...]
 nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [--format json]
+nabi tree [path] [--depth <n>] [--invert <name>] [--dev] [--features <f,..>] [--all-features] [--no-default-features]
+nabi outdated [--all] [--format json]
+nabi vendor [<dir>] [--no-config]
 ```
 
 - `add` / `remove`는 패키지의 `nabi.nabion`을 고치고, 주석과 배치를 보존합니다. `--dev`는 `dev_deps`에 넣습니다.
@@ -323,6 +329,127 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - 패키지 밖에서 `--env` 없이 이 명령을 실행하면, 패키지 밖에서 쓰는 환경(9.10.5)에 라이브러리가 있을 때 그 환경을 업데이트합니다. 무언가 바뀌었으면 끝에 `` Updated environment `<name>` ``을 출력합니다. 라이브러리가 없으면 에러입니다. `` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``
 - `nabi update`는 `nabi.lock`을 다시 해소하고, `nabi toolchain update`는 toolchain을 교체합니다(9.10.6).
 
+### `nabi tree`: 의존성 트리
+
+`nabi tree`는 `nabi deps`처럼 의존성을 해소하고 트리로 출력합니다. `--dev`와 feature 옵션도 `nabi deps`와 같습니다. 경로는 `nabi run`처럼 프로젝트를 고릅니다. 패키지 밖이거나 `--env`가 있으면 환경을 보여 줍니다(9.10.5). 해소는 빌드처럼 `nabi.lock`을 갱신합니다.
+
+첫 줄은 패키지입니다. `<name> v<version>`이고, `version`이 없으면 이름만, `name`이 없으면 디렉터리 이름입니다. 환경이면 `` environment `<name>` ``입니다. 각 패키지 아래에는 이 빌드에서 그 패키지가 의존하는 패키지가 줄의 순서로 정렬되어 옵니다. 패키지의 줄은 다음과 같습니다.
+
+- `<name> v<version>`. 패키지에 버전이 없으면 버전은 뺍니다.
+- 기본 index가 아니면 출처를 붙입니다. `(git <url>#<commit>)`(커밋은 16진 앞 7자리), `(path <dir>)`(현재 디렉터리 아래면 그 기준), 다른 index는 `(<index url>)`입니다.
+- 코드가 부르는 이름이 패키지 이름과 다르면 ` as <code name>`을 붙입니다(`package`, 9.10.3).
+- 켜진 feature(9.10.4c)가 있으면 ` [<f>, ..]`를 붙입니다.
+
+의존성을 이미 위에 그린 패키지는 다시 나올 때 그 줄 뒤에 ` (*)`를 붙이고, 의존성은 그리지 않습니다.
+
+- `--depth <n>`은 첫 줄 아래로 많아야 `n` 단계까지 그립니다(`0`: 첫 줄만). 정수가 아닌 값은 에러입니다(`` `--depth` takes a number of levels, not `x`: e.g. `nabi tree --depth 1` ``).
+- `--invert <name>`(`-i <name>`)은 트리를 뒤집습니다. 첫 줄은 패키지 `<name>`이고, 각 패키지 아래에는 그 패키지에 의존하는 패키지가 루트까지 옵니다. 그래프에 없는 이름은 에러입니다(`` `nope` is not in the dependency graph; `nabi tree` shows what is ``).
+
+```
+app v0.1.0
+├── geom v0.3.0
+│   └── num v1.1.0
+├── greet (git https://example.com/greet.git#4f0c2a9)
+└── util v0.2.0 (path util) [fast]
+    └── geom v0.3.0 (*)
+```
+
+같은 패키지에서 `nabi tree --invert num`은 다음을 출력합니다.
+
+```
+num v1.1.0
+└── geom v0.3.0
+    ├── app v0.1.0
+    └── util v0.2.0 (path util) [fast]
+        └── app v0.1.0
+```
+
+### `nabi outdated`: 새 버전
+
+`nabi outdated`는 `nabi.lock`이 고정한 레지스트리 패키지를 하나씩 그 index와 비교합니다. lock을 포함해 아무것도 바꾸지 않습니다. 현재 패키지에서 동작하고, 패키지 밖이거나 `--env`가 있으면 환경(9.10.5)에서 동작합니다. 경로는 받지 않습니다. `nabi.lock`이 없으면 에러입니다(`` there is no nabi.lock here: run `nabi update` (or a build) to make one first ``). 패키지마다 두 버전을 찾으며, 둘 다 철회되지 않은 버전입니다.
+
+- `compatible`: 그 패키지에 걸린 모든 요구를 만족하고, `nabi_version`이 실행 중인 `nabi`를 받아들이는([9.10.6 호환성](#호환성)) 가장 새 버전입니다. `nabi update`가 고르는 버전입니다. 요구는 루트의 `deps`와 `dev_deps`, 그리고 lock에 고정된 다른 레지스트리 패키지의 index 줄에 있는 것입니다.
+- `latest`: 가장 새 버전입니다.
+
+index는 해소할 때처럼 가져옵니다. `--offline`이면 캐시한 index를 쓰고, 캐시에 없으면 에러입니다. 기본 index에서는 toolchain이 담은 버전(공식 패키지, 9.10.4a)도 셈에 넣고, index를 얻을 수 없으면 그 버전만 봅니다.
+
+뒤처진 패키지를 나열합니다. 뒤처졌다는 것은 `compatible`이나 `latest`가 고정한 버전보다 새롭거나, 고정한 버전이 철회되었다는 뜻입니다. `--all`이면 lock의 레지스트리 패키지를 모두 나열합니다. 표는 표준 출력으로 나가고, 열은 공백 두 칸으로 나눕니다.
+
+| 열           | 내용 |
+|--------------|------|
+| `name`       | 패키지 |
+| `locked`     | `nabi.lock`이 고정한 버전. 철회되었으면 뒤에 ` (yanked)` |
+| `compatible` | 위와 같음. 없으면 `-` |
+| `latest`     | 위와 같음. 없으면 `-` |
+| `kind`       | 루트의 `deps`나 `dev_deps`가 가리키면 `direct`, 아니면 `transitive` |
+
+```
+name  locked  compatible  latest  kind
+num   1.0.0   1.1.0       2.0.0   direct
+```
+
+뒤처진 패키지가 있으면 note가 뒤따릅니다: `` `nabi update` takes the compatible versions; a newer latest needs its requirement changed in nabi.nabion ``. 나열할 것이 없으면 note는 `all registry dependencies are up to date`나 `no registry dependencies in nabi.lock`입니다. `-q`는 note를 뺍니다. 뒤처진 것이 있든 없든 종료 코드는 `0`입니다.
+
+`--format json`은 대신 JSON 객체를 한 줄에 하나씩 출력합니다. 나열하는 패키지마다 `package` 레코드가 있고, 필드는 `name`, `locked`, `compatible`, `latest`(문자열, 없으면 `null`), `yanked`, `direct`입니다. 마지막 `summary` 레코드의 `outdated`는 뒤처진 패키지의 수입니다(`--all`과 상관없음). 레코드에는 `schema`(지금은 `1`)와 `type`이 있고, JSON 진단의 규칙([9.9.4](909-debug-tools.md#994-진단--에러-메시지))을 따릅니다. 기본값은 `--format human`이고, 다른 값은 에러입니다.
+
+### `nabi vendor`: 의존성 복사본
+
+`nabi vendor`는 의존성 그래프의 git 패키지와 레지스트리 패키지를 모두 패키지 안의 디렉터리 하나에 복사합니다. 그러면 빌드는 패키지들을 거기서 가져오고 아무것도 받지 않습니다.
+
+- `<dir>`(기본값 `vendor`)는 패키지 안의 상대 경로이며 `.`나 `..` 단계가 없어야 합니다. 그 밖의 경로는 에러입니다(`` `../out`: the vendor directory goes inside the package, as a relative path without `..`: e.g. `nabi vendor vendor` ``). 이 명령에는 `nabi.nabion`이 있는 패키지가 필요합니다. 워크스페이스 멤버에서는 에러입니다. 워크스페이스가 함께 쓰는 lock은 아직 복사할 수 없습니다.
+- 빌드처럼 해소하되 복사본은 쓰지 않습니다. 그래서 필요하면 index, git 저장소, 아카이브를 가져오고, `nabi.lock`도 빌드처럼 갱신합니다. 선택 의존과 다른 타깃의 패키지를 포함해 그래프 전체의 패키지를 복사합니다. path 의존성은 복사하지 않습니다. native 패키지도 복사하지 않고 여전히 그 index에서 가져옵니다(note가 이름을 알려 줌).
+- 레지스트리 패키지는 `<dir>/<name>-<version>/`에, git 패키지는 `<dir>/<name>-<commit>/`에 들어갑니다. 커밋은 16진 앞 12자리입니다. `.git` 디렉터리를 뺀 패키지의 파일을 모두 복사하고, `<dir>/vendor.nabion`에 복사본을 적습니다(아래).
+- 새 디렉터리는 `<dir>` 옆에 만든 뒤 그 자리로 옮깁니다. 그래서 실패하면 옛 디렉터리가 그대로 남습니다. 이미 있는 `<dir>`는 `vendor.nabion`이 있거나 비어 있을 때만 바꿉니다. 그 밖에는 에러이고 아무것도 건드리지 않습니다(`` mine exists and is not a vendor directory (no vendor.nabion): move it, or name another: `nabi vendor <dir>` ``).
+- 그다음 `nabi.nabion`에 `vendor: "<dir>"`를 적습니다. 파일의 배치는 유지하고, 이미 그렇게 적혀 있으면 그대로 둡니다. `--no-config`면 `nabi.nabion`을 고치지 않고, 더할 줄을 note로 보여 줍니다. 출력은 `Vendored <n> packages into <dir>`입니다.
+
+`nabi.nabion`에 `vendor`가 있으면(9.10.3) 해소는 패키지를 복사본에서 가져옵니다.
+
+- git 의존성은 `nabi.lock`이 그 url과 `rev` / `tag` / `branch`로 고정한 커밋의 복사본입니다. lock이 그렇게 고정하지 않은 의존성은 에러입니다(`` `greet` is not in nabi.lock (or its source changed); a vendored build takes the locked commits: run `nabi vendor` to lock and copy it ``).
+- 레지스트리 패키지의 버전은 복사해 둔 버전이며, 그 `entry` 줄에서 읽습니다. index는 가져오지 않고, toolchain이 담은 공식 패키지도 쓰지 않습니다. 복사본이 없는 패키지는 에러이고(`` `json` is not vendored in vendor: run `nabi vendor` to copy the dependencies again ``), `nabi.lock`의 버전이 복사되어 있지 않아도 에러입니다(`` `num` 1.1.0 (in nabi.lock) is not vendored in vendor: run `nabi vendor` ``). 복사한 어느 버전도 만족하지 않는 요구는 평소의 에러이고, help는 `` these are the versions vendored in vendor; after changing the dependencies, run `nabi vendor` to copy them again ``입니다.
+- 복사본은 쓰기 전에 검사합니다. 파일들의 SHA-256이 그 `sha256`과 같아야 합니다. 바뀐 복사본은 빌드를 멈춥니다(`` vendor/num-1.1.0 has SHA-256 .., but vendor/vendor.nabion says ..: the copy was changed; run `nabi vendor` to copy it again ``).
+- 이 패키지들을 위해서는 아무것도 받지 않으므로, `--offline`에 빈 캐시로도 빌드됩니다. native 패키지는 여전히 그 index에서 가져옵니다. `nabi update`는 `vendor`를 무시하고 index와 git에서 해소합니다. 그 뒤나 의존성을 바꾼 뒤에는 `nabi vendor`를 다시 실행합니다.
+
+`vendor.nabion`은 `nabi vendor`가 쓰는 NABION입니다. 복사본마다 `Vendored`가 하나 있고, 이름 순으로 정렬합니다.
+
+```nabion
+Vendor {
+    packages: [
+        Vendored {
+            name: "greet",
+            source: "https://example.com/greet.git",
+            commit: "4f0c2a9e1b7d3c58a6e09f21d4b8c7a3e5f60123",
+            tree: "9a1e7c3b5d2f4a6081c9e3b7d5f2a4c6e8b0d1f3",
+            dir: "greet-4f0c2a9e1b7d",
+            sha256: "<64 hex>",
+        },
+        Vendored {
+            name: "num",
+            version: "1.1.0",
+            source: "https://github.com/nabi-lang/packages-index",
+            commit: "0b6d..",
+            tree: "77e1..",
+            dir: "num-1.1.0",
+            sha256: "<64 hex>",
+            entry: Package { name: "num", version: "1.1.0", deps: [], source: Dep::git("https://example.com/num.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" },
+        },
+    ],
+}
+```
+
+| 필드      | 뜻 |
+|-----------|----|
+| `name`    | 패키지 이름 |
+| `version` | 레지스트리 패키지만: 버전 |
+| `source`  | 레지스트리 패키지는 index url, git 패키지는 저장소 url |
+| `commit`  | 커밋. `nabi.lock`과 같음 |
+| `tree`    | 그 커밋의 git tree 해시. `nabi.lock`과 같음 |
+| `dir`     | vendor 디렉터리 안의 복사본 디렉터리. `.`로 시작하지 않는 이름 하나(그 밖에는 에러) |
+| `sha256`  | 복사본 파일들의 SHA-256(아래) |
+| `entry`   | 레지스트리 패키지만: 해소에 쓴 index 줄([9.10.4a index 형식](#index-형식)) |
+
+- 복사본 파일들의 SHA-256은 파일마다 한 줄 `<path>\0<sha256>\n`을 경로 순으로 이은 텍스트의 SHA-256입니다. `<path>`는 복사본 기준 경로이고 구분자는 `/`이며, `<sha256>`은 그 파일의 SHA-256을 소문자 16진 64자리로 쓴 것입니다. `.git` 디렉터리는 뺍니다.
+- `packages`가 없으면 빈 목록입니다. `Vendor`에서 `nabi`가 모르는 필드는 건너뜁니다.
+
 ### 캐시
 
 가져온 git 소스는 `$NABI_HOME/cache/`에 두고 모든 프로젝트가 공유합니다.
@@ -331,6 +458,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | 저장소의 bare clone(url마다 하나)                      |
 | `cache/registry/db/<repo>-<hash>/`         | 레지스트리 index의 bare clone(index마다 하나)          |
+| `cache/registry/sparse/<name>-<hash>/`     | sparse index의 파일(마지막으로 받은 그대로). 그 `ETag` / `Last-Modified`는 `.meta/` 아래에 둡니다(9.10.4a) |
 | `cache/registry/src/<sha256>/`             | 그 SHA-256의 레지스트리 아카이브에서 푼 레지스트리 패키지의 파일(9.10.4a). 다시 받지 않음 |
 | `cache/git/checkouts/<commit>/`            | 커밋의 checkout. 쓰기 전에 tree 해시로 검증하고, 다르면 다시 풀어 놓음 |
 | `cache/scripts/<hash>/`                    | 스크립트의 `nabi.lock`과 `target/`. `<hash>`는 스크립트의 경로와, 스크립트가 닿는 모든 파일의 경로와 블록을 반영함([9.10.7](#9107-단일-파일-스크립트의-인라인-매니페스트)) |
@@ -358,7 +486,7 @@ pre-release 버전(`1.3.0-beta.1`)은 요구에 같은 major.minor.patch의 pre-
 
 ### 사용하는 index
 
-`registry:`가 없는 요구(맨 요구)는 언제나 기본 레지스트리의 index, `https://github.com/nabi-lang/packages-index`를 뜻합니다. `Dep::version`의 `registry:`와 `nabi add --registry`는 그 의존 하나의 index를 정합니다. `nabi publish`, `yank`, `login`, `logout`은 다른 index에 `--registry <url>`을 받습니다.
+`registry:`가 없는 요구(맨 요구)는 언제나 기본 레지스트리의 index, `https://github.com/nabi-lang/packages-index`를 뜻합니다. `Dep::version`의 `registry:`와 `nabi add --registry`는 그 의존 하나의 index를 정합니다. `nabi search`, `publish`, `yank`, `owner`, `login`, `logout`은 다른 index에 `--registry <url>`을 받습니다.
 
 `$NABI_HOME/sources.nabion`은 index를 받아 올 곳을 바꿉니다(source replacement).
 
@@ -366,7 +494,22 @@ pre-release 버전(`1.3.0-beta.1`)은 요구에 같은 major.minor.patch의 pre-
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- 키는 index url(끝의 `/`는 무시)이고, 값은 같은 내용을 가진 미러의 git url입니다. `nabi`는 index를 미러에서 받아 옵니다. 그 밖의 모든 것, 곧 lock(9.10.3), 토큰, 메시지는 index를 적습니다. 파일이 없으면 바꾸지 않고, `nabi`가 모르는 필드는 건너뜁니다.
+- 키는 index url(끝의 `/`는 무시)이고, 값은 같은 내용을 가진 미러의 url입니다. git url이거나 sparse index(`sparse+https://..`, 아래)입니다. `nabi`는 index를 미러에서 받아 옵니다. 그 밖의 모든 것, 곧 lock(9.10.3), 토큰, 메시지는 index를 적습니다. 파일이 없으면 바꾸지 않고, `nabi`가 모르는 필드는 건너뜁니다.
+
+### sparse index
+
+url이 `sparse+https://<host>/<path>`인 index, 또는 미러의 url이 그런 index는 **sparse index**입니다. index의 파일(아래 index 형식)을 각각 그 url 아래의 경로에서 HTTPS로 내줍니다(`<url>/config.nabion`, `<url>/ge/om/geom`, `<url>/native/..`). `nabi`는 index 전체가 아니라 읽는 파일만 받아 옵니다.
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- index를 받아 오면(index가 필요한 해소, `nabi update`, `add`, `search`, `publish` 등) 그 `config.nabion`을 받아 옵니다. 그것이 없으면 오류입니다(`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``). 그 뒤로 각 파일은 그 실행에서 처음 읽을 때, 한 번만 받아 옵니다.
+- 파일은 받을 때 함께 온 `ETag`, `Last-Modified`와 함께 `cache/registry/sparse/<name>-<hash>/<path>`에 둡니다. 다음에 그 파일을 받을 때 이것을 `If-None-Match`, `If-Modified-Since`로 보냅니다. 304이면 캐시된 파일을 그대로 쓰고, 200이면 바꾸며, 404나 410이면 index에 그 파일이 없는 것입니다(캐시된 것은 지웁니다). 그 밖의 상태나 닿지 않는 호스트는 오류입니다.
+- 받아 오지 않으면 캐시된 git index처럼 캐시된 파일을 읽습니다. lock된 빌드는 그것을 읽고, `--offline`은 그것만 읽습니다. `config.nabion`이 캐시되어 있으면 index가 캐시된 것으로 칩니다. 파일이 캐시되지 않은 패키지는 index를 받아 올 때까지 없는 것입니다. 해소는 오래된 git index에서처럼 그때 index를 받아 옵니다(아래 해소).
+- url과 모든 redirect는 `https://`여야 합니다. `http://127.0.0.1`과 `http://localhost`만 예외입니다. lock, 토큰, 메시지는 index를 `sparse+`까지 적힌 그대로 적습니다. 같은 파일의 git index와 sparse index는 서로 다른 index입니다.
+- `nabi --offline search`와 없는 패키지에 제안하는 이름은 캐시된 파일만 압니다.
+- 줄은 git index의 줄처럼 검사합니다. `tree`는 checkout 뒤에, `archive`는 내려받은 뒤에 검사합니다.
 
 ### index 형식
 
@@ -392,8 +535,9 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 | `deps`      | 의존: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
 | `features`  | 선택: feature(9.10.4c) |
 | `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `tree`      | 그 커밋의 git tree 해시 |
-| `archive`   | 선택, 레지스트리가 적음: 레지스트리가 보관하는 그 커밋의 소스 아카이브의 SHA-256(소문자 16진 64자리) |
+| `path`      | 선택: 저장소 안에서 패키지의 디렉터리, `/`로 구분(아래) |
+| `tree`      | 그 커밋에서 패키지 디렉터리의 git tree 해시 |
+| `archive`   | 선택, 레지스트리가 적음: 레지스트리가 보관하는 그 커밋 패키지 디렉터리의 소스 아카이브의 SHA-256(소문자 16진 64자리) |
 | `yanked`    | 철회 여부 |
 | `nabi_version` | 패키지를 빌드하는 가장 오래된 toolchain, `x.y.z`(9.10.3) |
 | `links`     | 선택: 링크하는 native 라이브러리(9.10.3) |
@@ -406,8 +550,8 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 표준 라이브러리 계층의 파일(`3/s/std`, `co/re/core`, `ba/re/bare`)에는 `Library { name: "std", official: true }` 한 줄이 있습니다. toolchain과 함께 배포되는 라이브러리의 레지스트리 항목이고, Nabi 프로젝트가 소유하며, 버전도 아카이브도 없습니다. 해소하는 쪽은 이 줄을 건너뛰고, 그 이름으로는 어떤 버전도 게시할 수 없습니다.
 - 줄 형식은 이것 하나뿐입니다. 줄마다 형식 버전을 두지 않습니다.
 - 읽는 쪽은 index 줄(`Package`, 그 `deps` 항목, `Native`, `Artifact`)의 모르는 필드를 건너뜁니다. 직접 만든 `Native { .. }` 파일(`Dep::native(url:)`, `nabi publish --native`)의 모르는 필드는 여전히 거부합니다. 레지스트리는 줄을 엄격하게 검사합니다.
-- 패키지는 `source` 저장소의 루트에 있습니다. `tree`는 그 커밋의 git tree 해시이고, checkout한 뒤에 검증합니다.
-- 레지스트리는 버전이 게시될 때 그 커밋의 gzip tar(`git archive`, 모든 경로가 `<name>-<version>/` 아래)를 보관하고, `<api>/api/v1/packages/<name>/<version>/download`에서 내주며, 그 SHA-256을 `tree` 뒤에 `archive`로 적습니다. `nabi publish`는 `archive`를 보내지 않습니다. 소문자 16진 64자리가 아닌 값은 없는 것으로 읽습니다.
+- 패키지는 `source` 저장소의 루트에 있고, `path`가 있으면 저장소의 그 디렉터리에 있습니다. `path`는 상대 경로이고 `/`로 구분하며, 빈 이름, `.`, `..`, `\`, `:`가 없습니다(`path: "pkgs/json"`, `source` 뒤에 적음). 읽는 쪽은 다른 것을 거부합니다(`` `path` "../json" is not a directory in the repository: .. ``). `tree`는 그 커밋에서 패키지 디렉터리의 git tree 해시이고, checkout한 뒤에 검증합니다. `path`를 모르는 읽는 쪽은 다른 디렉터리를 빌드하지 않고 이 검증에서 실패합니다.
+- 레지스트리는 버전이 게시될 때 그 커밋 패키지 디렉터리의 gzip tar(`git archive`, `path`가 있으면 `<commit>:<path>`의 것, 모든 경로가 `<name>-<version>/` 아래)를 보관하고, `<api>/api/v1/packages/<name>/<version>/download`에서 내주며, 그 SHA-256을 `tree` 뒤에 `archive`로 적습니다. `nabi publish`는 `archive`를 보내지 않습니다. 소문자 16진 64자리가 아닌 값은 없는 것으로 읽습니다.
 - 레지스트리 패키지는 다음 순서로 가져옵니다: 기본 index라면 toolchain이 싣고 있는 사본(아래 공식 패키지), 캐시에 이미 있는 그 커밋의 git checkout, 아카이브(`archive`가 있을 때. `cache/registry/src/<sha256>/`에서, 없으면 index의 `config.nabion`의 `api`에서 받음: `Downloading <name> <version>`), git `source`. 받은 파일의 SHA-256이 `archive`와 다르면 에러이고(`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``) 빌드가 멈춥니다. 받을 아카이브가 없으면(보관하지 않음, 닿지 않음, `api` 없음, 캐시에 없는데 `--offline`) note를 내고 git 소스를 대신 가져옵니다. 아카이브가 있으면 git도 패키지의 저장소도 필요 없습니다. 어느 쪽이든 lock은 같은 커밋과 tree를 고정합니다.
 
 ### 해소
@@ -455,17 +599,18 @@ nabi component remove packages
 ### `nabi search` / `publish` / `yank` / `login` / `logout`
 
 ```
-nabi search [--native] <query>
+nabi search [--native] [--registry <url>] <query>..
 nabi login [--registry <url>] [<token>]
 nabi logout [--registry <url> | --all]
 nabi publish [--dry-run] [--registry <url> | --index-dir <checkout>]
 nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <url> | --index-dir <checkout>]
 ```
 
-- `search`는 index에서 이름으로 찾고, 찾은 것마다 `<name> <newest version> - <description>`을 한 줄씩 출력합니다. description은 레지스트리 API(`GET <api>/api/v1/packages/<name>`, 가장 새 버전의 `meta.description`)에서 얻습니다. API에 없거나 API가 답하지 않으면, 그리고 `--offline`이면 그 부분은 생략합니다. index 조회는 `-` / `_` 어느 쪽 철자든 받습니다.
+- `search`는 질의의 단어(모든 인자의 단어를 공백으로 이은 것)를 레지스트리의 검색 API(`GET <api>/api/v1/search`, 아래)에 묻고, 그 API가 내준 패키지마다 그 순서대로 `<name> <version> - <description>`을 한 줄씩 출력합니다(description이 비어 있으면 `<name> <version>`). 레지스트리는 이름, description, keywords에 모든 단어가 들어 있는 패키지를 대소문자 무관, `-`와 `_`를 같게 보고 내줍니다. 이름에 모든 단어가 들어 있는 것이 먼저, 나머지가 그다음이고, 각각 이름 순이며, 많아야 100개입니다. `--native`는 `native=1`을 보내고 네이티브 패키지만 출력합니다. 질의는 많아야 16단어, 256바이트입니다. 이를 넘으면 아무것도 보내기 전에 오류입니다(`` the query has 17 words, and a search takes at most 16: keep the words that matter, as `nabi search json parser` ``). 400, 429, 503은 레지스트리의 message와 함께 보고합니다. 429와 503의 오류는 나중에 `nabi search`를 다시 실행하거나 `--offline`을 쓰라고 알려 줍니다. API에 닿지 못하면 `--offline`을 알려 주는 오류입니다.
+- index가 API를 지정하지 않았을 때, 레지스트리에 검색 API가 없을 때(404), `--offline`일 때 `search`는 index(`--registry <url>`, 없으면 기본 index)의 이름만 맞춰 봅니다. 모든 단어가 들어 있어야 하고, 대소문자 무관, `-`와 `_`를 같게 보며, 이름 순입니다. 그때 description은 `GET <api>/api/v1/packages/<name>`(`/api/v1/native/<name>`)의 가장 새 버전의 `meta.description`에서 얻습니다. `--offline`일 때와, API에 없거나 API가 답하지 않을 때는 생략합니다.
 - `publish`는 `cargo publish`처럼 게시합니다. `publish --dry-run`은 dry run입니다.
   - `publish: false`인 패키지는 거부합니다. 에러는 지울 줄을 알려 줍니다.
-  - readme(9.10.3)가 있어야 합니다. 깨끗한 작업 트리, 저장소 루트의 패키지, 그리고 `src/lib.nabi`, `src/main.nabi`, 또는 둘 다가 필요합니다.
+  - readme(9.10.3)가 있어야 합니다. 패키지 디렉터리의 변경이 모두 커밋되어 있어야 하고(저장소의 다른 곳의 변경은 상관없습니다), `src/lib.nabi`, `src/main.nabi`, 또는 둘 다가 필요합니다. 저장소 루트 아래에 있는 패키지는 그 디렉터리를 `path`로 하여 게시합니다(위 index 형식).
   - `src/main.nabi`만 있는 패키지는 프로그램입니다. `nabi install`이 그것을 빌드하고, 의존 패키지가 될 수 없습니다.
   - path의 normal 의존은 `version:` 요구사항으로 게시하고, `version:`이 없으면 거부합니다(`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``). git의 normal 의존은 거부하고, `version:`이 없는 path / git의 dev 의존은 뺍니다.
   - 같은 버전이 있는지, 그리고 `-` / `_`와 대소문자를 같게 보았을 때 이름이 충돌하는지 검사합니다. 다른 철자가 이미 차지한 이름은 거부합니다. 9.10.3의 규칙을 어기는 이름(Windows 장치 이름, 64자 초과)도 거부합니다.
@@ -479,7 +624,9 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   - `GET <api>/api/v1/me` → `Me { login: "..", publish: <bool> }`
   - `POST <api>/api/v1/publish`, 본문 `Publish { entry: <index line>, meta: { .. } }`(줄은 `Package { .. }` / `Native { .. }`) → `Published { name, version, file, warnings: ["..", ..] }`. `nabi`는 경고를 하나씩 출력합니다.
   - `POST <api>/api/v1/yank`, 본문 `Yank { name, version, undo: <bool>, native: <bool>, message: ".." }`(`message`는 있을 때만 적음) → `Yanked { name, version, yanked }`
-  - `GET <api>/api/v1/packages/<name>`과 `/api/v1/native/<name>`, 토큰 없음 → `Package { name, native, owners, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`. `GET <api>/api/v1/packages/<name>/<version>/readme` → markdown README.
+  - `GET <api>/api/v1/packages/<name>`과 `/api/v1/native/<name>`, 토큰 없음 → `Package { name, native, owners, orgs, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`. `owners`(계정)와 `orgs`(조직과 팀)는 `Owner { login: ".." }`의 목록입니다. `GET <api>/api/v1/packages/<name>/<version>/readme` → markdown README.
+  - `GET <api>/api/v1/search?q=<words>[&native=1]`, 토큰 없음, `q`는 단어를 공백으로 구분해 URL 인코딩합니다 → JSON `[{ "name": "..", "version": "..", "description": "..", "keywords": ["..", ..], "native": <bool> }, ..]`. 많아야 100개이고, `search`가 출력하는 순서입니다. `version`은 레지스트리가 보여 주는 최신 버전이며 pre-release일 수 있습니다. `native=1`이면 네이티브 패키지도 들어갑니다. 오류는 JSON `{ "message": ".." }`입니다. `q`가 비었거나 256바이트를 넘거나 16단어를 넘으면 400, `GET` 외의 메서드는 405, 요청 제한에 걸리면 429(`Retry-After` 포함), 레지스트리가 패키지 목록을 만드는 중이면 503, 서버 오류는 500입니다.
+  - `POST <api>/api/v1/owners`, 본문 `Owner { package: "<name>", login: "<login>" }` → 계정이면 `Invited { .. }`(수락하면 패키지를 소유함), 아니면 `Added { .. }`. `POST <api>/api/v1/owners/remove`, 같은 본문 → `Removed { .. }`. `POST <api>/api/v1/owners/accept`, 본문 `Owner { package: "<name>" }` → `Accepted { .. }`. `nabi`는 응답 레코드의 이름만 읽습니다.
 
   실패는 4xx / 5xx 상태와 `Error { message: ".." }`로 옵니다. `nabi`는 그 message를 보고합니다. 401은 토큰이 유효하지 않다는 뜻입니다. `nabi`는 응답에서 모르는 필드를 건너뜁니다.
 - `meta`는 패키지를 설명하고 해소에는 쓰지 않는 것을 매니페스트(9.10.3)와 패키지에서 모아 담습니다. 값이 없는 필드는 뺍니다.
@@ -499,6 +646,29 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
 - `tokens.nabion`은 Unix에서 mode 0600으로 씁니다. Windows에서는 사용자 프로필 아래에 있는 `$NABI_HOME`의 기본 권한을 받습니다.
 - `nabi logout`은 `tokens.nabion`에서 기본 레지스트리의 토큰을 지웁니다. `--registry <url>`이면 그 index의 항목을, `--all`이면 모든 토큰을 지웁니다.
 - 토큰은 `curl`의 표준 입력으로만 전달합니다. 명령줄이나 환경에 넣지 않고 출력하지도 않습니다(에러에서는 `***`로 보임).
+
+### `nabi owner`: 패키지 소유자
+
+```
+nabi owner [<name>] [--list] [--registry <url>]
+nabi owner [<name>] [--add <login>].. [--remove <login>].. [--registry <url>]
+nabi owner [<name>] --accept [--registry <url>]
+```
+
+레지스트리 패키지의 소유자는 그 패키지를 게시하고 철회할 수 있는 계정, 그리고 그 패키지를 소유한 조직과 팀입니다. `nabi owner`는 기본 레지스트리, 또는 `--registry <url>`이 가리키는 index의 레지스트리 API(위)로 소유자를 나열하거나 바꿉니다.
+
+- `<name>`은 패키지입니다. 없으면 현재 패키지 `nabi.nabion`의 `name`입니다(그것도 없으면 `` name the package: `nabi owner <name>` ``). ASCII 글자, 숫자, `-`, `_` 말고 다른 것이 든 이름은 에러입니다.
+- 기본 동작인 `--list`(`-l`)는 토큰 없이 `GET <api>/api/v1/packages/<name>`에 묻고, 계정의 login을 한 줄에 하나씩 출력한 뒤 조직과 팀을 `<login> (organisation)`으로 출력합니다. 하나도 없으면 레지스트리 관리자가 그 패키지를 관리한다는 note를 냅니다.
+- `--add <login>`(`-a`)과 `--remove <login>`(`-r`)은 여러 번 줄 수 있고 함께 쓸 수 있습니다. 더하기를 먼저 순서대로 하고, 그다음 빼기를 합니다. `<login>`은 계정, 조직 `<org>`, 팀 `<org>/<team>`입니다. 계정은 초대하며(`` Invited bob to own num; they own it once they accept (`nabi owner num --accept`) ``), 수락해야 패키지를 소유합니다. 조직이나 팀은 바로 더합니다(`Added nabi-lang/core as an owner of num`). 빼면 `Removed bob from the owners of num`을 출력합니다.
+- `--accept`는 토큰 계정이 받은 초대를 수락합니다(`Accepted the invitation to own num`).
+- `--list`, `--add` / `--remove`, `--accept` 중 많아야 하나만 줄 수 있고, 더 주면 에러입니다. 바꾸려면 `nabi publish`처럼 레지스트리 토큰(`NABI_REGISTRY_TOKEN`이나 `nabi login`)이 필요하며, 토큰에 owners 권한이 있어야 합니다. `--offline`은 에러입니다(`` `nabi owner` asks the registry API; drop `--offline` ``).
+
+```
+nabi owner num                 # num의 소유자
+nabi owner num --add alice     # alice 초대
+nabi owner num --remove bob
+nabi owner num --accept        # 초대 수락
+```
 
 ## 9.10.4b. 네이티브 패키지
 
@@ -829,6 +999,29 @@ nabi test --target wasm32-wasip2
 NABI_RUNNER="qemu-aarch64 -L /opt/sysroot" nabi run --target aarch64-unknown-linux-gnu
 ```
 
+### `nabi watch`: 변경 시 다시 실행
+
+```
+nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
+```
+
+`nabi watch`는 `nabi <command> [args..]`(기본값 `nabi check`)를 실행하고, 멈출 때까지 패키지가 바뀔 때마다 다시 실행합니다. 실행이 실패해도 멈추지 않습니다.
+
+- 자기 옵션은 명령 앞에 둡니다. 명령부터 뒤의 것은 `--`를 포함해 모두 그 명령에 넘깁니다(`nabi watch run -- input.txt`는 `nabi run -- input.txt`를 실행). 명령 앞의 `--`는 `nabi watch`의 옵션을 끝냅니다. 명령 앞의 모르는 옵션은 에러이고, `nabi`에 없는 명령(모르는 서브명령으로 보고, 9.10.1)과 `watch` 자신(`` `nabi watch watch` would never run anything: name another command ``)도 에러입니다.
+- 패키지가 필요합니다. 현재 디렉터리나 그 위에 `src/main.nabi`, `src/lib.nabi`, `nabi.nabion` 중 하나가 있는 디렉터리입니다. 그 밖에서는 에러입니다(`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``).
+- 패키지 디렉터리 아래의 `.nabi` 파일(숨은 디렉터리와 `target/`은 건너뜀)과 그 `nabi.nabion`, `nabi.lock`을 지켜봅니다. 패키지가 워크스페이스 루트나 멤버이면 워크스페이스의 멤버도, 그리고 이들 각각의 path 의존성(`deps`와 `dev_deps`)도 그 매니페스트를 따라가며 같은 방식으로 지켜봅니다.
+- 변경은 `nabi dev`처럼 폴링으로 찾습니다. 100 ms마다 수정 시각과 크기를 봅니다. 명령 자신이 쓴 것(`nabi.lock` 등)은 변경으로 치지 않습니다. 실행이 끝난 뒤의 파일 상태가 기준입니다. 변경이 있으면 `nabi watch`는 `--debounce <ms>` 밀리초(기본값 200) 동안 아무 파일도 바뀌지 않을 때까지 기다리므로, 한 번의 저장으로 생긴 편집은 실행 한 번이 됩니다. 정수가 아닌 값은 에러입니다(`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``).
+- `--clear`(`-c`)는 실행할 때마다 먼저 화면과 스크롤백을 지웁니다.
+- 명령은 같은 `nabi`의 자식 프로세스로 실행하며, `nabi watch`가 받은 전역 옵션(`+<toolchain>`, `--offline`, `--locked`나 `--frozen`, `--env`, `--color`, `-q`, `-v`)을 넘깁니다. 실행 전에는 `` Running `nabi check` ``를, 실행 뒤에는 note `` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``를 출력합니다. 실패하면 `succeeded` 자리에 `failed (exit status <n>)`가 옵니다. `-q`는 둘 다 뺍니다.
+- 시그널로 끝난 실행은 `nabi watch`도 멈추며, 종료 코드는 130입니다. Ctrl-C는 둘 다에 전달됩니다.
+
+```
+nabi watch                     # 저장할 때마다 nabi check
+nabi watch test
+nabi watch --clear lint        # 매번 깨끗한 화면
+nabi watch run -- input.txt    # 인자를 준 프로그램
+```
+
 ### `nabi lint`: 린터
 
 ```
@@ -856,6 +1049,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T`를 `x`로 바꿈 |
 | `redundant_clone` | `.clone()`을 지움 |
 | `missing_f_prefix` | 문자열에 `f` 접두사를 붙임 |
+| `needless_bool` | `if`가 `c` 또는 `!c`가 됨(연산자가 있으면 `!(c)`) |
+| `identity_op` | `x + 0` 같은 식이 `x`가 됨(`x`에 괄호를 더할 필요가 없을 때) |
+| `needless_format` | `f"{s}"`가 `s`가 됨(연산자가 있으면 `(s)`) |
+| `needless_return` | `return x;`가 `x`가 됨 |
 
 린트 수준(`-A` / `-W` / `-D`, 매니페스트의 `lints`, 속성)이 무엇을 보고할지, 곧 무엇을 고칠지 정합니다. `nabi fix -A unused_imports`는 쓰지 않는 import를 남깁니다. 패키지가 git 작업 트리 안에 있고 그 디렉터리 아래에 커밋하지 않은 변경이 있으면 `nabi fix`는 거절합니다(``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``). `--allow-dirty`이면 그래도 고칩니다. git 밖에서는 이 검사가 없습니다. `--diff`는 첫 차례의 편집을 `nabi fmt --diff`처럼 출력하고 아무것도 쓰지 않습니다. 수정으로 풀리지 않는 에러가 있으면 종료 코드 `1`과 ``N errors to fix by hand first; nothing was changed``로 멈춥니다(한 차례 뒤라면 ``the files fixed so far are kept``). 끝에 바뀐 파일마다 `Fixed <file> (N fixes)`, 없으면 `<name>: nothing to fix`를 알립니다.
 

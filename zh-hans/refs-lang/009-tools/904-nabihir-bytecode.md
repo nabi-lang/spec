@@ -32,6 +32,8 @@ NABIHIR file (little-endian):
 |    gc type offset       varint    |
 |    gc type count        varint    |
 |    features  varint n, n × str    |
+|    deps      varint n, n × str    |
+|    sha256 (optional)    str       |  full package hash
 +-----------------------------------+
 |  Body (at body_offset)            |
 |    file count           varint    |
@@ -83,6 +85,8 @@ PrefixVarInt 是 LEB128 的一种变体。第一个字节开头 1 位的个数�
 | source dir       | 构建时存放包源代码的目录。是主体中文件路径的基准；下游读取主体，而不是磁盘 |
 | gc type offset / count | 本包的 GC 类型 id 范围 `[offset, offset + count)`（9.4.8）          |
 | features         | 构建该包时使用的 `feature` cfg 值。下游用构建的其他 cfg 和这些特性解析主体 |
+| deps             | 构建时使用的包（`--extern` 名称），其文件词法分析时使用这些包的 `pub` 运算符记号 |
+| sha256           | 完整的包哈希，64 位十六进制数字，前 8 位即 `hash`；模块描述符携带的值（[8.12.3](../008-abi/812-module-abi.md#8123-moduledesc)）。自 0.1.14 起写入；仅当 meta 未在其前结束时读取，为空或缺失表示未知 |
 
 ## 9.4.7. 主体
 

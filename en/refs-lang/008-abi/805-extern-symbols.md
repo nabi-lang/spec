@@ -703,6 +703,15 @@ extern "nabi" {
     fn nabi_panic_set_hook(hook: extern "C" fn(Ptr<u8>, ConstPtr<u8>, usize, ConstPtr<u8>, usize) | null, ud: Ptr<u8>) -> Ptr<u8>;
         // hook(ud, msg, msg_len, at, at_len) runs on every panic after its report;
         // returns the previous ud, for its owner to release
+
+    // backtraces (std::backtrace); a frame is a return address
+    fn nabi_backtrace_mode() -> i32;                       // NABI_BACKTRACE: 0 off, 1 short, 2 full
+    fn nabi_backtrace_capture(out: GcBuf<usize>, cap: usize) -> usize;
+        // the caller's frames into out (at most cap), innermost first; how many
+    fn nabi_backtrace_name(pc: usize) -> str;              // its function's Nabi path, "" when unknown
+    fn nabi_backtrace_file(pc: usize) -> str;              // the call's source path, "" when unknown
+    fn nabi_backtrace_line(pc: usize) -> u32;              // and its line, 0 when unknown
+
     fn nabi_errno_get() -> i32;                            // the saved errno
     fn nabi_errno_set(v: i32);                             // the saved errno and the C library's
     fn nabi_last_error_get() -> u32;                       // the saved GetLastError (0 off Windows)
@@ -742,6 +751,6 @@ extern "nabi" {
 
 The following rules apply.
 
-- User code must not depend on these symbols. Their signatures may change or be removed without notice. The standard library ships with the runtime and calls some of them (`nabi_free`, `nabi_gc_weak_new`, `nabi_gc_weak_get`, `nabi_gc_pinned`, `nabi_panic_set_hook`, the `nabi_handle_*`, `nabi_errno_*`, `nabi_last_error_*`, `nabi_session_*` and `nabi_lock_*` functions).
+- User code must not depend on these symbols. Their signatures may change or be removed without notice. The standard library ships with the runtime and calls some of them (`nabi_free`, `nabi_gc_weak_new`, `nabi_gc_weak_get`, `nabi_gc_pinned`, `nabi_panic_set_hook`, the `nabi_backtrace_*`, the `nabi_handle_*`, `nabi_errno_*`, `nabi_last_error_*`, `nabi_session_*` and `nabi_lock_*` functions).
 - They share the `nabi_` prefix but are not included in the area table of 8.5.8. To avoid name collisions, normative symbols of the specification do not reuse these names.
 - `nabi_panic` does not belong to this appendix. The signature `nabi_panic(msg: ConstPtr<u8>, msg_len: usize)` in [8.5.7](#857-diagnostic-area) is authoritative, and an implementation exporting a different signature is non-conformant.

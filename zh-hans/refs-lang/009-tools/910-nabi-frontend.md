@@ -9,8 +9,8 @@
 | 子命令                                                            | 作用                                    |
 |-------------------------------------------------------------------|-----------------------------------------|
 | `new`、`init`                                                     | 创建包（9.10.2）                        |
-| `add`、`remove`、`update`、`deps`                                 | 依赖（9.10.4）                          |
-| `search`、`publish`、`yank`、`login`、`logout`                    | 注册表包（9.10.4a）                     |
+| `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`   | 依赖（9.10.4）                          |
+| `search`、`publish`、`yank`、`owner`、`login`、`logout`           | 注册表包（9.10.4a）                     |
 | `env`                                                             | 环境（9.10.5）                          |
 | `component`                                                       | 可选部分：官方包，供无网络的构建使用（9.10.4a） |
 | `toolchain`、`cache`                                              | 工具链及其构建缓存（9.10.6）            |
@@ -19,6 +19,7 @@
 | `test`、`bench`                                                   | `nabic` 附上依赖构建测试框架（harness），`nabi` 运行它（[9.1](901-nabic-cli.md)） |
 | `run`、`dev`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc` | 工具，附上依赖（9.10.8）              |
 | `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附依赖（9.10.8）          |
+| `watch`                                                           | 包发生变化时重新运行命令（9.10.8）      |
 | `cc`                                                              | C 编译器 `nabicc`，实参原样传递（[9.13](913-c-compiler.md)） |
 | `version`、`help`                                                 | 版本；帮助（见下文）                    |
 | （无）                                                            | 同 `nabi repl`：启动 REPL               |
@@ -27,7 +28,7 @@
 
 - 每个依赖包对应一个 `--extern name=<source directory>`。它们按照 `nabi.lock` 准备，依赖排在依赖它的包之前（即 `nabi deps` 打印的顺序）。预构建由 `nabic` 完成（[9.2.3](902-aot-pipeline.md#预构建的依赖包)）。
 - 每个包（`pkg` 是正在构建的包）的每个依赖对应一个 `--extern-dep <package>=<name>`，使每个包只看到自己的依赖（[5.7.14](../005-modules/507-paths.md#5714-包之间的路径)）。
-- 包自身的特性以 `--cfg feature=<f>` 传递，每个依赖的特性以 `--extern-feature <name>=<f>` 传递（9.10.4c）。build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps 的特性选项 `--features <f,..>`（可重复；也可写 `<dep>/<f>`）、`--all-features` 和 `--no-default-features` 由 `nabi` 消耗（位于 `--` 之前）。
+- 包自身的特性以 `--cfg feature=<f>` 传递，每个依赖的特性以 `--extern-feature <name>=<f>` 传递（9.10.4c）。build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps / tree 的特性选项 `--features <f,..>`（可重复；也可写 `<dep>/<f>`）、`--all-features` 和 `--no-default-features` 由 `nabi` 消耗（位于 `--` 之前）。
 - 清单的 `lints` 以 `-A` / `-W` / `-D` 传递（位于实参之前）。所用清单是路径所选项目的清单：对 `.nabi` 文件，是该文件所在目录或其上级中最近的、含有 `src/main.nabi`、`src/lib.nabi` 或 `nabi.nabion` 的目录。包的 `src/` 中的文件选中该包（[9.1.1](901-nabic-cli.md#911-一般形式)）。位于含有 `nabi.nabion` 的目录中其他位置的单独文件（包的 `src/` 旁边的脚本，或只有 `nabi.nabion` 的目录）按单文件包编译，使用该清单的 `lints`（以及 `lints_from`）和依赖。
 - 在包之外（环境、脚本），`--target-dir` 设为该环境或脚本的 `target/`。
 
@@ -162,6 +163,7 @@ Package {
                                      // { macos: "13.0", ios: "16.0" } for iOS too)
     metadata: { docs: { all_features: true } },   // table, optional (for other tools)
     publish: true,                   // bool, optional (false: `nabi publish` refuses)
+    vendor: "vendor",                // string, optional (where `nabi vendor` copied the dependencies)
     deps: {                          // dependency name (string) -> Dep
         "util": Dep::path("../util"),
         "parser": Dep::git("https://example.com/parser.git", tag: "v1.2"),
@@ -214,6 +216,7 @@ Package {
 - `links` 指定包链接的原生库。同一构建中两个包具有相同的 `links` 是错误，错误消息会指出这两个包。
 - `default_run` 指定 `nabi run` 运行的可执行文件；一个包最多有一个可执行文件（`src/main.nabi`，以包名命名），因此就是这个名称。
 - `deployment_target` 是包中程序可运行的最旧 macOS，以数字表示（`"13.0"`；其他形式是错误，错误消息会给出正确形式）；省略时为 `11.0`。记录形式 `{ macos: "13.0", ios: "16.0" }` 同时给出最旧的 iOS（省略时为 `13.4`；更旧的版本是错误），每个字段都是可选的。`nabi` 把它们作为 `MACOSX_DEPLOYMENT_TARGET` 和 `IPHONEOS_DEPLOYMENT_TARGET` 传给 `nabic`，除非其中某个已经设置，这时已设置的值优先。比它更新的 Objective-C API 只在 `objc::available` 下调用（[标准库 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-可用性与部署目标)）。
+- `vendor` 指定 `nabi vendor` 把 git 依赖和注册表依赖复制到的目录，相对于清单所在目录；由 `nabi vendor` 写入，以 `/` 作分隔符（[`nabi vendor`](#nabi-vendor依赖副本)）。有了它，构建按 `nabi.lock` 的固定从副本中取这些包，不再为它们获取索引、git 仓库或归档。缺少 `<dir>/vendor.nabion` 是错误（`` nabi.nabion says `vendor: "vendor"`, but vendor/vendor.nabion is missing: run `nabi vendor` ``）。只有正在构建的包读取它：`nabi update`、工作区成员和脚本会忽略它。
 - `nabi` 不认识的字段是带 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，存在相近字段时附带建议），读取清单时忽略该字段；`nabi publish` 把它原样放在 `meta` 中发送（9.10.4a），以便更新的注册表可以使用它。
 - 错误：未知的 `Dep` 种类 / 具名参数、重复项、违反 9.10.4c 规则的 `features`、违反规则的包名、不是 NABION 的语法、单个 `Package { .. }` 以外的任何内容、尾随的词法单元。诊断以 `file:line:col` 和插入符号显示位置。
 
@@ -300,6 +303,9 @@ nabi add .. <file.nabi>                    # into a script's //! nabion block
 nabi remove [--native] <name> <file.nabi>
 nabi update [name...]
 nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [--format json]
+nabi tree [path] [--depth <n>] [--invert <name>] [--dev] [--features <f,..>] [--all-features] [--no-default-features]
+nabi outdated [--all] [--format json]
+nabi vendor [<dir>] [--no-config]
 ```
 
 - `add` / `remove` 编辑包的 `nabi.nabion`，保留注释和布局。`--dev` 添加到 `dev_deps`。最后一个实参是脚本文件时，`add` / `remove` 改为编辑该文件的 `//! nabion` 块（9.10.7）：缺少的块会创建在 shebang 行和开头的 `//!` 行之后（以规范形式写出；已有的块保留其布局和注释），变空的块会被删除，路径写成相对于脚本的形式，`--dev` / `--optional` 是错误。位于包内的脚本是错误（它使用包的 `nabi.nabion`）。在包外且没有脚本，或者使用了 `--env` 时，它们是错误，错误消息会指出 `nabi add <name> <file.nabi>` 和 `nabi install` / `nabi uninstall`（[9.10.5a](#9105a-nabi-install--nabi-uninstall)）。添加包而不带要求时写入 `^<newest version>`。`--features`、`--no-default-features` 和 `--optional` 写入 `Dep::..` 中；`--optional` 还会添加特性 `"<name>": ["dep:<name>"]`，除非该包已有同名特性。
@@ -312,6 +318,127 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - `update` 为锁文件中的每处变化打印一行 `Updated <name> v0.1.0 -> v0.1.1`（git 依赖以其短提交表示；新固定的为 `Locked`，被删除的为 `Removed`），或者打印 `note: all dependencies are up to date`；没有依赖时打印 `` note: no dependencies to update; add one: `nabi add <name>` ``。在包外且没有 `--env` 时，如果包外使用的环境（9.10.5）有库，它就更新该环境（有变化时以 `` Updated environment `<name>` `` 结尾）；否则是错误：`` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``。
 - `nabi update` 重新解析 `nabi.lock`；`nabi toolchain update` 替换工具链（9.10.6）。
 
+### `nabi tree`：依赖树
+
+`nabi tree` 像 `nabi deps` 那样解析依赖，接受同样的 `--dev` 和特性选项，并以树的形式打印。路径像 `nabi run` 那样选择项目；在包外或使用 `--env` 时，它显示环境（9.10.5）。解析会像构建那样更新 `nabi.lock`。
+
+第一行是包本身：`<name> v<version>`（没有 `version` 时只有名称，没有 `name` 时为目录名），或者 `` environment `<name>` ``。每个包下面是它在本次构建中依赖的包，按各自的行排序。一个包的行由以下部分组成：
+
+- `<name> v<version>`，包没有版本时省略版本；
+- 来源，默认索引除外：`(git <url>#<commit>)`，提交取前 7 位十六进制数字；`(path <dir>)`（位于当前目录之下时相对于当前目录）；其他索引为 `(<index url>)`；
+- 当代码使用的名称与包名不同时（`package`，9.10.3），加上 ` as <code name>`；
+- 有已启用的特性（9.10.4c）时，加上 ` [<f>, ..]`。
+
+依赖已在上方画出的包再次出现时，只画它的行并在后面加上 ` (*)`，不再画其依赖。
+
+- `--depth <n>` 在第一行之下最多画 `n` 层（`0`：只有第一行）。不是整数的值是错误（`` `--depth` takes a number of levels, not `x`: e.g. `nabi tree --depth 1` ``）。
+- `--invert <name>`（`-i <name>`）把树倒过来：第一行是包 `<name>`，每个包下面是依赖它的包，一直到根。不在依赖图中的名称是错误（`` `nope` is not in the dependency graph; `nabi tree` shows what is ``）。
+
+```
+app v0.1.0
+├── geom v0.3.0
+│   └── num v1.1.0
+├── greet (git https://example.com/greet.git#4f0c2a9)
+└── util v0.2.0 (path util) [fast]
+    └── geom v0.3.0 (*)
+```
+
+对同一个包，`nabi tree --invert num` 打印：
+
+```
+num v1.1.0
+└── geom v0.3.0
+    ├── app v0.1.0
+    └── util v0.2.0 (path util) [fast]
+        └── app v0.1.0
+```
+
+### `nabi outdated`：更新的版本
+
+`nabi outdated` 把 `nabi.lock` 固定的每个注册表包与其索引比较；它不改变任何东西，包括锁文件。它作用于当前包，在包外（或使用 `--env` 时）作用于环境（9.10.5），不接受路径。没有 `nabi.lock` 是错误（`` there is no nabi.lock here: run `nabi update` (or a build) to make one first ``）。对每个包，它找出两个版本，两者都未被撤回：
+
+- `compatible`：满足对该包的所有要求、且其 `nabi_version` 接纳正在运行的 `nabi`（[9.10.6 兼容性](#兼容性)）的最新版本，即 `nabi update` 会选的版本。这些要求来自根的 `deps` 和 `dev_deps`，以及锁文件中其他注册表包的索引行。
+- `latest`：最新版本。
+
+索引像解析时一样获取；`--offline` 使用缓存的索引，没有缓存时是错误。对默认索引，工具链自带的版本（官方包，9.10.4a）也计入；无法获得索引时，只看这些版本。
+
+它列出落后的包：`compatible` 或 `latest` 比固定的版本新，或者固定的版本已被撤回。`--all` 列出锁文件中的每个注册表包。表格写到标准输出，各列以两个空格分隔：
+
+| 列           | 内容 |
+|--------------|------|
+| `name`       | 包 |
+| `locked`     | `nabi.lock` 固定的版本；已被撤回时后接 ` (yanked)` |
+| `compatible` | 见上；没有时为 `-` |
+| `latest`     | 见上；没有时为 `-` |
+| `kind`       | 根的 `deps` 或 `dev_deps` 指名它时为 `direct`，否则为 `transitive` |
+
+```
+name  locked  compatible  latest  kind
+num   1.0.0   1.1.0       2.0.0   direct
+```
+
+有包落后时，后面跟着一条提示：`` `nabi update` takes the compatible versions; a newer latest needs its requirement changed in nabi.nabion ``。没有可列出的内容时，提示为 `all registry dependencies are up to date` 或 `no registry dependencies in nabi.lock`。`-q` 省略这些提示。无论是否有包落后，退出码都是 `0`。
+
+`--format json` 改为每行打印一个 JSON 对象：每个列出的包一条 `package` 记录，带 `name`、`locked`、`compatible` 和 `latest`（字符串，没有时为 `null`）、`yanked` 和 `direct`；然后是一条 `summary` 记录，其 `outdated` 统计落后的包数（与是否使用 `--all` 无关）。记录带有 `schema`（目前为 `1`）和 `type`，遵循 JSON 诊断的规则（[9.9.4](909-debug-tools.md#994-诊断--错误消息)）。`--format human` 是默认值；其他值是错误。
+
+### `nabi vendor`：依赖副本
+
+`nabi vendor` 把依赖图中的每个 git 包和注册表包复制到包内的一个目录中，使构建从那里取用它们，不再获取任何东西。
+
+- `<dir>`（默认 `vendor`）是包内的相对路径，不含 `.` 或 `..` 步骤；其他路径是错误（`` `../out`: the vendor directory goes inside the package, as a relative path without `..`: e.g. `nabi vendor vendor` ``）。该命令需要一个带 `nabi.nabion` 的包；在工作区成员中是错误，因为工作区共享的锁文件目前还不能复制。
+- 它像构建那样解析，但不使用副本，因此会按需获取索引、git 仓库和归档，并像构建那样更新 `nabi.lock`。整个依赖图的每个包都会复制，包括可选的包和其他目标的包。路径依赖不复制；原生包也不复制，它们仍从其索引获取（一条提示会列出它们）。
+- 注册表包放到 `<dir>/<name>-<version>/`，git 包放到 `<dir>/<name>-<commit>/`，提交取前 12 位十六进制数字。包的每个文件都会复制，`.git` 目录除外；`<dir>/vendor.nabion` 列出这些副本（见下文）。
+- 新目录先在 `<dir>` 旁边建好，再替换到它的位置，因此失败时旧目录保持原样。已存在的 `<dir>` 只有在含有 `vendor.nabion` 或为空时才会被替换；否则是错误，且不触碰任何东西（`` mine exists and is not a vendor directory (no vendor.nabion): move it, or name another: `nabi vendor <dir>` ``）。
+- 然后它在 `nabi.nabion` 中设置 `vendor: "<dir>"`，保留文件的布局；已经这样设置时不改动。`--no-config` 不改动 `nabi.nabion`，由一条提示给出应添加的行。它打印 `Vendored <n> packages into <dir>`。
+
+`nabi.nabion` 中有 `vendor`（9.10.3）时，解析从副本中取包：
+
+- git 依赖是 `nabi.lock` 按其 url 和 `rev` / `tag` / `branch` 固定的那个提交的副本。锁文件没有这样固定的依赖是错误（`` `greet` is not in nabi.lock (or its source changed); a vendored build takes the locked commits: run `nabi vendor` to lock and copy it ``）。
+- 注册表包的版本就是已复制的版本，从它们的 `entry` 行读取：不获取索引，也不使用工具链自带的官方包。没有副本的包是错误（`` `json` is not vendored in vendor: run `nabi vendor` to copy the dependencies again ``），`nabi.lock` 中的版本没有副本也是错误（`` `num` 1.1.0 (in nabi.lock) is not vendored in vendor: run `nabi vendor` ``）。没有任何已复制版本满足的要求是通常的错误，附带帮助 `` these are the versions vendored in vendor; after changing the dependencies, run `nabi vendor` to copy them again ``。
+- 每个副本在使用前都会检查：其文件的 SHA-256 必须等于它的 `sha256`。被改动的副本会使构建停止（`` vendor/num-1.1.0 has SHA-256 .., but vendor/vendor.nabion says ..: the copy was changed; run `nabi vendor` to copy it again ``）。
+- 不为这些包获取任何东西，因此使用 `--offline` 和空缓存也能构建。原生包仍从其索引获取。`nabi update` 忽略 `vendor`，从索引和 git 解析；在它之后，或在依赖改变之后，请再次运行 `nabi vendor`。
+
+`vendor.nabion` 是由 `nabi vendor` 写出的 NABION，每个副本一个 `Vendored`，按名称排序：
+
+```nabion
+Vendor {
+    packages: [
+        Vendored {
+            name: "greet",
+            source: "https://example.com/greet.git",
+            commit: "4f0c2a9e1b7d3c58a6e09f21d4b8c7a3e5f60123",
+            tree: "9a1e7c3b5d2f4a6081c9e3b7d5f2a4c6e8b0d1f3",
+            dir: "greet-4f0c2a9e1b7d",
+            sha256: "<64 hex>",
+        },
+        Vendored {
+            name: "num",
+            version: "1.1.0",
+            source: "https://github.com/nabi-lang/packages-index",
+            commit: "0b6d..",
+            tree: "77e1..",
+            dir: "num-1.1.0",
+            sha256: "<64 hex>",
+            entry: Package { name: "num", version: "1.1.0", deps: [], source: Dep::git("https://example.com/num.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" },
+        },
+    ],
+}
+```
+
+| 字段      | 含义 |
+|-----------|------|
+| `name`    | 包名 |
+| `version` | 仅注册表包：版本 |
+| `source`  | 注册表包为索引 url；git 包为仓库 url |
+| `commit`  | 提交，与 `nabi.lock` 中相同 |
+| `tree`    | 该提交的 git 树哈希，与 `nabi.lock` 中相同 |
+| `dir`     | 副本在 vendor 目录中的目录：单个名称，不以 `.` 开头（否则是错误） |
+| `sha256`  | 副本文件的 SHA-256（见下文） |
+| `entry`   | 仅注册表包：解析时所用的索引行（[9.10.4a 索引格式](#索引格式)） |
+
+- 副本文件的 SHA-256 是这样一段文本的 SHA-256：每个文件一行 `<path>\0<sha256>\n`，按路径排序；`<path>` 相对于副本，以 `/` 作分隔符，`<sha256>` 是该文件的 SHA-256，写成 64 位小写十六进制数字。`.git` 目录不计入。
+- 缺少 `packages` 视为空列表；`Vendor` 中 `nabi` 不认识的字段会被跳过。
+
 ### 缓存
 
 获取的 git 源代码保存在 `$NABI_HOME/cache/` 中，由所有项目共享。
@@ -320,6 +447,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | 仓库的裸克隆（每个 url 一个）                           |
 | `cache/registry/db/<repo>-<hash>/`         | 注册表索引的裸克隆（每个索引一个）                      |
+| `cache/registry/sparse/<name>-<hash>/`     | 稀疏索引的文件（最后一次获取时的样子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a） |
 | `cache/registry/src/<sha256>/`             | 注册表包的文件，来自注册表中具有该 SHA-256 的压缩包（9.10.4a）；不会再次获取 |
 | `cache/git/checkouts/<commit>/`            | 某个提交的检出。使用前按树哈希验证，不一致时重新检出    |
 | `cache/scripts/<hash>/`                    | 脚本的 `nabi.lock` 和 `target/`；`<hash>` 涵盖脚本的路径，以及它所到达的每个文件的路径和块（[9.10.7](#9107-单文件脚本的内联清单)） |
@@ -347,7 +475,7 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 
 ### 使用哪个索引
 
-不带 `registry:` 的要求（裸要求）总是指默认注册表的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 和 `nabi add --registry` 为该依赖单独设置索引；`nabi publish`、`yank`、`login` 和 `logout` 接受 `--registry <url>` 以使用其他索引。
+不带 `registry:` 的要求（裸要求）总是指默认注册表的索引 `https://github.com/nabi-lang/packages-index`。`Dep::version` 的 `registry:` 和 `nabi add --registry` 为该依赖单独设置索引；`nabi search`、`publish`、`yank`、`owner`、`login` 和 `logout` 接受 `--registry <url>` 以使用其他索引。
 
 `$NABI_HOME/sources.nabion` 替换获取索引的位置（源替换）：
 
@@ -355,7 +483,22 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- 每个键是一个索引 url（忽略末尾的 `/`），其值是内容相同的镜像的 git url。`nabi` 从镜像获取索引；其余一切，包括锁文件（9.10.3）、令牌和消息，都指称索引本身。文件不存在时不进行替换；`nabi` 不认识的字段被跳过。
+- 每个键是一个索引 url（忽略末尾的 `/`），其值是内容相同的镜像的 url：git url，或稀疏索引（`sparse+https://..`，见下文）。`nabi` 从镜像获取索引；其余一切，包括锁文件（9.10.3）、令牌和消息，都指称索引本身。文件不存在时不进行替换；`nabi` 不认识的字段被跳过。
+
+### 稀疏索引
+
+url 为 `sparse+https://<host>/<path>` 的索引，或其镜像的 url 为此形式的索引，是**稀疏索引**：索引的文件（见下文索引格式）各自通过 HTTPS 在该 url 下的对应路径提供（`<url>/config.nabion`、`<url>/ge/om/geom`、`<url>/native/..`）。`nabi` 只获取它读取的文件，而不是整个索引。
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- 获取索引（需要索引的解析、`nabi update`、`add`、`search`、`publish` 等）会获取其 `config.nabion`；没有它是错误（`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``）。此后，每个文件在该次运行中第一次被读取时获取，至多一次。
+- 文件连同获取时附带的 `ETag` 和 `Last-Modified` 缓存在 `cache/registry/sparse/<name>-<hash>/<path>`。下次获取它时，以 `If-None-Match` 和 `If-Modified-Since` 发送它们；304 保留缓存的文件，200 替换它，404 或 410 表示索引中没有该文件（缓存的副本被删除）。其他任何状态，或无法连接主机，都是错误。
+- 不获取时读取缓存的文件，与缓存的 git 索引相同：锁定的构建读取它们，`--offline` 只读取它们。`config.nabion` 已缓存时，索引视为已缓存。文件未缓存的包在获取索引之前不存在；解析会在那时获取索引，与过时的 git 索引相同（见下文解析）。
+- url 及每次重定向都必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。锁文件、令牌和消息按所写的样子（包括 `sparse+`）指称索引：相同文件的 git 索引和稀疏索引是两个索引。
+- `nabi --offline search` 以及为缺失的包建议的名称只知道缓存的文件。
+- 各行的检查与 git 索引相同：检出后检查 `tree`，下载后检查 `archive`。
 
 ### 索引格式
 
@@ -381,8 +524,9 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 | `deps`      | 依赖：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
 | `features`  | 可选：特性（9.10.4c） |
 | `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `tree`      | 该提交的 git 树哈希 |
-| `archive`   | 可选，由注册表写入：注册表为该提交保存的源代码压缩包的 SHA-256（64 位小写十六进制数字） |
+| `path`      | 可选：包在仓库中的目录，以 `/` 分隔（见下文） |
+| `tree`      | 该提交中包目录的 git 树哈希 |
+| `archive`   | 可选，由注册表写入：注册表为该提交中包目录保存的源代码压缩包的 SHA-256（64 位小写十六进制数字） |
 | `yanked`    | 是否已撤回 |
 | `nabi_version` | 能构建它的最旧工具链，`x.y.z`（9.10.3） |
 | `links`     | 可选：它链接的原生库（9.10.3） |
@@ -395,8 +539,8 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 标准库层级的文件（`3/s/std`、`co/re/core`、`ba/re/bare`）保存一行 `Library { name: "std", official: true }`：这是注册表中随工具链提供的库的条目，归 Nabi 项目所有，没有版本，也没有压缩包。进行解析的读取方跳过它，任何版本都不能以它的名称发布。
 - 这是唯一的行格式：每行没有格式版本。
 - 读取方跳过索引行中不认识的字段（`Package`、它的 `deps` 条目、`Native`、`Artifact`）。自己的 `Native { .. }` 文件（`Dep::native(url:)`、`nabi publish --native`）仍然拒绝它们。注册表严格检查各行。
-- 包位于 `source` 仓库的根目录。`tree` 是该提交的 git 树哈希，在检出后验证。
-- 版本发布时，注册表保存该提交的 gzip 压缩 tar 包（`git archive`，每个路径都位于 `<name>-<version>/` 下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，并把其 SHA-256 作为 `archive` 写在 `tree` 之后；`nabi publish` 从不发送 `archive`。不是 64 位小写十六进制数字的值视为不存在。
+- 包位于 `source` 仓库的根目录；有 `path` 时位于仓库的该目录。`path` 是相对路径，以 `/` 分隔，不含空名称、`.`、`..`、`\` 或 `:`（`path: "pkgs/json"`，写在 `source` 之后）；读取方拒绝其他值（`` `path` "../json" is not a directory in the repository: .. ``）。`tree` 是该提交中包目录的 git 树哈希，在检出后验证；不认识 `path` 的读取方会在这项验证中失败，而不会构建别的目录。
+- 版本发布时，注册表保存该提交中包目录的 gzip 压缩 tar 包（`git archive`，有 `path` 时为 `<commit>:<path>` 的，每个路径都位于 `<name>-<version>/` 下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，并把其 SHA-256 作为 `archive` 写在 `tree` 之后；`nabi publish` 从不发送 `archive`。不是 64 位小写十六进制数字的值视为不存在。
 - 注册表包按以下顺序获取：对默认索引，先用工具链自带的副本（见下文“官方包”）；然后是缓存中已有的该提交的 git 检出；然后是它的压缩包（给出了 `archive` 时），来自 `cache/registry/src/<sha256>/` 或从索引的 `config.nabion` 的 `api` 下载（`Downloading <name> <version>`）；最后是它的 git `source`。SHA-256 不等于 `archive` 的下载是错误（`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``），构建停止。无法获得压缩包（没有保存、无法访问、没有 `api`，或在 `--offline` 下没有缓存）时给出提示（note），改为获取 git 源。有压缩包时，既不需要 git，也不需要包的仓库；无论哪种方式，锁文件固定的都是同一个提交和树。
 
 ### 解析
@@ -444,15 +588,16 @@ nabi component remove packages
 ### `nabi search` / `publish` / `yank` / `login` / `logout`
 
 ```
-nabi search [--native] <query>
+nabi search [--native] [--registry <url>] <query>..
 nabi login [--registry <url>] [<token>]
 nabi logout [--registry <url> | --all]
 nabi publish [--dry-run] [--registry <url> | --index-dir <checkout>]
 nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <url> | --index-dir <checkout>]
 ```
 
-- `search` 按名称搜索索引，每个匹配项打印一行：`<name> <newest version> - <description>`。说明来自注册表 API（`GET <api>/api/v1/packages/<name>`，最新版本的 `meta.description`）；API 没有说明或没有应答时，以及在 `--offline` 下，省略说明。索引查找接受 `-` 或 `_` 任一种拼写。
-- `publish` 执行发布（与 `cargo publish` 相同）；`publish --dry-run` 是试运行。带有 `publish: false` 的包被拒绝，错误消息会指出应当删除的那一行。readme（9.10.3）必须存在。它要求工作树干净、包位于仓库根目录，并具有 `src/lib.nabi`、`src/main.nabi` 或两者都有。只有 `src/main.nabi` 的包是程序：由 `nabi install` 构建，不能作为依赖。普通的路径依赖以其 `version:` 要求发布，没有该要求时被拒绝（`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``）；普通的 git 依赖被拒绝，没有 `version:` 的路径 / git 开发依赖被丢弃。它检查与同一版本的冲突，以及与在 `-` / `_` 等同和大小写折叠下相同的名称的冲突。已被以其他拼写占用的名称会被拒绝。不带 `--index-dir` 的试运行只打印条目；带 `--index-dir` 时还会对照该检出进行检查。条目的源是按配置的 git 远程 `origin` 的 url（在 `insteadOf` 改写之前）；它必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。
+- `search` 把查询中的词（所有参数中的词，以空格连接）发给注册表的搜索 API（`GET <api>/api/v1/search`，见下），并按其顺序为它列出的每个包打印一行：`<name> <version> - <description>`（说明为空时为 `<name> <version>`）。注册表列出名称、说明或关键词包含每个词的包，不区分大小写，`-` 与 `_` 视为相同：名称包含每个词的在前，其余在后，各自按名称排序，最多 100 个。`--native` 发送 `native=1`，并只打印原生包。查询最多 16 个词、256 字节；超出时在发送前即报错（`` the query has 17 words, and a search takes at most 16: keep the words that matter, as `nabi search json parser` ``）。400、429 或 503 会连同注册表的消息一起报告；429 和 503 的错误提示稍后再运行 `nabi search` 或使用 `--offline`。无法连接 API 时的错误会提到 `--offline`。
+- 索引未指定 API、注册表没有搜索 API（404）或在 `--offline` 下时，`search` 只匹配索引（`--registry <url>`，否则为默认索引）中的名称：每个词都要包含，不区分大小写，`-` 与 `_` 视为相同，按名称排序。此时说明来自 `GET <api>/api/v1/packages/<name>`（`/api/v1/native/<name>`）中最新版本的 `meta.description`；在 `--offline` 下，以及 API 没有说明或没有应答时，省略说明。
+- `publish` 执行发布（与 `cargo publish` 相同）；`publish --dry-run` 是试运行。带有 `publish: false` 的包被拒绝，错误消息会指出应当删除的那一行。readme（9.10.3）必须存在。它要求包目录中的改动都已提交（仓库其他位置的改动不算），并具有 `src/lib.nabi`、`src/main.nabi` 或两者都有。位于仓库根目录之下的包以其目录作为 `path` 发布（见上文索引格式）。只有 `src/main.nabi` 的包是程序：由 `nabi install` 构建，不能作为依赖。普通的路径依赖以其 `version:` 要求发布，没有该要求时被拒绝（`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``）；普通的 git 依赖被拒绝，没有 `version:` 的路径 / git 开发依赖被丢弃。它检查与同一版本的冲突，以及与在 `-` / `_` 等同和大小写折叠下相同的名称的冲突。已被以其他拼写占用的名称会被拒绝。不带 `--index-dir` 的试运行只打印条目；带 `--index-dir` 时还会对照该检出进行检查。条目的源是按配置的 git 远程 `origin` 的 url（在 `insteadOf` 改写之前）；它必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。
 - 不带 `--dry-run` 时，`publish` 添加条目：使用 `--index-dir` 时，作为该检出中的一个提交“Publish <name> <version>”（不推送）；不使用时，通过 `--registry <url>` 所指索引的注册表 API，否则通过默认注册表的 API（见“使用哪个索引”），由注册表把它添加到索引中。`--index-dir` 和 `--registry` 不能同时使用。客户端从不自己写入索引仓库。
 - `yank` 为该版本设置（使用 `--undo` 时清除）`yanked`：使用 `--index-dir` 时，作为该检出中的一个提交；否则通过 `--registry <url>` 所指索引的注册表 API，再否则通过默认注册表的 API。
 - `--commit`（`publish`）、`--index`（`publish` 和 `yank`）和 `--vers`（`yank`）是错误，错误消息会指出应当写的形式：不带选项的 `publish`、`--index-dir <dir>` 和 `yank <name>@<version>`。
@@ -461,7 +606,9 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   - `GET <api>/api/v1/me` → `Me { login: "..", publish: <bool> }`
   - `POST <api>/api/v1/publish`，请求体 `Publish { entry: <index line>, meta: { .. } }`（该行是 `Package { .. }` / `Native { .. }`）→ `Published { name, version, file, warnings: ["..", ..] }`；`nabi` 打印每条警告。
   - `POST <api>/api/v1/yank`，请求体 `Yank { name, version, undo: <bool>, native: <bool>, message: ".." }`（`message` 只在有说明时写出）→ `Yanked { name, version, yanked }`
-  - `GET <api>/api/v1/packages/<name>` 和 `/api/v1/native/<name>`，不需要令牌 → `Package { name, native, owners, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`；`GET <api>/api/v1/packages/<name>/<version>/readme` → markdown 格式的 README。
+  - `GET <api>/api/v1/packages/<name>` 和 `/api/v1/native/<name>`，不需要令牌 → `Package { name, native, owners, orgs, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`，其中 `owners`（账号）和 `orgs`（组织和团队）是 `Owner { login: ".." }` 的列表；`GET <api>/api/v1/packages/<name>/<version>/readme` → markdown 格式的 README。
+  - `GET <api>/api/v1/search?q=<words>[&native=1]`，不需要令牌，`q` 以空格分隔各词并经 URL 编码 → JSON `[{ "name": "..", "version": "..", "description": "..", "keywords": ["..", ..], "native": <bool> }, ..]`：最多 100 个包，顺序即 `search` 打印的顺序；`version` 是注册表显示的最新版本，可能是预发布版本；`native=1` 时也包括原生包。其错误为 JSON `{ "message": ".." }`：`q` 为空、超过 256 字节或多于 16 个词时为 400；`GET` 以外的方法为 405；触发请求限制时为 429（带 `Retry-After`）；注册表正在构建包列表时为 503；服务器错误为 500。
+  - `POST <api>/api/v1/owners`，请求体 `Owner { package: "<name>", login: "<login>" }` → 账号为 `Invited { .. }`（接受后才拥有该包），否则为 `Added { .. }`；`POST <api>/api/v1/owners/remove`，请求体相同 → `Removed { .. }`；`POST <api>/api/v1/owners/accept`，请求体 `Owner { package: "<name>" }` → `Accepted { .. }`。`nabi` 只读取应答记录的名称。
 
   失败是带有 `Error { message: ".." }` 的 4xx / 5xx 状态，`nabi` 报告其中的消息；401 表示令牌无效。`nabi` 跳过应答中不认识的字段。
 - `meta` 保存描述包、但不参与解析的内容，来自清单（9.10.3）和包。没有值的字段被省略。
@@ -481,6 +628,29 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
 - 在 Unix 上，`tokens.nabion` 以模式 0600 写入。在 Windows 上，它获得 `$NABI_HOME` 的默认权限，而 `$NABI_HOME` 位于用户的配置文件目录下。
 - `nabi logout` 从 `tokens.nabion` 中删除默认注册表的令牌；`--registry <url>` 删除该索引的条目；`--all` 删除所有令牌。
 - 令牌只通过标准输入传给 `curl`：从不出现在命令行或环境中，也从不打印（错误中显示 `***`）。
+
+### `nabi owner`：包的所有者
+
+```
+nabi owner [<name>] [--list] [--registry <url>]
+nabi owner [<name>] [--add <login>].. [--remove <login>].. [--registry <url>]
+nabi owner [<name>] --accept [--registry <url>]
+```
+
+注册表包的所有者是可以发布和撤回它的账号，以及拥有它的组织和团队。`nabi owner` 通过默认注册表，或 `--registry <url>` 所指索引的注册表 API（见上文）列出或修改所有者。
+
+- `<name>` 是包；省略时为当前包 `nabi.nabion` 的 `name`（没有时：`` name the package: `nabi owner <name>` ``）。含有 ASCII 字母、数字、`-` 和 `_` 以外字符的名称是错误。
+- `--list`（`-l`）是默认行为：不带令牌请求 `GET <api>/api/v1/packages/<name>`，每行打印一个账号的 login，然后把每个组织或团队打印为 `<login> (organisation)`。一个都没有时，提示说明该包由注册表的管理员管理。
+- `--add <login>`（`-a`）和 `--remove <login>`（`-r`）可以重复，也可以一起使用；先按顺序执行添加，再执行移除。`<login>` 是账号、组织 `<org>` 或团队 `<org>/<team>`。账号会被邀请（`` Invited bob to own num; they own it once they accept (`nabi owner num --accept`) ``），接受之后才拥有该包；组织或团队立即添加（`Added nabi-lang/core as an owner of num`）。移除时打印 `Removed bob from the owners of num`。
+- `--accept` 接受令牌所属账号收到的邀请（`Accepted the invitation to own num`）。
+- `--list`、`--add` / `--remove` 和 `--accept` 最多给出一种；多给是错误。修改需要注册表令牌，与 `nabi publish` 相同（`NABI_REGISTRY_TOKEN` 或 `nabi login`），且令牌须有 owners 权限范围。`--offline` 是错误（`` `nabi owner` asks the registry API; drop `--offline` ``）。
+
+```
+nabi owner num                 # who owns num
+nabi owner num --add alice     # invite alice
+nabi owner num --remove bob
+nabi owner num --accept        # accept an invitation
+```
 
 ## 9.10.4b. 原生包
 
@@ -787,6 +957,29 @@ nabi test --target wasm32-wasip2
 NABI_RUNNER="qemu-aarch64 -L /opt/sysroot" nabi run --target aarch64-unknown-linux-gnu
 ```
 
+### `nabi watch`：变化时重新运行
+
+```
+nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
+```
+
+`nabi watch` 运行 `nabi <command> [args..]`（默认 `nabi check`），之后每当包发生变化就再次运行，直到被停止。某次运行失败不会使它停止。
+
+- 它自己的选项写在命令之前。从命令开始的所有内容，包括 `--`，都交给该命令（`nabi watch run -- input.txt` 运行 `nabi run -- input.txt`）；命令之前的 `--` 结束 `nabi watch` 的选项。命令之前的未知选项是错误；`nabi` 没有的命令（按未知子命令报告，9.10.1）和 `watch` 本身（`` `nabi watch watch` would never run anything: name another command ``）也是错误。
+- 它需要一个包：当前目录或其上层中含有 `src/main.nabi`、`src/lib.nabi` 或 `nabi.nabion` 的目录。在其他地方是错误（`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``）。
+- 它监视包目录下的 `.nabi` 文件（跳过隐藏目录和 `target/`）以及包的 `nabi.nabion` 和 `nabi.lock`；包是工作区根或成员时，同样监视工作区的成员，以及上述每一个的路径依赖（`deps` 和 `dev_deps`），并沿它们自己的清单继续追踪。
+- 变化像 `nabi dev` 那样通过轮询发现：每 100 ms 检查一次修改时间和大小。命令自己写出的内容（例如 `nabi.lock`）不算变化：每次运行之后的文件状态作为基准。发生变化后，`nabi watch` 会等到连续 `--debounce <ms>` 毫秒（默认 200）没有文件变化，因此一次保存产生的编辑只触发一次运行。不是整数的值是错误（`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``）。
+- `--clear`（`-c`）在每次运行之前清除屏幕及其回滚缓冲区。
+- 命令作为同一个 `nabi` 的子进程运行，并带上 `nabi watch` 收到的全局选项（`+<toolchain>`、`--offline`、`--locked` 或 `--frozen`、`--env`、`--color`、`-q`、`-v`）。每次运行之前打印 `` Running `nabi check` ``，之后打印一条提示：`` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``，失败时 `succeeded` 换成 `failed (exit status <n>)`。`-q` 省略这两者。
+- 被信号结束的运行也会使 `nabi watch` 停止，退出码为 130；Ctrl-C 会同时传给两者。
+
+```
+nabi watch                     # nabi check on every save
+nabi watch test
+nabi watch --clear lint        # a clean screen each time
+nabi watch run -- input.txt    # a program with its arguments
+```
+
 ### `nabi lint`：lint 工具
 
 ```
@@ -814,6 +1007,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T` 变为 `x` |
 | `redundant_clone` | 删除 `.clone()` |
 | `missing_f_prefix` | 字符串加上 `f` 前缀 |
+| `needless_bool` | `if` 变成 `c` 或 `!c`（含运算符时为 `!(c)`） |
+| `identity_op` | `x + 0` 之类变成 `x`（`x` 不需要另加括号时） |
+| `needless_format` | `f"{s}"` 变成 `s`（含运算符时为 `(s)`） |
+| `needless_return` | `return x;` 变成 `x` |
 
 lint 级别（`-A` / `-W` / `-D`、清单的 `lints`、属性）决定报告什么，因而决定修复什么：`nabi fix -A unused_imports` 保留未使用的导入。当包位于 git 工作树中，且其目录下有未提交的改动时，`nabi fix` 拒绝执行（``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``）；`--allow-dirty` 照样修复。在 git 之外没有这项检查。`--diff` 像 `nabi fmt --diff` 那样打印第一轮的编辑，不写入任何内容。没有修复能解决的错误会使它以退出码 `1` 停止，并打印 ``N errors to fix by hand first; nothing was changed``（在某一轮之后则为 ``the files fixed so far are kept``）。最后，它对每个改动的文件打印 `Fixed <file> (N fixes)`，或打印 `<name>: nothing to fix`。
 

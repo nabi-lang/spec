@@ -430,9 +430,17 @@ impl Add<Period> for Zoned { ... }     // calendar time, as add_months then add_
 impl Sub<Period> for Zoned { ... }
 ```
 
-**時區從哪裡來**。`TimeZone::get` 以 TZif 檔案（RFC 8536，版本 1 至 4）的形式讀取 tz 資料庫（IANA）中的時區：設定了 `$TZDIR` 時從該處讀取，否則從 `/usr/share/zoneinfo`、`/usr/lib/zoneinfo`、`/usr/share/lib/zoneinfo` 和 `/etc/zoneinfo` 中第一個存在的目錄讀取。超過檔案中最後一次轉換之後，由其結尾的 POSIX `TZ` 規則給出時差，因此遙遠未來的日期會遵循現行規則。`UTC`、其他 UTC 名稱（`Etc/UTC`、`GMT`、`Zulu`、...）和時差（`+09:00`）不需要資料庫即可使用。其他任何名稱在沒有資料庫時都會擲回，錯誤會說明系統沒有資料庫：Windows 與瀏覽器沒有 tz 資料庫，而 WASI 程式只有在主機授予該目錄時才看得到。`from_tzif` 讀取程式自行帶入的 TZif 檔案（例如用 `include_bytes!`），可在每個目標上使用。`from_posix` 接受 POSIX `TZ` 規則（`EST5EDT,M3.2.0,M11.1.0`；其時差以西為正，與 POSIX 的寫法相同）。
+**時區從哪裡來**。`TimeZone::get` 以 TZif 檔案（RFC 8536，版本 1 至 4）的形式讀取 tz 資料庫（IANA）中的時區：設定了 `$TZDIR` 時從該處讀取，否則從 `/usr/share/zoneinfo`、`/usr/lib/zoneinfo`、`/usr/share/lib/zoneinfo` 和 `/etc/zoneinfo` 中第一個存在的目錄讀取。在 Android 上，該處找不到的名稱會從系統的封裝 tz 資料庫讀取：一個帶索引、收錄所有時區的 `tzdata` 檔案（`/apex/com.android.tzdata/etc/tz/tzdata`，否則 `/system/usr/share/zoneinfo/tzdata`）。超過檔案中最後一次轉換之後，由其結尾的 POSIX `TZ` 規則給出時差，因此遙遠未來的日期會遵循現行規則。`UTC`、其他 UTC 名稱（`Etc/UTC`、`GMT`、`Zulu`、...）和時差（`+09:00`）不需要資料庫即可使用。其他任何名稱在沒有資料庫時都會擲回，錯誤會說明系統沒有資料庫：Windows 與瀏覽器沒有 tz 資料庫，而 WASI 程式只有在主機授予該目錄時才看得到。`from_tzif` 讀取程式自行帶入的 TZif 檔案（例如用 `include_bytes!`），可在每個目標上使用。`from_posix` 接受 POSIX `TZ` 規則（`EST5EDT,M3.2.0,M11.1.0`；其時差以西為正，與 POSIX 的寫法相同）。
 
-**本地時區**。`TimeZone::local()` 先讀取 `$TZ`：資料庫名稱（`Asia/Seoul`）、TZif 檔案的路徑（`/usr/share/zoneinfo/Asia/Seoul`，開頭的 `:` 會去掉）或 POSIX 規則。沒有 `$TZ` 時，它讀取 `/etc/localtime`；若 `/etc/timezone` 指名了某個時區，就以該名稱命名，否則命名為 `localtime`。這些都無法給出時區時，就是 UTC。它每次呼叫都會讀取檔案，因此程式應當保留結果。
+**本地時區**。`TimeZone::local()` 先讀取 `$TZ`：資料庫名稱（`Asia/Seoul`）、TZif 檔案的路徑（`/usr/share/zoneinfo/Asia/Seoul`，開頭的 `:` 會去掉）或 POSIX 規則。本機任何資料庫都沒有、也不是 POSIX 規則的名稱，若下列平台時區同名，就是該時區，否則為 UTC（node 會把自己的 `$TZ` 交給程式）。沒有 `$TZ` 時，時區來自平台：
+
+- Linux、macOS 與 BSD：讀取 `/etc/localtime`；若 `/etc/timezone` 指名了某個時區，就以該名稱命名，否則命名為 `localtime`。
+- Windows：系統設定中的時區（`GetDynamicTimeZoneInformation`）。其鍵（`Korea Standard Time`）經 CLDR 的 windowsZones 表給出名稱（`Asia/Seoul`），該表由固定版本的 CLDR 產生。若 `$TZDIR` 中的 tz 資料庫有該名稱，就從該處載入。否則以該鍵的現行規則，即偏差與每年的日光節約時間日期，構成一條適用於每一年的 POSIX 規則：時區最後一次規則變更之前的時刻可能讀到錯誤的時差。使用者關閉日光節約時間自動調整時，時區只有標準時差，並以其規則命名。
+- Android：`persist.sys.timezone` 屬性，從系統的封裝 tz 資料庫載入。
+- 瀏覽器（`wasm32-unknown-unknown`）：JS 主機的時區 `Intl.DateTimeFormat().resolvedOptions().timeZone`，並把 `Date` 給出的當年時差與轉換作為適用於每一年的 POSIX 規則。瀏覽器沒有可讀取歷史的 tz 資料庫。
+- WASI：UTC。需要其他時區的程式從主機取得 `$TZ`。
+
+由規則構成的時區使用數字縮寫（`+09`、`-0330`），與 tz 資料庫為沒有字母縮寫的時區所寫的相同。這些都無法給出時區時，就是 UTC。它每次呼叫都會讀取檔案，因此程式應當保留結果。
 
 **間隙與重疊**。時鐘向前撥（間隙）時，有些本地時間從未發生；向後撥（重疊）時，有些本地時間發生兩次。`in_zone_with` 與 java.time 和 Temporal 一樣接受一個選擇：
 
@@ -576,8 +584,10 @@ cannot parse "2024-02-30": day 30 is out of range for 2024-02 (1..=29) at byte 8
 | `Instant`    | CLOCK_MONOTONIC | CLOCK_UPTIME_RAW | QueryPerformanceCounter | wasi clock   |
 | `SystemTime` | CLOCK_REALTIME  | CLOCK_REALTIME   | GetSystemTimePreciseAsFileTime | wasi  |
 | `BootTime`   | CLOCK_BOOTTIME  | CLOCK_MONOTONIC（mach_continuous_time，含睡眠） | QueryPerformanceCounter（~ Instant） | （無休眠） |
-| `TimeZone::get` | `$TZDIR`、/usr/share/zoneinfo | /usr/share/zoneinfo | 無：只有 `UTC` 和時差 | 主機授予時為主機的檔案，否則無 |
-| `TimeZone::local` | `$TZ`、/etc/localtime | `$TZ`、/etc/localtime | `$TZ` 中的 POSIX 規則，否則 UTC | 有傳入時為 `$TZ`，否則 UTC |
+| `TimeZone::get` | `$TZDIR`、/usr/share/zoneinfo（Android：系統 tzdata） | /usr/share/zoneinfo | 無：只有 `UTC` 和時差 | 主機授予時為主機的檔案，否則無 |
+| `TimeZone::local` | `$TZ`、/etc/localtime（Android：persist.sys.timezone） | `$TZ`、/etc/localtime | `$TZ`，否則系統時區：依 CLDR 名稱從 `$TZDIR` 讀取，否則用其規則 | 有傳入時為 `$TZ`，否則 UTC |
+
+在瀏覽器（`wasm32-unknown-unknown`）中，`TimeZone::get` 沒有資料庫，`TimeZone::local` 是帶當年規則的 JS 主機 `Intl` 時區。
 
 ## 3.3.11. 策略摘要
 

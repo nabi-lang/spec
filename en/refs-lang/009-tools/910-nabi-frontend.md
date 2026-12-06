@@ -9,8 +9,8 @@ A package without dependencies builds by file conventions alone, without a manif
 | Subcommand                                                        | Action                                  |
 |-------------------------------------------------------------------|-----------------------------------------|
 | `new`, `init`                                                     | Create a package (9.10.2)               |
-| `add`, `remove`, `update`, `deps`                                 | Dependencies (9.10.4)                   |
-| `search`, `publish`, `yank`, `login`, `logout`                    | Registry packages (9.10.4a)             |
+| `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`   | Dependencies (9.10.4)                   |
+| `search`, `publish`, `yank`, `owner`, `login`, `logout`           | Registry packages (9.10.4a)             |
 | `env`                                                             | Environments (9.10.5)                   |
 | `component`                                                       | Optional parts: the official packages, for builds without a network (9.10.4a) |
 | `toolchain`, `cache`                                              | Toolchain and its build cache (9.10.6)  |
@@ -19,6 +19,7 @@ A package without dependencies builds by file conventions alone, without a manif
 | `test`, `bench`                                                   | `nabic` builds the harness with dependencies attached; `nabi` runs it ([9.1](901-nabic-cli.md)) |
 | `run`, `dev`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc` | Tools, with dependencies attached (9.10.8) |
 | `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | Tools, without dependencies (9.10.8) |
+| `watch`                                                           | Rerun a command when the package changes (9.10.8) |
 | `cc`                                                              | The C compiler `nabicc`, with the arguments unchanged ([9.13](913-c-compiler.md)) |
 | `version`, `help`                                                 | Version; help (below)                   |
 | (none)                                                            | Same as `nabi repl`: starts the REPL     |
@@ -27,7 +28,7 @@ A delegated subcommand runs the `nabic` subcommand of the same name; a tool runs
 
 - `--extern name=<source directory>` for each dependency package. They are prepared according to `nabi.lock`, with dependencies before their dependents (the order `nabi deps` prints). Prebuilding is done by `nabic` ([9.2.3](902-aot-pipeline.md#prebuilt-dependency-packages)).
 - `--extern-dep <package>=<name>` for each dependency of each package (`pkg` the package being built), so that each package sees only its own dependencies ([5.7.14](../005-modules/507-paths.md#5714-paths-between-packages)).
-- The package's own features as `--cfg feature=<f>`, and each dependency's as `--extern-feature <name>=<f>` (9.10.4c). The feature options `--features <f,..>` (repeatable; `<dep>/<f>` too), `--all-features` and `--no-default-features` of build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps are consumed by `nabi` (before `--`).
+- The package's own features as `--cfg feature=<f>`, and each dependency's as `--extern-feature <name>=<f>` (9.10.4c). The feature options `--features <f,..>` (repeatable; `<dep>/<f>` too), `--all-features` and `--no-default-features` of build / run / test / bench / check / lint / fix / doc / emit / repl / lsp / jupyter / deps / tree are consumed by `nabi` (before `--`).
 - The manifest's `lints` as `-A` / `-W` / `-D` (before the arguments). The manifest is that of the project the path selects: for a `.nabi` file, the nearest directory at or above the file containing `src/main.nabi`, `src/lib.nabi` or `nabi.nabion`. A file in the `src/` of a package selects that package ([9.1.1](901-nabic-cli.md#911-general-form)). A lone file elsewhere in a directory that has `nabi.nabion` (a script beside a package's `src/`, or a directory with only `nabi.nabion`) is compiled as a single-file package with that manifest's `lints` (and `lints_from`) and dependencies.
 - Outside a package (environments, scripts), `--target-dir` set to the `target/` of that environment or script.
 
@@ -162,6 +163,7 @@ Package {
                                      // { macos: "13.0", ios: "16.0" } for iOS too)
     metadata: { docs: { all_features: true } },   // table, optional (for other tools)
     publish: true,                   // bool, optional (false: `nabi publish` refuses)
+    vendor: "vendor",                // string, optional (where `nabi vendor` copied the dependencies)
     deps: {                          // dependency name (string) -> Dep
         "util": Dep::path("../util"),
         "parser": Dep::git("https://example.com/parser.git", tag: "v1.2"),
@@ -214,6 +216,7 @@ Package {
 - `links` names the native library the package links. Two packages of one build with the same `links` are an error naming both.
 - `default_run` names the executable `nabi run` runs; a package has at most one executable (`src/main.nabi`, named after the package), so it is that name.
 - `deployment_target` is the oldest macOS the package's programs run on, as numbers (`"13.0"`; another form is an error that shows it); `11.0` when omitted. The record form `{ macos: "13.0", ios: "16.0" }` gives the oldest iOS too (`13.4` when omitted; an older one is an error), each field optional. `nabi` passes them to `nabic` as `MACOSX_DEPLOYMENT_TARGET` and `IPHONEOS_DEPLOYMENT_TARGET`, unless one is set already, which then wins. Objective-C APIs newer than it are called only under `objc::available` ([std 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-availability-and-the-deployment-target)).
+- `vendor` names the directory, relative to the manifest's, into which `nabi vendor` copied the git and registry dependencies; `nabi vendor` writes it, with `/` as the separator ([`nabi vendor`](#nabi-vendor-vendored-dependencies)). With it, builds take those packages from the copies, as `nabi.lock` pins them, and fetch no index, git repository or archive for them. A missing `<dir>/vendor.nabion` is an error (`` nabi.nabion says `vendor: "vendor"`, but vendor/vendor.nabion is missing: run `nabi vendor` ``). Only the package being built reads it: `nabi update`, a workspace member and a script ignore it.
 - A field `nabi` does not know is a warning with `file:line:col` (`` unknown field `licence` is ignored; did you mean `license`? ``, with a suggestion when one is close), and the manifest is read without it; `nabi publish` sends it on in `meta` as written (9.10.4a), so a newer registry can use it.
 - Errors: unknown `Dep` kinds / named arguments, duplicates, `features` that break the rules of 9.10.4c, package names violating the rules, syntax that is not NABION, anything other than a single `Package { .. }`, trailing tokens. Diagnostics show the location with `file:line:col` and a caret.
 
@@ -300,6 +303,9 @@ nabi add .. <file.nabi>                    # into a script's //! nabion block
 nabi remove [--native] <name> <file.nabi>
 nabi update [name...]
 nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [--format json]
+nabi tree [path] [--depth <n>] [--invert <name>] [--dev] [--features <f,..>] [--all-features] [--no-default-features]
+nabi outdated [--all] [--format json]
+nabi vendor [<dir>] [--no-config]
 ```
 
 - `add` / `remove` edit the package's `nabi.nabion`, preserving comments and layout. `--dev` adds to `dev_deps`. Given a script file as the last argument, `add` / `remove` edit that file's `//! nabion` block instead (9.10.7): a missing block is created after the shebang line and the leading `//!` lines (written in canonical form; an existing block keeps its layout and comments), a block left empty is removed, a path is written relative to the script, and `--dev` / `--optional` are errors. A script inside a package is an error (it uses the package's `nabi.nabion`). Outside a package without a script, or with `--env`, they are an error naming `nabi add <name> <file.nabi>` and `nabi install` / `nabi uninstall` ([9.10.5a](#9105a-nabi-install--nabi-uninstall)). Adding a package without a requirement writes `^<newest version>`. `--features`, `--no-default-features` and `--optional` are written into the `Dep::..`; `--optional` also adds the feature `"<name>": ["dep:<name>"]` unless the package has a feature of that name.
@@ -312,6 +318,127 @@ nabi deps [--dev] [--features <f,..>] [--all-features] [--no-default-features] [
 - `update` prints a line per change in the lock, `Updated <name> v0.1.0 -> v0.1.1` (a git dependency by its short commit; `Locked` for one newly pinned, `Removed` for one dropped), or `note: all dependencies are up to date`; with no dependencies, `` note: no dependencies to update; add one: `nabi add <name>` ``. Outside a package without `--env`, it updates the environment used outside a package (9.10.5) when that has libraries (ending with `` Updated environment `<name>` `` when something changed); otherwise it is an error: `` not inside a package (..): make one with `nabi init`; for an environment's libraries: `nabi update --env <name>` ``.
 - `nabi update` re-resolves `nabi.lock`; `nabi toolchain update` replaces the toolchain (9.10.6).
 
+### `nabi tree`: dependency tree
+
+`nabi tree` resolves the dependencies as `nabi deps` does, with the same `--dev` and feature options, and prints them as a tree. A path selects the project as for `nabi run`; outside a package, or with `--env`, it shows the environment (9.10.5). Resolution updates `nabi.lock` as a build does.
+
+The first line is the package, `<name> v<version>` (the name alone without `version`, the directory name without `name`), or `` environment `<name>` ``. Below each package come the packages it depends on in this build, sorted by their lines. A package's line is:
+
+- `<name> v<version>`, the version left out when the package has none;
+- where it comes from, unless it is the default index: `(git <url>#<commit>)` with the commit's first 7 hex digits, `(path <dir>)` (relative to the current directory when under it), or `(<index url>)` for another index;
+- ` as <code name>` when the name its code goes by differs from its name (`package`, 9.10.3);
+- ` [<f>, ..]`, its enabled features (9.10.4c), when there are any.
+
+A package whose dependencies are already drawn above is drawn again as its line followed by ` (*)`, without them.
+
+- `--depth <n>` draws at most `n` levels below the first line (`0`: the first line alone). A value that is not a whole number is an error (`` `--depth` takes a number of levels, not `x`: e.g. `nabi tree --depth 1` ``).
+- `--invert <name>` (`-i <name>`) turns the tree over: the first line is the package `<name>`, and below each package come the packages that depend on it, up to the root. A name not in the graph is an error (`` `nope` is not in the dependency graph; `nabi tree` shows what is ``).
+
+```
+app v0.1.0
+├── geom v0.3.0
+│   └── num v1.1.0
+├── greet (git https://example.com/greet.git#4f0c2a9)
+└── util v0.2.0 (path util) [fast]
+    └── geom v0.3.0 (*)
+```
+
+`nabi tree --invert num` for the same package:
+
+```
+num v1.1.0
+└── geom v0.3.0
+    ├── app v0.1.0
+    └── util v0.2.0 (path util) [fast]
+        └── app v0.1.0
+```
+
+### `nabi outdated`: newer versions
+
+`nabi outdated` compares each registry package `nabi.lock` pins with its index; it changes nothing, the lock included. It works on the current package, or outside one (or with `--env`) on the environment (9.10.5), and takes no path. Without `nabi.lock` it is an error (`` there is no nabi.lock here: run `nabi update` (or a build) to make one first ``). For each package it finds two versions, neither of them yanked:
+
+- `compatible`: the newest version that every requirement on the package accepts and whose `nabi_version` admits the running `nabi` ([9.10.6 Compatibility](#compatibility)), which is what `nabi update` takes. The requirements are those of the root's `deps` and `dev_deps` and of the index lines of the other locked registry packages.
+- `latest`: the newest version.
+
+The index is fetched as for resolution; `--offline` uses the cached one, and one that is not cached is an error. For the default index the versions the toolchain carries count too (Official packages, 9.10.4a), and when the index cannot be had they alone do.
+
+It lists the packages that are behind: `compatible` or `latest` newer than the locked version, or the locked version yanked. `--all` lists every registry package of the lock. The table goes to standard output, its columns separated by two spaces:
+
+| Column       | Contents |
+|--------------|----------|
+| `name`       | The package |
+| `locked`     | The version `nabi.lock` pins, followed by ` (yanked)` when it is yanked |
+| `compatible` | As above; `-` when there is none |
+| `latest`     | As above; `-` when there is none |
+| `kind`       | `direct` when the root's `deps` or `dev_deps` name it, else `transitive` |
+
+```
+name  locked  compatible  latest  kind
+num   1.0.0   1.1.0       2.0.0   direct
+```
+
+When a package is behind, a note follows: `` `nabi update` takes the compatible versions; a newer latest needs its requirement changed in nabi.nabion ``. With nothing to list, the note is `all registry dependencies are up to date`, or `no registry dependencies in nabi.lock`. `-q` leaves the notes out. The exit code is `0` whether or not something is behind.
+
+`--format json` prints one JSON object per line instead: a `package` record per listed package, with `name`, `locked`, `compatible` and `latest` (strings, `null` for none), `yanked` and `direct`, then a `summary` record whose `outdated` counts the packages that are behind (with or without `--all`). Records carry `schema` (now `1`) and `type` and follow the rule of the JSON diagnostics ([9.9.4](909-debug-tools.md#994-diagnostics--error-messages)). `--format human` is the default; another value is an error.
+
+### `nabi vendor`: vendored dependencies
+
+`nabi vendor` copies every git and registry package of the dependency graph into one directory of the package, so that builds take them from there and fetch nothing.
+
+- `<dir>` (default `vendor`) is a relative path inside the package, without `.` or `..` steps; another is an error (`` `../out`: the vendor directory goes inside the package, as a relative path without `..`: e.g. `nabi vendor vendor` ``). The command needs a package with `nabi.nabion`; in a workspace member it is an error, since a workspace's shared lock cannot be vendored yet.
+- It resolves as a build does but without the copies, so the index, git repositories and archives are fetched as needed, and `nabi.lock` is updated as for a build. Every package of the whole graph is copied, optional ones and those of other targets included. Path dependencies are not copied, and neither are native packages, which still come from their index (a note names them).
+- A registry package goes to `<dir>/<name>-<version>/`, a git package to `<dir>/<name>-<commit>/` with the commit's first 12 hex digits. Every file of the package is copied except `.git` directories, and `<dir>/vendor.nabion` lists the copies (below).
+- The new directory is made beside `<dir>` and then takes its place, so a failure leaves the old one as it was. An existing `<dir>` is replaced only when it holds `vendor.nabion` or is empty; otherwise it is an error and nothing is touched (`` mine exists and is not a vendor directory (no vendor.nabion): move it, or name another: `nabi vendor <dir>` ``).
+- It then sets `vendor: "<dir>"` in `nabi.nabion`, keeping the file's layout, unless it says so already. `--no-config` leaves `nabi.nabion` as it is, and a note shows the line to add. It prints `Vendored <n> packages into <dir>`.
+
+With `vendor` in `nabi.nabion` (9.10.3), resolution takes the packages from the copies:
+
+- A git dependency is the copy of the commit `nabi.lock` pins for its url and `rev` / `tag` / `branch`. One that the lock does not pin so is an error (`` `greet` is not in nabi.lock (or its source changed); a vendored build takes the locked commits: run `nabi vendor` to lock and copy it ``).
+- The versions of a registry package are the vendored ones, read from their `entry` lines: no index is fetched, and the official packages the toolchain carries are not used. A package that is not vendored is an error (`` `json` is not vendored in vendor: run `nabi vendor` to copy the dependencies again ``), and so is a version in `nabi.lock` that is not (`` `num` 1.1.0 (in nabi.lock) is not vendored in vendor: run `nabi vendor` ``). A requirement that no vendored version meets is the usual error, with the help `` these are the versions vendored in vendor; after changing the dependencies, run `nabi vendor` to copy them again ``.
+- Each copy is checked before it is used: the SHA-256 of its files must equal its `sha256`. A changed copy stops the build (`` vendor/num-1.1.0 has SHA-256 .., but vendor/vendor.nabion says ..: the copy was changed; run `nabi vendor` to copy it again ``).
+- Nothing is fetched for these packages, so a build with `--offline` and an empty cache works. Native packages still come from their index. `nabi update` ignores `vendor` and resolves from the index and git; after it, or after a change to the dependencies, run `nabi vendor` again.
+
+`vendor.nabion` is NABION written by `nabi vendor`, one `Vendored` per copy, sorted by name:
+
+```nabion
+Vendor {
+    packages: [
+        Vendored {
+            name: "greet",
+            source: "https://example.com/greet.git",
+            commit: "4f0c2a9e1b7d3c58a6e09f21d4b8c7a3e5f60123",
+            tree: "9a1e7c3b5d2f4a6081c9e3b7d5f2a4c6e8b0d1f3",
+            dir: "greet-4f0c2a9e1b7d",
+            sha256: "<64 hex>",
+        },
+        Vendored {
+            name: "num",
+            version: "1.1.0",
+            source: "https://github.com/nabi-lang/packages-index",
+            commit: "0b6d..",
+            tree: "77e1..",
+            dir: "num-1.1.0",
+            sha256: "<64 hex>",
+            entry: Package { name: "num", version: "1.1.0", deps: [], source: Dep::git("https://example.com/num.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" },
+        },
+    ],
+}
+```
+
+| Field     | Meaning |
+|-----------|---------|
+| `name`    | The package's name |
+| `version` | Registry packages only: the version |
+| `source`  | The index url of a registry package; the repository url of a git package |
+| `commit`  | The commit, as in `nabi.lock` |
+| `tree`    | The git tree hash of that commit, as in `nabi.lock` |
+| `dir`     | The copy's directory in the vendor directory: a single name, not starting with `.` (anything else is an error) |
+| `sha256`  | The SHA-256 of the copy's files (below) |
+| `entry`   | Registry packages only: the index line it was resolved from ([9.10.4a Index format](#index-format)) |
+
+- The SHA-256 of a copy's files is that of one line `<path>\0<sha256>\n` per file, sorted by path, where `<path>` is relative to the copy with `/` as the separator and `<sha256>` is the file's SHA-256 in 64 lowercase hex digits. `.git` directories are left out.
+- A missing `packages` is an empty list; fields `nabi` does not know in `Vendor` are skipped.
+
 ### Cache
 
 Fetched git sources are kept in `$NABI_HOME/cache/` and shared by all projects.
@@ -320,6 +447,7 @@ Fetched git sources are kept in `$NABI_HOME/cache/` and shared by all projects.
 |--------------------------------------------|---------------------------------------------------------|
 | `cache/git/db/<repo>-<hash>/`              | Bare clone of the repository (one per url)              |
 | `cache/registry/db/<repo>-<hash>/`         | Bare clone of a registry index (one per index)            |
+| `cache/registry/sparse/<name>-<hash>/`     | Files of a sparse index as last served, their `ETag` / `Last-Modified` under `.meta/` (9.10.4a) |
 | `cache/registry/src/<sha256>/`             | A registry package's files from the registry's archive with that SHA-256 (9.10.4a); never fetched again |
 | `cache/git/checkouts/<commit>/`            | Checkout of a commit. Verified by tree hash before use, and re-extracted if different |
 | `cache/scripts/<hash>/`                    | `nabi.lock` and `target/` of a script; `<hash>` covers the script's path and the path and block of every file it reaches ([9.10.7](#9107-inline-manifest-for-single-file-scripts)) |
@@ -347,7 +475,7 @@ A pre-release version (`1.3.0-beta.1`) matches only when the requirement names a
 
 ### Which index
 
-A requirement without `registry:` (a bare requirement) always means the default registry's index, `https://github.com/nabi-lang/packages-index`. The `registry:` of `Dep::version` and `nabi add --registry` set the index for that one dependency; `nabi publish`, `yank`, `login` and `logout` take `--registry <url>` for another index.
+A requirement without `registry:` (a bare requirement) always means the default registry's index, `https://github.com/nabi-lang/packages-index`. The `registry:` of `Dep::version` and `nabi add --registry` set the index for that one dependency; `nabi search`, `publish`, `yank`, `owner`, `login` and `logout` take `--registry <url>` for another index.
 
 `$NABI_HOME/sources.nabion` replaces where an index is fetched from (source replacement):
 
@@ -355,7 +483,22 @@ A requirement without `registry:` (a bare requirement) always means the default 
 Sources { replace: { "https://github.com/nabi-lang/packages-index": "https://mirror.example.com/packages-index" } }
 ```
 
-- Each key is an index url (a trailing `/` ignored), its value the git url of a mirror that has the same content. `nabi` fetches the index from the mirror; everything else, the lock (9.10.3), tokens and messages, names the index. A missing file is no replacement; fields `nabi` does not know are skipped.
+- Each key is an index url (a trailing `/` ignored), its value the url of a mirror that has the same content: a git url, or a sparse index (`sparse+https://..`, below). `nabi` fetches the index from the mirror; everything else, the lock (9.10.3), tokens and messages, names the index. A missing file is no replacement; fields `nabi` does not know are skipped.
+
+### Sparse indexes
+
+An index whose url is `sparse+https://<host>/<path>`, or whose mirror's is, is a **sparse index**: the files of an index (Index format, below), each served over HTTPS at its path below that url (`<url>/config.nabion`, `<url>/ge/om/geom`, `<url>/native/..`). `nabi` fetches the files it reads, not the whole index.
+
+```nabion
+Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
+```
+
+- Fetching the index (resolution that needs it, `nabi update`, `add`, `search`, `publish`, ..) fetches its `config.nabion`; one that has none is an error (`` cannot fetch <url>: <url>/config.nabion is not there (not a sparse index; check the url) ``). After that, each file is fetched when it is first read in that run, at most once.
+- A file is cached at `cache/registry/sparse/<name>-<hash>/<path>` with the `ETag` and `Last-Modified` it came with. The next fetch of it sends them as `If-None-Match` and `If-Modified-Since`; a 304 keeps the cached file, a 200 replaces it, and a 404 or 410 means the index has no such file (a cached one is removed). Any other status, or a host that cannot be reached, is an error.
+- Without a fetch the cached files are read, as a cached git index is: a locked build reads them, and `--offline` reads only them. The index counts as cached when its `config.nabion` is. A package whose file is not cached is absent until the index is fetched; resolution fetches it then, as it does for a stale git index (Resolution, below).
+- The url, and every redirect, must be `https://`, except `http://127.0.0.1` and `http://localhost`. The lock, tokens and messages name the index as written, `sparse+` included: a git index and a sparse index of the same files are two indexes.
+- `nabi --offline search` and the names suggested for a missing package know only the cached files.
+- Lines are checked as those of a git index: `tree` after checkout, `archive` after download.
 
 ### Index format
 
@@ -381,8 +524,9 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 | `deps`      | Dependencies: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
 | `features`  | Optional: the features (9.10.4c) |
 | `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `tree`      | The git tree hash of that commit |
-| `archive`   | Optional, written by the registry: the SHA-256 (64 lowercase hex digits) of the source archive it keeps of that commit |
+| `path`      | Optional: the package's directory in the repository, `/`-separated (below) |
+| `tree`      | The git tree hash of the package's directory at that commit |
+| `archive`   | Optional, written by the registry: the SHA-256 (64 lowercase hex digits) of the source archive it keeps of the package's directory at that commit |
 | `yanked`    | Whether it is yanked |
 | `nabi_version` | The oldest toolchain that builds it, `x.y.z` (9.10.3) |
 | `links`     | Optional: the native library it links (9.10.3) |
@@ -395,8 +539,8 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - The file of a standard library tier (`3/s/std`, `co/re/core`, `ba/re/bare`) holds one line `Library { name: "std", official: true }`: the registry's entry for a library that ships with the toolchain, owned by the Nabi project, with no versions and no archive. Readers that resolve skip it, and no version can be published under its name.
 - This is the only line format: there is no format version per line.
 - Readers skip fields they do not know in an index line (`Package`, its `deps` entries, `Native`, `Artifact`). A `Native { .. }` file of one's own (`Dep::native(url:)`, `nabi publish --native`) still rejects them. The registry checks lines strictly.
-- The package is at the root of the `source` repository. `tree` is the git tree hash of that commit, verified after checkout.
-- The registry keeps a gzipped tar of the commit (`git archive`, every path under `<name>-<version>/`) when the version is published, serves it at `<api>/api/v1/packages/<name>/<version>/download`, and writes its SHA-256 as `archive` after `tree`; `nabi publish` never sends `archive`. A value that is not 64 lowercase hex digits is read as absent.
+- The package is at the root of the `source` repository, or with `path` in that directory of it. `path` is relative and `/`-separated, with no empty, `.` or `..` name and no `\` or `:` (`path: "pkgs/json"`, written after `source`); readers refuse any other (`` `path` "../json" is not a directory in the repository: .. ``). `tree` is the git tree hash of the package's directory at that commit, verified after checkout; a reader that does not know `path` fails that check rather than build another directory.
+- The registry keeps a gzipped tar of the package's directory at that commit (`git archive` of `<commit>:<path>` with `path`, every path under `<name>-<version>/`) when the version is published, serves it at `<api>/api/v1/packages/<name>/<version>/download`, and writes its SHA-256 as `archive` after `tree`; `nabi publish` never sends `archive`. A value that is not 64 lowercase hex digits is read as absent.
 - A registry package comes from, in order: the toolchain's own copy (Official packages, below), for the default index; a git checkout of its commit already in the cache; its archive (`archive` given), from `cache/registry/src/<sha256>/` or downloaded from the `api` of the index's `config.nabion` (`Downloading <name> <version>`); its git `source`. A download whose SHA-256 is not `archive` is an error (`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``) and the build stops. No archive to be had (none kept, unreachable, no `api`, or `--offline` with none cached) is a note, and the git source is fetched instead. With an archive, neither git nor the package's repository is needed; the lock pins the same commit and tree either way.
 
 ### Resolution
@@ -444,15 +588,16 @@ The component only fills a cache: manifests and the lock still pick the versions
 ### `nabi search` / `publish` / `yank` / `login` / `logout`
 
 ```
-nabi search [--native] <query>
+nabi search [--native] [--registry <url>] <query>..
 nabi login [--registry <url>] [<token>]
 nabi logout [--registry <url> | --all]
 nabi publish [--dry-run] [--registry <url> | --index-dir <checkout>]
 nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <url> | --index-dir <checkout>]
 ```
 
-- `search` searches the index by name and prints one line per match: `<name> <newest version> - <description>`. The description comes from the registry API (`GET <api>/api/v1/packages/<name>`, the newest version's `meta.description`); it is left out when the API has none or does not answer, and under `--offline`. Index lookups accept either spelling, `-` or `_`.
-- `publish` publishes (as `cargo publish` does); `publish --dry-run` is a dry run. A package with `publish: false` is refused, with an error naming the line to remove. The readme (9.10.3) must exist. It requires a clean work tree, the package at the repository root, and a `src/lib.nabi`, a `src/main.nabi` or both. A package with only `src/main.nabi` is a program: `nabi install` builds it, and it cannot be a dependency. A normal path dependency is published as its `version:` requirement and rejected without one (`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``); normal git dependencies are rejected, and path / git dev dependencies without `version:` are dropped. It checks for conflicts with the same version and with names equal under `-` / `_` and case folding. A name already owned under a different spelling is rejected. A dry run without `--index-dir` only prints the entry; with `--index-dir` it is also checked against that checkout. The entry's source is the url of git remote `origin` as configured (before `insteadOf` rewrites); it must be `https://`, except `http://127.0.0.1` and `http://localhost`.
+- `search` asks the registry's search API (`GET <api>/api/v1/search`, below) for the words of the query (the words of all its arguments, joined by spaces) and prints one line per package it lists, in its order: `<name> <version> - <description>` (`<name> <version>` when the description is empty). The registry lists the packages whose name, description or keywords contain every word, any case, `-` and `_` alike: those with every word in the name first, then the others, each in name order, at most 100. `--native` sends `native=1` and prints only the native packages. A query is at most 16 words and 256 bytes; a longer one is an error before anything is sent (`` the query has 17 words, and a search takes at most 16: keep the words that matter, as `nabi search json parser` ``). A 400, 429 or 503 is reported with the registry's message; for 429 and 503 the error says to run `nabi search` again later or to use `--offline`. An API that cannot be reached is an error that names `--offline`.
+- When the index names no API, the registry has no search API (404), or under `--offline`, `search` matches only the names in the index (`--registry <url>`, else the default one): every word, any case, `-` and `_` alike, in name order. The description then comes from `GET <api>/api/v1/packages/<name>` (`/api/v1/native/<name>`), the newest version's `meta.description`; it is left out under `--offline`, and when the API has none or does not answer.
+- `publish` publishes (as `cargo publish` does); `publish --dry-run` is a dry run. A package with `publish: false` is refused, with an error naming the line to remove. The readme (9.10.3) must exist. It requires the package's directory to be committed (changes elsewhere in the repository do not count), and a `src/lib.nabi`, a `src/main.nabi` or both. A package below the repository root is published with its directory as `path` (Index format, above). A package with only `src/main.nabi` is a program: `nabi install` builds it, and it cannot be a dependency. A normal path dependency is published as its `version:` requirement and rejected without one (`` dependency `linalg` is a path: .. add the version it needs, published from that path: `Dep::path("../linalg", version: "^0.1")` ``); normal git dependencies are rejected, and path / git dev dependencies without `version:` are dropped. It checks for conflicts with the same version and with names equal under `-` / `_` and case folding. A name already owned under a different spelling is rejected. A dry run without `--index-dir` only prints the entry; with `--index-dir` it is also checked against that checkout. The entry's source is the url of git remote `origin` as configured (before `insteadOf` rewrites); it must be `https://`, except `http://127.0.0.1` and `http://localhost`.
 - Without `--dry-run`, `publish` adds the entry: with `--index-dir`, as a commit "Publish <name> <version>" in that checkout (not pushed); without it, through the registry API of the index `--registry <url>` names, else of the default registry ("Which index"), which adds it to the index. `--index-dir` and `--registry` cannot be combined. The client never writes to the index repository itself.
 - `yank` sets (or with `--undo` clears) `yanked` for that version: with `--index-dir`, as a commit in that checkout; otherwise through the registry API of the index `--registry <url>` names, else of the default registry.
 - `--commit` (`publish`), `--index` (`publish` and `yank`) and `--vers` (`yank`) are errors that name the form to write: a bare `publish`, `--index-dir <dir>`, and `yank <name>@<version>`.
@@ -461,7 +606,9 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   - `GET <api>/api/v1/me` → `Me { login: "..", publish: <bool> }`
   - `POST <api>/api/v1/publish`, body `Publish { entry: <index line>, meta: { .. } }` (the line is `Package { .. }` / `Native { .. }`) → `Published { name, version, file, warnings: ["..", ..] }`; `nabi` prints each warning.
   - `POST <api>/api/v1/yank`, body `Yank { name, version, undo: <bool>, native: <bool>, message: ".." }` (`message` written only with one) → `Yanked { name, version, yanked }`
-  - `GET <api>/api/v1/packages/<name>` and `/api/v1/native/<name>`, no token → `Package { name, native, owners, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`; `GET <api>/api/v1/packages/<name>/<version>/readme` → the README as markdown.
+  - `GET <api>/api/v1/packages/<name>` and `/api/v1/native/<name>`, no token → `Package { name, native, owners, orgs, versions: [Version { version, yanked, meta, yank_message, has_readme, downloads, published_by, yanked_by, unyanked_by }, ..] }`, where `owners` (the accounts) and `orgs` (the organisations and teams) are lists of `Owner { login: ".." }`; `GET <api>/api/v1/packages/<name>/<version>/readme` → the README as markdown.
+  - `GET <api>/api/v1/search?q=<words>[&native=1]`, no token, `q` URL-encoded with the words separated by spaces → JSON, `[{ "name": "..", "version": "..", "description": "..", "keywords": ["..", ..], "native": <bool> }, ..]`: at most 100 packages, in the order `search` prints; `version` is the latest as the registry shows it and may be a pre-release; `native=1` adds the native packages. Its errors are JSON `{ "message": ".." }`: 400 for a blank `q`, one over 256 bytes or one of more than 16 words; 405 for a method other than `GET`; 429 when rate limited (with `Retry-After`); 503 while the registry builds its package list; 500 for a server error.
+  - `POST <api>/api/v1/owners`, body `Owner { package: "<name>", login: "<login>" }` → `Invited { .. }` for an account, which owns the package once it accepts, or `Added { .. }`; `POST <api>/api/v1/owners/remove`, the same body → `Removed { .. }`; `POST <api>/api/v1/owners/accept`, body `Owner { package: "<name>" }` → `Accepted { .. }`. `nabi` reads only the name of the reply's record.
 
   A failure is a 4xx / 5xx status with `Error { message: ".." }`, whose message `nabi` reports; 401 means the token is not valid. `nabi` skips reply fields it does not know.
 - `meta` holds what describes a package and does not take part in resolution, from the manifest (9.10.3) and the package. Fields without a value are left out.
@@ -481,6 +628,29 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
 - `tokens.nabion` is written mode 0600 on Unix. On Windows it gets the default permissions of `$NABI_HOME`, which is under the user's profile.
 - `nabi logout` removes the default registry's token from `tokens.nabion`; `--registry <url>` removes that index's entry; `--all` removes every token.
 - The token reaches `curl` only on its standard input: never on a command line or in the environment, and never printed (errors show `***`).
+
+### `nabi owner`: package owners
+
+```
+nabi owner [<name>] [--list] [--registry <url>]
+nabi owner [<name>] [--add <login>].. [--remove <login>].. [--registry <url>]
+nabi owner [<name>] --accept [--registry <url>]
+```
+
+The owners of a registry package are the accounts that may publish and yank it, and the organisations and teams that own it. `nabi owner` lists or changes them through the registry API of the default registry, or of the index `--registry <url>` names (API above).
+
+- `<name>` is the package; without it, the `name` of the current package's `nabi.nabion` (without one: `` name the package: `nabi owner <name>` ``). A name of anything but ASCII letters, digits, `-` and `_` is an error.
+- `--list` (`-l`), the default, asks `GET <api>/api/v1/packages/<name>` without a token and prints each account's login, one per line, then each organisation or team as `<login> (organisation)`. With none, a note says that the registry's admins manage the package.
+- `--add <login>` (`-a`) and `--remove <login>` (`-r`) may be repeated and given together; the additions are made first, in order, then the removals. `<login>` is an account, an organisation `<org>` or a team `<org>/<team>`. An account is invited (`` Invited bob to own num; they own it once they accept (`nabi owner num --accept`) ``) and owns the package only once it accepts; an organisation or team is added at once (`Added nabi-lang/core as an owner of num`). A removal prints `Removed bob from the owners of num`.
+- `--accept` accepts the invitation of the token's account (`Accepted the invitation to own num`).
+- At most one of `--list`, `--add` / `--remove` and `--accept` may be given; more is an error. A change needs the registry token, as for `nabi publish` (`NABI_REGISTRY_TOKEN` or `nabi login`), with the owners scope. `--offline` is an error (`` `nabi owner` asks the registry API; drop `--offline` ``).
+
+```
+nabi owner num                 # who owns num
+nabi owner num --add alice     # invite alice
+nabi owner num --remove bob
+nabi owner num --accept        # accept an invitation
+```
 
 ## 9.10.4b. Native packages
 
@@ -787,6 +957,29 @@ nabi test --target wasm32-wasip2
 NABI_RUNNER="qemu-aarch64 -L /opt/sysroot" nabi run --target aarch64-unknown-linux-gnu
 ```
 
+### `nabi watch`: rerun on changes
+
+```
+nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
+```
+
+`nabi watch` runs `nabi <command> [args..]` (default `nabi check`), then runs it again each time the package changes, until it is stopped. A failed run does not stop it.
+
+- Its own options come before the command. Everything from the command on goes to that command, `--` included (`nabi watch run -- input.txt` runs `nabi run -- input.txt`); a `--` before the command ends `nabi watch`'s options. An unknown option before the command is an error, and so are a command `nabi` does not have (reported as an unknown subcommand, 9.10.1) and `watch` itself (`` `nabi watch watch` would never run anything: name another command ``).
+- It needs a package: the current directory or one above it with `src/main.nabi`, `src/lib.nabi` or `nabi.nabion`. Elsewhere it is an error (`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``).
+- It watches the `.nabi` files under the package's directory (skipping hidden directories and `target/`) and its `nabi.nabion` and `nabi.lock`; the same for the members of its workspace, when it is a workspace root or member, and for the path dependencies (`deps` and `dev_deps`) of each of these, followed through their own manifests.
+- Changes are found by polling, as `nabi dev` does: every 100 ms, by modification time and size. What the command itself writes, such as `nabi.lock`, does not count: the files as they are after a run are the base. After a change, `nabi watch` waits until no file has changed for `--debounce <ms>` milliseconds (default 200), so the edits of one save start one run. A value that is not a whole number is an error (`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``).
+- `--clear` (`-c`) clears the screen and its scrollback before each run.
+- The command runs as a child process of the same `nabi`, given the global options `nabi watch` has (`+<toolchain>`, `--offline`, `--locked` or `--frozen`, `--env`, `--color`, `-q`, `-v`). Before each run `nabi watch` prints `` Running `nabi check` ``, and after it a note: `` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``, or `failed (exit status <n>)` in place of `succeeded`. `-q` leaves both out.
+- A run that a signal ends stops `nabi watch` too, with exit code 130; Ctrl-C reaches both.
+
+```
+nabi watch                     # nabi check on every save
+nabi watch test
+nabi watch --clear lint        # a clean screen each time
+nabi watch run -- input.txt    # a program with its arguments
+```
+
 ### `nabi lint`: linter
 
 ```
@@ -814,6 +1007,10 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 | `redundant_cast` | `x as T` becomes `x` |
 | `redundant_clone` | `.clone()` is deleted |
 | `missing_f_prefix` | the string gets the `f` prefix |
+| `needless_bool` | the `if` becomes `c`, or `!c` (`!(c)` around an operator) |
+| `identity_op` | `x + 0` and the like become `x`, when `x` needs no parentheses added |
+| `needless_format` | `f"{s}"` becomes `s` (`(s)` around an operator) |
+| `needless_return` | `return x;` becomes `x` |
 
 The lint levels (`-A` / `-W` / `-D`, the manifest's `lints`, attributes) choose what is reported and so what is fixed: `nabi fix -A unused_imports` keeps the unused imports. When the package is in a git work tree with uncommitted changes under its directory, `nabi fix` refuses (``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``); `--allow-dirty` fixes anyway. Outside git there is no such check. `--diff` prints the edits of the first round as `nabi fmt --diff` does and writes nothing. An error that no fix resolves stops it with exit code `1` and ``N errors to fix by hand first; nothing was changed`` (after a round: ``the files fixed so far are kept``). It ends with `Fixed <file> (N fixes)` for each changed file, or `<name>: nothing to fix`.
 
