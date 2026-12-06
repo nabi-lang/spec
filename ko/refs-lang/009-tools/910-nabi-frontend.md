@@ -817,7 +817,7 @@ nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
 `nabi run`, `nabi test`, `nabi bench`에 이 기계가 직접 실행하지 못하는 `--target`을 주면, 실행 파일마다 타깃 러너를 거쳐 시작합니다. 타깃 러너는 실행 파일과 그 인자를 차례로 받는 프로그램입니다.
 
 - `NABI_RUNNER=<program> [args]`(공백으로 나눔)는 호스트가 아닌 모든 타깃의 러너입니다.
-- 이 변수가 없으면 `wasm32-wasip2`와 `wasm32-wasip1-threads` 모듈은 `PATH`의 `wasmtime`으로 실행합니다. `wasmtime run`에 호스트의 환경(`wasm32-wasip2`에서는 네트워크와 이름 조회도), 네이티브 주 스레드만큼 깊은 8 MiB 엔진 스택, `/`에 둔 호스트 파일 시스템을 줍니다. WASI에는 작업 디렉터리가 없으므로 상대 경로는 `/`에서 찾습니다.
+- 이 변수가 없으면 `wasm32-wasip2`와 `wasm32-wasip1-threads` 모듈은 `PATH`의 `wasmtime`으로 실행합니다. `wasmtime run`에 호스트의 환경(`wasm32-wasip2`에서는 네트워크와 이름 조회도), 네이티브 주 스레드만큼 깊은 8 MiB 엔진 스택, `/`에 둔 호스트 파일 시스템을 줍니다. WASI에는 작업 디렉터리가 없습니다. `nabi run`이 호스트의 작업 디렉터리를 `PWD`로 넘기고, 프로그램은 그 경로가 절대 경로이고 접근할 수 있으면 거기서, 아니면 `/`에서 시작합니다.
 - `wasm32-unknown-unknown` 모듈은 `PATH`의 `node`와 toolchain의 JS 호스트(`lib/nabi/targets/wasm32-unknown-unknown/`의 `nabi.mjs`)로 실행합니다.
 - Linux에서 CPU가 다른 Linux 타깃은 `PATH`에 있는 qemu-user의 `qemu-<cpu>`(`qemu-aarch64`, `qemu-arm`, `qemu-riscv64`, `qemu-ppc64le`, `qemu-s390x`, `qemu-i386`, ...)로 실행합니다. `/usr/<triple>`(`/usr/aarch64-linux-gnu`) 디렉터리가 있고 `QEMU_LD_PREFIX`가 없으면 `-L /usr/<triple>`을 더합니다. `qemu-<cpu>`가 없어도 binfmt_misc에 `qemu-<cpu>` 처리기가 등록되어 있으면 직접 실행합니다.
 - 호스트와 운영체제가 같고 호스트가 실행할 수 있는 다른 CPU의 타깃은 qemu-user를 찾기 전에 직접 실행합니다. x86_64에서 32비트 x86, 그리고 CPU가 EL0에서 AArch32 코드를 실행하는 arm64 Linux(Neoverse N1, Cortex-A72. Neoverse N2와 Apple silicon은 아님)에서 32비트 ARM이 그렇습니다. 프로그램에 그것을 알려 주는 레지스터가 없으므로, `nabi`는 작은 정적 32비트 ARM 실행 파일을 한 번 실행해 알아냅니다.

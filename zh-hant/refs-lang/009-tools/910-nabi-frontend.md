@@ -775,7 +775,7 @@ nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
 搭配這台機器本身無法執行之 `--target` 的 `nabi run`、`nabi test` 與 `nabi bench`，會經由目標執行器啟動每個執行檔，即一個依序接受執行檔及其引數的程式：
 
 - `NABI_RUNNER=<program> [args]`（以空白分割）是主機以外每個目標的執行器。
-- 沒有它時，`wasm32-wasip2` 與 `wasm32-wasip1-threads` 模組在 `PATH` 上的 `wasmtime` 之下執行：`wasmtime run`，帶有主機的環境（在 `wasm32-wasip2` 上還有其網路與名稱查找）、8 MiB 的引擎堆疊（與原生主執行緒一樣深），以及位於 `/` 的主機檔案系統。WASI 沒有工作目錄，因此相對路徑從 `/` 解析。
+- 沒有它時，`wasm32-wasip2` 與 `wasm32-wasip1-threads` 模組在 `PATH` 上的 `wasmtime` 之下執行：`wasmtime run`，帶有主機的環境（在 `wasm32-wasip2` 上還有其網路與名稱查找）、8 MiB 的引擎堆疊（與原生主執行緒一樣深），以及位於 `/` 的主機檔案系統。WASI 沒有工作目錄：`nabi run` 把主機的工作目錄作為 `PWD` 傳入，程式在它是絕對路徑且可存取時從那裡啟動，否則從 `/` 啟動。
 - `wasm32-unknown-unknown` 模組在 `PATH` 上的 `node` 之下，以工具鏈的 JS 主機執行，即 `lib/nabi/targets/wasm32-unknown-unknown/` 中的 `nabi.mjs`。
 - 在 Linux 上，另一種 CPU 的 Linux 目標在 `PATH` 上 qemu-user 的 `qemu-<cpu>` 之下執行（`qemu-aarch64`、`qemu-arm`、`qemu-riscv64`、`qemu-ppc64le`、`qemu-s390x`、`qemu-i386`……），當 `/usr/<triple>`（`/usr/aarch64-linux-gnu`）目錄存在且未設定 `QEMU_LD_PREFIX` 時，帶有 `-L /usr/<triple>`；沒有 `qemu-<cpu>` 時，若 binfmt_misc 有 `qemu-<cpu>` 處理器，就直接執行。
 - 主機作業系統之目標、針對主機能執行之另一種 CPU 時，會在尋找 qemu-user 之前直接執行：x86_64 上的 32 位元 x86，以及當 CPU 能在 EL0 執行 AArch32 程式碼時（Neoverse N1、Cortex-A72；不包括 Neoverse N2 或 Apple silicon），arm64 Linux 上的 32 位元 ARM。沒有任何暫存器會告訴程式這件事，因此 `nabi` 會執行一個極小的靜態 32 位元 ARM 執行檔一次來找出答案。
