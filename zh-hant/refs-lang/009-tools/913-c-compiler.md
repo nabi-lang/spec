@@ -41,7 +41,7 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 
 會讀取系統標頭檔所使用的 GNU、Clang、Apple 與 Microsoft 擴充：`__attribute__((..))`、`__declspec(..)`、`__asm__("symbol")` 標籤、`__extension__`、`typeof`、陳述式運算式、`__builtin_*` 呼叫（9.13.4）、nullability 限定詞、匿名 struct 與 union、`#pragma pack`、`#include_next`、`__has_include`、`__has_attribute`、`__has_builtin` 與 `__has_feature`。型別依目標的 C ABI 配置，與 clang 為該目標配置的方式相同。
 
-預先定義的巨集是 clang 為該目標定義的巨集（`__x86_64__`、`__aarch64__`、`__linux__`、`__APPLE__`、`_WIN32`、`__SIZEOF_LONG__`、非 MSVC 目標上的 `__GNUC__`、MSVC 目標上的 `_MSC_VER`……），再加上 `__nabicc__`（`1`）。向量擴充及其功能巨集（`__SSE__`、`__SSE2__` .. `__AVX512F__`、`__ARM_NEON`、`__ARM_FEATURE_*`、`__wasm_simd128__`、`__riscv_vector`、`__ALTIVEC__`……）沒有定義，`__SIZEOF_INT128__` 也沒有：目前還沒有向量內建函式，因此檢查這些巨集的函式庫會走其純量路徑。
+預先定義的巨集是 clang 為該目標定義的巨集（`__x86_64__`、`__aarch64__`、`__linux__`、`__APPLE__`、`_WIN32`、`__SIZEOF_LONG__`、非 MSVC 目標上的 `__GNUC__`、MSVC 目標上的 `_MSC_VER`……），再加上 `__nabicc__`（`1`）。向量擴充及其功能巨集（`__SSE__`、`__SSE2__` .. `__AVX512F__`、`__ARM_NEON`、`__ARM_FEATURE_*`、`__wasm_simd128__`、`__riscv_vector`、`__ALTIVEC__`……）沒有定義：目前還沒有向量內建函式，因此檢查這些巨集的函式庫會走其純量路徑。`__SIZEOF_INT128__`（`16`）在 x86-64 與 AArch64 目標上有定義，`__int128` 在這些目標上可以跨呼叫傳遞（9.13.6）。
 
 ## 9.13.3. 它拒絕什麼
 
@@ -51,13 +51,15 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 |-----------|---------------|
 | 行內組合語言（`asm`、`__asm__`），但空的屏障（`asm("")`、`asm volatile("" ::: "memory")`）以及不帶運算元的單獨自旋提示（`"pause"`、`"yield"`、`"nop"`）除外，它們會編譯為什麼都沒有 | 以 C 撰寫的程式碼，或選擇函式庫可攜程式碼路徑的巨集 |
 | 標籤的位址（`&&label`）與計算式 `goto *p` | `switch` |
-| 可變長度陣列（大小不是常數的陣列），但參數除外，它是指標 | 固定大小，或 `malloc` 與 `free` |
-| `alloca`（`__builtin_alloca`、`_alloca`） | `malloc` 與 `free`，或固定大小的陣列 |
+| 不是區塊範圍物件的可變長度陣列：在 `typedef`、轉型或 `sizeof(T)` 中，作為 `static` 或 `extern` 物件，位於指標之後（`int (*p)[n]`），或作為內層大小可變的參數（`int a[n][m]`） | 區塊範圍陣列（`int a[n][m];`），或以 `a[i * m + j]` 索引的扁平指標 |
+| 帶初始化式或對齊超過 16 位元組的可變長度陣列 | 以迴圈或 `memset` 填入陣列；`aligned_alloc` 與 `free` |
+| 越過可變長度陣列的宣告跳入其範圍的 `goto` | 把標籤放在宣告之前，或把陣列放進獨立的區塊 |
+| 對齊超過 128 位元的 `__builtin_alloca_with_align` | `alloca`，其記憶體以 16 位元組對齊 |
+| 在 C 沒有此型別的目標（32 位元目標）上的 `__int128` 與 `unsigned __int128`；在 x86-64 與 AArch64 以外的目標上作為參數或結果；經 `...` 傳遞、用於 `switch` 或傳給內建函式 | 兩個 64 位元的半部，或指向該值的指標；`if` .. `else if`；運算子 |
+| 區塊中沒有 `static` 的執行緒區域變數；同時有帶與不帶 `_Thread_local` 宣告的變數；靜態初始化式中執行緒區域變數的位址 | `static _Thread_local`；每個宣告都用相同的 `_Thread_local`；在執行時取位址 |
 | 對 `_Complex` 值的算術（`__real__`、`__imag__`、運算子） | 放在兩個變數中的實部與虛部 |
-| `__int128` 與 `unsigned __int128` | 兩個 64 位元的半部 |
 | `long double` 比 `double` 寬之處的 `long double` 值（x86 與 x86-64 Linux 與 FreeBSD 上的 80 位元 x87；aarch64、riscv64、powerpc64le 與 s390x Linux、Android、riscv32 與 wasm32 上的 128 位元） | `double`（許多函式庫接受 `-DLONGDOUBLE_TYPE=double` 之類的選項） |
 | 對 `_Float16`、`__fp16` 與 `__bf16` 的算術 | 先轉換為 `float` |
-| 定義執行緒區域變數（`_Thread_local`、`thread_local`、`__thread`、`__declspec(thread)`）；其 `extern` 宣告，例如 wasi-libc 的 `errno`，會被讀取並使用 | 經由參數傳遞的狀態，或保存在每個執行緒各有一份的結構中 |
 | `aarch64-pc-windows-msvc` 上的可變參數函式定義（其他目標會編譯它們） | 一個 `va_list` 版本 `int vf(const char *fmt, va_list ap)`，由非可變參數的包裝函式呼叫 |
 | Windows 結構化例外處理（`__try`、`__except`、`__finally`、`__leave`） | 不使用它建置的函式庫（sqlite：`-DSQLITE_OMIT_SEH`） |
 | 向量型別（`__attribute__((vector_size(N)))`、`__m128`、`float32x4_t`、SVE 型別） | 函式庫的純量程式碼路徑（其 `NO_SIMD` / `NO_SSE` 選項） |
@@ -95,6 +97,7 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 | `add_overflow`、`sub_overflow`、`mul_overflow` 以及帶型別的形式（`sadd_overflow`、`umulll_overflow`……） | 存入回繞結果並回傳是否溢位的算術 |
 | 記憶體、字串與數學函式（`memcpy`、`memset`、`strlen`、`strcmp`、`malloc`、`abs`、`sqrt`、`sin`、`pow`、`fabsf`……） | 對 C 函式庫中去掉前綴之同名函式的呼叫 |
 | 強化版呼叫（`__builtin___memcpy_chk`、`__builtin___snprintf_chk`……） | 對一般函式（`memcpy`、`snprintf`）的呼叫：物件大小未知（見上文），因此檢查一定會通過 |
+| `alloca`、`alloca_with_align`（還有 `_alloca`，以及經 `<alloca.h>` 的 `alloca`） | 存活到函式返回的記憶體，以 16 位元組對齊（9.13.6） |
 | `offsetof`（`__builtin_offsetof`） | 成員的偏移，一個常數運算式 |
 | `__atomic_*`、`__sync_*`、`__c11_atomic_*`、`_InterlockedIncrement`、`_InterlockedDecrement`、`_InterlockedExchange`、`_InterlockedExchangeAdd`、`_InterlockedCompareExchange`、`_ReadWriteBarrier` | 具有各內建函式之意義的載入、存入、交換、比較並交換以及取值並運算；對最多兩個指標大小的 2 的冪次大小，`__atomic_is_lock_free` / `__atomic_always_lock_free` 為 `1` |
 
@@ -149,6 +152,12 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 `-g` 發出 DWARF（Linux、Apple、wasm32）或 CodeView（Windows）的行號表與型別。在 Apple 目標上，連結會把 DWARF 彙整成執行檔旁邊的 `.dSYM` 套組；在 Windows 上，連結器會寫出 PDB（[9.2.14](902-aot-pipeline.md#9214-連結執行檔)）。
 
 執行檔由 Nabi 的連結器對照目標的 C 函式庫（9.13.7）連結。在 ELF 目標上一律會加上 `-lm`。`-lc`、`-lpthread`、`-ldl` 與 `-lrt` 指名的是連結已經擁有的 C 函式庫部分，會被捨棄，`-nostdlib`、`-nodefaultlibs` 與 `-nostartfiles` 也是。在 Windows 上，工具鏈的啟動程式碼呼叫 C 的 `main(argc, argv, envp)`（不會呼叫 `wmain`），而連結提供 `atexit`。在 32 位元 Arm 與 wasm32 上，連結從工具鏈為該目標提供的執行環境封存檔取得編譯器輔助函式（`__aeabi_idiv`、`__multi3`……）。
+
+`__int128` 與 `unsigned __int128` 是兩個 64 位元的半部，以 16 位元組對齊（s390x 上為 8），算術以半部進行。跨呼叫時遵循 clang 在該目標上的 ABI。在 x86-64 System V 上佔兩個通用暫存器，剩餘暫存器不足時佔堆疊上 16 位元組對齊的位置。在 AArch64 上佔一對偶數編號的暫存器（Apple 目標上為任意兩個暫存器），或堆疊上 16 位元組對齊的位置，不會拆到兩處。在 x86-64 Windows 上參數以參考傳遞，結果經 `xmm0` 返回。在其他目標上，這樣的參數或結果是錯誤（9.13.3）。
+
+執行緒區域變數（`_Thread_local`、`thread_local`、`__thread`、`__declspec(thread)`）以該目標上 Nabi 自身執行緒區域變數所用的執行緒區域儲存來定義：ELF 上的 `.tdata` 與 `.tbss` 區段，Apple 目標上的執行緒區域變數描述子，Windows 上的 `.tls$` 區段，wasm32 上執行緒目標的 `.tdata` 區段（沒有執行緒時只有一份）。在別處編譯的 C 讀寫的是同一些變數。
+
+可變長度陣列每次執行到其宣告時從 `malloc` 取得記憶體，離開其所在區塊時釋放：在區塊末尾，以及經 `break`、`continue`、`goto` 與 `return` 離開時。其 `sizeof` 在執行時計算。`alloca` 的記憶體同樣來自 `malloc`，以 16 位元組對齊，在函式返回時釋放。跳出函式的 `longjmp` 兩者都不釋放。
 
 ## 9.13.7. 標頭檔與 C 函式庫
 

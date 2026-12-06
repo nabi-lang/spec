@@ -41,7 +41,7 @@ The `iso9899:<year>` spellings are accepted too. The default is `gnu17`. A `c` f
 
 The GNU, Clang, Apple and Microsoft extensions that system headers use are read: `__attribute__((..))`, `__declspec(..)`, `__asm__("symbol")` labels, `__extension__`, `typeof`, statement expressions, `__builtin_*` calls (9.13.4), nullability qualifiers, anonymous structs and unions, `#pragma pack`, `#include_next`, `__has_include`, `__has_attribute`, `__has_builtin` and `__has_feature`. Types are laid out by the target's C ABI, as clang lays them out for the target.
 
-The predefined macros are clang's for the target (`__x86_64__`, `__aarch64__`, `__linux__`, `__APPLE__`, `_WIN32`, `__SIZEOF_LONG__`, `__GNUC__` on non-MSVC targets, `_MSC_VER` on MSVC targets, ...), plus `__nabicc__` (`1`). The vector extensions and their feature macros (`__SSE__`, `__SSE2__` .. `__AVX512F__`, `__ARM_NEON`, `__ARM_FEATURE_*`, `__wasm_simd128__`, `__riscv_vector`, `__ALTIVEC__`, ...) are not defined, nor is `__SIZEOF_INT128__`: there are no vector intrinsics yet, so a library that checks these macros takes its scalar path.
+The predefined macros are clang's for the target (`__x86_64__`, `__aarch64__`, `__linux__`, `__APPLE__`, `_WIN32`, `__SIZEOF_LONG__`, `__GNUC__` on non-MSVC targets, `_MSC_VER` on MSVC targets, ...), plus `__nabicc__` (`1`). The vector extensions and their feature macros (`__SSE__`, `__SSE2__` .. `__AVX512F__`, `__ARM_NEON`, `__ARM_FEATURE_*`, `__wasm_simd128__`, `__riscv_vector`, `__ALTIVEC__`, ...) are not defined: there are no vector intrinsics yet, so a library that checks these macros takes its scalar path. `__SIZEOF_INT128__` (`16`) is defined on x86-64 and AArch64 targets, where `__int128` crosses calls (9.13.6).
 
 ## 9.13.3. What it refuses
 
@@ -51,13 +51,15 @@ The constructs below are errors at their `file:line:col`. Each error says what t
 |-----------|---------------|
 | inline assembly (`asm`, `__asm__`), except an empty barrier (`asm("")`, `asm volatile("" ::: "memory")`) and a lone spin hint without operands (`"pause"`, `"yield"`, `"nop"`), which compile to nothing | the code in C, or the macro that selects the library's portable code path |
 | a label's address (`&&label`) and computed `goto *p` | a `switch` |
-| a variable length array (an array whose size is not a constant), except a parameter, which is a pointer | a fixed size, or `malloc` and `free` |
-| `alloca` (`__builtin_alloca`, `_alloca`) | `malloc` and `free`, or a fixed-size array |
+| a variable length array other than a block-scope object: in a `typedef`, a cast or `sizeof(T)`, as a `static` or `extern` object, behind a pointer (`int (*p)[n]`), or as a parameter whose inner size varies (`int a[n][m]`) | a block-scope array (`int a[n][m];`), or a flat pointer indexed `a[i * m + j]` |
+| a variable length array with an initializer, or aligned to more than 16 bytes | the array filled in a loop or with `memset`; `aligned_alloc` and `free` |
+| a `goto` into the scope of a variable length array, past its declaration | the label before the declaration, or the array in a block of its own |
+| `__builtin_alloca_with_align` with an alignment over 128 bits | `alloca`, whose memory is 16-byte aligned |
+| `__int128` and `unsigned __int128` on a target whose C has no such type (32-bit targets); as a parameter or result on a target other than x86-64 and AArch64; passed through `...`, in a `switch` or to a builtin | two 64-bit halves, or a pointer to the value; `if` .. `else if`; the operators |
+| a thread-local variable in a block without `static`; a variable declared both with and without `_Thread_local`; a thread-local's address in a static initializer | `static _Thread_local`; the same `_Thread_local` on every declaration; the address taken at run time |
 | arithmetic on `_Complex` values (`__real__`, `__imag__`, operators) | the real and imaginary parts in two variables |
-| `__int128` and `unsigned __int128` | two 64-bit halves |
 | `long double` values where `long double` is wider than `double` (80-bit x87 on x86 and x86-64 Linux and FreeBSD; 128-bit on aarch64, riscv64, powerpc64le and s390x Linux, on Android, on riscv32 and on wasm32) | `double` (many libraries take an option such as `-DLONGDOUBLE_TYPE=double`) |
 | arithmetic on `_Float16`, `__fp16` and `__bf16` | a conversion to `float` first |
-| defining a thread-local variable (`_Thread_local`, `thread_local`, `__thread`, `__declspec(thread)`); an `extern` declaration of one, such as wasi-libc's `errno`, is read and used | the state passed through a parameter, or kept in a struct each thread gets |
 | a variadic function definition on `aarch64-pc-windows-msvc` (other targets compile them) | a `va_list` version, `int vf(const char *fmt, va_list ap)`, called from a non-variadic wrapper |
 | Windows structured exception handling (`__try`, `__except`, `__finally`, `__leave`) | the library built without it (sqlite: `-DSQLITE_OMIT_SEH`) |
 | vector types (`__attribute__((vector_size(N)))`, `__m128`, `float32x4_t`, SVE types) | the library's scalar code path (its `NO_SIMD` / `NO_SSE` option) |
@@ -95,6 +97,7 @@ These builtins compile without a declaration. Each takes the `__builtin_` prefix
 | `add_overflow`, `sub_overflow`, `mul_overflow` and the typed forms (`sadd_overflow`, `umulll_overflow`, ...) | Arithmetic that stores the wrapped result and returns whether it overflowed |
 | memory, string and math functions (`memcpy`, `memset`, `strlen`, `strcmp`, `malloc`, `abs`, `sqrt`, `sin`, `pow`, `fabsf`, ...) | A call of the C library's function of the name without the prefix |
 | fortified calls (`__builtin___memcpy_chk`, `__builtin___snprintf_chk`, ...) | A call of the plain function (`memcpy`, `snprintf`): object sizes are unknown (above), so the checks would pass |
+| `alloca`, `alloca_with_align` (also `_alloca`, and `alloca` through `<alloca.h>`) | Memory that lives until the function returns, 16-byte aligned (9.13.6) |
 | `offsetof` (`__builtin_offsetof`) | The offset of a member, a constant expression |
 | `__atomic_*`, `__sync_*`, `__c11_atomic_*`, `_InterlockedIncrement`, `_InterlockedDecrement`, `_InterlockedExchange`, `_InterlockedExchangeAdd`, `_InterlockedCompareExchange`, `_ReadWriteBarrier` | Loads, stores, exchanges, compare-and-swap and fetch-and-op with the meaning of each builtin; `__atomic_is_lock_free` / `__atomic_always_lock_free` are `1` for a power-of-two size up to two pointers |
 
@@ -149,6 +152,12 @@ The calling convention is the target's C ABI, the same one Nabi's `extern "C"` u
 `-g` emits DWARF (Linux, Apple, wasm32) or CodeView (Windows) line tables and types. On Apple targets the link gathers the DWARF into a `.dSYM` bundle beside the executable; on Windows the linker writes a PDB ([9.2.14](902-aot-pipeline.md#9214-linking-for-executables)).
 
 Executables are linked by Nabi's linker against the target's C library (9.13.7). On ELF targets `-lm` is always added. `-lc`, `-lpthread`, `-ldl` and `-lrt` name parts of the C library the link already has and are dropped, as are `-nostdlib`, `-nodefaultlibs` and `-nostartfiles`. On Windows the toolchain's startup calls C's `main(argc, argv, envp)` (a `wmain` is not called) and the link provides `atexit`. On 32-bit Arm and wasm32 the link takes the compiler helper functions (`__aeabi_idiv`, `__multi3`, ..) from the toolchain's runtime archive for the target.
+
+`__int128` and `unsigned __int128` are two 64-bit halves, 16-byte aligned (8 on s390x), and their arithmetic is done on the halves. Across calls they follow clang's ABI for the target. On x86-64 System V they take two general registers, or 16 aligned bytes of the stack when fewer are left. On AArch64 they take an even register pair (any two registers on Apple targets), or 16 aligned bytes of the stack, never one of each. On x86-64 Windows a parameter is passed by reference and a result returned in `xmm0`. On other targets such a parameter or result is an error (9.13.3).
+
+A thread-local variable (`_Thread_local`, `thread_local`, `__thread`, `__declspec(thread)`) is defined with the thread-local storage Nabi's own thread-locals use on the target: the `.tdata` and `.tbss` sections on ELF, thread-local variable descriptors on Apple targets, the `.tls$` section on Windows, and on wasm32 the `.tdata` segments of a threads target (one copy without threads). C compiled elsewhere reads and writes the same variables.
+
+A variable length array takes its memory from `malloc` each time its declaration is reached, and frees it when its block is left: at the block's end and by `break`, `continue`, `goto` and `return`. `sizeof` of one is computed at run time. `alloca` memory also comes from `malloc`, is 16-byte aligned and is freed when the function returns. A `longjmp` out of the function frees neither.
 
 ## 9.13.7. Headers and C library
 
