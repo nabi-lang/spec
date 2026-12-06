@@ -40,7 +40,7 @@ fn checksum_4kb(b: bench::Bench) {
   checksum_4kb       3.40 us +/- 0.49 ns   1148 MiB/s
 ```
 
-위의 `data` 만들기처럼 `iter` 전에 한 일은 측정되지 않습니다. `hint::black_box`([2.26](226-hint.md))는 옵티마이저가 `data`를 상수로 보고 호출을 접어 없애지 못하게 합니다.
+위의 `data` 만들기처럼 `iter` 전에 한 일은 측정되지 않습니다. `hint::black_box`([2.26](226-hint.md))는 최적화기가 `data`를 상수로 보고 호출을 접어 없애지 못하게 합니다.
 
 ## 2.25.2. `iter`: 측정
 
