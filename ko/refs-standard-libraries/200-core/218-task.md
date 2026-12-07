@@ -300,11 +300,11 @@ Worker 0 ─┐      Worker 1 ─┐    ...    Worker N-1 ─┐
            └─ Parked Worker Stack   ──────┘
 ```
 
-로컬 큐는 lock-free Chase-Lev 덱입니다. 소유 워커와 훔치는 워커 모두 가장 오래된 task부터 꺼냅니다. 스스로를 계속 다시 깨우는 task가 다른 task를 굶기지 않게 하려는 것입니다([refs-lang 7.6.2](../../refs-lang/007-runtime/706-scheduler.md#762-work-stealing-구조)). 바쁜 워커는 task 32개마다 기한이 지난 타이머를 처리합니다. I/O 드라이버에서는 프로세스당 리액터 스레드 하나가 epoll / kqueue를 edge-triggered로 기다립니다. io_uring / IOCP는 향후 과제입니다([refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)). 타이머 구조는 구현이 정합니다(이진 힙이나 타이밍 휠, [refs-lang 7.7.4](../../refs-lang/007-runtime/707-io-and-timer.md#774-타이머-구조)).
+로컬 큐는 lock-free Chase-Lev 덱입니다. 소유 워커와 훔치는 워커 모두 가장 오래된 task부터 꺼냅니다. 스스로를 계속 다시 깨우는 task가 다른 task를 굶기지 않게 하려는 것입니다([refs-lang 7.6.2](../../refs-lang/007-runtime/706-scheduler.md#762-work-stealing-구조)). 바쁜 워커는 task 32개마다 기한이 지난 타이머를 처리합니다. I/O 드라이버에서는 프로세스당 리액터 스레드 하나가 epoll / kqueue를 edge-triggered로 기다리고, 파일 I/O와 자식 대기의 completion도 받습니다(`io_uring`, IOCP, pidfd, kqueue `EVFILT_PROC`, [refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-멀티플렉싱)). 타이머 구조는 구현이 정합니다(이진 힙이나 타이밍 휠, [refs-lang 7.7.4](../../refs-lang/007-runtime/707-io-and-timer.md#774-타이머-구조)).
 
 표준 라이브러리의 권위는 API 시그니처까지입니다. 알고리듬 본문은 사양 밖의 런타임과 표준 라이브러리 본문에 속합니다.
 
-실행기 자신의 타입과 함수(`TaskRef`, `Pool`, `Worker`, `wake_task`, `cancel_requested`, `unwinding`, `park`, `unpark`)는 `core` 안에서 `pub(pkg)`입니다. 다른 패키지는 이 이름을 쓸 수 없습니다. `await`가 부르는 훅(`cancel_point`, `cancel_left`, `cleanup_running`, `cleanup_done`)도 `pub(pkg)`이고, 낮춘 코드는 lang 슬롯으로 이 훅에 닿습니다([0.4.4](../000-meta/004-lang-slot-table.md)). `readable` / `writable`(소켓 `*_async` 메서드가 await하는 readiness future, [refs-lang 7.7.2](../../refs-lang/007-runtime/707-io-and-timer.md#772-io-대기-패턴)), `wake_io`(close나 shutdown 뒤에 디스크립터의 readable / writable 대기자를 깨움)와 WebAssembly 컴포넌트의 이벤트 루프 진입점인 `host_enter` / `host_leave` / `host_run`은 `#[internal]`입니다. `std`가 부르며, 다른 패키지에서 쓰면 에러입니다([0.4](../000-meta/004-lang-slot-table.md)). `host_enter` 밖에서 부른 `host_leave`는 그렇다고 알리며 panic합니다.
+실행기 자신의 타입과 함수(`TaskRef`, `Pool`, `Worker`, `wake_task`, `cancel_requested`, `unwinding`, `park`, `unpark`)는 `core` 안에서 `pub(pkg)`입니다. 다른 패키지는 이 이름을 쓸 수 없습니다. `await`가 부르는 훅(`cancel_point`, `cancel_left`, `cleanup_running`, `cleanup_done`)도 `pub(pkg)`이고, 낮춘 코드는 lang 슬롯으로 이 훅에 닿습니다([0.4.4](../000-meta/004-lang-slot-table.md)). `readable` / `writable`(소켓 `*_async` 메서드가 await하는 readiness future, [refs-lang 7.7.2](../../refs-lang/007-runtime/707-io-and-timer.md#772-io-대기-패턴)), `wake_io`(close나 shutdown 뒤에 디스크립터의 readable / writable 대기자를 깨움), `completion`(`File`의 async 짝과 `Child::wait_async`가 await하는 future. I/O 드라이버가 연산의 종료를 알릴 때까지 그 연산의 키에 park함)과 WebAssembly 컴포넌트의 이벤트 루프 진입점인 `host_enter` / `host_leave` / `host_run`은 `#[internal]`입니다. `std`가 부르며, 다른 패키지에서 쓰면 에러입니다([0.4](../000-meta/004-lang-slot-table.md)). `host_enter` 밖에서 부른 `host_leave`는 그렇다고 알리며 panic합니다.
 
 ## 2.18.4. 협력적 취소: `Task::cancel`
 
@@ -325,7 +325,7 @@ t.cancel();              // 협력적 신호. task 가 cancellation point 에서
 - 소켓 I/O(`*_async`), `sleep` / `timeout`, `lock_async`, `recv_async` / `send_async`에서 기다리던 task는 취소되면 깨어나고 다음 `await`에서 떠납니다.
 - task가 끝나면 그 task의 깨우기 등록(I/O readiness, 타이머, park한 대기)은 모두 풀립니다.
 - 첫 poll 전에 취소된 task는 실행되지 않습니다. 본문은 조금도 실행되지 않고, 결과 없이 끝납니다.
-- `spawn_blocking`이나 그 위의 `fs::*_async`를 기다리다 취소되면 이미 시작된 작업은 백그라운드에서 끝까지 실행됩니다. 쓰기 같은 부수 효과는 일어납니다. task가 다시 poll되기 전에 끝난 결과는 아래처럼 그 poll이 지킵니다.
+- `spawn_blocking`이나 그 위의 `fs::*_async`(또는 `File`의 async 짝이 시작한 `io_uring` / IOCP 연산)를 기다리다 취소되면 이미 시작된 작업은 백그라운드에서 끝까지 실행됩니다. 쓰기 같은 부수 효과는 일어납니다. task가 다시 poll되기 전에 끝난 결과는 아래처럼 그 poll이 지킵니다.
 - 기다리던 future가 값(메시지, 락 guard)을 넘겨준 poll은 그 값을 지킵니다. 취소 검사는 "기다린 코루틴이 취소 때문에 떠났는가"를 봅니다. 값은 남고, task는 다음 `await`에서 떠납니다([refs-lang 7.7.9](../../refs-lang/007-runtime/707-io-and-timer.md#779-취소)).
 - 마지막 취소 지점을 지난 뒤 취소된 task는 정상적으로 끝나고 결과가 있습니다. `await t` / `join`은 그 결과를 돌려줍니다.
 - `CancellationError`는 결과 없이 끝난 task를 기다리는 쪽이 받습니다. 그런 task를 `try await t.join()`으로 기다리면 `CancellationError`가 던져집니다. `await t`로 기다리면 panic이 일어납니다.

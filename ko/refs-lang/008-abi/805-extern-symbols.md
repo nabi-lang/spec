@@ -513,10 +513,17 @@ extern "nabi" {
     fn nabi_io_poll(out: Ptr<u8>, max: usize) -> i32;   // 변화가 올 때까지 막힘 (GC 에는 park), 사건 수 또는 -errno
     fn nabi_io_armed() -> i32;                     // WASI 전용: 걸린 watch 가 있으면 1
     fn nabi_io_wait(out: Ptr<u8>, max: usize, timeout_ns: i64) -> i32;   // WASI 전용: 시간 제한이 있는 nabi_io_poll (< 0: 제한 없음); 0 = 시간 초과
+    fn nabi_io_file_read(fd: i32, len: usize) -> usize;                    // io_uring / IOCP 읽기 시작: op (그 키), 0 = blocking lane 사용
+    fn nabi_io_file_write(fd: i32, buf: Ptr<u8>, off: usize, len: usize) -> usize;   // buf[off..off + len] 복사본을 쓰는 쓰기에 대해 같은 일
+    fn nabi_io_op_done(op: usize) -> i32;          // op 의 completion 이 도착하면 1
+    fn nabi_io_op_take(op: usize, buf: Ptr<u8>, off: usize, len: usize) -> i64;   // 개수 또는 -errno; 읽기의 바이트는 buf[off..] 로
+    fn nabi_io_op_release(op: usize);              // op 를 놓음; 지금 해제하거나 completion 이 도착할 때 해제
+    fn nabi_io_child_watch(pid: i32, pidfd: i32) -> i64;   // 자식이 끝나면 wake key pid * 8 + 4 를 깨움: 토큰, 또는 -errno = blocking lane 사용
+    fn nabi_io_child_unwatch(token: i64);          // watch 를 되돌림
 }
 ```
 
-`nabi_io_poll`은 사건을 `GcBuf<i64>`인 `out`에 `fd * 2 + direction`(읽기 0, 쓰기 1) 형태로 최대 `max`개 씁니다.
+`nabi_io_poll`은 사건을 `GcBuf<i64>`인 `out`에 최대 `max`개 씁니다. readiness는 `fd * 2 + direction`(읽기 0, 쓰기 1) 형태로, completion은 `-key` 형태로 씁니다. key는 깨울 parking key로, op의 주소(8바이트 정렬)이거나 자식의 `pid * 8 + 4`입니다. 그래서 fd의 키(홀수)와 같아지는 일이 없습니다. op는 커널이 다루는 버퍼를 소유하며, completion이 도착하고 라이브러리가 op를 놓을 때까지 살아 있습니다.
 
 ### `nabi_net_*`: 소켓 헬퍼(내부, 변경 가능)
 

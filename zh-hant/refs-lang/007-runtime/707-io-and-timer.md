@@ -20,6 +20,17 @@ reactor 執行緒在第一次非同步 I/O 等待時啟動。
 
 在 `wasm32-wasip2`（preview 2 元件）上，驅動程式是 `wasi:io/poll`，而當主機授予網路存取權時，`std::net` 透過 `wasi:sockets` 運作。在 `wasm32-wasip1-threads`（preview 1）上，`poll_oneoff` 監看主機傳入的通訊端。
 
+除了就緒之外，驅動程式還會傳遞**完成**（completion）：執行環境啟動一個操作，而該操作結束時會喚醒停駐在該操作自身鍵上的任務。
+
+| 作業系統 / 環境       | 完成                                                                        |
+|-----------------------|-----------------------------------------------------------------------------|
+| Linux                 | `io_uring`（檔案讀寫）；epoll 上的 pidfd（子行程結束）                      |
+| BSD（FreeBSD / macOS）| kqueue `EVFILT_PROC` / `NOTE_EXIT`（子行程結束）                            |
+| Windows               | IOCP（以 overlapped 方式開啟之控制代碼上的檔案讀寫）；對子行程之行程控制代碼的執行緒集區等待，投遞到連接埠（子行程結束） |
+| WASI                  | 無                                                                          |
+
+`io_uring` 在第一次檔案操作時透過原始系統呼叫建立。當核心拒絕它（早於 5.6、seccomp 過濾器的 `EPERM` / `ENOSYS`、`kernel.io_uring_disabled`），或作業系統對某個操作沒有完成機制時，該操作會如下所述在阻塞通道上執行。`NABIR_IO_LANE=1` 會關閉完成，REPL 工作階段主機也會關閉它。除了速度之外，程式看不出這兩條路徑有任何差別。
+
 ## 7.7.2. I/O 等待模式
 
 I/O 等待依下列方式進行：
@@ -36,7 +47,9 @@ I/O 等待依下列方式進行：
 
 阻塞的呼叫（`TcpStream::read` 等）不使用這條路徑；它們會阻塞呼叫它們的作業系統執行緒。暫停任務的 I/O 由標準函式庫的 `*_async` 方法提供（[stdlib 3.2.0](../../refs-standard-libraries/300-std/302-net.md#320-共通規則)）。
 
-一般檔案無法以就緒模型等待（在 epoll / kqueue 之下它們一律是就緒的）。因此一般檔案的非同步 I/O（`fs::*_async`，[stdlib 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-非同步檔案-io_async)）在另一個作業系統執行緒上執行阻塞的系統呼叫（`task::spawn_blocking`），並在此期間暫停任務。
+一般檔案無法以就緒模型等待（在 epoll / kqueue 之下它們一律是就緒的）。因此一般檔案的非同步 I/O（`fs::*_async`，[stdlib 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-非同步檔案-io_async)）在作業系統有完成機制的地方是一次完成（7.7.1）：`File` 在 `io_uring` 或 IOCP 上的 `read_async` / `write_async` / `write_all_async`。其餘的則在另一個作業系統執行緒上執行阻塞的系統呼叫（`task::spawn_blocking`），並在此期間暫停任務。`Child::wait_async`（[stdlib 3.6](../../refs-standard-libraries/300-std/306-process.md)）同樣以完成的方式等待子行程結束，在沒有完成機制的地方則在阻塞通道上回收子行程。
+
+完成擁有它讀寫的位元組：那是執行環境自己的緩衝區，會一直存活到核心回報操作結束為止，即使等待的任務被取消或其 future 被丟棄也一樣。核心絕不讀寫 GC 物件，而呼叫者的緩衝區只在該結束之後才被填入。
 
 ## 7.7.3. I/O 驅動程式的抽象
 
@@ -49,7 +62,7 @@ trait IODriver {
 }
 ```
 
-這個介面是概念上的；確切的簽章由執行環境的實作決定。驅動程式不持有任何 waker。要喚醒的任務透過由 fd 與方向（讀 / 寫）決定的停駐鍵，在 `core::task` 的停駐表中找到。執行環境符號見 [8.5.5](../008-abi/805-extern-symbols.md#855-io--計時器區域)。
+這個介面是概念上的；確切的簽章由執行環境的實作決定。驅動程式不持有任何 waker。要喚醒的任務透過停駐鍵在 `core::task` 的停駐表中找到：就緒時是由 fd 與方向（讀 / 寫）決定的鍵，完成時是該操作自身的鍵。執行環境符號見 [8.5.5](../008-abi/805-extern-symbols.md#855-io--計時器區域)。
 
 ## 7.7.4. 計時器結構
 

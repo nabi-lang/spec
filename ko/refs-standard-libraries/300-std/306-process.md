@@ -187,6 +187,8 @@ let timer = task::spawn(async {
 let status = try await child.wait_async();
 ```
 
+`wait_async`는 스레드가 아니라 task를 중단합니다. 자식이 끝나면 I/O 드라이버([refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-멀티플렉싱))가 task를 깨웁니다. Linux에서는 pidfd로, macOS와 FreeBSD에서는 kqueue의 `EVFILT_PROC`로, Windows에서는 프로세스 핸들에 건 스레드 풀 대기로 깨우며, 깨어난 task가 자식을 회수합니다. 이 중 아무것도 없는 곳(pidfd 없음, `NABIR_IO_LANE=1`)에서는 블로킹 레인의 스레드가 기다리고 회수합니다. 어느 쪽이든 상태는 같고, 취소된 `wait_async`는 상태를 다음 대기에 남깁니다.
+
 ## 3.6.4. 최신 추가 기능: pidfd / posix_spawn / CLOEXEC
 
 표준 라이브러리는 builder 패턴 위에 몇 가지 현대적인 보강을 더합니다. 각 기능의 의미와 효과는 다음과 같습니다.

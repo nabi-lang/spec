@@ -20,6 +20,17 @@ The reactor thread starts on the first async I/O wait.
 
 On `wasm32-wasip2` (a preview 2 component) the driver is `wasi:io/poll`, and `std::net` works through `wasi:sockets` when the host grants network access. On `wasm32-wasip1-threads` (preview 1) `poll_oneoff` watches the sockets the host passes in.
 
+Besides readiness, the driver delivers **completions**: the runtime starts an operation, and its end wakes the task parked on that operation's own key.
+
+| OS / environment      | Completions                                                                 |
+|-----------------------|-----------------------------------------------------------------------------|
+| Linux                 | `io_uring` (file reads and writes); a pidfd on epoll (a child's end)        |
+| BSD (FreeBSD / macOS) | kqueue `EVFILT_PROC` / `NOTE_EXIT` (a child's end)                          |
+| Windows               | IOCP (file reads and writes on a handle opened overlapped); a thread-pool wait on a child's process handle, posted to the port (a child's end) |
+| WASI                  | none                                                                        |
+
+The `io_uring` is set up on the first file operation, by raw system calls. When the kernel refuses it (older than 5.6, a seccomp filter's `EPERM` / `ENOSYS`, `kernel.io_uring_disabled`), or the OS has no completion for an operation, the operation runs on the blocking lane as below. `NABIR_IO_LANE=1` turns completions off, and so does a REPL session host. A program sees no difference between the two paths but their speed.
+
 ## 7.7.2. I/O wait pattern
 
 An I/O wait proceeds as follows:
@@ -36,7 +47,9 @@ This flow combines with `await` in `async` `fn` (see [Async](../004-functions/41
 
 Blocking calls (`TcpStream::read` etc.) do not use this path; they block the calling OS thread. I/O that suspends the task is provided by the standard library's `*_async` methods ([stdlib 3.2.0](../../refs-standard-libraries/300-std/302-net.md#320-common-rules)).
 
-Regular files cannot be waited on with the readiness model (they are always ready under epoll / kqueue). So async I/O on regular files (`fs::*_async`, [stdlib 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-asynchronous-file-io-_async)) runs the blocking syscall on another OS thread (`task::spawn_blocking`) and suspends the task meanwhile.
+Regular files cannot be waited on with the readiness model (they are always ready under epoll / kqueue). So async I/O on regular files (`fs::*_async`, [stdlib 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-asynchronous-file-io-_async)) is a completion where the OS has one (7.7.1): a `File`'s `read_async` / `write_async` / `write_all_async` on `io_uring` or IOCP. The rest runs the blocking syscall on another OS thread (`task::spawn_blocking`) and suspends the task meanwhile. `Child::wait_async` ([stdlib 3.6](../../refs-standard-libraries/300-std/306-process.md)) waits for the child's end as a completion too, and reaps on the lane where there is none.
+
+A completion owns the bytes it reads or writes: a buffer of the runtime's, which lives until the kernel reports the operation's end, even when the waiting task is cancelled or its future dropped. The kernel never reads or writes a GC object, and the caller's buffer is filled only after that end.
 
 ## 7.7.3. I/O driver abstraction
 
@@ -49,7 +62,7 @@ trait IODriver {
 }
 ```
 
-This interface is conceptual; the exact signatures are decided by the runtime implementation. The driver holds no wakers. The task to wake is found in the parking table of `core::task` by a parking key determined by the fd and direction (read / write). For runtime symbols, see [8.5.5](../008-abi/805-extern-symbols.md#855-io--timer-area).
+This interface is conceptual; the exact signatures are decided by the runtime implementation. The driver holds no wakers. The task to wake is found in the parking table of `core::task` by a parking key: one determined by the fd and direction (read / write) for readiness, the operation's own key for a completion. For runtime symbols, see [8.5.5](../008-abi/805-extern-symbols.md#855-io--timer-area).
 
 ## 7.7.4. Timer structure
 

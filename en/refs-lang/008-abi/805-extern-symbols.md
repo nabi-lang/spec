@@ -513,10 +513,17 @@ extern "nabi" {
     fn nabi_io_poll(out: Ptr<u8>, max: usize) -> i32;   // blocks until something changes (parked for the GC), event count or -errno
     fn nabi_io_armed() -> i32;                     // WASI only: 1 if any watch is armed
     fn nabi_io_wait(out: Ptr<u8>, max: usize, timeout_ns: i64) -> i32;   // WASI only: nabi_io_poll with a timeout (< 0: none); 0 = timed out
+    fn nabi_io_file_read(fd: i32, len: usize) -> usize;                    // start an io_uring / IOCP read: the op (its key), 0 = use the blocking lane
+    fn nabi_io_file_write(fd: i32, buf: Ptr<u8>, off: usize, len: usize) -> usize;   // the same for a write of a copy of buf[off..off + len]
+    fn nabi_io_op_done(op: usize) -> i32;          // 1 once the op's completion arrived
+    fn nabi_io_op_take(op: usize, buf: Ptr<u8>, off: usize, len: usize) -> i64;   // the count or -errno; a read's bytes into buf[off..]
+    fn nabi_io_op_release(op: usize);              // let go of the op; freed now, or when its completion arrives
+    fn nabi_io_child_watch(pid: i32, pidfd: i32) -> i64;   // wake key pid * 8 + 4 when the child ends: a token, or -errno = use the blocking lane
+    fn nabi_io_child_unwatch(token: i64);          // undo a watch
 }
 ```
 
-`nabi_io_poll` writes up to `max` events into `out`, a `GcBuf<i64>`, as `fd * 2 + direction` (read 0, write 1).
+`nabi_io_poll` writes up to `max` events into `out`, a `GcBuf<i64>`, as `fd * 2 + direction` (read 0, write 1) for readiness, and as `-key` for a completion: the parking key to wake, an op's address (8-aligned) or a child's `pid * 8 + 4`, so it never equals an fd's key (odd). An op owns the buffer the kernel works on, and lives until both its completion has arrived and the library has released it.
 
 ### `nabi_net_*` - socket helpers (internal, subject to change)
 
