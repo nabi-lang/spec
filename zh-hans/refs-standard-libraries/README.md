@@ -116,6 +116,7 @@ std   (target-dep; uses core + bare)
 - 3.12. [`panic::`：panic 钩子（`set_hook` / `take_hook`）](300-std/312-panic.md)
 - 3.14. [`terminal::`：终端尺寸与 raw 模式（`size` / `raw_mode`）](300-std/314-terminal.md)
 - 3.15. [`backtrace::`：捕获调用栈（`Backtrace::capture`）](300-std/315-backtrace.md)
+- 3.17. [`js::`：`wasm32-unknown-unknown` 的 JS 宿主（`call` / `fetch`）](300-std/317-js.md)
 - `wit::`：生成的 WIT 绑定所调用的组件模型异步 ABI（[1.8](100-bare/108-wit.md)）；属于绑定内部，此处不作规定。
 
 ---

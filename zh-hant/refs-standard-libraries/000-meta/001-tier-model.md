@@ -101,7 +101,7 @@ prelude 是 `core` 唯一指名 `std` 項目的地方：在對應的目標上，
 執行緒（`wasm32-wasip1-threads` 有執行緒）。`std::fs` 同樣無法在 wasm32-unknown-unknown 上使用，只在
 WASI 目標（`wasm32-wasip2`、`wasm32-wasip1-threads`）上提供。這類可用性記載於各 `std::*` 模組規格的可用性一節。
 API 仍可在每個目標上建置：目標所缺少的操作會在執行時以
-`IoErrorKind::Unsupported` 失敗。在瀏覽器中，stdout / stderr 會送到主機主控台，stdin 處於 EOF。
+`IoErrorKind::Unsupported` 失敗。在瀏覽器中，stdout / stderr 會送到主機主控台，stdin 處於 EOF；主機的 JS 函式與 `fetch` 透過 `std::js` 使用（[3.17](../300-std/317-js.md)）。
 例外是屬於單一作業系統家族的功能：它們位於 `std::os::<family>`（`unix`、`linux`、
 `windows`），只存在於該家族的目標上，因此在其他地方使用會產生編譯期錯誤，
 並指出所需的 `#[cfg]`（[3.10](../300-std/310-os.md)）。

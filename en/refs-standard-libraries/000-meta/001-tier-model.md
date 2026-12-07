@@ -102,7 +102,7 @@ including wasm32. `std`, by contrast, has availability that varies by target. Fo
 only (`wasm32-wasip1-threads` has threads). `std::fs` is likewise unavailable on wasm32-unknown-unknown and is provided only on
 the WASI targets (`wasm32-wasip2`, `wasm32-wasip1-threads`). Such availability is stated in the availability section of each `std::*` module spec.
 The API still builds on every target: an operation a target lacks fails at run time with
-`IoErrorKind::Unsupported`. In the browser, stdout / stderr go to the host console and stdin is at EOF.
+`IoErrorKind::Unsupported`. In the browser, stdout / stderr go to the host console and stdin is at EOF; the host's JS functions and `fetch` are `std::js` ([3.17](../300-std/317-js.md)).
 The exception is what belongs to one OS family: it lives in `std::os::<family>` (`unix`, `linux`,
 `windows`), which exists only on that family's targets, so using it elsewhere is a compile-time error
 that names the `#[cfg]` it needs ([3.10](../300-std/310-os.md)).

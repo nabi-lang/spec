@@ -27,7 +27,7 @@ Three WebAssembly targets are supported, covering browser-based and server-side 
 
 | Target                   | Notes                            |
 |--------------------------|----------------------------------|
-| `wasm32-unknown-unknown` | Browser environment; `target_os = "unknown"` ([6.3.2](../006-meta-system/603-cfg.md)) |
+| `wasm32-unknown-unknown` | Browser environment; `target_os = "unknown"` ([6.3.2](../006-meta-system/603-cfg.md)). Runs in the JS host `nabi.mjs` (in a browser or node), on the event loop where the engine has JSPI; `std::js` calls JS functions and `fetch` ([stdlib 3.17](../../refs-standard-libraries/300-std/317-js.md)) |
 | `wasm32-wasip2` | Server-side WASM: a WASI preview 2 component. `wasi:sockets` networking; no threads (`thread::spawn` panics; `thread::Builder::spawn` throws `Unsupported`) |
 | `wasm32-wasip1-threads` | Server-side WASM with threads: a WASI preview 1 core module using wasi-threads (shared memory). Networking only on listeners the host passes in; connect / bind / DNS throw `Unsupported` |
 

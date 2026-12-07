@@ -27,7 +27,7 @@ Nabi 可以在任何主機上（`--target`，[0.2.4](002-pipeline.md#024-程式�
 
 | 目標                     | 備註                             |
 |--------------------------|----------------------------------|
-| `wasm32-unknown-unknown` | 瀏覽器環境；`target_os = "unknown"`（[6.3.2](../006-meta-system/603-cfg.md)） |
+| `wasm32-unknown-unknown` | 瀏覽器環境；`target_os = "unknown"`（[6.3.2](../006-meta-system/603-cfg.md)）。在 JS 主機 `nabi.mjs`（瀏覽器或 node）中執行，引擎有 JSPI 時在事件迴圈上執行；`std::js` 呼叫 JS 函式與 `fetch`（[stdlib 3.17](../../refs-standard-libraries/300-std/317-js.md)） |
 | `wasm32-wasip2` | 伺服器端 WASM：WASI preview 2 元件。以 `wasi:sockets` 提供網路；沒有執行緒（`thread::spawn` 會 panic；`thread::Builder::spawn` 擲回 `Unsupported`） |
 | `wasm32-wasip1-threads` | 帶執行緒的伺服器端 WASM：使用 wasi-threads（共享記憶體）的 WASI preview 1 核心模組。網路只能用在主機傳入的監聽器上；connect / bind / DNS 擲回 `Unsupported` |
 

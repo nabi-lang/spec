@@ -72,7 +72,7 @@ prelude 是 `core` 唯一指称 `std` 项的地方：在相应目标上，`core:
 
 ## 0.1.4. 目标可用性
 
-`bare` 和基础层级（`core`）可以在每个[受支持的目标](../../refs-lang/000-meta/006-platform-targets.md)上构建，包括 wasm32。而 `std` 的可用性因目标而异。例如，`std::thread` 在只运行一个线程的 `wasm32-wasip2` 和浏览器中无法启动线程（`wasm32-wasip1-threads` 有线程）。同样，`std::fs` 在 wasm32-unknown-unknown 上不可用，只在 WASI 目标（`wasm32-wasip2`、`wasm32-wasip1-threads`）上提供。这类可用性写在每个 `std::*` 模块规范的可用性一节中。API 仍然可以在每个目标上构建：目标不具备的操作在运行时以 `IoErrorKind::Unsupported` 失败。在浏览器中，stdout / stderr 输出到宿主控制台，stdin 处于 EOF。例外是只属于某一操作系统家族的功能：它们位于 `std::os::<family>`（`unix`、`linux`、`windows`）中，只存在于该家族的目标上，所以在其他地方使用它是编译期错误，错误会指出所需的 `#[cfg]`（[3.10](../300-std/310-os.md)）。
+`bare` 和基础层级（`core`）可以在每个[受支持的目标](../../refs-lang/000-meta/006-platform-targets.md)上构建，包括 wasm32。而 `std` 的可用性因目标而异。例如，`std::thread` 在只运行一个线程的 `wasm32-wasip2` 和浏览器中无法启动线程（`wasm32-wasip1-threads` 有线程）。同样，`std::fs` 在 wasm32-unknown-unknown 上不可用，只在 WASI 目标（`wasm32-wasip2`、`wasm32-wasip1-threads`）上提供。这类可用性写在每个 `std::*` 模块规范的可用性一节中。API 仍然可以在每个目标上构建：目标不具备的操作在运行时以 `IoErrorKind::Unsupported` 失败。在浏览器中，stdout / stderr 输出到宿主控制台，stdin 处于 EOF；宿主的 JS 函数与 `fetch` 通过 `std::js` 使用（[3.17](../300-std/317-js.md)）。例外是只属于某一操作系统家族的功能：它们位于 `std::os::<family>`（`unix`、`linux`、`windows`）中，只存在于该家族的目标上，所以在其他地方使用它是编译期错误，错误会指出所需的 `#[cfg]`（[3.10](../300-std/310-os.md)）。
 
 ## 0.1.5. 演进策略
 
