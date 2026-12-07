@@ -27,7 +27,7 @@ Nabi 可以从任何主机为下列内置目标，以及具有相同架构和目
 
 | 目标                     | 说明                             |
 |--------------------------|----------------------------------|
-| `wasm32-unknown-unknown` | 浏览器环境；`target_os = "unknown"`（[6.3.2](../006-meta-system/603-cfg.md)） |
+| `wasm32-unknown-unknown` | 浏览器环境；`target_os = "unknown"`（[6.3.2](../006-meta-system/603-cfg.md)）。在 JS 宿主 `nabi.mjs`（浏览器或 node）中运行，引擎有 JSPI 时在事件循环上运行；`std::js` 调用 JS 函数与 `fetch`（[stdlib 3.17](../../refs-standard-libraries/300-std/317-js.md)） |
 | `wasm32-wasip2` | 服务器端 WASM：一个 WASI preview 2 组件。使用 `wasi:sockets` 联网；没有线程（`thread::spawn` 触发 panic；`thread::Builder::spawn` 抛出 `Unsupported`） |
 | `wasm32-wasip1-threads` | 带线程的服务器端 WASM：一个使用 wasi-threads（共享内存）的 WASI preview 1 核心模块。只能在主机传入的监听器上联网；connect / bind / DNS 抛出 `Unsupported` |
 

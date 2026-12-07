@@ -117,6 +117,7 @@ std   (target-dep; uses core + bare)
 - 3.12. [`panic::`：panic 鉤子（`set_hook` / `take_hook`）](300-std/312-panic.md)
 - 3.14. [`terminal::`：終端機尺寸與 raw 模式（`size` / `raw_mode`）](300-std/314-terminal.md)
 - 3.15. [`backtrace::`：擷取呼叫堆疊（`Backtrace::capture`）](300-std/315-backtrace.md)
+- 3.17. [`js::`：`wasm32-unknown-unknown` 的 JS 主機（`call` / `fetch`）](300-std/317-js.md)
 - `wit::`：產生的 WIT 繫結所呼叫的 component model 非同步 ABI（[1.8](100-bare/108-wit.md)）；屬於繫結內部，不在此規範。
 
 ---

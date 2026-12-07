@@ -1,6 +1,6 @@
 # 3. Std 계층
 
-타깃에 의존하는 영역의 표준 라이브러리입니다. 파일 시스템, 네트워크, 시간, OS 스레드, 환경 변수, 프로세스, 경로, NABION 형식, OS 난수 원천, OS 고유 항목, 플러그인, panic hook, 핫 리로드, 터미널, 백트레이스 캡처, 노트북의 표시 갱신과 comm을 다룹니다. 사용자 환경(운영체제 / 플랫폼)에 따라 쓸 수 있는 기능이 다릅니다.
+타깃에 의존하는 영역의 표준 라이브러리입니다. 파일 시스템, 네트워크, 시간, OS 스레드, 환경 변수, 프로세스, 경로, NABION 형식, OS 난수 원천, OS 고유 항목, 플러그인, panic hook, 핫 리로드, 터미널, 백트레이스 캡처, 노트북의 표시 갱신과 comm, 브라우저 타깃의 JS 호스트를 다룹니다. 사용자 환경(운영체제 / 플랫폼)에 따라 쓸 수 있는 기능이 다릅니다.
 
 ## 위치
 
@@ -40,6 +40,7 @@ use std::thread::Builder;
 - [3.14. `terminal::` - 터미널 크기와 raw 모드 (`size` / `raw_mode`)](314-terminal.md)
 - [3.15. `backtrace::` - 호출 스택 캡처(`Backtrace::capture`)](315-backtrace.md)
 - [3.16. `notebook::` - `nabi jupyter`의 표시 갱신과 comm(`show` / `update` / `open`)](316-notebook.md)
+- [3.17. `js::` - `wasm32-unknown-unknown`의 JS 호스트: 그 함수와 `fetch`(`call` / `fetch`)](317-js.md)
 - `wit::` - 생성된 WIT 바인딩이 부르는 component model의 async ABI([1.8](../100-bare/108-wit.md)). 바인딩 내부용입니다. 생성된 코드가 닿을 수 있도록 공개했지만 직접 호출하라고 둔 것은 아닙니다. 여기서 정의하지 않습니다.
 
 ## 인자 규약

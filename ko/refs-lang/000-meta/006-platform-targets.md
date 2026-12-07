@@ -27,7 +27,7 @@ Linux, macOS, Windows의 주요 아키텍처를 모두 다룹니다. 정적 바�
 
 | 타깃                     | 비고                             |
 |--------------------------|----------------------------------|
-| `wasm32-unknown-unknown` | 브라우저 환경. `target_os = "unknown"`([6.3.2](../006-meta-system/603-cfg.md)) |
+| `wasm32-unknown-unknown` | 브라우저 환경. `target_os = "unknown"`([6.3.2](../006-meta-system/603-cfg.md)). JS 호스트 `nabi.mjs`(브라우저 또는 node)에서 실행되며, 엔진에 JSPI가 있으면 이벤트 루프 위에서 실행됩니다. `std::js`로 JS 함수와 `fetch`를 호출합니다([stdlib 3.17](../../refs-standard-libraries/300-std/317-js.md)) |
 | `wasm32-wasip2` | 서버사이드 WASM: WASI preview 2 component. `wasi:sockets` 네트워크, 스레드 없음(`thread::spawn`은 panic을 일으키고, `thread::Builder::spawn`은 `Unsupported`를 던짐) |
 | `wasm32-wasip1-threads` | 스레드가 있는 서버사이드 WASM: wasi-threads를 쓰는 WASI preview 1 core module(공유 메모리). 네트워크는 호스트가 넘긴 listener에서만 쓸 수 있음. connect / bind / DNS는 `Unsupported`를 던짐 |
 

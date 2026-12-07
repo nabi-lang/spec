@@ -1,6 +1,6 @@
 # 3. Std tier
 
-The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload, the terminal, captured backtraces and notebook display updates and comms, and availability varies with the user's environment (operating system / platform).
+The standard library of the target-dependent area. It covers the file system, networking, time, OS threads, environment variables, processes, paths, the NABION format, the OS random source, OS-specific items, plugins, the panic hook, hot reload, the terminal, captured backtraces, notebook display updates and comms and the JS host of the browser target, and availability varies with the user's environment (operating system / platform).
 
 ## Location
 
@@ -40,6 +40,7 @@ This tier consists of the following modules.
 - [3.14. `terminal::` - terminal size and raw mode (`size` / `raw_mode`)](314-terminal.md)
 - [3.15. `backtrace::` - capturing the call stack (`Backtrace::capture`)](315-backtrace.md)
 - [3.16. `notebook::` - display updates and comms under `nabi jupyter` (`show` / `update` / `open`)](316-notebook.md)
+- [3.17. `js::` - the JS host of `wasm32-unknown-unknown`: its functions and `fetch` (`call` / `fetch`)](317-js.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](../100-bare/108-wit.md)). Bindings-internal: public so the generated code can reach it, not meant to be called directly, and not specified here.
 
 ## Argument conventions
