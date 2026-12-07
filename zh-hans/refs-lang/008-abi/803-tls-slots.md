@@ -176,7 +176,7 @@ flag = load.u8 [t + 88]           ; 10p+8 with p = 8
 if flag != 0 then bb_slow else bb_cont
 ```
 
-在 ELF 上，`nabi_tls` 使用 initial-exec TLS 模型（编译器按此模型生成访问代码，不依赖链接器松弛）。运行时总是静态链接进可执行文件，因此这一模型已足够。Mach-O 使用平台的 TLV 描述符方案，Windows 使用线程在 `_tls_index` 处的 TLS 数组。无法选择 TLS 模型的实现可以改用 general-dynamic。
+在 ELF 上，`nabi_tls` 使用 initial-exec TLS 模型（编译器按此模型生成访问代码，不依赖链接器松弛）。共享库链接自己的运行时，加载器同样把其块放在静态 TLS 区域中（[9.3.3](../009-tools/903-package-archive.md#933-静态库与共享库)）。Mach-O 使用平台的 TLV 描述符方案，Windows 使用线程在 `_tls_index` 处的 TLS 数组。无法选择 TLS 模型的实现可以改用 general-dynamic。
 
 ### 影子栈头
 

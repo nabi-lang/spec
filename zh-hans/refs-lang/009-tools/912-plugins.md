@@ -91,7 +91,7 @@ Package {
 | 目标 | 文件 | 状态 |
 |---|---|---|
 | aarch64-apple-darwin | `MH_DYLIB`，install name 为 `@rpath/lib<name>.dylib`，ad hoc 签名，只导出 `_nabi_module` | 已支持；启用 hardened runtime 的宿主需要 `disable-library-validation` entitlement 才能加载他人签名的插件 |
-| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu | `ET_DYN`，只导出 `nabi_module` | 已支持 |
+| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu、i686-unknown-linux-gnu、armv7-unknown-linux-gnueabihf、riscv64gc-unknown-linux-gnu、powerpc64le-unknown-linux-gnu、s390x-unknown-linux-gnu | `ET_DYN`，只导出 `nabi_module` | 已支持 |
 | x86_64-pc-windows-msvc、aarch64-pc-windows-msvc | 导出 `nabi_module` 的 DLL，带有自己的入口；用 `LoadLibraryExW` 加载 | 已支持；已加载 DLL 的文件被锁定 |
 | *-linux-musl | | 错误：C 库静态链接，无法加载代码（`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``） |
 | wasm32-* | | 错误：`` `--crate-type=plugin` needs a native target ``；用到 `std::plugin` 的 wasm 程序会以同样的方式链接失败（`` on wasm, build one program: make the plugin's package an ordinary dependency ``） |

@@ -176,7 +176,7 @@ flag = load.u8 [t + 88]           ; 10p+8 with p = 8
 if flag != 0 then bb_slow else bb_cont
 ```
 
-在 ELF 上，`nabi_tls` 使用 initial-exec TLS 模型（編譯器以這個模型發出存取程式碼，不依賴連結器的放寬處理）。執行環境一律靜態連結進執行檔，因此這個模型就足夠了。Mach-O 使用平台的 TLV 描述子機制，Windows 則使用執行緒在 `_tls_index` 的 TLS 陣列。無法選擇 TLS 模型的實作可以改用 general-dynamic。
+在 ELF 上，`nabi_tls` 使用 initial-exec TLS 模型（編譯器以這個模型發出存取程式碼，不依賴連結器的放寬處理）。共用函式庫連結自己的執行環境，載入器同樣把它的區塊放在靜態 TLS 區域中（[9.3.3](../009-tools/903-package-archive.md#933-靜態與共用函式庫)）。Mach-O 使用平台的 TLV 描述子機制，Windows 則使用執行緒在 `_tls_index` 的 TLS 陣列。無法選擇 TLS 模型的實作可以改用 general-dynamic。
 
 ### 影子堆疊的開頭
 

@@ -176,7 +176,7 @@ flag = load.u8 [t + 88]           ; 10p+8 with p = 8
 if flag != 0 then bb_slow else bb_cont
 ```
 
-On ELF, `nabi_tls` uses the initial-exec TLS model (the compiler emits access code in this model and does not rely on linker relaxation). The runtime is always statically linked into the executable, so this model suffices. Mach-O uses the platform's TLV descriptor scheme, and Windows the thread's TLS array at `_tls_index`. An implementation that cannot choose a TLS model may use general-dynamic instead.
+On ELF, `nabi_tls` uses the initial-exec TLS model (the compiler emits access code in this model and does not rely on linker relaxation). A shared library links its own runtime, whose block the loader also places in the static TLS area ([9.3.3](../009-tools/903-package-archive.md#933-static-and-shared-libraries)). Mach-O uses the platform's TLV descriptor scheme, and Windows the thread's TLS array at `_tls_index`. An implementation that cannot choose a TLS model may use general-dynamic instead.
 
 ### Shadow stack head
 

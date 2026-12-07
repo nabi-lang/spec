@@ -176,7 +176,7 @@ flag = load.u8 [t + 88]           ; 10p+8 with p = 8
 if flag != 0 then bb_slow else bb_cont
 ```
 
-ELF에서 `nabi_tls`는 initial-exec TLS 모델을 씁니다. 컴파일러가 접근 코드를 처음부터 이 모델로 내보내므로 링커의 relaxation에 기대지 않습니다. 런타임은 항상 실행 파일에 정적으로 링크되므로 이 모델로 충분합니다. Mach-O는 플랫폼의 TLV 디스크립터 방식을, Windows는 `_tls_index`가 가리키는 스레드의 TLS 배열을 씁니다. TLS 모델을 고를 수 없는 구현은 대신 general-dynamic을 써도 됩니다.
+ELF에서 `nabi_tls`는 initial-exec TLS 모델을 씁니다. 컴파일러가 접근 코드를 처음부터 이 모델로 내보내므로 링커의 relaxation에 기대지 않습니다. 공유 라이브러리는 자기 런타임을 링크하며, 로더는 그 블록도 정적 TLS 영역에 둡니다([9.3.3](../009-tools/903-package-archive.md#933-정적-라이브러리와-공유-라이브러리)). Mach-O는 플랫폼의 TLV 디스크립터 방식을, Windows는 `_tls_index`가 가리키는 스레드의 TLS 배열을 씁니다. TLS 모델을 고를 수 없는 구현은 대신 general-dynamic을 써도 됩니다.
 
 ### shadow stack 머리
 

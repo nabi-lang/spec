@@ -91,7 +91,7 @@ Package {
 | 目標 | 檔案 | 狀態 |
 |---|---|---|
 | aarch64-apple-darwin | `MH_DYLIB`，install name 為 `@rpath/lib<name>.dylib`，ad hoc 簽章，只匯出 `_nabi_module` | 已支援；hardened-runtime 主機需要 `disable-library-validation` entitlement 才能載入他人簽章的外掛 |
-| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu | `ET_DYN`，只匯出 `nabi_module` | 已支援 |
+| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu、i686-unknown-linux-gnu、armv7-unknown-linux-gnueabihf、riscv64gc-unknown-linux-gnu、powerpc64le-unknown-linux-gnu、s390x-unknown-linux-gnu | `ET_DYN`，只匯出 `nabi_module` | 已支援 |
 | x86_64-pc-windows-msvc、aarch64-pc-windows-msvc | 匯出 `nabi_module` 的 DLL，帶有自己的進入點；以 `LoadLibraryExW` 載入 | 已支援；已載入之 DLL 的檔案會被鎖定 |
 | *-linux-musl | | 錯誤：C 函式庫以靜態方式連結，無法載入程式碼（`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``） |
 | wasm32-* | | 錯誤：`` `--crate-type=plugin` needs a native target ``；觸及 `std::plugin` 的 wasm 程式也會以相同方式連結失敗（`` on wasm, build one program: make the plugin's package an ordinary dependency ``） |
