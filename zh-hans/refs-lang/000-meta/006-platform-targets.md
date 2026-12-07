@@ -105,12 +105,17 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | `powerpc64le-unknown-linux-gnu`（IBM Power） | 已在 qemu-user 下测试；尚未在 POWER 硬件上测试 | 无 |
 | `s390x-unknown-linux-gnu`（IBM Z；大端） | 已在 qemu-user 下测试；尚未在 IBM Z 上测试 | 无 |
 | `riscv32imac-unknown-none-elf`（RISC-V 嵌入式，无操作系统） | 已在 qemu-riscv32 下测试；尚未在开发板上测试 | 无 |
+| `x86_64-apple-darwin`（Intel Mac） | 已在 Apple Silicon Mac 的 Rosetta 2 下测试；尚未在 Intel Mac 上测试 | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 
 在测试期间，它们的代码保留在工具链中。维护者在环境中设置 `NABI_IN_PROGRESS_TARGETS=1` 来构建它们，这让 `--target` 和 `--print target-list` 接受它们。这是一个用于测试工具链的开关，不属于 Nabi：它不作任何承诺，并且可能在任何版本中改变或消失。本页对这些目标的描述，反映的是它们目前的构建情况。
 
 ### `riscv32imac-unknown-none-elf`
 
 `riscv32imac-unknown-none-elf` 没有操作系统。程序与运行时（不带 C 库）链接成一个静态映像，并在一个线程上运行：与 `wasm32-wasip2` 上一样，`thread::spawn` 触发 panic，`thread::Builder::spawn` 抛出 `Unsupported`。文件、进程、套接字和 C 库函数都不存在，使用它们的程序无法链接；没有环境变量（设置环境变量会抛出 `Unsupported`），并且 `random` 因缺少熵源而触发 panic。运行时提供映像的入口点 `_start` 及其堆；`_start` 像 Linux 进程启动时那样从初始栈中取得参数，设置 TLS 块并调用 `main`。内存、输出、时间和程序的结束来自四个开发板函数：`nabi_bare_morecore(len)`、`nabi_bare_write(fd, ptr, len)`、`nabi_bare_clock_ns(realtime)` 和 `nabi_bare_exit(code)`。运行时自己对 `_start` 和这些函数的定义是弱符号，并发出 Linux 系统调用，`qemu-riscv32` 正是以此在用户模式下运行该映像；开发板定义自己的版本，其启动代码设置 `sp` 和 `gp`，并调用 `nabir_bare_start(null)`（无参数）。浮点运算、64 位除法和数学函数来自运行时（compiler_builtins），所以 `exp`、`ln` 等的结果可能与 glibc 的结果在最后一位上有所不同。
+
+### `x86_64-apple-darwin`
+
+`x86_64-apple-darwin` 为 Intel Mac 构建，面向 macOS 10.12 及更高版本（`MACOSX_DEPLOYMENT_TARGET` 可提高版本）。其目标文件是 `x86_64` Mach-O，每个函数都有一个 compact unwind 条目，C 调用约定是 Apple 所用的 System V 约定（[8.6.3](../008-abi/806-calling-convention.md)）。线程局部变量（包括运行时的 TLS 块）是线程局部变量描述符，由 dyld 在线程首次使用时解析。Nabi 的链接器与 `aarch64-apple-darwin` 一样，针对 macOS SDK 的 `libSystem` 链接可执行文件，并对其进行 ad hoc 签名；`--crate-type=cdylib` 和 `--crate-type=plugin` 也能链接（[9.3.3](../009-tools/903-package-archive.md#933-静态库与共享库)）。基准 CPU 是 `x86-64`（SSE2，0.6.4）。REPL 不在该目标上运行。在 Apple Silicon Mac 上，Rosetta 2 运行其可执行文件，维护者在那里以 `-O0` 和 `-O2` 运行其测试语料；在 Intel Mac 上运行之后，它将移至 0.6.1。
 
 ## 0.6.3. 不支持
 
@@ -122,7 +127,6 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | `armv7-linux-androideabi`（32 位 Android） | 无；`aarch64-linux-android` 正在进行中（0.6.2） |
 | `thumbv6m-none-eabi`、`thumbv7m-none-eabi`、`thumbv7em-none-eabi`、`thumbv7em-none-eabihf`、`thumbv8m.main-none-eabi`、`thumbv8m.main-none-eabihf`（Cortex-M） | 无 |
 | `x86_64-apple-ios`（Intel Mac 上的 iOS 模拟器） | `aarch64-apple-ios-sim`（0.6.1），在 Apple Silicon Mac 上 |
-| `x86_64-apple-darwin`（Intel Mac） | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 
 ## 0.6.4. SIMD
 

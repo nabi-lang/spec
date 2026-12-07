@@ -96,7 +96,7 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 每個可變引數依序佔一個 8 位元組堆疊槽，與 clang 在 arm64 Apple（DarwinPCS）上的傳法相同：所有可變引數都放在堆疊上，不放在暫存器中。槽的內容由 `VarArg` 給出：整數與 `char` 依 C 的預設引數提升做符號擴充或零擴充，`bool` 為 `0` / `1`，`f32` 提升為 `f64`，`f64` 依其位元模式傳遞（以便 `%f` 讀取），`Id<T>`、`Class`、`Sel` 與 `CPtr<T>` 傳其位址；`CPtr::null()` 傳 nil，用來結束 `arrayWithObjects:`。一次呼叫最多傳 16 個可變引數；更多時在執行期 panic 並給出方法名稱（改為傳 `NSArray`，或分多次傳送）。其他值型別（結構、`str`）沒有實作 `VarArg`：字串請傳 `ns(s)`。
 
-參數 `args: ...T` 是錯誤，錯誤會提示改寫為 `...`；帶 `throws` 的可變引數方法是錯誤，因為其 `NSError **` 會位於 `...` 之後（拿掉 `throws`，在引數中自行傳入 `NSError **`）。在非 arm64 的 Apple 目標上（Nabi 沒有這樣的目標），可變引數方法是錯誤。
+參數 `args: ...T` 是錯誤，錯誤會提示改寫為 `...`；帶 `throws` 的可變引數方法是錯誤，因為其 `NSError **` 會位於 `...` 之後（拿掉 `throws`，在引數中自行傳入 `NSError **`）。在依型別以暫存器傳遞可變引數的 `x86_64-apple-darwin` 上（進行中，[0.6.2](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin)），可變引數方法是錯誤，`ffi::objc::import` 會略去可變引數方法。
 
 ## 1.10.5. 所有權：`Id<T>`
 
@@ -200,7 +200,7 @@ dispatch_async(Queue::main(), Block::new_main_thread(|| { window.performClose(no
 
 ## 1.10.11. 降階
 
-- 每個方法都是一個 Nabi 函式，以 C 簽章 `R (*)(id, SEL, A..)`（會擲回錯誤的方法最後還有一個 `NSError **`）呼叫 `objc_msgSend` 的 `extern "C"` 宣告，因此由目標的 C ABI 分類引數與結果，包括透過結果指標回傳的結構結果。arm64 對所有回傳型別只有一個 `objc_msgSend`。（不需要 x86_64 的 `objc_msgSend_stret` / `_fpret`：Nabi 沒有 x86_64 Apple 目標。）
+- 每個方法都是一個 Nabi 函式，以 C 簽章 `R (*)(id, SEL, A..)`（會擲回錯誤的方法最後還有一個 `NSError **`）呼叫 `objc_msgSend` 的 `extern "C"` 宣告，因此由目標的 C ABI 分類引數與結果，包括透過結果指標回傳的結構結果。arm64 對所有回傳型別只有一個 `objc_msgSend`。在 `x86_64-apple-darwin` 上，C ABI 經由記憶體回傳的結果以 `objc_msgSend_stret` 傳送，它的第一個引數是結果的位址；`_fpret` 只用於 `long double` 結果，而 Nabi 沒有這種型別。
 - 以字串字面值呼叫 `sel_registerName("..")` / `objc_getRequiredClass("..")`，在 Mach-O 上會編譯成載入一個靜態參考：`__TEXT,__objc_methname` 存放名稱，`__DATA,__objc_selrefs`（`S_LITERAL_POINTERS`，不做 dead strip）存放指向它的指標，執行環境在載入時把它換成已登記的選擇器；`__DATA,__objc_classrefs` 存放指向 `_OBJC_CLASS_$_C` 的指標，由 dyld 依 framework 的 `.tbd`（`objc-classes`）繫結。含有其中任一者的目的檔也會有 `__objc_imageinfo`（版本 0，旗標 `0x40`），連結器在每個映像中保留一份。產生的方法使用這些呼叫，因此執行時不會尋找任何選擇器或類別。
 
 ## 1.10.12. 標頭檔：`ffi::objc::import`

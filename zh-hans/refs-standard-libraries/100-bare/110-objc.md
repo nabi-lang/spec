@@ -96,7 +96,7 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 每个可变实参按顺序占一个 8 字节栈槽，与 clang 在 arm64 Apple（DarwinPCS）上的传法相同：所有可变实参都放在栈上，不放在寄存器中。槽的内容由 `VarArg` 给出：整数和 `char` 按 C 的默认实参提升做符号扩展或零扩展，`bool` 为 `0` / `1`，`f32` 提升为 `f64`，`f64` 按其位模式传递（以便 `%f` 读取），`Id<T>`、`Class`、`Sel` 和 `CPtr<T>` 传其地址；`CPtr::null()` 传 nil，用来结束 `arrayWithObjects:`。一次调用最多传 16 个可变实参；更多时在运行时 panic 并给出方法名（改为传 `NSArray`，或分多次发送）。其他值类型（结构体、`str`）没有实现 `VarArg`：字符串请传 `ns(s)`。
 
-参数 `args: ...T` 是错误，错误会提示改写为 `...`；带 `throws` 的可变参数方法是错误，因为其 `NSError **` 会位于 `...` 之后（去掉 `throws`，在实参中自行传入 `NSError **`）。在非 arm64 的 Apple 目标上（Nabi 没有这样的目标），可变参数方法是错误。
+参数 `args: ...T` 是错误，错误会提示改写为 `...`；带 `throws` 的可变参数方法是错误，因为其 `NSError **` 会位于 `...` 之后（去掉 `throws`，在实参中自行传入 `NSError **`）。在按类型用寄存器传递可变参数的 `x86_64-apple-darwin` 上（进行中，[0.6.2](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin)），可变参数方法是错误，`ffi::objc::import` 会略去可变参数方法。
 
 ## 1.10.5. 所有权：`Id<T>`
 
@@ -200,7 +200,7 @@ dispatch_async(Queue::main(), Block::new_main_thread(|| { window.performClose(no
 
 ## 1.10.11. 降级
 
-- 每个方法都是一个 Nabi 函数，它调用 `objc_msgSend` 的 `extern "C"` 声明，C 签名为 `R (*)(id, SEL, A..)`（会抛出错误的方法末尾还有一个 `NSError **`），因此由目标的 C ABI 对实参和结果分类，包括经由结果指针返回的结构体结果。arm64 对所有返回类型只有一个 `objc_msgSend`。（不需要 x86_64 的 `objc_msgSend_stret` / `_fpret`：Nabi 没有 x86_64 的 Apple 目标。）
+- 每个方法都是一个 Nabi 函数，它调用 `objc_msgSend` 的 `extern "C"` 声明，C 签名为 `R (*)(id, SEL, A..)`（会抛出错误的方法末尾还有一个 `NSError **`），因此由目标的 C ABI 对实参和结果分类，包括经由结果指针返回的结构体结果。arm64 对所有返回类型只有一个 `objc_msgSend`。在 `x86_64-apple-darwin` 上，C ABI 经由内存返回的结果用 `objc_msgSend_stret` 发送，它的第一个实参是结果的地址；`_fpret` 只用于 `long double` 结果，而 Nabi 没有这种类型。
 - 以字符串字面量调用 `sel_registerName("..")` / `objc_getRequiredClass("..")`，在 Mach-O 上会编译为对静态引用的加载：`__TEXT,__objc_methname` 存放名称，`__DATA,__objc_selrefs`（`S_LITERAL_POINTERS`，不做死代码剥离）存放指向名称的指针，运行时在加载时把它替换为已注册的选择器；`__DATA,__objc_classrefs` 存放指向 `_OBJC_CLASS_$_C` 的指针，由 dyld 依据框架的 `.tbd`（`objc-classes`）绑定。含有其中任一项的目标文件还带有 `__objc_imageinfo`（版本 0，标志 `0x40`），链接器为每个映像保留一份。生成的方法使用这些调用，因此运行时不会查找任何选择器或类。
 
 ## 1.10.12. 头文件：`ffi::objc::import`

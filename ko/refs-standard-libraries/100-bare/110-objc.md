@@ -96,7 +96,7 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 가변 인자 하나는 clang이 arm64 Apple(DarwinPCS)에서 넘기는 대로 순서대로 8바이트 스택 슬롯 하나입니다. 가변 인자는 모두 스택으로 가고 레지스터로는 가지 않습니다. 슬롯은 `VarArg`가 정합니다. 정수와 `char`는 C의 기본 인자 승격대로 부호 확장 또는 0 확장하고, `bool`은 `0` / `1`, `f32`는 `f64`로 승격하고 `f64`는 그 비트 그대로(`%f`가 읽도록), `Id<T>`, `Class`, `Sel`, `CPtr<T>`는 주소입니다. `CPtr::null()`은 nil을 넘기며, `arrayWithObjects:`를 끝냅니다. 한 호출은 가변 인자를 16개까지 넘깁니다. 그보다 많으면 실행 중에 메서드 이름과 함께 panic합니다(`NSArray`를 넘기거나 여러 번 보내십시오). 다른 값 타입(struct, `str`)은 `VarArg`를 구현하지 않습니다. 문자열은 `ns(s)`로 넘기십시오.
 
-`args: ...T` 매개변수는 `...`를 쓰라고 알려 주는 오류입니다. `throws`가 붙은 가변 인자 메서드는 `NSError **`가 `...` 뒤에 오게 되므로 오류입니다(`throws`를 빼고 `NSError **`를 인자 사이에 직접 넘기십시오). arm64가 아닌 Apple 타깃(Nabi에는 없습니다)에서는 가변 인자 메서드가 오류입니다.
+`args: ...T` 매개변수는 `...`를 쓰라고 알려 주는 오류입니다. `throws`가 붙은 가변 인자 메서드는 `NSError **`가 `...` 뒤에 오게 되므로 오류입니다(`throws`를 빼고 `NSError **`를 인자 사이에 직접 넘기십시오). 가변 인자를 타입에 따라 레지스터로 넘기는 `x86_64-apple-darwin`(진행 중, [0.6.2](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin))에서는 가변 인자 메서드가 오류이고, `ffi::objc::import`는 가변 인자 메서드를 빼고 바인딩합니다.
 
 ## 1.10.5. 소유권: `Id<T>`
 
@@ -200,7 +200,7 @@ dispatch_async(Queue::main(), Block::new_main_thread(|| { window.performClose(no
 
 ## 1.10.11. 낮추기(lowering)
 
-- 메서드는 각각 C 시그니처 `R (*)(id, SEL, A..)`(던지는 메서드는 끝에 `NSError **` 하나 더)로 선언한 `objc_msgSend`의 `extern "C"` 선언을 부르는 Nabi 함수입니다. 그래서 결과 포인터로 돌려받는 구조체 결과까지 포함해 타깃의 C ABI가 인자와 결과를 분류합니다. arm64에는 모든 반환 타입을 위한 `objc_msgSend` 하나만 있습니다. (x86_64의 `objc_msgSend_stret` / `_fpret`는 필요 없습니다. Nabi에는 x86_64 Apple 타깃이 없습니다.)
+- 메서드는 각각 C 시그니처 `R (*)(id, SEL, A..)`(던지는 메서드는 끝에 `NSError **` 하나 더)로 선언한 `objc_msgSend`의 `extern "C"` 선언을 부르는 Nabi 함수입니다. 그래서 결과 포인터로 돌려받는 구조체 결과까지 포함해 타깃의 C ABI가 인자와 결과를 분류합니다. arm64에는 모든 반환 타입을 위한 `objc_msgSend` 하나만 있습니다. `x86_64-apple-darwin`에서는 C ABI가 메모리로 돌려주는 결과를 `objc_msgSend_stret`으로 보내며, 이 함수는 결과의 주소를 첫 인자로 받습니다. `_fpret`는 `long double` 결과에만 쓰이고, Nabi에는 그 타입이 없습니다.
 - 문자열 리터럴을 받는 `sel_registerName("..")` / `objc_getRequiredClass("..")` 호출은 Mach-O에서 정적 참조를 읽는 코드로 컴파일됩니다. `__TEXT,__objc_methname`에 이름이, `__DATA,__objc_selrefs`(`S_LITERAL_POINTERS`, dead strip 안 함)에 그것을 가리키는 포인터가 있고, 런타임이 로드할 때 등록된 셀렉터로 바꿉니다. `__DATA,__objc_classrefs`에는 `_OBJC_CLASS_$_C`를 가리키는 포인터가 있고, dyld가 프레임워크의 `.tbd`(`objc-classes`)에서 바인딩합니다. 이 둘 중 하나가 있는 오브젝트에는 `__objc_imageinfo`(버전 0, 플래그 `0x40`)도 있으며, 링커는 이미지마다 하나를 남깁니다. 만들어지는 메서드는 이 호출을 쓰므로 실행 중에 셀렉터나 클래스를 찾는 일은 없습니다.
 
 ## 1.10.12. 헤더: `ffi::objc::import`
