@@ -27,13 +27,13 @@ sweep은 비밀 버퍼(`WIPE`, [7.1.2](701-object-layout.md#712-메모리-공간
 
 ### opportunistic evacuation
 
-full 수집은 단편화된 block의 산 객체를 다른 block으로 옮길 수 있습니다. 모든 모듈을 `-C gc-load-barrier`로 빌드한 프로그램에서는 동시 mark 뒤의 이동을 대신 mutator와 동시에 합니다([7.5.5](705-concurrent-collection.md#755-동시-evacuation)). 아래는 stop-the-world evacuation을 설명하며, 후보를 고르는 방법과 옮기지 않는 객체는 둘이 같습니다.
+full 수집은 단편화된 block의 산 객체를 다른 block으로 옮길 수 있습니다. 모든 모듈을 `-C gc-load-barrier`로 빌드한 프로그램에서는 동시 mark 뒤의 이동을 대신 mutator와 동시에 합니다([7.5.5](705-concurrent-collection.md#755-동시-evacuation)). 아래는 stop-the-world evacuation을 설명하며, 후보를 고르는 방법과 옮기지 않는 객체는 둘이 같습니다. 다만 stack map의 exact word만 가리키는 객체는 stop-the-world evacuation만 옮깁니다.
 
 - 후보는 직전 sweep이 남긴 line 상태를 보고 고릅니다. 절반 이하로 찬 block이 후보입니다. 그 뒤에 나눠 준 line은 차 있는 것으로 셉니다. 그 객체가 살아 있는지 아직 모르기 때문입니다. 단편화가 임계값을 넘었을 때만 옮깁니다.
 - 옮긴 객체의 옛 자리에는 forwarding pointer를 남깁니다. 같은 수집 안에서 모든 정밀 참조를 새 위치로 고칩니다. 참조를 고치는 일은 도우미 스레드 `NABIR_GC_WORKERS`개도 block 단위로 나눠 맡으며, 참조 word 하나는 스레드 하나만 고칩니다.
-- 다음 객체는 옮기지 않습니다. 루트가 직접 가리키는 객체([7.4.1](704-barriers-and-roots.md#루트가-가리키는-객체는-옮기지-않음)), 모호한 word(`AMBIGUOUS`: type id `2` buffer, untagged `union`)가 가리키는 객체, `PINNED` / `NOMOVE` 객체, LOS 객체.
+- 다음 객체는 옮기지 않습니다. 루트가 직접 가리키는 객체([7.4.1](704-barriers-and-roots.md#루트가-가리키는-객체는-옮기지-않음)). 단 그 객체를 가리키는 루트가 모두 스택 맵의 정확한 word이면 옮기고 그 word들을 고쳐 씁니다. 모호한 word(`AMBIGUOUS`: type id `2` buffer, untagged `union`)가 가리키는 객체, `PINNED` / `NOMOVE` 객체, LOS 객체.
 - 다음 사이클의 할당 예산을 넘는 빈 block은 OS에 돌려줍니다.
-- 테스트용 설정 `NABIR_GC_EVAC=always`를 쓰면 full 수집마다 evacuation을 합니다([9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)).
+- 테스트용 설정 `NABIR_GC_EVAC=always`를 쓰면 full 수집마다 evacuation을 합니다. `NABIR_GC_EVAC=poison`은 여기에 더해 `NABIR_GC_STRESS`의 수집을 모두 full 수집으로 하고, 옮긴 객체의 옛 사본을 덮어써서 오래된 포인터가 쓰레기 값을 읽게 합니다([9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)).
 
 ## 7.3.2. sticky mark-bit 세대 수집
 

@@ -368,6 +368,35 @@ store.ptr [frame + 2p], &desc
 store.ptr [t + 0], &frame
 ```
 
+On every native target but wasm32, outside `--hot` builds, the frame is described by a stack map instead of a list. The frame holds three words, as a descriptor's does: `prev`, `count` and the address of the map. `count` has its top bit set and holds the complement of the number of the safepoint the function is stopped at (all ones at list 0). The map is read-only data of `u16`s, named by its contents like a descriptor:
+
+```
+[0]                version (1)
+[1]                n, the number of lists (at least 1)
+[2 .. 2 + n]       where each list starts, in u16s from the map
+each list          count, then count entries of two u16s:
+                   offset  of the first word from the frame, in words (signed)
+                   flags   bit 0 exact (MOVE), bit 1 read again after the
+                           safepoint (RELOAD), bits 2..7 reserved;
+                           the high byte the words after the first, same flags
+```
+
+A word without the exact bit pins what it points into. A reader stops at a reserved bit it does not know: a later version may name registers. Each safepoint (a call; for an `extern "C"` call the start of its native window, [8.4.10](804-safepoint.md#8410-native-calls)) has a list, and lists that are equal are one. With more than one list, each safepoint stores its list's number, complemented, in `count` first, unless every path to it leaves that number there already. The safepoints of a loop share one list (a word is exact there only where it is exact at each of them), whose number is stored where the loop is entered: the loop itself stores none.
+
+```
+; the same frame with a stack map; a pointer into x is live across g
+; map: 1, 2, 4, 9,  2, x', MOVE | RELOAD, y', MOVE | RELOAD,  2, x', RELOAD, y', MOVE | RELOAD
+; (x' = (x - frame) / p, y' = (y - frame) / p)
+store.ptr [frame + 0], load.ptr [t + 0]
+store.usize [frame + p], !0                ; a stack map, at list 0
+store.ptr [frame + 2p], &map
+store.ptr [t + 0], &frame
+call f                                     ; list 0: x and y exact
+load.ptr r, [x]                            ; read again: the collector may have moved it
+store.usize [frame + p], !1
+call g                                     ; list 1: x pinned, y exact
+```
+
 `t` is the address of the thread-local block `nabi_tls` of [8.3.8](803-tls-slots.md#838-form-of-compiler-emission) ([8.7.7](807-code-generation.md#877-tls-access)); the shadow stack head is its slot at offset 0. An error return is also an ordinary `return` ([8.9.6](#896-try--catch--finally-value-based-branching)), so it passes through the same unlink. The link may also come later than shown, before the first safepoint of each path ([8.4.7](804-safepoint.md#847-safepoint-invariant)); then only the returns of paths that linked unlink. A function needs a frame only if it holds GC references and can reach a safepoint ([8.4.2](804-safepoint.md#842-emission-sites)). Calls to functions that never return (panics) and to runtime functions that neither allocate nor block ([8.5.2](805-extern-symbols.md#functions-that-are-not-safepoints)) do not count.
 
 ## 8.9.13. Indexing

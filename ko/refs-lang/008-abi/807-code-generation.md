@@ -30,7 +30,7 @@ executable
 |------|-----------|
 | nabi-mir → 최적화한 nabi-mir | `-O0`보다 높은 수준의 인라이닝과 단순화(8.7.3) |
 | nabi-mir → LIR | 명령어 집합과 무관한 모든 것. 모든 값의 레이아웃(8.8), 호출 규약([8.6](806-calling-convention.md)), shadow stack 프레임, 할당 fast path, write barrier, safepoint poll(8.9), overflow / 경계 검사와 그 panic 메시지 |
-| LIR → 기계어 | 명령어 집합 하나(`x86_64`, `aarch64`, i686, armv7, riscv64, riscv32, powerpc64le, s390x, wasm32)의 명령어. `-O0`보다 높으면 어떤 값을 레지스터에 둘지도 정합니다 |
+| LIR → 기계어 | 명령어 집합 하나(`x86_64`, `aarch64`, i686, armv7, riscv64, riscv32, powerpc64le, s390x, wasm32)의 명령어. `-O0`보다 높으면 어떤 값을 레지스터에 둘지도 정합니다. shadow stack 프레임의 스택 맵도 여기서 만듭니다([8.9.12](809-lowering-control.md#8912-shadow-stack-프레임)) |
 | 기계어 → object | 컨테이너(Mach-O, ELF, COFF, wasm object)와 그 재배치, unwind 정보, `-g`일 때 디버그 정보([9.9.6](../009-tools/909-debug-tools.md#996-디버거-통합-gdb--lldb)) |
 | object → 실행 파일 | `nabic`의 링커. `NABI_CC`로 대체합니다([9.2.14](../009-tools/902-aot-pipeline.md#9214-링킹실행-파일의-경우)) |
 

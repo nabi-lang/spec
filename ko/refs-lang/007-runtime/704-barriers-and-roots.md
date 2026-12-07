@@ -43,6 +43,16 @@ ShadowFrame {
 
 `-O0`보다 높은 수준에서는 슬롯 `(n << 1) | 1`과 그 뒤의 주소가 그 주소부터 붙어 있는 word `n`개를 나타냅니다. `count`가 0인 프레임은 슬롯 하나로 목록을 16비트 항목으로 담은 정적 디스크립터를 가리키고, 디스크립터는 각 주소를 프레임에서의 오프셋으로 씁니다([8.9.12](../008-abi/809-lowering-control.md#8912-shadow-stack-프레임)).
 
+wasm32를 뺀 모든 네이티브 타깃에서는 `--hot` 빌드가 아니면 프레임을 목록 대신 **스택 맵**으로 기술합니다([8.9.12](../008-abi/809-lowering-control.md#8912-shadow-stack-프레임)). 이때 `count`는 최상위 비트가 1이고 함수가 멈춰 있는 safepoint 번호의 보수를 담습니다(첫 safepoint면 모든 비트가 1). 슬롯 하나에는 읽기 전용 데이터에 있는 함수의 맵 주소가 들어갑니다. 맵은 프레임의 루트 word를 모두 프레임에서의 오프셋으로 나열하고, safepoint마다 그중 정확한(exact) word를 표시합니다. 정확한 word는 객체의 시작(또는 null)을 담고, 코드가 safepoint 뒤에 다시 읽으며, 그 word에서 파생된 값이 safepoint를 넘어 살아남지 않는 word입니다. 수집은 정확한 word가 가리키는 객체를 옮기고 그 word를 고쳐 쓸 수 있습니다([루트가 가리키는 객체](#루트가-가리키는-객체는-옮기지-않음)).
+
+```
+ShadowFrame (스택 맵) {
+    prev:  ptr          // 호출자의 프레임 (없으면 null)
+    count: usize        // !site: 최상위 비트가 1
+    map:   ptr          // 함수의 맵
+}
+```
+
 `slots`에는 GC 참조 값이 아니라 **GC 참조를 담은 word의 주소**가 들어갑니다. 그 word는 지역 변수의 스택 슬롯이나 spill 슬롯입니다. 배열 원소나 `struct` 필드 안의 word도 같은 방식으로 가리킵니다. 그래서 변수에 대입할 때 프레임을 따로 갱신하지 않습니다.
 
 ### 컴파일러 출력 규칙
@@ -56,13 +66,15 @@ ShadowFrame {
 3. 프레임을 연결한 경로에서는 모든 `return` 직전에 머리를 `prev`로 되돌립니다. 이 과정이 연결 해제(unlink)입니다. 에러 반환도 일반 `return`이므로 같은 경로를 지납니다. panic은 프로세스를 끝내므로 연결을 해제하지 않아도 됩니다.
 4. back-edge poll([8.4.8](../008-abi/804-safepoint.md#848-루프-back-edge-poll))만 넘어 살아 있고 다른 safepoint는 넘지 않는 지역 변수가 있습니다. 이런 변수는 poll의 slow path에서만 등록해도 됩니다. 이때는 두 번째 프레임을 씁니다. slow path는 런타임을 호출하기 직전에 그 프레임의 word를 쓰고 프레임을 연결합니다. 죽은 변수의 word에는 null을 씁니다. 호출 직후에는 연결을 해제합니다. 이런 word는 다른 곳에서 쓰지 않습니다. 그 경로에서 아직 연결하지 않은 규칙 2의 프레임도 함께 연결하고 해제합니다. 이 방식은 다음 규칙을 전제로 합니다. 스레드는 컴파일러가 세는 safepoint(호출, 할당, 진입 poll)나 back-edge poll에서만 수집을 위해 멈춥니다. 따라서 safepoint가 아닌 런타임 함수([8.5.2](../008-abi/805-extern-symbols.md#safepoint가-아닌-함수))는 멈춤을 기다리면 안 됩니다. 이런 함수는 할당도, 블로킹도, 폴링도 하지 않습니다.
 
-liveness로 보아 변수가 더 이상 쓰이지 않으면 그 루트 슬롯이 가리키는 word를 null로 지워도 됩니다. 그 word를 다시 읽지 않는 한 의미는 바뀌지 않습니다. 이렇게 하면 프레임이 죽은 객체를 붙잡아 두지 않습니다.
+liveness로 보아 변수가 더 이상 쓰이지 않으면 그 루트 슬롯이 가리키는 word를 null로 지워도 됩니다. 그 word를 다시 읽지 않는 한 의미는 바뀌지 않습니다. 이렇게 하면 프레임이 죽은 객체를 붙잡아 두지 않습니다. 스택 맵도 목록처럼 모든 safepoint에서 루트 word를 모두 나열하므로 이런 지우기가 똑같이 필요합니다.
 
-GC는 mark할 때 모든 스레드의 체인 머리에서 출발해 프레임을 차례로 따라갑니다. 그리고 각 `slots[i]`가 가리키는 word의 값을 루트로 mark합니다.
+스택 맵을 쓰면 규칙 2에서 주소 대신 `map`을 기록하고, 각 safepoint는 먼저 `count`에 자기 번호의 보수를 저장합니다. 그곳에 이르는 모든 경로에서 `count`가 이미 그 값을 담고 있으면 저장하지 않습니다. 여기서 safepoint는 호출입니다. 다만 `extern "C"` 호출의 네이티브 구간([8.4.10](../008-abi/804-safepoint.md#8410-네이티브-호출)) 안에서는 수집기가 언제든 프레임을 읽을 수 있으므로, 구간의 시작이 구간 전체의 safepoint입니다. safepoint 사이에 레지스터에 둔 참조는 맵이 그 word를 나열하는 safepoint 앞에서 word에 쓰고, safepoint 뒤에 다시 읽습니다.
+
+GC는 mark할 때 모든 스레드의 체인 머리에서 출발해 프레임을 차례로 따라갑니다. 그리고 각 `slots[i]`가 가리키는 word의 값을 루트로 mark합니다. 스택 맵 프레임에서는 `count`가 가리키는 safepoint에 맵이 나열하는 word를 mark합니다.
 
 ### 루트가 가리키는 객체는 옮기지 않음
 
-루트(shadow stack, `static`, 등록된 스레드 루트)가 직접 가리키는 객체는 그 수집에서 옮기지 않습니다. 그래서 블로킹 런타임 호출이나 `extern "C"` 함수에 넘긴 GC 포인터는 **호출이 끝날 때까지 인자가 루트에 있기만 하면** 제자리에 고정됩니다. C 코드가 호출이 끝난 뒤에도 그 포인터를 보관하면 `nabi_gc_pin`([8.5.1](../008-abi/805-extern-symbols.md#851-gc-영역))으로 고정해야 합니다.
+루트(shadow stack, `static`, 등록된 스레드 루트)가 직접 가리키는 객체는 그 수집에서 옮기지 않습니다. 예외는 스택 맵의 정확한 word 하나입니다. 객체를 가리키는 루트 word가 모두 정확하면 그 객체는 옮겨질 수 있고, 수집기는 그 word들을 고쳐 씁니다. 컴파일러는 word의 타입이 객체의 시작을 담고, 그 word의 복사본이나 그 word에서 계산한 포인터를 담은 것이 safepoint를 넘어 살아남지 않을 때에만 word를 정확하다고 표시합니다. 살아 있는 임시값, 호출의 인자, 프레임이 나열하지 않는 메모리에 저장한 값이 그런 예입니다. 런타임 함수나 `extern "C"` 함수에 넘긴 word는 그 호출에서 결코 정확하지 않으며, 네이티브 구간 안의 word도 마찬가지입니다. 그래서 블로킹 런타임 호출이나 `extern "C"` 함수에 넘긴 GC 포인터는 **호출이 끝날 때까지 인자가 루트에 있기만 하면** 제자리에 고정됩니다. C 코드가 호출이 끝난 뒤에도 그 포인터를 보관하면 `nabi_gc_pin`([8.5.1](../008-abi/805-extern-symbols.md#851-gc-영역))으로 고정해야 합니다.
 
 코루틴 프레임은 GC 힙 객체입니다([7.8](708-coroutine.md)). 그래서 그 안의 변수는 shadow stack이 아니라 프레임 객체의 scan table로 추적합니다.
 
@@ -156,14 +168,20 @@ GC는 mark를 시작할 때 다음과 같이 동작합니다.
 for each thread T:
     frame = T.nabi_tls_shadow_stack_top
     while frame != null:
-        for i in 0..frame.count:
-            ref = *frame.slots[i]          // slot 은 word 의 주소
-            if ref != null:
-                mark(ref)
+        if frame.count & top bit:       // 스택 맵
+            for (word, exact) in frame.map.list(!frame.count):
+                ref = *(frame + word)
+                if ref != null:
+                    mark(ref, pin = !exact)
+        else:
+            for i in 0..frame.count:
+                ref = *frame.slots[i]      // slot 은 word 의 주소
+                if ref != null:
+                    mark(ref, pin = true)
         frame = frame.prev
 ```
 
-GC는 각 스레드의 shadow stack을 따라가며 살아 있는 모든 GC 객체 변수를 mark queue에 넣습니다.
+GC는 각 스레드의 shadow stack을 따라가며 살아 있는 모든 GC 객체 변수를 mark queue에 넣습니다. evacuation하는 수집은 고정된 객체를 모두 제자리에 두고, 나머지를 옮긴 뒤 객체가 옮겨진 정확한 word를 모두 고쳐 씁니다.
 
 그다음 mark 알고리듬([GC 알고리듬](703-gc-algorithm.md))이 그 객체들에서 출발해 자식을 따라갑니다.
 

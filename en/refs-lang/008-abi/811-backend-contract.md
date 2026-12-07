@@ -97,15 +97,15 @@ All targets but `s390x` are little-endian. A GC object is a 16-byte header ([8.1
 - A local only back-edge polls see may instead be registered by the poll's slow path alone ([7.4.1](../007-runtime/704-barriers-and-roots.md#741-root-tracking-a-shadow-stack-emitted-directly-by-the-compiler) rule 4). `nabic`'s code generator links one frame at entry and registers every such local in it.
 - A dead local's word may be cleared to zero (`StorageDead`, the end of its last use). This keeps it from retaining garbage; it is not required.
 
-**Registers and moving objects.** A full collection may move objects (evacuation, [7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)); it rewrites every precise reference in the heap and never rewrites a root word. An object stays where it is when a registered word, an ambiguous word or a pin reaches it, and a large object never moves. Therefore:
+**Registers and moving objects.** A full collection may move objects (evacuation, [7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)); it rewrites every precise reference in the heap and, of the root words, only the exact words of a stack map ([8.9.12](809-lowering-control.md#8912-shadow-stack-frame)). An object stays where it is when any other registered word, an ambiguous word or a pin reaches it, and a large object never moves. Therefore:
 
 - A GC reference may stay in a register across a safepoint only as a copy of a word that is registered across that safepoint; so may a pointer into that object.
 - Any other GC reference or pointer into a GC object, such as a reference loaded from a field of a heap object, is not live across a safepoint: it is loaded again afterwards. A code generator must not keep such a value in a register, a spill slot or a stack slot that is not registered across a safepoint.
-- `nabic`'s code generator keeps no root in a register: a variable holding a GC reference across a safepoint lives in its registered stack slot.
+- `nabic`'s code generator keeps a root in a register between safepoints only as such a copy: before each safepoint the registered word is brought up to date, and after it the code reads the word again.
 
 **Write barrier.** Every store of a value with GC words into a GC object (a field of a heap object, a buffer element, a coroutine frame slot) has the barrier of [8.9.10](809-lowering-control.md#8910-write-barrier): test `gc_flags & (UNLOGGED | CARDED)` of the destination object; if `UNLOGGED`, call `nabi_gc_wb_slow(obj, slot, len)` (the slot's address and the stored value's size); if `CARDED`, store `1` into the card bytes the written slot spans, at `card_table + ((slot - obj) >> 9)`, the card table's address being the word before the header. No safepoint lies between the barrier and its store. Stores into a just-allocated object before the next safepoint, into statics, into raw memory, and of values with no GC words need none. The barrier never reads the stored value's header.
 
-The collector requires nothing else from compiled code ([7.4.1](../007-runtime/704-barriers-and-roots.md#741-root-tracking-a-shadow-stack-emitted-directly-by-the-compiler)): there are no stack maps and no register maps.
+The collector requires nothing else from compiled code ([7.4.1](../007-runtime/704-barriers-and-roots.md#741-root-tracking-a-shadow-stack-emitted-directly-by-the-compiler)): a frame is the list of root words or a stack map ([8.9.12](809-lowering-control.md#8912-shadow-stack-frame)), and there are no register maps.
 
 ## 8.11.7. Safepoints and polls
 

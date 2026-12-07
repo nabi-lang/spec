@@ -368,6 +368,35 @@ store.ptr [frame + 2p], &desc
 store.ptr [t + 0], &frame
 ```
 
+wasm32를 뺀 모든 네이티브 타깃에서는 `--hot` 빌드가 아니면 프레임을 목록 대신 스택 맵으로 기술합니다. 프레임은 디스크립터 프레임처럼 word 세 개를 담습니다. `prev`, `count`, 맵의 주소입니다. `count`는 최상위 비트가 1이고 함수가 멈춰 있는 safepoint 번호의 보수를 담습니다(목록 0이면 모든 비트가 1). 맵은 `u16`으로 된 읽기 전용 데이터이고, 디스크립터처럼 내용으로 이름을 붙입니다.
+
+```
+[0]                버전 (1)
+[1]                n, 목록의 수 (1 이상)
+[2 .. 2 + n]       각 목록이 시작하는 곳, 맵에서부터 u16 단위
+각 목록            count, 그 뒤 u16 두 개로 된 항목 count개:
+                   offset  첫 word의 프레임에서의 오프셋, word 단위 (부호 있음)
+                   flags   bit 0 정확함 (MOVE), bit 1 safepoint 뒤에 다시
+                           읽음 (RELOAD), bit 2..7 예약;
+                           상위 바이트는 첫 word 뒤에 같은 flags로 이어지는 word 수
+```
+
+정확함 비트가 없는 word는 그것이 가리키는 곳을 고정합니다. 읽는 쪽은 모르는 예약 비트를 만나면 멈춥니다. 다음 버전은 레지스터를 가리킬 수 있습니다. 각 safepoint(호출, `extern "C"` 호출이면 그 네이티브 구간의 시작, [8.4.10](804-safepoint.md#8410-네이티브-호출))에는 목록이 하나씩 있고, 같은 목록은 하나로 합칩니다. 목록이 둘 이상이면 각 safepoint는 먼저 `count`에 자기 목록 번호의 보수를 저장합니다. 그곳에 이르는 모든 경로가 이미 그 번호를 남겨 두었으면 저장하지 않습니다. 루프 안의 safepoint들은 목록 하나를 함께 씁니다. 그 목록에서 정확한 word는 모든 safepoint에서 정확한 word뿐입니다. 그 번호는 루프에 들어가는 곳에서 저장하므로 루프 안에서는 저장하지 않습니다.
+
+```
+; 같은 프레임을 스택 맵으로; x 안을 가리키는 포인터가 g를 넘어 살아 있음
+; map: 1, 2, 4, 9,  2, x', MOVE | RELOAD, y', MOVE | RELOAD,  2, x', RELOAD, y', MOVE | RELOAD
+; (x' = (x - frame) / p, y' = (y - frame) / p)
+store.ptr [frame + 0], load.ptr [t + 0]
+store.usize [frame + p], !0                ; 스택 맵, 목록 0에서 시작
+store.ptr [frame + 2p], &map
+store.ptr [t + 0], &frame
+call f                                     ; 목록 0: x와 y 정확함
+load.ptr r, [x]                            ; 다시 읽음: 수집기가 옮겼을 수 있음
+store.usize [frame + p], !1
+call g                                     ; 목록 1: x 고정, y 정확함
+```
+
 `t`는 [8.3.8](803-tls-slots.md#838-컴파일러-출력-형식)의 스레드 로컬 블록 `nabi_tls`의 주소입니다([8.7.7](807-code-generation.md#877-tls-접근)). shadow stack 머리는 이 블록의 오프셋 0 슬롯입니다. 에러 반환도 일반 `return`이므로([8.9.6](#896-try--catch--finally-값-기반-분기)) 프레임을 떼는 같은 코드를 거칩니다. 프레임은 위 예보다 늦게, 각 경로의 첫 safepoint 앞에서 이어도 됩니다([8.4.7](804-safepoint.md#847-safepoint-불변식)). 그때는 프레임을 이은 경로의 return에서만 프레임을 뗍니다. 프레임은 GC 참조를 쥐고 있고 safepoint에 닿을 수 있는 함수에만 필요합니다([8.4.2](804-safepoint.md#842-삽입-위치)). 이때 반환하지 않는 함수(panic)의 호출과, 할당도 block도 하지 않는 런타임 함수([8.5.2](805-extern-symbols.md#safepoint가-아닌-함수))의 호출은 세지 않습니다.
 
 ## 8.9.13. 인덱싱

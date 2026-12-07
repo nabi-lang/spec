@@ -27,13 +27,13 @@ Sweep does not zero dead objects, except secret buffers (`WIPE`, [7.1.2](701-obj
 
 ### Opportunistic evacuation
 
-A full collection may move live objects out of fragmented blocks into other blocks. In a program whose every module was built with `-C gc-load-barrier`, the move after a concurrent mark runs concurrently with mutators instead ([7.5.5](705-concurrent-collection.md#755-concurrent-evacuation)); what follows describes the stop-the-world one, and the choice of candidates and of the objects not moved is the same for both.
+A full collection may move live objects out of fragmented blocks into other blocks. In a program whose every module was built with `-C gc-load-barrier`, the move after a concurrent mark runs concurrently with mutators instead ([7.5.5](705-concurrent-collection.md#755-concurrent-evacuation)); what follows describes the stop-the-world one, and the choice of candidates and of the objects not moved is the same for both, except that only the stop-the-world one moves an object reached by exact stack-map words alone.
 
 - Candidates are chosen from the line state left by the previous sweep (blocks at most half full). Lines handed out since count as occupied: their objects' liveness is not known yet. Objects are moved only when a fragmentation threshold is exceeded.
 - A forwarding pointer is left at a moved object's old location, and all precise references are updated to the new location within the same collection. The update pass runs on the `NABIR_GC_WORKERS` helper threads too, a block at a time: each reference word is rewritten by one thread.
-- Objects not moved: objects pointed to directly by roots ([7.4.1](704-barriers-and-roots.md#objects-pointed-to-by-roots-are-not-moved)), objects pointed to by ambiguous words (`AMBIGUOUS`: type id `2` buffers, untagged `union`s), `PINNED` / `NOMOVE` objects, and LOS objects.
+- Objects not moved: objects pointed to directly by roots ([7.4.1](704-barriers-and-roots.md#objects-pointed-to-by-roots-are-not-moved)), except those every root of which is an exact word of a stack map (those words are rewritten), objects pointed to by ambiguous words (`AMBIGUOUS`: type id `2` buffers, untagged `union`s), `PINNED` / `NOMOVE` objects, and LOS objects.
 - Free blocks beyond the next cycle's allocation budget are returned to the OS.
-- For testing, `NABIR_GC_EVAC=always` evacuates on every full collection ([9.9.8](../009-tools/909-debug-tools.md#998-memory--gc-tools)).
+- For testing, `NABIR_GC_EVAC=always` evacuates on every full collection, and `NABIR_GC_EVAC=poison` also makes every `NABIR_GC_STRESS` collection a full one and overwrites the old copies of moved objects, so a stale pointer reads garbage ([9.9.8](../009-tools/909-debug-tools.md#998-memory--gc-tools)).
 
 ## 7.3.2. Sticky mark-bit generational collection
 
