@@ -473,6 +473,47 @@ Visual Studio에서는 이 파일을 `%USERPROFILE%\Documents\Visual Studio 2022
 - macOS에서는 lldb나 Xcode 디버거를 씁니다.
 - Windows에서는 Visual Studio 디버거나 WinDbg를 씁니다(PDB에서 함수, 소스 줄, 매개변수와 지역 변수를 읽음).
 
+### 디버그 어댑터: `nabi debug`
+
+`nabi debug`는 표준 입출력으로 말하는 Debug Adapter Protocol(DAP) 서버로, 편집기(VS Code, Zed, Neovim의 nvim-dap 등)가 띄웁니다. 스스로 디버거는 아닙니다. 시스템의 디버그 어댑터를 띄워 프로토콜을 그대로 넘기고, Nabi에 필요한 것을 더합니다.
+
+```
+nabi debug                      # stdio로 서비스
+nabi debug --debugger gdb       # gdb만
+nabi debug --adapter <path>     # 이 lldb-dap 또는 gdb
+nabi debug --check              # 띄울 디버거를 출력하고 끝냄
+```
+
+- **디버거.** `PATH`의 lldb-dap(LLVM 18 전 이름은 lldb-vscode, 버전이 붙은 `lldb-dap-<N>`도)을, macOS에서는 `xcrun -f lldb-dap`가 찾는 것도 씁니다. 없으면 gdb 14 이상을 `gdb --interpreter=dap`로 띄웁니다. `--debugger lldb|gdb`는 그 하나만 씁니다. 둘 다 없으면 `nabi debug`는 무엇을 설치할지 말하고 1로 끝납니다.
+- **포매터.** lldb는 `nabic --print lldbinit`의 `command script import` 줄을 먼저 실행하고(`launch`와 `attach`의 `initCommands`), gdb는 `--print gdbinit`의 `source` 줄을 실행합니다([포매터](#포매터)). lldb에는 `enableAutoVariableSummaries`도 주어서, 포매터가 없는 구조체가 필드를 보여 줍니다(`{x:4, y:5}`). lldb에서 값이 든 `T | none`은 그 값(`7`)을, none이 든 것은 `none`을 보여 줍니다.
+- **`launch`.** `program`은 디버그 정보를 넣어 빌드한 실행 파일, `.nabi` 파일, 패키지 디렉터리 가운데 하나입니다(`cwd` 기준). 파일이나 패키지는 먼저 debug 프로필로 `nabi build -o <실행 파일>`을 하고, `buildArgs`(`nabi build` 옵션을 더 담은 배열)를 뒤에 붙입니다. 빌드 출력은 디버그 콘솔로 가고, 빌드가 실패하면 `launch` 요청이 실패합니다. 실행 파일은 절대 경로로 넘깁니다. `args`, `cwd`, `env`, `stopOnEntry`와 디버거 고유의 키는 그대로 넘어갑니다. `attach`(`pid`, 또는 lldb의 `program`과 `waitFor`)도 포매터를 불러온 채 그대로 넘어갑니다.
+- **panic.** 어댑터는 디버거 고유의 것 대신 예외 필터 하나, `panic`(기본으로 켜짐)을 내놓습니다. 모든 panic은 메시지를 출력한 뒤, 백트레이스 전에 런타임 함수 `nabi_debug_panic`을 부르고, 이때 전역 `nabi_debug_panic_message`에 `panicked at <path:line:col>: <message>`가 들어 있습니다(1023바이트에서 자르고 NUL로 끝남, 처음 panic한 스레드의 것). 어댑터는 디버거에 타깃이 생기면 `nabi_debug_panic`에 중단점을 걸고, `setExceptionBreakpoints`에 따라 켜거나 끄며, 거기서 멈추면 `reason: "exception"`, `description: "panic"`과 그 텍스트를 담은 `stopped`로 알립니다. 그 스레드의 `exceptionInfo`도 이것을 돌려줍니다(`exceptionId: "panic"`).
+- **스택 프레임.** 프레임 이름은 디버그 정보의 Nabi 경로입니다([위](#dwarf-디버그-정보)). 이름 안의 `_Y` 심볼은 디맹글하고(9.9.3) Rust 해시는 뗍니다. 런타임의 프레임(Rust 소스이거나 소스가 없음)은 `presentationHint: "subtle"`로, 그 소스는 `deemphasize`로 표시해서, 편집기가 프로그램이 panic한 Nabi 프레임을 보여 주게 합니다.
+- **평가.** 요청은 디버거로 넘어갑니다. 변수 경로(`p.x`)는 둘 다에서, 컬렉션의 원소(`xs[1]`)는 lldb의 포매터로만 평가됩니다.
+
+| | lldb (lldb-dap) | gdb 14+ (DAP) |
+|---|---|---|
+| launch, attach, 줄과 함수 중단점, step in / over / out | 예 | 예 |
+| `str`, `List`, `Dict`와 다른 컬렉션 | 요약(`size=3`), 원소를 자식으로 | 요약, 원소를 자식으로(맵은 키와 값을 번갈아 자식으로) |
+| 구조체 | `{x:4, y:5}`, 필드를 자식으로 | 필드를 자식으로 |
+| 합 타입, enum, `T \| none` | 활성 변형의 이름(`T \| none`은 그 값), 그 필드를 자식으로 | 활성 변형을 하나뿐인 자식으로 |
+| panic에서 메시지와 함께 멈춤 | 예 | 예 |
+
+플랫폼: Linux는 lldb-dap이나 gdb로, macOS는 lldb-dap으로(Xcode 명령줄 도구에 들어 있음) 씁니다. 디버그 정보가 PDB 안의 CodeView인 Windows에서는 `nabi debug`가 `PATH`에서 찾은 lldb-dap(LLVM의 것)을 띄우지만, 이것은 검증하지 않았습니다. 그곳에서 지원하는 디버거는 [natvis](#포매터) 파일을 쓰는 Visual Studio와 WinDbg입니다.
+
+편집기 확장이 이것을 띄웁니다. VS Code의 `nabi` 디버그 타입([nabi.vscode](https://github.com/nabi-lang/nabi.vscode))은 패키지마다 launch 구성을 내놓고, F5로 활성 파일의 패키지를 디버그합니다.
+
+```json
+{
+  "type": "nabi",
+  "request": "launch",
+  "name": "Debug app",
+  "program": "${workspaceFolder}",
+  "args": [],
+  "cwd": "${workspaceFolder}"
+}
+```
+
 ### panic 백트레이스
 
 `NABI_BACKTRACE=1`이나 `full`이면 panic이 호출 스택을 출력합니다([4.14.13](../004-functions/414-throws.md#41413-panic과-fatal-에러)). `-g`는 필요 없습니다. 런타임은 nabic이 내보내는 모든 함수가 유지하는 프레임 포인터를 따라갑니다. 출발점은 런타임의 panic 진입점(`nabi_panic`, `nabi_panic_at`, `nabi_panic_str`, `nabi_try_failed`)을 부른 호출입니다. 각 반환 주소의 이름은 Nabi의 링커가 모든 실행 파일에 써 넣는 함수 표(`.nabi_symbols`, `__TEXT,__nabi_symbols`, Windows에서는 `.rdata`의 일부)에서 찾습니다. 표에는 살아 있는 Nabi 함수마다 주소 범위, Nabi 경로, 줄 표가 주소 순으로 들어 있습니다. 런타임의 워드 `nabi_backtrace_symbols`가 자기 위치에서 표까지의 거리를 담으므로 표에는 재배치가 필요 없습니다.
@@ -767,4 +808,4 @@ Concrete .o files:
 
 ## 9.9.15. 정리
 
-이 절의 도구는 Nabi와 함께 쓰는 표준 도구(gdb, lldb, perf, Jupyter)와 Nabi 고유 도구(`--emit`, `nabi demangle`, `nabi inspect`, LSP 서버)입니다. 프런트엔드 `nabi`와 그 도구는 [9.10](910-nabi-frontend.md)에서, nabi-mir 파일 형식은 [9.11](911-mir-format.md)에서 정의합니다.
+이 절의 도구는 Nabi와 함께 쓰는 표준 도구(gdb, lldb, perf, Jupyter)와 Nabi 고유 도구(`--emit`, `nabi demangle`, `nabi inspect`, LSP 서버, 디버그 어댑터 `nabi debug`)입니다. 프런트엔드 `nabi`와 그 도구는 [9.10](910-nabi-frontend.md)에서, nabi-mir 파일 형식은 [9.11](911-mir-format.md)에서 정의합니다.

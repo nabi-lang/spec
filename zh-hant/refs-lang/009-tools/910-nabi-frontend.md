@@ -1059,6 +1059,14 @@ nabi lsp
 
 `nabi lsp` 在標準輸入與輸出上執行 Language Server Protocol 伺服器。它由 VS Code、Vim 與 Emacs 等 LSP 用戶端呼叫。獨立的編輯器二進位檔 `nabils` 是同一個伺服器。`.nabion` 緩衝區只檢查語法。在兩個根檔案都有的套件中，函式庫之模組樹所到達的檔案作為函式庫的一部分檢查，其他檔案則作為執行檔的一部分檢查，後者看得到函式庫的開啟緩衝區。各功能列於 [9.9.13](909-debug-tools.md#9913-lsp-伺服器)；檢查在背景中執行，期間的查詢從最後一次成功的檢查回應。
 
+### `nabi debug`：偵錯配接器
+
+```
+nabi debug [--debugger lldb|gdb] [--adapter <path>] [--check]
+```
+
+`nabi debug` 在 lldb-dap 或 gdb 14+ 之前，在標準輸入輸出上執行 Debug Adapter Protocol 伺服器。它由編輯器啟動；啟動設定的 `program` 可以是先行建置的 `.nabi` 檔案或套件目錄。`--check` 印出將要啟動的偵錯工具（`lldb <path>`）後結束。定義見 [9.9.6](909-debug-tools.md#偵錯配接器nabi-debug)。
+
 ### `nabi fmt`：格式化工具
 
 ```
