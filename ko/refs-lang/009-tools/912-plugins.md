@@ -91,7 +91,7 @@ toolchain 빌드를 넘어 안정적인 플러그인 ABI는 없습니다. 한 �
 | 타깃 | 파일 | 상태 |
 |---|---|---|
 | aarch64-apple-darwin | `MH_DYLIB`, 설치 이름 `@rpath/lib<name>.dylib`, ad hoc 서명, `_nabi_module`만 내보냄 | 지원. hardened runtime 호스트가 남이 서명한 플러그인을 로드하려면 `disable-library-validation` 권한이 필요합니다 |
-| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu | `ET_DYN`, `nabi_module`만 내보냄 | 지원 |
+| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu | `ET_DYN`, `nabi_module`만 내보냄 | 지원 |
 | x86_64-pc-windows-msvc, aarch64-pc-windows-msvc | `nabi_module`을 내보내고 자기 엔트리를 가진 DLL. `LoadLibraryExW`로 로드 | 지원. 로드된 DLL 파일은 잠깁니다 |
 | *-linux-musl | | 오류. C 라이브러리가 정적으로 링크되어 코드를 로드할 수 없습니다(`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``) |
 | wasm32-* | | 오류: `` `--crate-type=plugin` needs a native target ``. `std::plugin`에 닿는 wasm 프로그램도 같은 식으로 링크에 실패합니다(`` on wasm, build one program: make the plugin's package an ordinary dependency ``) |

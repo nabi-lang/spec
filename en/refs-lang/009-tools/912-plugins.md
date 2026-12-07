@@ -91,7 +91,7 @@ There is no plugin ABI stable across toolchain builds. Every module of a process
 | Target | File | Status |
 |---|---|---|
 | aarch64-apple-darwin | `MH_DYLIB`, install name `@rpath/lib<name>.dylib`, ad hoc signed, exports only `_nabi_module` | supported; a hardened-runtime host needs the `disable-library-validation` entitlement to load plugins others signed |
-| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu | `ET_DYN`, exports only `nabi_module` | supported |
+| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu | `ET_DYN`, exports only `nabi_module` | supported |
 | x86_64-pc-windows-msvc, aarch64-pc-windows-msvc | DLL exporting `nabi_module`, with its own entry; loaded with `LoadLibraryExW` | supported; a loaded DLL's file is locked |
 | *-linux-musl | | an error: the C library is linked statically and cannot load code (`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``) |
 | wasm32-* | | an error: `` `--crate-type=plugin` needs a native target ``; a wasm program that reaches `std::plugin` fails to link the same way (`` on wasm, build one program: make the plugin's package an ordinary dependency ``) |
