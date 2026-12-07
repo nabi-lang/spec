@@ -30,7 +30,7 @@ Sweep does not zero dead objects, except secret buffers (`WIPE`, [7.1.2](701-obj
 A full collection may move live objects out of fragmented blocks into other blocks.
 
 - Candidates are chosen from the line state left by the previous sweep (blocks at most half full). Lines handed out since count as occupied: their objects' liveness is not known yet. Objects are moved only when a fragmentation threshold is exceeded.
-- A forwarding pointer is left at a moved object's old location, and all precise references are updated to the new location within the same collection.
+- A forwarding pointer is left at a moved object's old location, and all precise references are updated to the new location within the same collection. The update pass runs on the `NABIR_GC_WORKERS` helper threads too, a block at a time: each reference word is rewritten by one thread.
 - Objects not moved: objects pointed to directly by roots ([7.4.1](704-barriers-and-roots.md#objects-pointed-to-by-roots-are-not-moved)), objects pointed to by ambiguous words (`AMBIGUOUS`: type id `2` buffers, untagged `union`s), `PINNED` / `NOMOVE` objects, and LOS objects.
 - Free blocks beyond the next cycle's allocation budget are returned to the OS.
 - For testing, `NABIR_GC_EVAC=always` evacuates on every full collection ([9.9.8](../009-tools/909-debug-tools.md#998-memory--gc-tools)).
@@ -54,7 +54,7 @@ There is no separate nursery space; generations are distinguished by the header'
 2. For each reached object, set `MARK` in the header, mark the lines it spans, and follow its children through the [ScanTable](../008-abi/802-scan-table.md) of its `type_id`.
 3. Finish when the queue is empty.
 
-In a stop-the-world pause the mark runs on several threads once the queue holds enough to share (`NABIR_GC_WORKERS` helper threads, [9.9.8](../009-tools/909-debug-tools.md#998-memory--gc-tools)): each marks from a stack of its own and passes work through a shared pool, `MARK` is set with an atomic `fetch_or` so each object is scanned once, and a block's young lines are parsed by one thread while the others wait. The concurrent mark ([7.5](705-concurrent-collection.md)) runs on its marker thread and the threads that assist it.
+In a stop-the-world pause the mark runs on several threads once the queue holds enough to share (`NABIR_GC_WORKERS` helper threads, [9.9.8](../009-tools/909-debug-tools.md#998-memory--gc-tools)): each marks from a stack of its own and passes work through a shared pool, `MARK` is set with an atomic `fetch_or` so each object is scanned once, and a block's young lines are parsed by one thread while the others wait. The concurrent mark ([7.5](705-concurrent-collection.md)) runs on its marker thread, the same helper threads beside it, and the mutators that assist it.
 
 ScanTables are registered with `nabi_gc_register_type` ([8.5.1](../008-abi/805-extern-symbols.md#851-gc-area)).
 
