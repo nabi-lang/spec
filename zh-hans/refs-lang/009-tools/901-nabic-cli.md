@@ -354,7 +354,7 @@ sysroot 不来自 `NABI_HOME`：它相对于可执行文件确定。`nabic` 读�
 | `__NABI_CLI`       | `nabi` 运行 `nabic` 时由 `nabi` 设为 `nabi`（内部使用）：用法错误（9.1.6）、`--help` 以及错误和警告行的 `nabic:` 前缀都写 `nabi` 而不是 `nabic` |
 | `NABI_TARGET_DIR`  | `target/` 的位置（默认：在包内）                                      |
 | `NABI_INCREMENTAL` | 前端保存包的解析结果和降级后主体的位置（默认 `target/<profile>/incremental/`；`0`：不保存）；库收集到的项保存在 `lib/nabi-cache/library/` 中（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
-| `NABI_INCREMENTAL_VERIFY` | `1`：再次降级每个主体，出现差异时失败（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
+| `NABI_INCREMENTAL_VERIFY` | `1`：再次降级并检查每个主体，出现差异时失败（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
 | `NABI_FN_CACHE` | `0`：既不读取也不写入工具链的函数缓存，即构建所保存的标准库代码（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
 | `NABI_CACHE_MAX_SIZE` | 工具链缓存的上限：字节数，或带 `K`、`M` 或 `G` 的数（默认 `5G`）；`off`：无上限（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
 | `NABI_HOME`        | 已获取依赖的显示位置（9.1.6；默认 `~/.nabi`）                           |
@@ -407,7 +407,7 @@ error[E0027]: cannot find value `count` in this scope
 | `Building`  | 生成可执行文件 / 归档文件（`build`）       |
 | `Built`     | 单个文件的可执行文件已复制到其旁边（`build`）：`Built hello (use -o to put it elsewhere)`。不使用 `--emit-harness` 构建的测试或基准测试框架（`test`、`bench`），后面跟一条说明，指出用 `nabi test` 或 `nabi bench` 运行它 |
 | `Wrote`     | 写出了一个 `--emit` 输出                   |
-| `Reused`    | 使用 `-v` 时，在前端之后：有多少个文件的解析结果和多少个主体的降级结果来自增量缓存（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
+| `Reused`    | 使用 `-v` 时，在前端之后：有多少个文件的解析结果、多少个主体的降级结果和多少个泛型主体的检查结果来自增量缓存（[9.2.16](902-aot-pipeline.md#9216-增量构建)） |
 | `Units`     | 使用 `-v` 时，在代码生成期间：有多少个代码单元被复用（来自增量缓存或函数缓存），有多少个被编译 |
 | `Finished`  | 构建完成（自命令开始以来的时间） |
 | `Running`   | 运行程序（`run`）：相对于当前目录的可执行文件；单个文件按其文件名显示（`Running hello.nabi`），使用 `-v` 时显示缓存的可执行文件 |
