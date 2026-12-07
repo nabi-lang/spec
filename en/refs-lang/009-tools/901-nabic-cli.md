@@ -354,7 +354,7 @@ The environment variables that affect `nabic` are:
 | `__NABI_CLI`       | Set to `nabi` by `nabi` when it runs `nabic` (internal): usage errors (9.1.6), `--help` and the `nabic:` prefix of error and warning lines name `nabi`, not `nabic` |
 | `NABI_TARGET_DIR`  | Location of `target/` (default: inside the package)                                      |
 | `NABI_INCREMENTAL` | Where the front end keeps the package's parses and lowered bodies (default `target/<profile>/incremental/`; `0`: nowhere); the library's collected items are kept in `lib/nabi-cache/library/` ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `NABI_INCREMENTAL_VERIFY` | `1`: lower every body again and fail on a difference ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
+| `NABI_INCREMENTAL_VERIFY` | `1`: lower and check every body again and fail on a difference ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
 | `NABI_FN_CACHE` | `0`: neither read nor write the toolchain's function cache, the standard library code builds keep ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
 | `NABI_CACHE_MAX_SIZE` | The cap of the toolchain's cache: bytes, or a number with `K`, `M` or `G` (default `5G`); `off`: no cap ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
 | `NABI_HOME`        | The display of fetched dependencies (9.1.6; default `~/.nabi`)                           |
@@ -407,7 +407,7 @@ Progress is shown on stderr with right-aligned verbs. Nothing is printed with `-
 | `Building`  | Executable / archive produced (`build`)       |
 | `Built`     | A lone file's executable copied next to it (`build`): `Built hello (use -o to put it elsewhere)`. A test or bench harness built without `--emit-harness` (`test`, `bench`), followed by a note naming `nabi test` or `nabi bench` to run it |
 | `Wrote`     | One `--emit` output written                   |
-| `Reused`    | With `-v`, after the front end: how many files' parses and bodies' lowerings came from the incremental cache ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
+| `Reused`    | With `-v`, after the front end: how many files' parses, bodies' lowerings and generic bodies' checks came from the incremental cache ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
 | `Units`     | With `-v`, during code generation: how many code units were reused (from the incremental cache or the function cache) and how many compiled |
 | `Finished`  | Build done (time since the command started) |
 | `Running`   | Program run (`run`): the executable relative to the current directory; a lone file by its file name (`Running hello.nabi`), with `-v` the cached executable |

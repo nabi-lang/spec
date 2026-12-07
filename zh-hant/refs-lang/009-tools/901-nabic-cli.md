@@ -354,7 +354,7 @@ sysroot 不來自 `NABI_HOME`：它相對於執行檔。`nabic` 讀取 `NABI_HOM
 | `__NABI_CLI`       | 當 `nabi` 執行 `nabic` 時由 `nabi` 設為 `nabi`（內部用）：用法錯誤（9.1.6）、`--help` 以及錯誤與警告行的 `nabic:` 前綴會寫 `nabi`，而不是 `nabic` |
 | `NABI_TARGET_DIR`  | `target/` 的位置（預設：在套件內）                                                       |
 | `NABI_INCREMENTAL` | 前端保存套件之剖析結果與降階後主體的位置（預設 `target/<profile>/incremental/`；`0`：不保存）；函式庫所收集的項目保存在 `lib/nabi-cache/library/`（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
-| `NABI_INCREMENTAL_VERIFY` | `1`：重新降階每個主體，有差異時失敗（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
+| `NABI_INCREMENTAL_VERIFY` | `1`：重新降階並檢查每個主體，有差異時失敗（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
 | `NABI_FN_CACHE` | `0`：既不讀取也不寫入工具鏈的函式快取，即建置所保存的標準函式庫程式碼（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
 | `NABI_CACHE_MAX_SIZE` | 工具鏈快取的上限：位元組數，或帶 `K`、`M` 或 `G` 的數字（預設 `5G`）；`off`：沒有上限（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
 | `NABI_HOME`        | 已擷取之相依套件的顯示位置（9.1.6；預設 `~/.nabi`）                                      |
@@ -407,7 +407,7 @@ error[E0027]: cannot find value `count` in this scope
 | `Building`  | 產生執行檔 / 封存檔（`build`）                |
 | `Built`     | 單獨檔案的執行檔已複製到其旁邊（`build`）：`Built hello (use -o to put it elsewhere)`。在沒有 `--emit-harness` 的情況下建置了測試或基準測試 harness（`test`、`bench`），後面接著一則提示，指出以 `nabi test` 或 `nabi bench` 執行它 |
 | `Wrote`     | 已寫出一個 `--emit` 輸出                      |
-| `Reused`    | 有 `-v` 時，在前端之後：有多少檔案的剖析結果與多少主體的降階結果來自增量快取（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
+| `Reused`    | 有 `-v` 時，在前端之後：有多少檔案的剖析結果、主體的降階結果與泛型主體的檢查結果來自增量快取（[9.2.16](902-aot-pipeline.md#9216-增量建置)） |
 | `Units`     | 有 `-v` 時，在程式碼產生期間：有多少程式碼單元被重複使用（來自增量快取或函式快取），有多少被編譯 |
 | `Finished`  | 建置完成（自指令開始以來的時間）              |
 | `Running`   | 執行程式（`run`）：相對於目前目錄的執行檔；單獨的檔案以其檔案名稱表示（`Running hello.nabi`），有 `-v` 時是快取的執行檔 |

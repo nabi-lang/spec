@@ -354,7 +354,7 @@ sysroot는 `NABI_HOME`에서 오지 않고 실행 파일 기준입니다. `nabic
 | `__NABI_CLI`       | `nabi`가 `nabic`를 실행할 때 `nabi`로 설정(내부용). 사용법 에러(9.1.6), `--help`, 에러와 경고 줄의 `nabic:` 접두사에서 `nabic` 대신 `nabi`라고 씀 |
 | `NABI_TARGET_DIR`  | `target/`의 위치(기본값은 패키지 안)                                                     |
 | `NABI_INCREMENTAL` | 프런트엔드가 패키지의 파싱 결과와 낮춘 본체를 두는 곳(기본값 `target/<profile>/incremental/`, `0`이면 두지 않음). 라이브러리에서 모은 항목은 `lib/nabi-cache/library/`에 둠([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
-| `NABI_INCREMENTAL_VERIFY` | `1`이면 모든 본체를 다시 낮추고, 결과가 다르면 실패([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
+| `NABI_INCREMENTAL_VERIFY` | `1`이면 모든 본체를 다시 낮추고 검사하며, 결과가 다르면 실패([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
 | `NABI_FN_CACHE` | `0`이면 빌드가 보관하는 표준 라이브러리 코드, 곧 toolchain의 함수 캐시를 읽지도 쓰지도 않음([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
 | `NABI_CACHE_MAX_SIZE` | toolchain 캐시의 상한: 바이트, 또는 `K`, `M`, `G`를 붙인 수(기본값 `5G`). `off`이면 상한 없음([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
 | `NABI_HOME`        | 가져온 의존 패키지의 표시(9.1.6, 기본값 `~/.nabi`)                                        |
@@ -407,7 +407,7 @@ error[E0027]: cannot find value `count` in this scope
 | `Building`  | 실행 파일 / 아카이브 생성(`build`)        |
 | `Built`     | 단독 파일의 실행 파일을 그 옆에 복사함(`build`). `Built hello (use -o to put it elsewhere)`. 테스트 / 벤치 harness를 `--emit-harness` 없이 빌드함(`test`, `bench`). 뒤에 그것을 실행할 `nabi test`나 `nabi bench`를 알리는 note가 따라옴 |
 | `Wrote`     | `--emit` 산출물 하나를 씀                 |
-| `Reused`    | `-v`일 때 프런트엔드 뒤. 증분 캐시에서 가져온 파일 파싱과 본문 낮춤의 수([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
+| `Reused`    | `-v`일 때 프런트엔드 뒤. 증분 캐시에서 가져온 파일 파싱, 본체 낮춤, 제네릭 본체 검사의 수([9.2.16](902-aot-pipeline.md#9216-증분-빌드)) |
 | `Units`     | `-v`일 때 코드 생성 중. (증분 캐시나 함수 캐시에서) 재사용한 코드 단위와 컴파일한 코드 단위의 수 |
 | `Finished`  | 빌드 끝(명령 시작부터 걸린 시간) |
 | `Running`   | 프로그램 실행(`run`). 현재 디렉터리 기준의 실행 파일. 단독 파일은 파일 이름(`Running hello.nabi`), `-v`면 캐시된 실행 파일 |
