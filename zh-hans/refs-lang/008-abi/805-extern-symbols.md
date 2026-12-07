@@ -81,6 +81,19 @@ extern "nabi" {
 
 实参 `obj` 是指向包含被修改槽的对象的指针，`slot` 是该槽的地址，`len` 是即将存入的值的字节大小；没有返回值。效果：把 obj 加入记忆集，日志写满时刷新。在并发标记期间，它还会记录该对象持有的引用，对于大对象则记录 `slot..slot + len` 所跨越的卡中的引用（[7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-屏障)）。
 
+### `nabi_gc_lvb` / `nabi_gc_module_barrier`
+
+加载值屏障的慢速路径及其注册（[7.5.5](../007-runtime/705-concurrent-collection.md#755-并发疏散)）。**线程安全性：`thread-safe`**。
+
+```
+extern "nabi" {
+    fn nabi_gc_lvb(slot: Ptr<usize>, v: usize) -> usize;   // the address v stands for from now on
+    fn nabi_gc_module_barrier(barrier: u32);              // 1: this module was built with -C gc-load-barrier
+}
+```
+
+以 `-C gc-load-barrier` 构建的代码在 `nabi_tls_evac_flag` 被设置期间调用 `nabi_gc_lvb`，传入它从 `slot` 处的堆字中加载的引用 `v`（null：无需修复）。如果 `v` 指向正被疏散的对象内部，它返回该对象新副本（必要时先创建）中相同偏移处的地址，并在槽仍持有 `v` 时把它存入 `slot`；否则返回 `v`。它不是安全点。每个模块在注册其类型之前调用一次 `nabi_gc_module_barrier`；只要有一个模块传入 `0`，并发疏散就会关闭。
+
 ### `nabi_gc_register_type` / `nabi_gc_register_types`
 
 注册类型的 [ScanTable](802-scan-table.md)。**线程安全性：`process-init`**。

@@ -22,8 +22,9 @@ TLS 槽是由运行时定义并导出的一个 `thread_local` 块 `nabi_tls`；�
 | 10p      | `nabi_tls_worker_id`         | u64  | 工作线程 id                             |
 | 10p+8    | `nabi_tls_yield_flag`        | u8   | 是否在安全点 `yield`                    |
 | 10p+9    | `nabi_tls_mutator_state`     | u8   | mutator 状态                              |
+| 10p+12   | `nabi_tls_evac_flag`         | u8   | 并发疏散运行期间非零：从堆中加载的引用经过 `nabi_gc_lvb`（[7.5.5](../007-runtime/705-concurrent-collection.md#755-并发疏散)） |
 
-**ABI 契约**是块符号 `nabi_tls` 以及每个槽的偏移、类型和含义。槽名仅供参考，它们不是符号。块按 8 对齐，至少 10p+10 字节；最后一个 ABI 槽之后可以跟随由实现定义的槽。
+**ABI 契约**是块符号 `nabi_tls` 以及每个槽的偏移、类型和含义。槽名仅供参考，它们不是符号。块按 8 对齐，至少 10p+13 字节；最后一个 ABI 槽之后可以跟随由实现定义的槽。
 
 **由实现定义的槽**：运行时可以在 ABI 槽之后或其他位置保存更多线程局部状态，用于调度、统计、性能分析、调试等。编译器和外部包不得引用这些状态。
 

@@ -55,7 +55,7 @@ bit  1  : STICKY     (sticky mark-bit, old generation)
 bit  2  : PINNED     (FFI 이동 금지)
 bit  3  : FORWARDED  (evacuate 후. gc_word 가 새 위치)
 bit  4  : LARGE      (LOS 객체. gc_word 가 size)
-bit  5  : 예약       (쓰지 않음)
+bit  5  : COPYING    (동시 evacuation에서 스레드가 객체를 복사하는 중, 7.5.5)
 bit  6 ~ 31 : 예약 / GC 구현 결정
 ```
 

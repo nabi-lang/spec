@@ -1,6 +1,6 @@
 # 7.3. GC 알고리듬
 
-Nabi의 GC는 [Immix](../000-meta/007-glossary.md#immix) mark-region[^immix] 위에 sticky mark-bit 세대 수집[^whippet]을 얹은 수집기입니다. minor 수집과 evacuation은 stop-the-world 방식입니다. 이때 mutator는 safepoint([8.4](../008-abi/804-safepoint.md))에서 멈춥니다. full 수집의 mark 단계는 동시에 실행할 수 있습니다([7.5](705-concurrent-collection.md)). 루트와 write barrier는 [7.4](704-barriers-and-roots.md)에서 정의합니다.
+Nabi의 GC는 [Immix](../000-meta/007-glossary.md#immix) mark-region[^immix] 위에 sticky mark-bit 세대 수집[^whippet]을 얹은 수집기입니다. minor 수집은 stop-the-world 방식입니다. 이때 mutator는 safepoint([8.4](../008-abi/804-safepoint.md))에서 멈춥니다. full 수집의 mark 단계는 동시에 실행할 수 있고([7.5](705-concurrent-collection.md)), loaded-value barrier를 넣어 빌드한 프로그램에서는 evacuation도 동시에 실행할 수 있습니다([7.5.5](705-concurrent-collection.md#755-동시-evacuation)). 루트와 write barrier는 [7.4](704-barriers-and-roots.md)에서 정의합니다.
 
 > [!NOTE]
 > 이 절은 비규범(참고용)입니다. 참조 런타임의 GC를 설명하며, 어느 릴리스에서든 바뀔 수 있습니다. 규범은 [8.1](../008-abi/801-object-header-abi.md)에서 ABI로 고정한 객체 레이아웃뿐입니다.
@@ -27,7 +27,7 @@ sweep은 비밀 버퍼(`WIPE`, [7.1.2](701-object-layout.md#712-메모리-공간
 
 ### opportunistic evacuation
 
-full 수집은 단편화된 block의 산 객체를 다른 block으로 옮길 수 있습니다.
+full 수집은 단편화된 block의 산 객체를 다른 block으로 옮길 수 있습니다. 모든 모듈을 `-C gc-load-barrier`로 빌드한 프로그램에서는 동시 mark 뒤의 이동을 대신 mutator와 동시에 합니다([7.5.5](705-concurrent-collection.md#755-동시-evacuation)). 아래는 stop-the-world evacuation을 설명하며, 후보를 고르는 방법과 옮기지 않는 객체는 둘이 같습니다.
 
 - 후보는 직전 sweep이 남긴 line 상태를 보고 고릅니다. 절반 이하로 찬 block이 후보입니다. 그 뒤에 나눠 준 line은 차 있는 것으로 셉니다. 그 객체가 살아 있는지 아직 모르기 때문입니다. 단편화가 임계값을 넘었을 때만 옮깁니다.
 - 옮긴 객체의 옛 자리에는 forwarding pointer를 남깁니다. 같은 수집 안에서 모든 정밀 참조를 새 위치로 고칩니다. 참조를 고치는 일은 도우미 스레드 `NABIR_GC_WORKERS`개도 block 단위로 나눠 맡으며, 참조 word 하나는 스레드 하나만 고칩니다.

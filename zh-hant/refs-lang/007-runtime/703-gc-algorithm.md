@@ -1,6 +1,6 @@
 # 7.3. GC 演算法
 
-Nabi 的 GC 是在 [Immix](../000-meta/007-glossary.md#immix) mark-region[^immix] 之上疊加 sticky mark-bit 分代回收[^whippet] 的回收器。minor 回收與疏散是 stop-the-world 的，mutator 會在安全點停下（[8.4](../008-abi/804-safepoint.md)）。完整回收的標記階段可以並行執行（[7.5](705-concurrent-collection.md)）。根與寫入屏障定義於 [7.4](704-barriers-and-roots.md)。
+Nabi 的 GC 是在 [Immix](../000-meta/007-glossary.md#immix) mark-region[^immix] 之上疊加 sticky mark-bit 分代回收[^whippet] 的回收器。minor 回收是 stop-the-world 的，mutator 會在安全點停下（[8.4](../008-abi/804-safepoint.md)）。完整回收的標記階段可以並行執行（[7.5](705-concurrent-collection.md)），而在以載入值屏障（loaded-value barrier）建置的程式中，疏散也可以並行執行（[7.5.5](705-concurrent-collection.md#755-並行疏散)）。根與寫入屏障定義於 [7.4](704-barriers-and-roots.md)。
 
 > [!NOTE]
 > 本節僅供參考：它描述的是參考執行環境的 GC，可能在任何版本中改變。只有在 [8.1](../008-abi/801-object-header-abi.md) 中固定為 ABI 的物件配置具規範性。
@@ -27,7 +27,7 @@ block (32 KiB) = line (128 B) × 256
 
 ### 機會式疏散
 
-完整回收可能會把存活物件從碎片化的區塊移到其他區塊。
+完整回收可能會把存活物件從碎片化的區塊移到其他區塊。在每個模組都以 `-C gc-load-barrier` 建置的程式中，並行標記之後的移動改為與 mutator 並行進行（[7.5.5](705-concurrent-collection.md#755-並行疏散)）；下文描述的是 stop-the-world 的疏散，候選的選擇與不會被移動的物件對兩者都相同。
 
 - 候選依上一次清除所留下的行狀態選出（最多半滿的區塊）。之後才交出去的行算作已占用：其物件的存活與否尚未知道。只有在超過碎片化門檻時才會移動物件。
 - 在被移動之物件的舊位置留下轉發指標，所有精確的參照都在同一次回收中更新為新位置。更新參照的工作也由 `NABIR_GC_WORKERS` 個輔助執行緒按區塊分擔：每個參照字組只由一個執行緒改寫。

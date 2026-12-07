@@ -81,6 +81,19 @@ extern "nabi" {
 
 인자 `obj`는 변경된 슬롯이 속한 객체의 포인터, `slot`은 그 슬롯의 주소, `len`은 곧 저장할 값의 바이트 크기이고, 반환값은 없습니다. 이 함수는 obj를 remembered set에 추가하고, log가 차면 비웁니다(flush). 동시 mark 중이면 객체가 가진 참조도 기록합니다. 큰 객체는 `slot..slot + len`이 걸치는 card의 참조만 기록합니다([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-배리어)).
 
+### `nabi_gc_lvb` / `nabi_gc_module_barrier`
+
+loaded-value barrier의 slow path와 그 등록입니다([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation)). **Thread-safety: `thread-safe`**.
+
+```
+extern "nabi" {
+    fn nabi_gc_lvb(slot: Ptr<usize>, v: usize) -> usize;   // 이제부터 v 를 대신할 주소
+    fn nabi_gc_module_barrier(barrier: u32);              // 1: 이 모듈을 -C gc-load-barrier 로 빌드함
+}
+```
+
+`-C gc-load-barrier`로 빌드한 코드는 `nabi_tls_evac_flag`가 켜져 있는 동안, `slot`의 힙 word에서 읽은 참조 `v`를 넘겨 `nabi_gc_lvb`를 호출합니다(null이면 고칠 것이 없습니다). `v`가 evacuation 중인 객체 안을 가리키면 객체의 새 복사본(필요하면 먼저 만듭니다) 안의 같은 오프셋을 반환하고, 슬롯이 아직 `v`를 담고 있으면 그 값을 `slot`에 저장합니다. 그렇지 않으면 `v`를 반환합니다. 이 함수는 safepoint가 아닙니다. 모듈마다 타입을 등록하기 전에 `nabi_gc_module_barrier`를 한 번 호출합니다. `0`을 넘기는 모듈이 하나라도 있으면 동시 evacuation이 꺼집니다.
+
 ### `nabi_gc_register_type` / `nabi_gc_register_types`
 
 타입의 [ScanTable](802-scan-table.md)을 등록합니다. **Thread-safety: `process-init`**.

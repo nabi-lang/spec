@@ -55,7 +55,7 @@ bit  1  : STICKY     (sticky mark-bit, old generation)
 bit  2  : PINNED     (must not move, FFI)
 bit  3  : FORWARDED  (after evacuation; gc_word is the new location)
 bit  4  : LARGE      (LOS object; gc_word is the size)
-bit  5  : reserved   (unused)
+bit  5  : COPYING    (a thread is copying the object in a concurrent evacuation, 7.5.5)
 bit  6 ~ 31 : reserved / GC implementation-defined
 ```
 
