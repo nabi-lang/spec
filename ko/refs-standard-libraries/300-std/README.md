@@ -25,7 +25,7 @@ use std::thread::Builder;
 이 tier는 다음 모듈로 이루어집니다.
 
 - [3.1. `fs::` - 파일 시스템 (atomic ops, Dir capability, reflink copy)](301-fs.md)
-- [3.2. `net::` - TCP / UDP / Unix + TLS 1.3](302-net.md)
+- [3.2. `net::` - TCP / UDP / Unix + TLS](302-net.md)
 - [3.3. `time::` - 시계, 달력 날짜, 시간대 (`Instant` / `Duration`은 `core::time`)](303-time.md)
 - [3.4. `thread::` - OS 스레드 (1:1, `task::`와 별개)](304-thread.md)
 - [3.5. `env::` - 환경 변수 / args / current_dir / home_dir](305-env.md)
@@ -87,9 +87,9 @@ async fn fetch_async(addr: str) throws (IoError) -> List<u8> {
 | Windows         | IOCP                        |
 | WASI            | `wasi:io/poll` (`wasm32-wasip2`), `poll_oneoff` (`wasm32-wasip1-threads`) |
 
-### 3. std의 TLS 1.3: HTTP는 제외
+### 3. std의 TLS: HTTP는 제외
 
-TLS 1.3은 **보안에 결정적인** 영역입니다. 앱마다 TLS를 직접 구현하면 보안 취약점이 크게 늘어납니다. 그래서 std에 넣었습니다.
+TLS는 **보안에 결정적인** 영역입니다. 앱마다 TLS를 직접 구현하면 보안 취약점이 크게 늘어납니다. 그래서 std에 넣었습니다.
 
 ```nabi
 use std::net::tls;
@@ -102,7 +102,7 @@ let resp = try tls_conn.read_to_end();
 try tls_conn.close();
 ```
 
-스택은 `core::crypto`([2.21](../200-core/221-crypto.md)) 위에 Nabi로 작성한 자체 구현입니다. OS나 서드파티 TLS 라이브러리는 쓰지 않습니다([3.2.5](302-net.md#325-tls-13-nettls)).
+스택은 `core::crypto`([2.21](../200-core/221-crypto.md)) 위에 Nabi로 작성한 자체 구현입니다. OS나 서드파티 TLS 라이브러리는 쓰지 않습니다([3.2.5](302-net.md#325-tls-nettls)).
 
 반면 HTTP/1, HTTP/2, HTTP/3(QUIC)은 **std 밖**의 별도 패키지로 나눕니다(`http`가 HTTP/1.1과 HTTP/2를 다룹니다). Go `net/http`가 **1.0에서 동결된** 사례에서 얻은 교훈입니다.
 
@@ -164,7 +164,7 @@ fn load_config() throws (ConfigError) -> Config {
 | 모듈                | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32 (browser) |
 |---------------------|---------------------|---------------|---------------------|------------------|
 | `std::fs`      | ✓                   | ✓ (cap-based) | ✓ (cap-based)       | ✗ (모든 호출이 `Unsupported`) |
-| `std::net`     | ✓ (+ TLS 1.3)       | ✓ (`wasi:sockets`) | 호스트가 넘긴 listener만 | ✗ (`fetch` 사용) |
+| `std::net`     | ✓ (+ TLS 1.3, 1.2)  | ✓ (`wasi:sockets`) | 호스트가 넘긴 listener만 | ✗ (`fetch` 사용) |
 | `std::time`    | ✓                   | ✓             | ✓                   | ✓ (Date.now)     |
 | `std::thread`  | ✓                   | 스레드 하나 (`Builder::spawn` `Unsupported`) | ✓ (wasi-threads) | 스레드 하나 (`Builder::spawn` `Unsupported`) |
 | `std::env`     | ✓                   | ✓             | ✓                   | ✗                |

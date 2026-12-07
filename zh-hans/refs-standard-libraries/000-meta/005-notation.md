@@ -166,7 +166,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `Path` | `Clone`、`Eq`、`Hash`、`PartialOrd`、`Ord`（按文本）、`Default`（空）、`Display`（其文本） |
 | `Ipv4Addr`、`Ipv6Addr` | `Clone`、`Copy`、`Eq`、`Hash`、`PartialOrd`、`Ord` |
 | `IpAddr` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
-| `Domain`、`SocketType`、`Protocol`、`Access` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
+| `Domain`、`SocketType`、`Protocol`、`Access`、`TlsVersion` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
 | `SocketAddr`、`SocketAddrV4`、`SocketAddrV6` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
 | `Ordering` | `Clone`、`Copy`、`Hash`、`PartialOrd`、`Ord`（`Less < Equal < Greater`） |
 | `IoErrorKind` | `Clone`、`Copy`、`Eq`、`Hash`、`Display`（`not found`） |
@@ -183,8 +183,8 @@ let z = x + y;        //→ 4.0 (f64)
 
 `#[non_exhaustive]`（[refs-lang 6.2.10](../../refs-lang/006-meta-system/602-built-in-attributes.md)）标记每个可能增加变体的公开枚举，以及每个可能增加字段的选项记录。在其所属包之外对它们做 `match` 需要 `_` 分支，结构体模式需要 `..`：
 
-- 枚举：`IoErrorKind`、`TlsErrorKind`、`CipherSuite`、`AeadAlgorithm`、`EcCurve`、`HashAlgorithm`、`DecodeErrorKind`、`base64::Alphabet`、`nabion::Value`、`Stdio`、`FileType`、`Signal`、`JoinErrorKind`、`fs::Access`、`net::Domain`、`net::SocketType`；
-- 记录：`tls::ClientConfig`、`tls::ServerConfig`、`FieldInfo`、`MethodInfo`、`fs::OpenFlags`、`fs::CreateFlags`、`os::unix::fs::OsOpenFlags` / `OsCreateFlags`、`os::windows::fs::OsOpenFlags` / `OsCreateFlags` / `CreateFileParams`。
+- 枚举：`IoErrorKind`、`TlsErrorKind`、`TlsVersion`、`CipherSuite`、`AeadAlgorithm`、`EcCurve`、`HashAlgorithm`、`DecodeErrorKind`、`base64::Alphabet`、`nabion::Value`、`Stdio`、`FileType`、`Signal`、`JoinErrorKind`、`fs::Access`、`net::Domain`、`net::SocketType`；
+- 记录：`tls::ClientConfig`、`tls::ServerConfig`、`tls::CertifiedKey`、`FieldInfo`、`MethodInfo`、`fs::OpenFlags`、`fs::CreateFlags`、`os::unix::fs::OsOpenFlags` / `OsCreateFlags`、`os::windows::fs::OsOpenFlags` / `OsCreateFlags` / `CreateFileParams`。
 
 封闭的枚举保持穷尽：`Ordering`、`Poll`、`Result`、`SeekFrom`、`Shutdown`、`Alignment`、`Sign`、`IpAddr`、`SocketAddr`、`Component`、`LoadOrdering`、`StoreOrdering`、`UpdateOrdering`、`hex::Case`、`base64::Padding`、`VarError`、`FromBytesWithNulError`、`SendError`、`TrySendError`。这两个列表合起来涵盖了每个公开枚举。
 
@@ -206,7 +206,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `UnixStream` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`shutdown_async`、`send_with_fd_async`、`recv_with_fd_async` |
 | `UnixListener` | `AsyncClose` | `accept_async` |
 | `UnixDatagram` | `AsyncClose` | `connect_async`、`send_async`、`recv_async`、`send_with_fd_async`、`recv_with_fd_async` |
-| `tls::Client`、`tls::Server` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `new_async`、`with_config_async`、`close_notify_async`、`key_update_async` |
+| `tls::Client`、`tls::Server` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `new_async`、`with_config_async`、`with_stream_async`、`close_notify_async`、`key_update_async` |
 | `net::ReadHalf<T>` | `AsyncRead`、`AsyncClose` | `shutdown_async` |
 | `net::WriteHalf<T>` | `AsyncWrite`、`AsyncClose` | `shutdown_async`、`key_update_async`（TLS） |
 | `ChildStdin` | `AsyncWrite`、`AsyncClose` | |

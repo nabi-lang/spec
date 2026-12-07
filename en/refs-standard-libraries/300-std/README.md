@@ -25,7 +25,7 @@ use std::thread::Builder;
 This tier consists of the following modules.
 
 - [3.1. `fs::` - file system (atomic ops, Dir capability, reflink copy)](301-fs.md)
-- [3.2. `net::` - TCP / UDP / Unix + TLS 1.3](302-net.md)
+- [3.2. `net::` - TCP / UDP / Unix + TLS](302-net.md)
 - [3.3. `time::` - clocks, calendar dates and time zones (with `Instant` / `Duration` from `core::time`)](303-time.md)
 - [3.4. `thread::` - OS threads (1:1, separate from `task::`)](304-thread.md)
 - [3.5. `env::` - environment variables / args / current_dir / home_dir](305-env.md)
@@ -87,9 +87,9 @@ Waiting for readiness is **the runtime's responsibility** ([refs-lang 7.7](../..
 | Windows         | IOCP                        |
 | WASI            | `wasi:io/poll` (`wasm32-wasip2`), `poll_oneoff` (`wasm32-wasip1-threads`) |
 
-### 3. TLS 1.3 in std - HTTP out
+### 3. TLS in std - HTTP out
 
-TLS 1.3 is **security-critical**. If every application implemented TLS itself, security vulnerabilities would multiply, so it is integrated into std.
+TLS is **security-critical**. If every application implemented TLS itself, security vulnerabilities would multiply, so it is integrated into std.
 
 ```nabi
 use std::net::tls;
@@ -102,7 +102,7 @@ let resp = try tls_conn.read_to_end();
 try tls_conn.close();
 ```
 
-The stack is Nabi's own, written on `core::crypto` ([2.21](../200-core/221-crypto.md)); no OS or third-party TLS library is used ([3.2.5](302-net.md#325-tls-13---nettls)).
+The stack is Nabi's own, written on `core::crypto` ([2.21](../200-core/221-crypto.md)); no OS or third-party TLS library is used ([3.2.5](302-net.md#325-tls---nettls)).
 
 HTTP/1, HTTP/2 and HTTP/3 (QUIC), on the other hand, live **outside std**, in separate packages (`http` covers HTTP/1.1 and HTTP/2). This is the lesson from Go's `net/http` being **frozen at 1.0**.
 
@@ -164,7 +164,7 @@ Module availability per platform:
 | Module              | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32 (browser) |
 |---------------------|---------------------|---------------|---------------------|------------------|
 | `std::fs`      | ✓                   | ✓ (cap-based) | ✓ (cap-based)       | ✗ (every call `Unsupported`) |
-| `std::net`     | ✓ (+ TLS 1.3)       | ✓ (`wasi:sockets`) | listeners passed in by the host | ✗ (use `fetch`) |
+| `std::net`     | ✓ (+ TLS 1.3, 1.2)  | ✓ (`wasi:sockets`) | listeners passed in by the host | ✗ (use `fetch`) |
 | `std::time`    | ✓                   | ✓             | ✓                   | ✓ (Date.now)     |
 | `std::thread`  | ✓                   | one thread (`Builder::spawn` `Unsupported`) | ✓ (wasi-threads) | one thread (`Builder::spawn` `Unsupported`) |
 | `std::env`     | ✓                   | ✓             | ✓                   | ✗                |

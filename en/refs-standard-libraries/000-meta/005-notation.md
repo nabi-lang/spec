@@ -166,7 +166,7 @@ Value traits of the library types used as `Dict` keys and `Set` elements, compar
 | `Path` | `Clone`, `Eq`, `Hash`, `PartialOrd`, `Ord` (by the text), `Default` (empty), `Display` (its text) |
 | `Ipv4Addr`, `Ipv6Addr` | `Clone`, `Copy`, `Eq`, `Hash`, `PartialOrd`, `Ord` |
 | `IpAddr` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Domain`, `SocketType`, `Protocol`, `Access` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
+| `Domain`, `SocketType`, `Protocol`, `Access`, `TlsVersion` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
 | `SocketAddr`, `SocketAddrV4`, `SocketAddrV6` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
 | `Ordering` | `Clone`, `Copy`, `Hash`, `PartialOrd`, `Ord` (`Less < Equal < Greater`) |
 | `IoErrorKind` | `Clone`, `Copy`, `Eq`, `Hash`, `Display` (`not found`) |
@@ -183,8 +183,8 @@ Value traits of the library types used as `Dict` keys and `Set` elements, compar
 
 `#[non_exhaustive]` ([refs-lang 6.2.10](../../refs-lang/006-meta-system/602-built-in-attributes.md)) marks every public enum that can gain variants and every options record that can gain fields. A `match` on one outside its package needs a `_` arm, and a struct pattern needs `..`:
 
-- enums: `IoErrorKind`, `TlsErrorKind`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm`, `DecodeErrorKind`, `base64::Alphabet`, `nabion::Value`, `Stdio`, `FileType`, `Signal`, `JoinErrorKind`, `fs::Access`, `net::Domain`, `net::SocketType`;
-- records: `tls::ClientConfig`, `tls::ServerConfig`, `FieldInfo`, `MethodInfo`, `fs::OpenFlags`, `fs::CreateFlags`, `os::unix::fs::OsOpenFlags` / `OsCreateFlags`, `os::windows::fs::OsOpenFlags` / `OsCreateFlags` / `CreateFileParams`.
+- enums: `IoErrorKind`, `TlsErrorKind`, `TlsVersion`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm`, `DecodeErrorKind`, `base64::Alphabet`, `nabion::Value`, `Stdio`, `FileType`, `Signal`, `JoinErrorKind`, `fs::Access`, `net::Domain`, `net::SocketType`;
+- records: `tls::ClientConfig`, `tls::ServerConfig`, `tls::CertifiedKey`, `FieldInfo`, `MethodInfo`, `fs::OpenFlags`, `fs::CreateFlags`, `os::unix::fs::OsOpenFlags` / `OsCreateFlags`, `os::windows::fs::OsOpenFlags` / `OsCreateFlags` / `CreateFileParams`.
 
 Closed enums stay exhaustive: `Ordering`, `Poll`, `Result`, `SeekFrom`, `Shutdown`, `Alignment`, `Sign`, `IpAddr`, `SocketAddr`, `Component`, `LoadOrdering`, `StoreOrdering`, `UpdateOrdering`, `hex::Case`, `base64::Padding`, `VarError`, `FromBytesWithNulError`, `SendError`, `TrySendError`. Together the two lists name every public enum.
 
@@ -206,7 +206,7 @@ Stream operations get their twins from traits, not from methods of each type: a 
 | `UnixStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` |
 | `UnixListener` | `AsyncClose` | `accept_async` |
 | `UnixDatagram` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` |
-| `tls::Client`, `tls::Server` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `new_async`, `with_config_async`, `close_notify_async`, `key_update_async` |
+| `tls::Client`, `tls::Server` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `new_async`, `with_config_async`, `with_stream_async`, `close_notify_async`, `key_update_async` |
 | `net::ReadHalf<T>` | `AsyncRead`, `AsyncClose` | `shutdown_async` |
 | `net::WriteHalf<T>` | `AsyncWrite`, `AsyncClose` | `shutdown_async`, `key_update_async` (TLS) |
 | `ChildStdin` | `AsyncWrite`, `AsyncClose` | |

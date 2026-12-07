@@ -20,7 +20,10 @@ impl Drop for Secret;                               // using 해제가 지움
 impl Debug for Secret;                              // "Secret { len: n, .. }", 바이트는 결코 보이지 않음
 impl AsBytes for Secret;                            // byte_slice: as_bytes (2.11.13)
 fn constant_time_eq<A: AsBytes, B: AsBytes>(a: A, b: B) -> bool;   // 시간은 길이에만 의존
+fn hardware_paths() -> List<str>;                   // "aes", "sha256": 이 기계에서 CPU 명령으로 실행되는 것
 ```
+
+CPU에 해당 명령이 있으면 AES(x86-64의 AES-NI, AArch64의 ARMv8 Cryptography Extension)와 SHA-256 압축 함수(SHA-NI, ARMv8 SHA2)는 그 명령으로 실행됩니다. 그 위에 만든 것(AES-GCM, HMAC-SHA-256, HKDF, PBKDF2)도 이 경로를 씁니다. CPU는 프로세스마다 한 번 검사합니다. 어느 경로든 결과는 같습니다. `hardware_paths()`는 이 기계에서 하드웨어로 실행되는 기본 연산의 이름을 돌려줍니다. 환경에 `NABI_CRYPTO_SOFT=1`이 있으면 하드웨어 경로를 끕니다. 비교와 테스트용입니다.
 
 `Secret`은 비밀 저장소([2.21.5](#2215-보안-고려-사항))에 있는 고정 길이 바이트열입니다. 복사본은 `List`처럼 바이트를 공유하고, `Sync`가 아닙니다. 다른 스레드로 넘기면 컬렉션처럼 새 소유자가 비밀 저장소 안의 사본을 따로 받고, `par`는 같은 `Secret`에 닿는 항목들을 하나씩 차례로 실행합니다([2.13.9](213-marker.md#2139-send--sync-스레드-경계-마커)). `as_bytes`나 슬라이싱으로 얻은 뷰는 저장소 자체를 읽습니다. 그래서 이후의 쓰기가 보이고, secret이 지워지면 0을 읽습니다. `Secret`에는 `==`가 없으므로 `constant_time_eq`로 비교합니다.
 
@@ -192,7 +195,7 @@ ECDSA 서명 키는 곡선의 크기 이하인 빅 엔디언 스칼라 `1 <= d <
 
 ## 2.21.5. 보안 고려 사항
 
-**상태.** `core::crypto`와 `net::tls`([3.2.5](../300-std/302-net.md#325-tls-13-nettls))는 실험 단계입니다. 공개된 표준을 보고 작성했고, NIST CAVP와 Wycheproof 테스트 벡터로 시험했으며, 비밀 입력에 따른 실행 시간 차이를 검사합니다. 하지만 독립적인 보안 감사는 받지 않았습니다. 실제 비밀이 걸린 곳에서는 감사받은 라이브러리를 대신하지 못합니다.
+**상태.** `core::crypto`와 `net::tls`([3.2.5](../300-std/302-net.md#325-tls-nettls))는 실험 단계입니다. 공개된 표준을 보고 작성했고, NIST CAVP와 Wycheproof 테스트 벡터로 시험했으며, 비밀 입력에 따른 실행 시간 차이를 검사합니다. 하지만 독립적인 보안 감사는 받지 않았습니다. 실제 비밀이 걸린 곳에서는 감사받은 라이브러리를 대신하지 못합니다.
 
 **상수 시간.** 비밀을 다루는 다음 연산에서는 어떤 분기도, 어떤 메모리 인덱스도 비밀 데이터에 의존하지 않습니다.
 
@@ -205,7 +208,7 @@ Argon2id는 설계상 유일한 예외입니다. 첫 패스의 절반부터는 �
 
 구현 방식은 다음과 같습니다.
 
-- AES는 bitslice로 구현합니다(테이블 조회 없음).
+- AES는 bitslice로 구현하거나(테이블 조회 없음) CPU의 AES 명령으로 실행합니다. 이 명령은 SHA-256 명령과 마찬가지로 설계상 상수 시간입니다.
 - GHASH는 성긴 피연산자의 정수 곱으로 곱합니다(테이블 없음).
 - 스칼라 곱은 미리 계산한 테이블의 모든 항목을 훑어 읽습니다.
 - 역원은 공개 지수의 거듭제곱(ECDSA, Ed25519)이나 고정 길이 binary GCD(RSA blinding)로 구합니다.
@@ -225,7 +228,7 @@ Argon2id는 설계상 유일한 예외입니다. 첫 패스의 절반부터는 �
 
 - `Secret`의 바이트는 힙에서 정확히 한 곳에만 있습니다. 다른 스레드로 넘기면(2.13.9) 비밀 저장소에 두 번째 `Secret`이 생기고, 같은 규칙으로 지워집니다. 이 바이트를 0으로 덮어쓰는 때는 세 가지입니다. `wipe`를 부를 때, `using` 바인딩이 `Secret`을 해제할 때(직접 또는 drop glue를 거쳐), 그리고 늦어도 그 버퍼를 해제하는 수집 때입니다. 0으로 지우는 쓰기는 최적화기가 없앨 수 없는 store입니다.
 - 알고리듬은 키에 의존하는 상태를 비밀 저장소나 지역 변수에만 둡니다. 보통의 힙 객체에는 두지 않습니다. 그 상태는 다음과 같습니다. AES 라운드 키, GHASH 키, ChaCha20 키(`Aead`), HMAC, HKDF, PBKDF2(패딩한 키, chaining 값, 출력 블록), Argon2id의 메모리, X25519 개인 키, X25519와 ML-KEM의 공유 키, ML-KEM decapsulation 키와 그 비밀 다항식, seed, 메시지, Ed25519의 seed와 확장 키와 nonce 해시, ECDSA 스칼라, RSA의 소수와 CRT 지수와 `q^-1`입니다. 결과가 키 자료인 함수는 `Secret`을 돌려줍니다. 비밀 저장소의 임시 값은 함수가 반환하기 전에 지웁니다. 함수가 에러를 던지면 수집이 지웁니다.
-- `net::tls`([3.2.5](../300-std/302-net.md#325-tls-13-nettls))는 traffic, handshake, resumption secret, record 키, 키 교환 secret, ticket PSK, Ed25519 / EC 개인 키를 비밀 저장소에 둡니다. 그리고 KeyUpdate 때, 핸드셰이크가 끝날 때, close 때 지웁니다.
+- `net::tls`([3.2.5](../300-std/302-net.md#325-tls-nettls))는 traffic, handshake, resumption secret, record 키, 키 교환 secret, ticket PSK, Ed25519 / EC 개인 키를 비밀 저장소에 둡니다. 그리고 KeyUpdate 때, 핸드셰이크가 끝날 때, close 때 지웁니다.
 
 이 보장에는 구현이 밝히고 숨기지 않는 한계가 있습니다.
 
