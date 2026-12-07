@@ -352,6 +352,7 @@ sysroot는 `NABI_HOME`에서 오지 않고 실행 파일 기준입니다. `nabic
 | `NABI_CC`          | `nabic`의 링커 대신 마지막 링크를 하는 선택적 C 컴파일러 드라이버([9.2.14](902-aot-pipeline.md#9214-링킹실행-파일의-경우)) |
 | `NABI_VERBOSE`     | `--verbose`와 같음                                                                      |
 | `NABI_TIME_PASSES` | `1`이면 패스별 실제 시간을 stderr에 출력([9.9.5](909-debug-tools.md#nabi_time_passes)) |
+| `NABI_JOBS` | 양의 정수이며, 타입 검사, MIR 최적화, 코드 생성이 쓰는 스레드 수입니다(기본값은 사용 가능한 코어 수이고, `1`이면 컴파일하는 스레드만 씁니다). 진단, 심볼, 오브젝트 파일, `--emit` 출력, 증분 저장소는 스레드 수와 상관없이 같습니다 |
 | `__NABI_ENV`, `__NABI_ENV_LIBS` | `nabi`가 환경에서 스크립트를 실행할 때 설정하는(내부용), 그 환경의 이름과 그 환경에 설치된 라이브러리 목록(쉼표로 구분). 스크립트가 그중 하나를 선언 없이 쓰면 그 이름을 알리는 힌트를 받음 |
 | `__NABI_CLI`       | `nabi`가 `nabic`를 실행할 때 `nabi`로 설정(내부용). 사용법 에러(9.1.6), `--help`, 에러와 경고 줄의 `nabic:` 접두사에서 `nabic` 대신 `nabi`라고 씀 |
 | `NABI_TARGET_DIR`  | `target/`의 위치(기본값은 패키지 안)                                                     |
