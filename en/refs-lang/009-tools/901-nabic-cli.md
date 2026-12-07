@@ -183,6 +183,18 @@ An ignored test shows as `test <name> ... ignored` (with `, <reason>` when it ha
 
 In a package with both root files, the library's tests run first, then the executable's (built against the library without its tests), then the doc tests; a failing run ends the command. `bench` works the same way.
 
+#### Coverage
+
+`nabic test --coverage` builds a harness that counts the source lines it runs; `nabi test --coverage` runs it and reports ([Coverage report](909-debug-tools.md#coverage-report)).
+
+- Each function of the package's own files (both roots, under `src/`) gets a counter per source line, raised each time code of that line starts in a basic block. Dependencies, the standard library and the files of `tests/` (whose tests run) are not counted. A function no test calls is built too, so its lines count as missed. A line with no code of its own (a lone `}`, `else`, a signature, a comment) is not counted.
+- In a package with both root files, the executable's harness compiles the library from its sources instead of linking its archive, so the library's lines the executable's tests reach count as well.
+- The counting is added to the compiler's own intermediate code before optimization, so it works with every back end and target and at every `-O` level; optimization keeps each line's count. The counters cost time, so a counted harness is slower than a plain one. Counted and plain code are never mixed by the incremental build or the function cache.
+- Beside each executable the build writes its map, `<executable>.covmap`: `nabicov 1`, a `file <path>` line per source file (absolute), then a `line <file> <line>` line per counter in order, `<file>` the index of its `file` line. The manifest names it in a `covmap <path>` line after the `exe` line.
+- When the process ends (a return from `main`, `exit`, a panic, an uncaught error), the runtime writes the counters to the file `NABI_COVERAGE_FILE` names: `NABICOV1`, the number of counters, then each counter, as little-endian 64-bit integers. Without the variable nothing is written. A process killed by a signal or at its time limit writes nothing.
+
+`--coverage` is an option of `test` alone; `nabic bench --coverage` is a usage error.
+
 ### `nabic bench`: benchmarks
 
 ```

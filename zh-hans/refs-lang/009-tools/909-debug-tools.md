@@ -613,6 +613,66 @@ nabic build --message-format=json --no-color > build.log
 
 每个测试框架的用例之后都有一条摘要，因此同时具有两个根文件的包，在其库的运行通过时会有两条摘要。记录遵循 JSON 诊断的 `schema` 规则（[9.9.4](#994-诊断--错误消息)），使用自己的编号，目前为 `1`：读取方忽略它不认识的字段。使用 `--message-format=json` 时，构建的诊断是同一标准输出上的 JSON 行；它们的 `type`（`error`、`warning`、..）可以把它们与记录区分开。
 
+### JUnit 报告
+
+`nabi test --format=junit` 在 stdout 上写一份 JUnit XML 文档，这是 GitHub Actions、GitLab 和 Jenkins 读取的格式；人类可读的文本和测试的输出写到 stderr。
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nabi test" tests="3" failures="1" errors="0" skipped="1" time="0.412">
+  <testsuite name="libstats-test" tests="3" failures="1" errors="0" skipped="1" time="0.412">
+    <testcase name="mean" classname="libstats-test" time="0.103"/>
+    <testcase name="median" classname="libstats-test" time="0.121">
+      <failure type="failed" message="panicked (exit 101)">thread 'main' panicked at src/lib.nabi:14:9:
+median of nothing
+</failure>
+      <system-out>thread 'main' panicked at src/lib.nabi:14:9:
+median of nothing
+</system-out>
+    </testcase>
+    <testcase name="net::downloads" classname="libstats-test" time="0.000">
+      <skipped message="needs the network"/>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+- 每个测试框架可执行文件（库的、可执行文件的、文档测试的）有一个以其命名的 `<testsuite>`；每个 `<testcase>` 的 `classname` 也是这个名字。`time` 以秒为单位，精确到毫秒。
+- 失败的测试有 `<failure type="failed">`，因超过时间限制而被终止的测试有 `<failure type="timeout">`；`message` 说明原因，元素内容是测试的输出。被忽略的测试有 `<skipped>`，有原因时带 `message`。
+- `<system-out>` 按到达顺序包含测试的 stdout 和 stderr。
+- 文本经过转义。XML 1.0 无法容纳的字符（制表符、换行符和回车符以外的控制字符）变为 U+FFFD；回车符写作 `&#13;`。
+
+与其他形式一样，失败的测试框架会结束运行，因此报告包含已运行的测试框架。
+
+### 覆盖率报告
+
+`nabi test --coverage`（[覆盖率](901-nabic-cli.md#覆盖率)）按文件和行把所有测试框架中所有测试的计数相加，运行结束后随人类可读的文本（在 `--format=json` 或 `--format=junit` 下写到 stderr）打印一份摘要：先是总计，然后每个文件一行，路径相对于工作目录，并列出没有任何测试运行过的行。
+
+```
+coverage: 9 of 14 lines (64.29%)
+    src/lib.nabi   8/12  66.67%  missed: 6, 12-13, 25
+    src/main.nabi  1/2  50.00%  missed: 10
+    lcov: /work/stats/target/debug/coverage/lcov.info
+    html: /work/stats/target/debug/coverage/index.html
+```
+
+它把两个文件写到目标目录的 `coverage/` 中，替换上一次运行的文件：
+
+- `lcov.info`，一个 lcov 跟踪文件，Codecov、Coveralls 和 `genhtml` 都能读取。按路径顺序，每个源文件依次为：`TN:`、`SF:<绝对路径>`、按行号顺序每个计数行一条 `DA:<行>,<次数>`、`LF:<行数>`、`LH:<运行过的行数>` 和 `end_of_record`。
+- `index.html`，单个页面：先是总计，然后是每个文件的源代码及每个计数行的次数，从未运行的行会被标出。
+
+```
+TN:
+SF:/work/stats/src/main.nabi
+DA:9,1
+DA:10,0
+LF:2
+LH:1
+end_of_record
+```
+
+在其他 `--target` 上，只有当其运行器把环境变量和文件系统交给程序时（`wasmtime` 运行器就是如此，[其他目标的可执行文件](910-nabi-frontend.md#其他目标的可执行文件)），计数才会返回；否则每行都显示 `0`。没有任何测试框架带有映射时（只运行了文档测试，或包中没有代码），它会提示 `coverage: no lines of the package were counted`，并且不写任何文件。
+
 ### 退出码
 
 [`nabic` CLI 接口](901-nabic-cli.md)的退出码定义如下。

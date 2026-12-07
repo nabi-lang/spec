@@ -613,6 +613,66 @@ This output is suitable for CI systems to parse.
 
 A summary follows the cases of each harness, so a package with both root files has two when its library's run passes. Records follow the `schema` rule of the JSON diagnostics ([9.9.4](#994-diagnostics--error-messages)) with their own number, now `1`: a reader ignores fields it does not know. With `--message-format=json`, the build's diagnostics are JSON lines on the same stdout; their `type` (`error`, `warning`, ..) tells them apart from records.
 
+### JUnit report
+
+`nabi test --format=junit` writes one JUnit XML document on stdout, the form GitHub Actions, GitLab and Jenkins read; the human text and the tests' output go to stderr.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nabi test" tests="3" failures="1" errors="0" skipped="1" time="0.412">
+  <testsuite name="libstats-test" tests="3" failures="1" errors="0" skipped="1" time="0.412">
+    <testcase name="mean" classname="libstats-test" time="0.103"/>
+    <testcase name="median" classname="libstats-test" time="0.121">
+      <failure type="failed" message="panicked (exit 101)">thread 'main' panicked at src/lib.nabi:14:9:
+median of nothing
+</failure>
+      <system-out>thread 'main' panicked at src/lib.nabi:14:9:
+median of nothing
+</system-out>
+    </testcase>
+    <testcase name="net::downloads" classname="libstats-test" time="0.000">
+      <skipped message="needs the network"/>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+- One `<testsuite>` per harness executable (the library's, the executable's, the doc tests'), named after it; each `<testcase>` has that name as its `classname`. `time` is in seconds, to the millisecond.
+- A failed test has `<failure type="failed">`, one killed at its time limit `<failure type="timeout">`; `message` says why, and the body is the test's output. An ignored test has `<skipped>`, with `message` when it has a reason.
+- `<system-out>` holds the test's stdout and stderr in the order they came.
+- Text is escaped. A character XML 1.0 cannot hold (a control character other than tab, newline and carriage return) becomes U+FFFD; a carriage return is written `&#13;`.
+
+A failing harness ends the run as in the other forms, so the report holds the harnesses that ran.
+
+### Coverage report
+
+`nabi test --coverage` ([Coverage](901-nabic-cli.md#coverage)) sums the counts of every test of every harness by file and line, then prints a summary after the runs, with the human text (on stderr under `--format=json` or `--format=junit`): the total, then a row per file, its path relative to the working directory, with the lines no test ran.
+
+```
+coverage: 9 of 14 lines (64.29%)
+    src/lib.nabi   8/12  66.67%  missed: 6, 12-13, 25
+    src/main.nabi  1/2  50.00%  missed: 10
+    lcov: /work/stats/target/debug/coverage/lcov.info
+    html: /work/stats/target/debug/coverage/index.html
+```
+
+It writes two files to `coverage/` in the target directory, replacing the last run's:
+
+- `lcov.info`, an lcov tracefile, which Codecov, Coveralls and `genhtml` read. Per source file, in path order: `TN:`, `SF:<absolute path>`, a `DA:<line>,<count>` line per counted line in line order, `LF:<lines>`, `LH:<lines run>` and `end_of_record`.
+- `index.html`, one page: the totals, then each file's source with each counted line's count, lines never run marked.
+
+```
+TN:
+SF:/work/stats/src/main.nabi
+DA:9,1
+DA:10,0
+LF:2
+LH:1
+end_of_record
+```
+
+On another `--target` the counts come back when its runner hands the program the environment and the file system, as the `wasmtime` runner does ([Executables of other targets](910-nabi-frontend.md#executables-of-other-targets)); otherwise every line shows `0`. When no harness has a map (only doc tests ran, or the package has no code), it says `coverage: no lines of the package were counted` and writes nothing.
+
 ### Exit codes
 
 The exit codes of the [`nabic` CLI interface](901-nabic-cli.md) are defined as follows.

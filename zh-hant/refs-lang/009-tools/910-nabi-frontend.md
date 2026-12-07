@@ -36,16 +36,17 @@
 
 `nabi repl <path>` 與 `run` 一樣，從該路徑的專案解析相依套件與 lint，並使用清單的名稱（`--name`）。
 
-`nabi test` 的執行器接受下列選項（位於 `--` 之前）；它們不會傳給 `nabic`：
+`nabi test` 的執行器接受下列選項（位於 `--` 之前）；除了兩者都接受的 `--coverage`，它們不會傳給 `nabic`：
 
 - `--threads=N` 設定同時執行的測試行程數量。預設為 `NABI_TEST_THREADS`，未設定時為 CPU 數量；不是正數的 `NABI_TEST_THREADS` 值會引發警告（`nabi: warning: ignoring NABI_TEST_THREADS=0 (expected a positive number)`）並被忽略。
 - `--show-output` 也顯示通過之測試的 stdout / stderr。失敗之測試的輸出一律會顯示。
-- `--format=human|json` 選擇輸出形式（預設 `human`）。`json` 在 stdout 上為每個測試寫出一筆 JSON 紀錄以及一個摘要，人類可讀的文字則寫到 stderr（[9.9.12](909-debug-tools.md#9912-ci--測試整合)）。
+- `--format=human|json|junit` 選擇輸出形式（預設 `human`）。`json` 在 stdout 上為每個測試寫出一筆 JSON 紀錄以及一個摘要，`junit` 在 stdout 上寫出一份 JUnit XML 報告（[JUnit 報告](909-debug-tools.md#junit-報告)）；兩者都把人類可讀的文字寫到 stderr（[9.9.12](909-debug-tools.md#9912-ci--測試整合)）。
 - `--exact` 讓篩選器與 `--skip` 比對完整的測試名稱：`nabi test --exact math::adds` 執行該測試，而不執行 `math::adds_wide`。
 - `--skip <pat>` 排除 `<pat>` 所比對到的測試，規則與篩選器相同（可重複）。
 - `--ignored` 只執行 `#[ignore]` 測試；`--include-ignored` 把它們與其餘測試一起執行。
 - `--timeout=SECS` 終止執行時間更長的測試，並將其判為逾時失敗。預設為 `NABI_TEST_TIMEOUT`，未設定時為 600；`0` 表示沒有限制。不是整數秒的 `NABI_TEST_TIMEOUT` 值會引發警告並被忽略。
 - `--list` 依每行一個印出篩選器所保留之測試的名稱，不執行任何測試（結束碼 `0`）；`#[ignore]` 測試後面接著 ` (ignored)`。有 `--format=json` 時，每個名稱改為一筆紀錄：`{"schema":1,"type":"listed","kind":"test","name":"adds"}`，被忽略者帶有 `"ignored":true`。
+- `--coverage` 計算測試執行了套件中的哪些行。計數的測試框架由 `nabic` 建置（[涵蓋率](901-nabic-cli.md#涵蓋率)）；執行結束後，執行器隨人類可讀的文字印出一份摘要，並把 `lcov.info` 與 `index.html` 寫到目標目錄的 `coverage/`（`target/debug/coverage/`）中（[涵蓋率報告](909-debug-tools.md#涵蓋率報告)）。
 
 `--doc` 與 `--no-doc` 傳給 `nabic`：只有文件測試，或一個都沒有（[9.1.2](901-nabic-cli.md#文件測試)）。
 
@@ -58,7 +59,7 @@
 
 兩者都經由其執行器執行另一個 `--target` 的執行檔（[其他目標的執行檔](#其他目標的執行檔)）。
 
-錯誤的值是用法錯誤，錯誤訊息會指出該寫什麼：`` `--threads` takes a positive number, not `0` ``、`` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``、`` `--format` takes human or json, not `xml` ``。執行器印出的內容與 `nabic test` 及 `nabic bench` 一起說明（[9.1.2](901-nabic-cli.md#nabic-test測試)）。
+錯誤的值是用法錯誤，錯誤訊息會指出該寫什麼：`` `--threads` takes a positive number, not `0` ``、`` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``、`` `--format` takes human, json or junit, not `xml` ``。執行器印出的內容與 `nabic test` 及 `nabic bench` 一起說明（[9.1.2](901-nabic-cli.md#nabic-test測試)）。
 
 選項、輸出與結束碼都遵循 `nabic` 的規定（[9.1](901-nabic-cli.md)）。`nabi` 處理已關閉之標準輸出或標準錯誤的方式與 `nabic` 相同（[9.1.6](901-nabic-cli.md#916-結束碼)）。`nabils` 是等同於 `nabi lsp` 的獨立執行檔。
 
