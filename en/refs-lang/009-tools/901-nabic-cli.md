@@ -350,6 +350,7 @@ The environment variables that affect `nabic` are:
 | `NABI_CC`          | Optional C compiler driver that performs the final link instead of `nabic`'s linker ([9.2.14](902-aot-pipeline.md#9214-linking-for-executables)) |
 | `NABI_VERBOSE`     | Equivalent to `--verbose`                                                                |
 | `NABI_TIME_PASSES` | Per-pass wall time on stderr when `1` ([9.9.5](909-debug-tools.md#nabi_time_passes)) |
+| `NABI_JOBS`        | A positive number: how many threads type checking, MIR optimization and code generation use (default: the available cores; `1`: only the compiling thread). Any count gives the same output: diagnostics, symbols, object files, `--emit` output and the incremental store |
 | `__NABI_ENV`, `__NABI_ENV_LIBS` | Set by `nabi` when it runs a script from an environment (internal): the environment's name and the comma-separated libraries installed there. A script that uses one of them without declaring it gets a hint naming it |
 | `__NABI_CLI`       | Set to `nabi` by `nabi` when it runs `nabic` (internal): usage errors (9.1.6), `--help` and the `nabic:` prefix of error and warning lines name `nabi`, not `nabic` |
 | `NABI_TARGET_DIR`  | Location of `target/` (default: inside the package)                                      |
