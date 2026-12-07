@@ -22,8 +22,9 @@ TLS 슬롯은 `thread_local` 블록 `nabi_tls` 하나에 모여 있습니다. �
 | 10p      | `nabi_tls_worker_id`         | u64  | worker id                               |
 | 10p+8    | `nabi_tls_yield_flag`        | u8   | safepoint에서 `yield`해야 하는지        |
 | 10p+9    | `nabi_tls_mutator_state`     | u8   | mutator 상태                            |
+| 10p+12   | `nabi_tls_evac_flag`         | u8   | 동시 evacuation이 실행되는 동안 0이 아님. 힙에서 읽은 참조는 `nabi_gc_lvb`를 거침 ([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation)) |
 
-**ABI 계약**은 블록 심볼 `nabi_tls`와 각 슬롯의 오프셋, 타입, 의미입니다. 슬롯 이름은 가리키려고 붙인 이름일 뿐 심볼이 아닙니다. 블록은 8바이트로 정렬되고 크기는 최소 10p+10바이트입니다. 마지막 ABI 슬롯 뒤에 구현이 정하는 슬롯이 와도 됩니다.
+**ABI 계약**은 블록 심볼 `nabi_tls`와 각 슬롯의 오프셋, 타입, 의미입니다. 슬롯 이름은 가리키려고 붙인 이름일 뿐 심볼이 아닙니다. 블록은 8바이트로 정렬되고 크기는 최소 10p+13바이트입니다. 마지막 ABI 슬롯 뒤에 구현이 정하는 슬롯이 와도 됩니다.
 
 **구현 정의 슬롯**. 런타임은 스케줄링, 통계, 프로파일링, 디버깅 등에 쓰는 스레드 로컬 상태를 ABI 슬롯 뒤나 다른 곳에 더 둘 수 있습니다. 컴파일러와 외부 패키지는 이 상태를 참조하면 안 됩니다.
 

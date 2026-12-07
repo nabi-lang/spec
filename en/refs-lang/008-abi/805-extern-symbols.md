@@ -81,6 +81,19 @@ extern "nabi" {
 
 The argument `obj` is a pointer to the object containing the modified slot, `slot` the address of the slot and `len` the size in bytes of the value about to be stored there; there is no return value. Effect: adds obj to the remembered set and flushes when the log is full. During a concurrent mark it also records the references the object holds, or for a large object those of the cards `slot..slot + len` spans ([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-barrier)).
 
+### `nabi_gc_lvb` / `nabi_gc_module_barrier`
+
+The loaded-value barrier's slow path and its registration ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation)). **Thread-safety: `thread-safe`**.
+
+```
+extern "nabi" {
+    fn nabi_gc_lvb(slot: Ptr<usize>, v: usize) -> usize;   // the address v stands for from now on
+    fn nabi_gc_module_barrier(barrier: u32);              // 1: this module was built with -C gc-load-barrier
+}
+```
+
+Code built with `-C gc-load-barrier` calls `nabi_gc_lvb` while `nabi_tls_evac_flag` is set, with the reference `v` it loaded from the heap word at `slot` (null: none to heal). If `v` points into an object being evacuated, it returns the same offset into the object's new copy (made first if needed) and stores that into `slot` unless the slot no longer holds `v`; otherwise it returns `v`. It is not a safepoint. Each module calls `nabi_gc_module_barrier` once, before its types are registered; one module that passes `0` turns concurrent evacuation off.
+
 ### `nabi_gc_register_type` / `nabi_gc_register_types`
 
 Registers a type's [ScanTable](802-scan-table.md). **Thread-safety: `process-init`**.

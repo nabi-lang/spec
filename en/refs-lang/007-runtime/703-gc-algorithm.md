@@ -1,6 +1,6 @@
 # 7.3. GC algorithm
 
-Nabi's GC is a collector that layers sticky mark-bit generational collection[^whippet] on top of [Immix](../000-meta/007-glossary.md#immix) mark-region[^immix]. Minor collection and evacuation are stop-the-world, with mutators stopped at safepoints ([8.4](../008-abi/804-safepoint.md)). The mark phase of a full collection may run concurrently ([7.5](705-concurrent-collection.md)). Roots and the write barrier are defined in [7.4](704-barriers-and-roots.md).
+Nabi's GC is a collector that layers sticky mark-bit generational collection[^whippet] on top of [Immix](../000-meta/007-glossary.md#immix) mark-region[^immix]. Minor collection is stop-the-world, with mutators stopped at safepoints ([8.4](../008-abi/804-safepoint.md)). The mark phase of a full collection may run concurrently ([7.5](705-concurrent-collection.md)), and so may evacuation in a program built with the loaded-value barrier ([7.5.5](705-concurrent-collection.md#755-concurrent-evacuation)). Roots and the write barrier are defined in [7.4](704-barriers-and-roots.md).
 
 > [!NOTE]
 > This section is informative: it describes the reference runtime's GC, which may change in any release. Only the object layout fixed as ABI in [8.1](../008-abi/801-object-header-abi.md) is normative.
@@ -27,7 +27,7 @@ Sweep does not zero dead objects, except secret buffers (`WIPE`, [7.1.2](701-obj
 
 ### Opportunistic evacuation
 
-A full collection may move live objects out of fragmented blocks into other blocks.
+A full collection may move live objects out of fragmented blocks into other blocks. In a program whose every module was built with `-C gc-load-barrier`, the move after a concurrent mark runs concurrently with mutators instead ([7.5.5](705-concurrent-collection.md#755-concurrent-evacuation)); what follows describes the stop-the-world one, and the choice of candidates and of the objects not moved is the same for both.
 
 - Candidates are chosen from the line state left by the previous sweep (blocks at most half full). Lines handed out since count as occupied: their objects' liveness is not known yet. Objects are moved only when a fragmentation threshold is exceeded.
 - A forwarding pointer is left at a moved object's old location, and all precise references are updated to the new location within the same collection. The update pass runs on the `NABIR_GC_WORKERS` helper threads too, a block at a time: each reference word is rewritten by one thread.

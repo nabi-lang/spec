@@ -81,6 +81,19 @@ extern "nabi" {
 
 引數 `obj` 是指向包含被修改槽位之物件的指標，`slot` 是該槽位的位址，`len` 是即將存入那裡之值的位元組大小；沒有回傳值。效果：把 obj 加入記憶集，記錄滿了時清出。在並行標記期間，它還會記錄該物件所持有的參照，對大型物件而言則是 `slot..slot + len` 所跨越之卡片中的參照（[7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-屏障)）。
 
+### `nabi_gc_lvb` / `nabi_gc_module_barrier`
+
+載入值屏障的慢速路徑及其註冊（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)）。**Thread-safety：`thread-safe`**。
+
+```
+extern "nabi" {
+    fn nabi_gc_lvb(slot: Ptr<usize>, v: usize) -> usize;   // the address v stands for from now on
+    fn nabi_gc_module_barrier(barrier: u32);              // 1: this module was built with -C gc-load-barrier
+}
+```
+
+以 `-C gc-load-barrier` 建置的程式碼在 `nabi_tls_evac_flag` 被設定期間呼叫 `nabi_gc_lvb`，傳入它從 `slot` 處的堆積字組載入的參照 `v`（null：沒有要修正的）。若 `v` 指向正被疏散之物件的內部，它回傳該物件新副本（必要時先建立）中相同偏移處的位址，並在槽位仍持有 `v` 時把它存入 `slot`；否則回傳 `v`。它不是安全點。每個模組在註冊其型別之前呼叫一次 `nabi_gc_module_barrier`；只要有一個模組傳入 `0`，並行疏散就會關閉。
+
 ### `nabi_gc_register_type` / `nabi_gc_register_types`
 
 註冊型別的 [ScanTable](802-scan-table.md)。**Thread-safety：`process-init`**。

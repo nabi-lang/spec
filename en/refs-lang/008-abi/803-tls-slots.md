@@ -22,8 +22,9 @@ The TLS slots are one `thread_local` block, `nabi_tls`, defined and exported by 
 | 10p      | `nabi_tls_worker_id`         | u64  | Worker id                               |
 | 10p+8    | `nabi_tls_yield_flag`        | u8   | Whether to `yield` at a safepoint       |
 | 10p+9    | `nabi_tls_mutator_state`     | u8   | Mutator state                           |
+| 10p+12   | `nabi_tls_evac_flag`         | u8   | Nonzero while a concurrent evacuation runs: references loaded from the heap go through `nabi_gc_lvb` ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation)) |
 
-The **ABI contract** is the block symbol `nabi_tls` and each slot's offset, type and meaning. Slot names are for reference only; they are not symbols. The block is 8-aligned and at least 10p+10 bytes; implementation-defined slots may follow the last ABI slot.
+The **ABI contract** is the block symbol `nabi_tls` and each slot's offset, type and meaning. Slot names are for reference only; they are not symbols. The block is 8-aligned and at least 10p+13 bytes; implementation-defined slots may follow the last ABI slot.
 
 **Implementation-defined slots**: the runtime may keep further thread-local state, after the ABI slots or elsewhere, for scheduling, statistics, profiling, debugging and so on. The compiler and external packages must not reference it.
 
