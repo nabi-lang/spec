@@ -167,7 +167,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `Path` | `Clone`, `Eq`, `Hash`, `PartialOrd`, `Ord`(텍스트 순), `Default`(빈 경로), `Display`(텍스트) |
 | `Ipv4Addr`, `Ipv6Addr` | `Clone`, `Copy`, `Eq`, `Hash`, `PartialOrd`, `Ord` |
 | `IpAddr` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Domain`, `SocketType`, `Protocol`, `Access` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
+| `Domain`, `SocketType`, `Protocol`, `Access`, `TlsVersion` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
 | `SocketAddr`, `SocketAddrV4`, `SocketAddrV6` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
 | `Ordering` | `Clone`, `Copy`, `Hash`, `PartialOrd`, `Ord`(`Less < Equal < Greater`) |
 | `IoErrorKind` | `Clone`, `Copy`, `Eq`, `Hash`, `Display`(`not found`) |
@@ -184,8 +184,8 @@ let z = x + y;        //→ 4.0 (f64)
 
 `#[non_exhaustive]`([refs-lang 6.2.10](../../refs-lang/006-meta-system/602-built-in-attributes.md))는 변형이 늘 수 있는 공개 enum과 필드가 늘 수 있는 옵션 레코드에 붙습니다. 정의한 패키지 밖에서 이런 enum을 `match`하려면 `_` 갈래가 있어야 하고, 구조체 패턴에는 `..`가 있어야 합니다.
 
-- enum: `IoErrorKind`, `TlsErrorKind`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm`, `DecodeErrorKind`, `base64::Alphabet`, `nabion::Value`, `Stdio`, `FileType`, `Signal`, `JoinErrorKind`, `fs::Access`, `net::Domain`, `net::SocketType`
-- 레코드: `tls::ClientConfig`, `tls::ServerConfig`, `FieldInfo`, `MethodInfo`, `fs::OpenFlags`, `fs::CreateFlags`, `os::unix::fs::OsOpenFlags` / `OsCreateFlags`, `os::windows::fs::OsOpenFlags` / `OsCreateFlags` / `CreateFileParams`
+- enum: `IoErrorKind`, `TlsErrorKind`, `TlsVersion`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm`, `DecodeErrorKind`, `base64::Alphabet`, `nabion::Value`, `Stdio`, `FileType`, `Signal`, `JoinErrorKind`, `fs::Access`, `net::Domain`, `net::SocketType`
+- 레코드: `tls::ClientConfig`, `tls::ServerConfig`, `tls::CertifiedKey`, `FieldInfo`, `MethodInfo`, `fs::OpenFlags`, `fs::CreateFlags`, `os::unix::fs::OsOpenFlags` / `OsCreateFlags`, `os::windows::fs::OsOpenFlags` / `OsCreateFlags` / `CreateFileParams`
 
 닫힌 enum은 그대로 exhaustive입니다: `Ordering`, `Poll`, `Result`, `SeekFrom`, `Shutdown`, `Alignment`, `Sign`, `IpAddr`, `SocketAddr`, `Component`, `LoadOrdering`, `StoreOrdering`, `UpdateOrdering`, `hex::Case`, `base64::Padding`, `VarError`, `FromBytesWithNulError`, `SendError`, `TrySendError`. 두 목록을 합치면 모든 공개 enum이 들어갑니다.
 
@@ -207,7 +207,7 @@ let z = x + y;        //→ 4.0 (f64)
 | `UnixStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` |
 | `UnixListener` | `AsyncClose` | `accept_async` |
 | `UnixDatagram` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` |
-| `tls::Client`, `tls::Server` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `new_async`, `with_config_async`, `close_notify_async`, `key_update_async` |
+| `tls::Client`, `tls::Server` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `new_async`, `with_config_async`, `with_stream_async`, `close_notify_async`, `key_update_async` |
 | `net::ReadHalf<T>` | `AsyncRead`, `AsyncClose` | `shutdown_async` |
 | `net::WriteHalf<T>` | `AsyncWrite`, `AsyncClose` | `shutdown_async`, `key_update_async` (TLS) |
 | `ChildStdin` | `AsyncWrite`, `AsyncClose` | |

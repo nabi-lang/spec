@@ -104,7 +104,7 @@ std   (target-dep; uses core + bare)
 依赖目标的范围。需显式导入。
 
 - 3.1. [`fs::`：文件系统（原子操作、Dir 能力、reflink）](300-std/301-fs.md)
-- 3.2. [`net::`：TCP/UDP/Unix + TLS 1.3（HTTP 在外部）](300-std/302-net.md)
+- 3.2. [`net::`：TCP/UDP/Unix + TLS（HTTP 在外部）](300-std/302-net.md)
 - 3.3. [`time::`：时钟、日历日期与时区（配合 `core::time` 的 `Instant` / `Duration`）](300-std/303-time.md)
 - 3.4. [`thread::`：操作系统线程（1:1，与任务分开）](300-std/304-thread.md)
 - 3.5. [`env::`：环境变量 / 参数 / 目录](300-std/305-env.md)

@@ -105,7 +105,7 @@ Safe area. All targets. Its prelude, `use core::prelude::*;`, applied implicitly
 Target-dependent area. Explicit import.
 
 - 3.1. [`fs::` - file system (atomic ops, Dir capability, reflink)](300-std/301-fs.md)
-- 3.2. [`net::` - TCP/UDP/Unix + TLS 1.3 (HTTP is external)](300-std/302-net.md)
+- 3.2. [`net::` - TCP/UDP/Unix + TLS (HTTP is external)](300-std/302-net.md)
 - 3.3. [`time::` - clocks, calendar dates and time zones (with `Instant` / `Duration` from `core::time`)](300-std/303-time.md)
 - 3.4. [`thread::` - OS threads (1:1, separate from tasks)](300-std/304-thread.md)
 - 3.5. [`env::` - environment variables / args / directories](300-std/305-env.md)

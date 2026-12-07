@@ -105,7 +105,7 @@ std   (target-dep; uses core + bare)
 타깃 의존 영역입니다. 명시적으로 가져옵니다.
 
 - 3.1. [`fs::` - 파일 시스템 (atomic ops, Dir capability, reflink)](300-std/301-fs.md)
-- 3.2. [`net::` - TCP/UDP/Unix + TLS 1.3 (HTTP 외부)](300-std/302-net.md)
+- 3.2. [`net::` - TCP/UDP/Unix + TLS (HTTP 외부)](300-std/302-net.md)
 - 3.3. [`time::` - 시계, 달력 날짜, 시간대 (`Instant` / `Duration`은 `core::time`)](300-std/303-time.md)
 - 3.4. [`thread::` - OS 스레드 (1:1, task와 별개)](300-std/304-thread.md)
 - 3.5. [`env::` - 환경 변수 / args / 디렉터리](300-std/305-env.md)

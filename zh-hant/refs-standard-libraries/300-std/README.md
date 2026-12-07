@@ -25,7 +25,7 @@ use std::thread::Builder;
 此層級由以下模組組成。
 
 - [3.1. `fs::`：檔案系統（原子操作、Dir 能力、reflink 複製）](301-fs.md)
-- [3.2. `net::`：TCP / UDP / Unix + TLS 1.3](302-net.md)
+- [3.2. `net::`：TCP / UDP / Unix + TLS](302-net.md)
 - [3.3. `time::`：時鐘、曆法日期與時區（搭配 `core::time` 的 `Instant` / `Duration`）](303-time.md)
 - [3.4. `thread::`：作業系統執行緒（1:1，與 `task::` 分開）](304-thread.md)
 - [3.5. `env::`：環境變數 / args / current_dir / home_dir](305-env.md)
@@ -86,9 +86,9 @@ async fn fetch_async(addr: str) throws (IoError) -> List<u8> {
 | Windows         | IOCP                        |
 | WASI            | `wasi:io/poll`（`wasm32-wasip2`）、`poll_oneoff`（`wasm32-wasip1-threads`） |
 
-### 3. TLS 1.3 在 std 內，HTTP 在外
+### 3. TLS 在 std 內，HTTP 在外
 
-TLS 1.3 **攸關安全**。若每個應用程式都自行實作 TLS，安全漏洞將會倍增，因此它被整合進 std。
+TLS **攸關安全**。若每個應用程式都自行實作 TLS，安全漏洞將會倍增，因此它被整合進 std。
 
 ```nabi
 use std::net::tls;
@@ -101,7 +101,7 @@ let resp = try tls_conn.read_to_end();
 try tls_conn.close();
 ```
 
-這個協定堆疊是 Nabi 自己的，建立在 `core::crypto` 之上（[2.21](../200-core/221-crypto.md)）；不使用作業系統或第三方的 TLS 函式庫（[3.2.5](302-net.md#325-tls-13nettls)）。
+這個協定堆疊是 Nabi 自己的，建立在 `core::crypto` 之上（[2.21](../200-core/221-crypto.md)）；不使用作業系統或第三方的 TLS 函式庫（[3.2.5](302-net.md#325-tlsnettls)）。
 
 另一方面，HTTP/1、HTTP/2 與 HTTP/3（QUIC）位於 **std 之外**，在獨立的套件中（`http` 涵蓋 HTTP/1.1 與 HTTP/2）。這是從 Go 的 `net/http` **凍結於 1.0** 所得到的教訓。
 
@@ -163,7 +163,7 @@ fn load_config() throws (ConfigError) -> Config {
 | 模組                | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32（瀏覽器） |
 |---------------------|---------------------|---------------|---------------------|------------------|
 | `std::fs`      | ✓                   | ✓（以能力為基礎） | ✓（以能力為基礎）  | ✗（每個呼叫皆為 `Unsupported`） |
-| `std::net`     | ✓（+ TLS 1.3）      | ✓（`wasi:sockets`） | 由主機傳入的監聽器 | ✗（請用 `fetch`） |
+| `std::net`     | ✓（+ TLS 1.3, 1.2） | ✓（`wasi:sockets`） | 由主機傳入的監聽器 | ✗（請用 `fetch`） |
 | `std::time`    | ✓                   | ✓             | ✓                   | ✓（Date.now）    |
 | `std::thread`  | ✓                   | 單一執行緒（`Builder::spawn` 為 `Unsupported`） | ✓（wasi-threads） | 單一執行緒（`Builder::spawn` 為 `Unsupported`） |
 | `std::env`     | ✓                   | ✓             | ✓                   | ✗                |

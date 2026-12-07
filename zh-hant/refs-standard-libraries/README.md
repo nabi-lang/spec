@@ -105,7 +105,7 @@ std   (target-dep; uses core + bare)
 相依於目標的範圍。必須明確匯入。
 
 - 3.1. [`fs::`：檔案系統（原子操作、Dir 能力、reflink）](300-std/301-fs.md)
-- 3.2. [`net::`：TCP/UDP/Unix + TLS 1.3（HTTP 為外部函式庫）](300-std/302-net.md)
+- 3.2. [`net::`：TCP/UDP/Unix + TLS（HTTP 為外部函式庫）](300-std/302-net.md)
 - 3.3. [`time::`：時鐘、日曆日期與時區（搭配 `core::time` 的 `Instant` / `Duration`）](300-std/303-time.md)
 - 3.4. [`thread::`：作業系統執行緒（1:1，與任務分開）](300-std/304-thread.md)
 - 3.5. [`env::`：環境變數／引數／目錄](300-std/305-env.md)
