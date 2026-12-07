@@ -36,16 +36,17 @@
 
 `nabi repl <path>` 与 `run` 一样，从该路径所在的项目解析依赖和 lint，并使用清单中的名称（`--name`）。
 
-`nabi test` 的运行器接受以下选项（位于 `--` 之前），这些选项不传给 `nabic`：
+`nabi test` 的运行器接受以下选项（位于 `--` 之前）；除了两者都接受的 `--coverage`，这些选项不传给 `nabic`：
 
 - `--threads=N` 设置并发运行的测试进程数。默认值为 `NABI_TEST_THREADS`，未设置时为 CPU 数；`NABI_TEST_THREADS` 的值不是正数时发出警告（`nabi: warning: ignoring NABI_TEST_THREADS=0 (expected a positive number)`）并被忽略。
 - `--show-output` 也显示通过的测试的 stdout / stderr。失败测试的输出总是显示。
-- `--format=human|json` 选择输出形式（默认 `human`）。`json` 在 stdout 上为每个测试写一条 JSON 记录和一条汇总，在 stderr 上写人类可读的文本（[9.9.12](909-debug-tools.md#9912-ci--测试集成)）。
+- `--format=human|json|junit` 选择输出形式（默认 `human`）。`json` 在 stdout 上为每个测试写一条 JSON 记录和一条汇总，`junit` 在 stdout 上写一份 JUnit XML 报告（[JUnit 报告](909-debug-tools.md#junit-报告)）；两者都把人类可读的文本写到 stderr（[9.9.12](909-debug-tools.md#9912-ci--测试集成)）。
 - `--exact` 使过滤器和 `--skip` 匹配完整的测试名：`nabi test --exact math::adds` 运行该测试，而不运行 `math::adds_wide`。
 - `--skip <pat>` 按过滤器的规则排除 `<pat>` 匹配的测试（可重复）。
 - `--ignored` 只运行 `#[ignore]` 测试；`--include-ignored` 把它们与其余测试一起运行。
 - `--timeout=SECS` 终止运行时间更长的测试，并判定其因超时而失败。默认值为 `NABI_TEST_TIMEOUT`，未设置时为 600；`0` 表示不限时。`NABI_TEST_TIMEOUT` 的值不是整数秒时发出警告并被忽略。
 - `--list` 打印过滤器保留的测试名，每行一个，不运行任何测试（退出码 `0`）；`#[ignore]` 测试后面跟 ` (ignored)`。使用 `--format=json` 时，每个名称改为一条记录：`{"schema":1,"type":"listed","kind":"test","name":"adds"}`，被忽略的测试带 `"ignored":true`。
+- `--coverage` 统计测试运行了包中的哪些行。计数的测试框架由 `nabic` 构建（[覆盖率](901-nabic-cli.md#覆盖率)）；运行结束后，运行器随人类可读的文本打印一份摘要，并把 `lcov.info` 和 `index.html` 写到目标目录的 `coverage/`（`target/debug/coverage/`）中（[覆盖率报告](909-debug-tools.md#覆盖率报告)）。
 
 `--doc` 和 `--no-doc` 传给 `nabic`：只运行文档测试，或完全不运行文档测试（[9.1.2](901-nabic-cli.md#文档测试)）。
 
@@ -58,7 +59,7 @@
 
 两者都通过另一个 `--target` 的运行器运行该目标的可执行文件（[其他目标的可执行文件](#其他目标的可执行文件)）。
 
-无效的值是用法错误，错误消息会指出应当怎么写：`` `--threads` takes a positive number, not `0` ``、`` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``、`` `--format` takes human or json, not `xml` ``。运行器打印的内容在 `nabic test` 和 `nabic bench` 中说明（[9.1.2](901-nabic-cli.md#nabic-test测试)）。
+无效的值是用法错误，错误消息会指出应当怎么写：`` `--threads` takes a positive number, not `0` ``、`` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``、`` `--format` takes human, json or junit, not `xml` ``。运行器打印的内容在 `nabic test` 和 `nabic bench` 中说明（[9.1.2](901-nabic-cli.md#nabic-test测试)）。
 
 选项、输出和退出码遵循 `nabic` 的规定（[9.1](901-nabic-cli.md)）。`nabi` 对已关闭的标准输出或标准错误的处理方式与 `nabic` 相同（[9.1.6](901-nabic-cli.md#916-退出码)）。`nabils` 是一个独立的可执行文件，等同于 `nabi lsp`。
 

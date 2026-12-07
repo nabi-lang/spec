@@ -36,16 +36,17 @@
 
 `nabi repl <path>`는 `run`처럼 그 경로의 프로젝트에서 의존성과 린트를 정하고, 매니페스트 이름을 씁니다(`--name`).
 
-`nabi test`의 러너는 다음 옵션을 받습니다(`--` 앞). `nabic`에는 넘기지 않습니다.
+`nabi test`의 러너는 다음 옵션을 받습니다(`--` 앞). 둘 다 받는 `--coverage` 말고는 `nabic`에 넘기지 않습니다.
 
 - `--threads=N`은 동시에 실행할 테스트 프로세스 수를 지정합니다. 기본값은 `NABI_TEST_THREADS`이고, 그것도 없으면 CPU 수입니다. `NABI_TEST_THREADS`가 양수가 아니면 경고하고(`nabi: warning: ignoring NABI_TEST_THREADS=0 (expected a positive number)`) 무시합니다.
 - `--show-output`은 성공한 테스트의 stdout / stderr도 표시합니다. 실패한 테스트의 출력은 늘 표시합니다.
-- `--format=human|json`은 출력 형식을 고릅니다(기본값 `human`). `json`은 테스트마다 JSON 레코드 하나와 summary를 stdout에, 사람이 읽는 텍스트를 stderr에 씁니다([9.9.12](909-debug-tools.md#9912-ci--테스트-통합)).
+- `--format=human|json|junit`은 출력 형식을 고릅니다(기본값 `human`). `json`은 테스트마다 JSON 레코드 하나와 summary를, `junit`은 JUnit XML 보고서([JUnit 보고서](909-debug-tools.md#junit-보고서))를 stdout에 씁니다. 어느 쪽이든 사람이 읽는 텍스트는 stderr로 갑니다([9.9.12](909-debug-tools.md#9912-ci--테스트-통합)).
 - `--exact`는 필터와 `--skip`이 테스트 이름 전체와 맞아야 하게 합니다. `nabi test --exact math::adds`는 그 테스트만 실행하고 `math::adds_wide`는 실행하지 않습니다.
 - `--skip <pat>`은 `<pat>`과 맞는 테스트를 필터와 같은 규칙으로 뺍니다(여러 번 쓸 수 있음).
 - `--ignored`는 `#[ignore]` 테스트만, `--include-ignored`는 나머지와 함께 그 테스트도 실행합니다.
 - `--timeout=SECS`는 그보다 오래 실행되는 테스트를 강제 종료하고 timeout 실패로 보고합니다. 기본값은 `NABI_TEST_TIMEOUT`, 없으면 600입니다. `0`은 제한 없음입니다. 정수 초가 아닌 `NABI_TEST_TIMEOUT` 값은 경고를 내고 무시합니다.
 - `--list`는 필터가 남긴 테스트의 이름을 한 줄에 하나씩 출력하고 아무것도 실행하지 않습니다(종료 코드 `0`). `#[ignore]` 테스트 뒤에는 ` (ignored)`가 붙습니다. `--format=json`이면 이름마다 레코드 하나를 씁니다: `{"schema":1,"type":"listed","kind":"test","name":"adds"}`. ignored 테스트에는 `"ignored":true`가 붙습니다.
+- `--coverage`는 테스트가 실행한 패키지의 줄을 셉니다. 세는 하네스는 `nabic`이 빌드합니다([커버리지](901-nabic-cli.md#커버리지)). 러너는 실행이 끝나면 사람이 읽는 텍스트와 함께 요약을 출력하고, 타깃 디렉터리의 `coverage/`(`target/debug/coverage/`)에 `lcov.info`와 `index.html`을 씁니다([커버리지 보고서](909-debug-tools.md#커버리지-보고서)).
 
 `--doc`과 `--no-doc`은 `nabic`에 넘어갑니다. 문서 테스트만 실행하거나, 문서 테스트를 빼고 실행합니다([9.1.2](901-nabic-cli.md#문서-테스트)).
 
@@ -58,7 +59,7 @@
 
 둘 다 다른 `--target`의 실행 파일은 그 타깃의 러너로 실행합니다([다른 타깃의 실행 파일](#다른-타깃의-실행-파일)).
 
-잘못된 값은 무엇을 써야 하는지 알려 주는 사용법 에러입니다: `` `--threads` takes a positive number, not `0` ``, `` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``, `` `--format` takes human or json, not `xml` ``. 러너가 출력하는 내용은 `nabic test`와 `nabic bench`에서 설명합니다([9.1.2](901-nabic-cli.md#nabic-test-테스트)).
+잘못된 값은 무엇을 써야 하는지 알려 주는 사용법 에러입니다: `` `--threads` takes a positive number, not `0` ``, `` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``, `` `--format` takes human, json or junit, not `xml` ``. 러너가 출력하는 내용은 `nabic test`와 `nabic bench`에서 설명합니다([9.1.2](901-nabic-cli.md#nabic-test-테스트)).
 
 옵션과 출력, 종료 코드는 `nabic`의 것([9.1](901-nabic-cli.md))을 따릅니다. `nabi`는 닫힌 표준 출력이나 표준 에러를 `nabic`와 같은 방식으로 다룹니다([9.1.6](901-nabic-cli.md#916-종료-코드)). `nabils`는 `nabi lsp`와 같은 독립 실행 파일입니다.
 

@@ -36,16 +36,17 @@ A delegated subcommand runs the `nabic` subcommand of the same name; a tool runs
 
 `nabi repl <path>` resolves dependencies and lints from the project of that path, as `run` does, and uses the manifest name (`--name`).
 
-The runner of `nabi test` takes these options (before `--`); `nabic` is not given them:
+The runner of `nabi test` takes these options (before `--`); `nabic` is not given them, but `--coverage`, which both take:
 
 - `--threads=N` sets the number of test processes run concurrently. The default is `NABI_TEST_THREADS`, or the CPU count if that is unset; a value of `NABI_TEST_THREADS` that is not a positive number warns (`nabi: warning: ignoring NABI_TEST_THREADS=0 (expected a positive number)`) and is ignored.
 - `--show-output` also shows the stdout / stderr of passing tests. Output of failing tests is always shown.
-- `--format=human|json` selects the output form (default `human`). `json` writes a JSON record per test and a summary on stdout and the human text on stderr ([9.9.12](909-debug-tools.md#9912-ci--test-integration)).
+- `--format=human|json|junit` selects the output form (default `human`). `json` writes a JSON record per test and a summary on stdout, `junit` a JUnit XML report ([JUnit report](909-debug-tools.md#junit-report)); either way the human text goes to stderr ([9.9.12](909-debug-tools.md#9912-ci--test-integration)).
 - `--exact` makes the filter and `--skip` match whole test names: `nabi test --exact math::adds` runs that test and not `math::adds_wide`.
 - `--skip <pat>` leaves out the tests `<pat>` matches, with the filter's rules (repeatable).
 - `--ignored` runs only the `#[ignore]` tests; `--include-ignored` runs them along with the rest.
 - `--timeout=SECS` kills a test that runs longer and fails it as timed out. The default is `NABI_TEST_TIMEOUT`, or 600 if that is unset; `0` is no limit. A value of `NABI_TEST_TIMEOUT` that is not whole seconds warns and is ignored.
 - `--list` prints the names of the tests the filter keeps, one per line, and runs none (exit code `0`); an `#[ignore]` test is followed by ` (ignored)`. With `--format=json` each name is a record instead: `{"schema":1,"type":"listed","kind":"test","name":"adds"}`, with `"ignored":true` for an ignored one.
+- `--coverage` counts the lines of the package the tests run. `nabic` builds the counting harness ([Coverage](901-nabic-cli.md#coverage)); after the runs the runner prints a summary with the human text and writes `lcov.info` and `index.html` to `coverage/` in the target directory (`target/debug/coverage/`) ([Coverage report](909-debug-tools.md#coverage-report)).
 
 `--doc` and `--no-doc` go to `nabic`: only the doc tests, or none of them ([9.1.2](901-nabic-cli.md#doc-tests)).
 
@@ -58,7 +59,7 @@ The runner of `nabi bench` takes these:
 
 Both run the executables of another `--target` through its runner ([Executables of other targets](#executables-of-other-targets)).
 
-A bad value is a usage error that names what to write: `` `--threads` takes a positive number, not `0` ``, `` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``, `` `--format` takes human or json, not `xml` ``. What the runner prints is described with `nabic test` and `nabic bench` ([9.1.2](901-nabic-cli.md#nabic-test-tests)).
+A bad value is a usage error that names what to write: `` `--threads` takes a positive number, not `0` ``, `` `--timeout` takes whole seconds (0: no limit), not `1.5`: `--timeout=120` ``, `` `--format` takes human, json or junit, not `xml` ``. What the runner prints is described with `nabic test` and `nabic bench` ([9.1.2](901-nabic-cli.md#nabic-test-tests)).
 
 Options, output and exit codes follow those of `nabic` ([9.1](901-nabic-cli.md)). `nabi` treats a closed standard output or standard error the same way as `nabic` ([9.1.6](901-nabic-cli.md#916-exit-codes)). `nabils` is a standalone executable equivalent to `nabi lsp`.
 

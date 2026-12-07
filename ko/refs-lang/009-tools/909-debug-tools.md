@@ -618,6 +618,66 @@ nabic build --message-format=json --no-color > build.log
 
 summary는 하네스마다 그 case들 뒤에 옵니다. 그래서 루트 파일이 둘 다 있는 패키지는 라이브러리 실행이 통과하면 summary가 둘입니다. 레코드는 자기 번호(지금은 `1`)로 JSON 진단의 `schema` 규칙([9.9.4](#994-진단--에러-메시지))을 따르므로, 읽는 쪽은 모르는 필드를 무시합니다. `--message-format=json`을 함께 주면 빌드 진단도 같은 stdout에 JSON 줄로 나옵니다. 진단은 `type`(`error`, `warning`, ..)으로 레코드와 구별합니다.
 
+### JUnit 보고서
+
+`nabi test --format=junit`은 GitHub Actions, GitLab, Jenkins가 읽는 JUnit XML 문서 하나를 stdout에 씁니다. 사람이 읽는 텍스트와 테스트의 출력은 stderr로 갑니다.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nabi test" tests="3" failures="1" errors="0" skipped="1" time="0.412">
+  <testsuite name="libstats-test" tests="3" failures="1" errors="0" skipped="1" time="0.412">
+    <testcase name="mean" classname="libstats-test" time="0.103"/>
+    <testcase name="median" classname="libstats-test" time="0.121">
+      <failure type="failed" message="panicked (exit 101)">thread 'main' panicked at src/lib.nabi:14:9:
+median of nothing
+</failure>
+      <system-out>thread 'main' panicked at src/lib.nabi:14:9:
+median of nothing
+</system-out>
+    </testcase>
+    <testcase name="net::downloads" classname="libstats-test" time="0.000">
+      <skipped message="needs the network"/>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+- 하네스 실행 파일(라이브러리, 실행 파일, 문서 테스트)마다 그 이름의 `<testsuite>`가 하나 있고, 각 `<testcase>`의 `classname`도 그 이름입니다. `time`은 초 단위이고 밀리초까지 씁니다.
+- 실패한 테스트는 `<failure type="failed">`, 시간 제한에 걸려 종료된 테스트는 `<failure type="timeout">`을 가집니다. `message`는 이유이고, 본문은 테스트의 출력입니다. ignored 테스트는 `<skipped>`를 가지며, 이유가 있으면 `message`도 있습니다.
+- `<system-out>`은 테스트의 stdout과 stderr를 온 순서대로 담습니다.
+- 텍스트는 이스케이프합니다. XML 1.0이 담을 수 없는 문자(탭, 줄바꿈, 캐리지 리턴 말고 제어 문자)는 U+FFFD가 되고, 캐리지 리턴은 `&#13;`로 씁니다.
+
+실패한 하네스는 다른 형식에서처럼 실행을 끝내므로, 보고서에는 실행된 하네스가 들어갑니다.
+
+### 커버리지 보고서
+
+`nabi test --coverage`([커버리지](901-nabic-cli.md#커버리지))는 모든 하네스의 모든 테스트가 센 횟수를 파일과 줄별로 더하고, 실행이 끝나면 사람이 읽는 텍스트와 함께(`--format=json`이나 `--format=junit`에서는 stderr에) 요약을 출력합니다. 전체 합계 다음에 파일마다 한 줄이 오고, 파일 경로는 작업 디렉터리 기준이며 어떤 테스트도 실행하지 않은 줄을 적습니다.
+
+```
+coverage: 9 of 14 lines (64.29%)
+    src/lib.nabi   8/12  66.67%  missed: 6, 12-13, 25
+    src/main.nabi  1/2  50.00%  missed: 10
+    lcov: /work/stats/target/debug/coverage/lcov.info
+    html: /work/stats/target/debug/coverage/index.html
+```
+
+타깃 디렉터리의 `coverage/`에 파일 두 개를 쓰고, 지난 실행의 것을 바꿉니다.
+
+- `lcov.info`: Codecov, Coveralls, `genhtml`이 읽는 lcov 트레이스 파일입니다. 소스 파일마다 경로 순서로 `TN:`, `SF:<절대 경로>`, 센 줄마다 줄 순서대로 `DA:<줄>,<횟수>`, `LF:<줄 수>`, `LH:<실행된 줄 수>`, `end_of_record`가 옵니다.
+- `index.html`: 페이지 하나입니다. 합계 다음에 파일마다 소스와 센 줄의 횟수를 보이고, 한 번도 실행하지 않은 줄을 표시합니다.
+
+```
+TN:
+SF:/work/stats/src/main.nabi
+DA:9,1
+DA:10,0
+LF:2
+LH:1
+end_of_record
+```
+
+다른 `--target`에서는 그 러너가 프로그램에 환경 변수와 파일 시스템을 넘길 때 횟수가 돌아옵니다. `wasmtime` 러너는 넘깁니다([다른 타깃의 실행 파일](910-nabi-frontend.md#다른-타깃의-실행-파일)). 그렇지 않으면 모든 줄이 `0`으로 나옵니다. 맵이 있는 하네스가 없으면(문서 테스트만 실행했거나 패키지에 코드가 없으면) `coverage: no lines of the package were counted`라고 알리고 아무것도 쓰지 않습니다.
+
 ### 종료 코드
 
 [`nabic` CLI 인터페이스](901-nabic-cli.md)의 종료 코드는 다음과 같습니다.
