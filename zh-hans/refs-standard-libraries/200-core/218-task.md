@@ -298,11 +298,11 @@ Worker 0 ─┐      Worker 1 ─┐    ...    Worker N-1 ─┐
            └─ Parked Worker Stack   ──────┘
 ```
 
-该结构的关键性质：本地队列是无锁的 Chase-Lev 双端队列，拥有它的工作线程和窃取者都先取最旧的任务（因此不断重新唤醒自己的任务不会让其他任务饿死，[refs-lang 7.6.2](../../refs-lang/007-runtime/706-scheduler.md#762-工作窃取结构)）。忙碌的工作线程每处理 32 个任务就处理一次到期的定时器。I/O 驱动方面，每个进程有一个反应器（reactor）线程以边沿触发方式等待 epoll / kqueue（io_uring / IOCP 是后续工作，[refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)）；定时器结构由实现定义（二叉堆或时间轮，[refs-lang 7.7.4](../../refs-lang/007-runtime/707-io-and-timer.md#774-定时器结构)）。
+该结构的关键性质：本地队列是无锁的 Chase-Lev 双端队列，拥有它的工作线程和窃取者都先取最旧的任务（因此不断重新唤醒自己的任务不会让其他任务饿死，[refs-lang 7.6.2](../../refs-lang/007-runtime/706-scheduler.md#762-工作窃取结构)）。忙碌的工作线程每处理 32 个任务就处理一次到期的定时器。I/O 驱动方面，每个进程有一个反应器（reactor）线程以边沿触发方式等待 epoll / kqueue，并且还接收文件 I/O 和子进程等待的完成（`io_uring`、IOCP、pidfd、kqueue `EVFILT_PROC`，[refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-多路复用)）；定时器结构由实现定义（二叉堆或时间轮，[refs-lang 7.7.4](../../refs-lang/007-runtime/707-io-and-timer.md#774-定时器结构)）。
 
 标准库的权威范围仅限于 API 签名；算法本体属于运行时和标准库实现，不在规范之内。
 
-执行器自身的类型和函数（`TaskRef`、`Pool`、`Worker`、`wake_task`、`cancel_requested`、`unwinding`、`park`、`unpark`）在 `core` 中是 `pub(pkg)`：其他包不会用到这些名称。`await` 调用的钩子（`cancel_point`、`cancel_left`、`cleanup_running`、`cleanup_done`）也是 `pub(pkg)`；降级后的代码通过它们的 lang 槽访问它们（[0.4.4](../000-meta/004-lang-slot-table.md)）。`readable` / `writable`（套接字 `*_async` 方法所等待的就绪 future，[refs-lang 7.7.2](../../refs-lang/007-runtime/707-io-and-timer.md#772-io-等待模式)）、`wake_io`（在关闭或 shutdown 之后唤醒某个描述符的读写等待者）以及 `host_enter` / `host_leave` / `host_run`（WebAssembly 组件的事件循环入口）是 `#[internal]`：由 `std` 调用，其他包使用它们是错误（[0.4](../000-meta/004-lang-slot-table.md)）。在 `host_enter` 之外调用 `host_leave` 会触发 panic 并说明原因。
+执行器自身的类型和函数（`TaskRef`、`Pool`、`Worker`、`wake_task`、`cancel_requested`、`unwinding`、`park`、`unpark`）在 `core` 中是 `pub(pkg)`：其他包不会用到这些名称。`await` 调用的钩子（`cancel_point`、`cancel_left`、`cleanup_running`、`cleanup_done`）也是 `pub(pkg)`；降级后的代码通过它们的 lang 槽访问它们（[0.4.4](../000-meta/004-lang-slot-table.md)）。`readable` / `writable`（套接字 `*_async` 方法所等待的就绪 future，[refs-lang 7.7.2](../../refs-lang/007-runtime/707-io-and-timer.md#772-io-等待模式)）、`wake_io`（在关闭或 shutdown 之后唤醒某个描述符的读写等待者）、`completion`（`File` 的异步孪生版本和 `Child::wait_async` 所等待的 future：驻留在某个操作的键上，直到 I/O 驱动报告其结束）以及 `host_enter` / `host_leave` / `host_run`（WebAssembly 组件的事件循环入口）是 `#[internal]`：由 `std` 调用，其他包使用它们是错误（[0.4](../000-meta/004-lang-slot-table.md)）。在 `host_enter` 之外调用 `host_leave` 会触发 panic 并说明原因。
 
 ## 2.18.4. 协作式取消：`Task::cancel`
 
@@ -323,7 +323,7 @@ t.cancel();              // cooperative signal; the task ends at a cancellation 
 - 在套接字 I/O（`*_async`）、`sleep` / `timeout`、`lock_async` 或 `recv_async` / `send_async` 中等待的任务，被取消时会被唤醒，并在下一个 `await` 处离开。
 - 任务结束时，它的所有唤醒注册（I/O 就绪、定时器、停驻的等待）都会释放。
 - 在第一次轮询之前被取消的任务永远不会运行：函数体的任何部分都不运行，任务没有结果地结束。
-- 如果在等待 `spawn_blocking` 或基于它的 `fs::*_async` 时被取消，已经开始的工作会在后台运行到完成。写入等副作用确实会发生。在任务再次轮询之前完成的结果由那次轮询保留，见下文。
+- 如果在等待 `spawn_blocking` 或基于它的 `fs::*_async`（或 `File` 的异步孪生版本启动的 `io_uring` / IOCP 操作）时被取消，已经开始的工作会在后台运行到完成。写入等副作用确实会发生。在任务再次轮询之前完成的结果由那次轮询保留，见下文。
 - 如果在某次轮询中被等待的 future 交出了一个值（一条消息、一个锁守卫），该轮询会保留这个值。取消检查看的是“被等待的协程是否因取消而离开”；值保留下来，任务在下一个 `await` 处离开（[refs-lang 7.7.9](../../refs-lang/007-runtime/707-io-and-timer.md#779-取消)）。
 - 经过最后一个取消点之后才被取消的任务会正常完成并有结果。`await t` / `join` 返回该结果。
 - `CancellationError` 由等待一个没有结果就结束的任务的一方收到。用 `try await t.join()` 等待这样的任务会抛出 `CancellationError`；用 `await t` 等待会触发 panic。

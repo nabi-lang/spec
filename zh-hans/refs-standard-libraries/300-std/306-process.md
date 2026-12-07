@@ -187,6 +187,8 @@ let timer = task::spawn(async {
 let status = try await child.wait_async();
 ```
 
+`wait_async` 挂起的是任务而不是线程：子进程结束时，I/O 驱动（[refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-多路复用)）唤醒它，在 Linux 上通过 pidfd，在 macOS 和 FreeBSD 上通过 kqueue 的 `EVFILT_PROC`，在 Windows 上通过对进程句柄的线程池等待，然后由任务回收子进程。在这些机制都不存在的地方（没有 pidfd、`NABIR_IO_LANE=1`），由阻塞通道的一个线程等待并回收。两种方式得到的状态相同，被取消的 `wait_async` 会把状态留给下一次等待。
+
 ## 3.6.4. 现代化补强：pidfd / posix_spawn / CLOEXEC
 
 在构建器模式之上，标准库还加入了几项现代化补强。各项的含义和效果如下：

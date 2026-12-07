@@ -298,11 +298,11 @@ Worker 0 ─┐      Worker 1 ─┐    ...    Worker N-1 ─┐
            └─ Parked Worker Stack   ──────┘
 ```
 
-此結構的關鍵特性：區域佇列是無鎖的 Chase-Lev 雙端佇列，擁有它的工作者與竊取者都先取最舊的任務（因此不斷重新喚醒自己的任務不會使其他任務飢餓，[refs-lang 7.6.2](../../refs-lang/007-runtime/706-scheduler.md#762-工作竊取結構)）。忙碌的工作者每執行 32 個任務就處理一次到期的計時器。I/O 驅動器方面，每個行程有一個 reactor 執行緒以邊緣觸發方式等待 epoll / kqueue（io_uring / IOCP 是未來的工作，[refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)）；計時器結構由實作定義（二元堆積或時間輪，[refs-lang 7.7.4](../../refs-lang/007-runtime/707-io-and-timer.md#774-計時器結構)）。
+此結構的關鍵特性：區域佇列是無鎖的 Chase-Lev 雙端佇列，擁有它的工作者與竊取者都先取最舊的任務（因此不斷重新喚醒自己的任務不會使其他任務飢餓，[refs-lang 7.6.2](../../refs-lang/007-runtime/706-scheduler.md#762-工作竊取結構)）。忙碌的工作者每執行 32 個任務就處理一次到期的計時器。I/O 驅動器方面，每個行程有一個 reactor 執行緒以邊緣觸發方式等待 epoll / kqueue，並且也接收檔案 I/O 與子行程等待的完成（`io_uring`、IOCP、pidfd、kqueue `EVFILT_PROC`，[refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-多工)）；計時器結構由實作定義（二元堆積或時間輪，[refs-lang 7.7.4](../../refs-lang/007-runtime/707-io-and-timer.md#774-計時器結構)）。
 
 標準函式庫的權威僅限於 API 簽章；演算法主體屬於執行環境與標準函式庫本體，不在規格範圍內。
 
-執行器自身的型別與函式（`TaskRef`、`Pool`、`Worker`、`wake_task`、`cancel_requested`、`unwinding`、`park`、`unpark`）在 `core` 中是 `pub(pkg)`：其他套件無法指名它們。`await` 所呼叫的鉤子（`cancel_point`、`cancel_left`、`cleanup_running`、`cleanup_done`）也是 `pub(pkg)`；降階後的程式碼透過它們的 lang 槽位觸及它們（[0.4.4](../000-meta/004-lang-slot-table.md)）。`readable` / `writable`（通訊端 `*_async` 方法所 await 的就緒 future，[refs-lang 7.7.2](../../refs-lang/007-runtime/707-io-and-timer.md#772-io-等待模式)）、`wake_io`（在關閉或 shutdown 後喚醒描述元的可讀與可寫等待者）以及 `host_enter` / `host_leave` / `host_run`（WebAssembly 元件的事件迴圈入口）是 `#[internal]`：由 `std` 呼叫，從其他任何套件使用都是錯誤（[0.4](../000-meta/004-lang-slot-table.md)）。在 `host_enter` 之外呼叫 `host_leave` 會觸發 panic 並說明原因。
+執行器自身的型別與函式（`TaskRef`、`Pool`、`Worker`、`wake_task`、`cancel_requested`、`unwinding`、`park`、`unpark`）在 `core` 中是 `pub(pkg)`：其他套件無法指名它們。`await` 所呼叫的鉤子（`cancel_point`、`cancel_left`、`cleanup_running`、`cleanup_done`）也是 `pub(pkg)`；降階後的程式碼透過它們的 lang 槽位觸及它們（[0.4.4](../000-meta/004-lang-slot-table.md)）。`readable` / `writable`（通訊端 `*_async` 方法所 await 的就緒 future，[refs-lang 7.7.2](../../refs-lang/007-runtime/707-io-and-timer.md#772-io-等待模式)）、`wake_io`（在關閉或 shutdown 後喚醒描述元的可讀與可寫等待者）、`completion`（`File` 的非同步對應版本與 `Child::wait_async` 所 await 的 future：停駐在某個操作的鍵上，直到 I/O 驅動器回報其結束）以及 `host_enter` / `host_leave` / `host_run`（WebAssembly 元件的事件迴圈入口）是 `#[internal]`：由 `std` 呼叫，從其他任何套件使用都是錯誤（[0.4](../000-meta/004-lang-slot-table.md)）。在 `host_enter` 之外呼叫 `host_leave` 會觸發 panic 並說明原因。
 
 ## 2.18.4. 協作式取消：`Task::cancel`
 
@@ -323,7 +323,7 @@ t.cancel();              // cooperative signal; the task ends at a cancellation 
 - 等待通訊端 I/O（`*_async`）、`sleep` / `timeout`、`lock_async` 或 `recv_async` / `send_async` 的任務被取消時會醒來，並在下一個 `await` 處離開。
 - 任務結束時，它所有的喚醒註冊（I/O 就緒、計時器、停駐等待）都會被釋放。
 - 在第一次輪詢前就被取消的任務永遠不會執行：其主體的任何部分都不會執行，並在沒有結果的情況下結束。
-- 若在等待 `spawn_blocking` 或建構於其上的 `fs::*_async` 時被取消，已開始的工作會在背景執行到完成。寫入等副作用確實會發生。在任務再次被輪詢前就已完成的結果，會由該次輪詢保留，如下所述。
+- 若在等待 `spawn_blocking` 或建構於其上的 `fs::*_async`（或 `File` 的非同步對應版本所啟動的 `io_uring` / IOCP 操作）時被取消，已開始的工作會在背景執行到完成。寫入等副作用確實會發生。在任務再次被輪詢前就已完成的結果，會由該次輪詢保留，如下所述。
 - 被等待的 future 交出了值（訊息、鎖守衛）的那次輪詢會保留該值。取消檢查看的是「被等待的協程是否因取消而離開」；值會保留，任務在下一個 `await` 處離開（[refs-lang 7.7.9](../../refs-lang/007-runtime/707-io-and-timer.md#779-取消)）。
 - 在通過最後一個取消點之後才被取消的任務會正常完成並有結果。`await t` / `join` 回傳該結果。
 - `CancellationError` 由等待一個沒有結果就結束之任務的一方收到。以 `try await t.join()` 等待這樣的任務會擲回 `CancellationError`；以 `await t` 等待則會觸發 panic。

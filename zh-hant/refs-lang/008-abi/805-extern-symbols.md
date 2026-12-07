@@ -513,10 +513,17 @@ extern "nabi" {
     fn nabi_io_poll(out: Ptr<u8>, max: usize) -> i32;   // blocks until something changes (parked for the GC), event count or -errno
     fn nabi_io_armed() -> i32;                     // WASI only: 1 if any watch is armed
     fn nabi_io_wait(out: Ptr<u8>, max: usize, timeout_ns: i64) -> i32;   // WASI only: nabi_io_poll with a timeout (< 0: none); 0 = timed out
+    fn nabi_io_file_read(fd: i32, len: usize) -> usize;                    // start an io_uring / IOCP read: the op (its key), 0 = use the blocking lane
+    fn nabi_io_file_write(fd: i32, buf: Ptr<u8>, off: usize, len: usize) -> usize;   // the same for a write of a copy of buf[off..off + len]
+    fn nabi_io_op_done(op: usize) -> i32;          // 1 once the op's completion arrived
+    fn nabi_io_op_take(op: usize, buf: Ptr<u8>, off: usize, len: usize) -> i64;   // the count or -errno; a read's bytes into buf[off..]
+    fn nabi_io_op_release(op: usize);              // let go of the op; freed now, or when its completion arrives
+    fn nabi_io_child_watch(pid: i32, pidfd: i32) -> i64;   // wake key pid * 8 + 4 when the child ends: a token, or -errno = use the blocking lane
+    fn nabi_io_child_unwatch(token: i64);          // undo a watch
 }
 ```
 
-`nabi_io_poll` 把最多 `max` 個事件以 `fd * 2 + direction`（讀 0，寫 1）的形式寫入 `out`，一個 `GcBuf<i64>`。
+`nabi_io_poll` 把最多 `max` 個事件寫入 `out`，一個 `GcBuf<i64>`：就緒事件的形式是 `fd * 2 + direction`（讀 0，寫 1），完成事件的形式是 `-key`，即要喚醒的停駐鍵：op 的位址（8 位元組對齊）或子行程的 `pid * 8 + 4`，因此它絕不會等於 fd 的鍵（奇數）。op 擁有核心所操作的緩衝區，並一直存活到其完成已經到達且函式庫已經釋放它為止。
 
 ### `nabi_net_*`：通訊端輔助函式（內部，可能改變）
 

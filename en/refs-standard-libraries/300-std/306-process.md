@@ -187,6 +187,8 @@ let timer = task::spawn(async {
 let status = try await child.wait_async();
 ```
 
+`wait_async` suspends the task, not a thread: the I/O driver ([refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-multiplexing)) wakes it when the child ends, through a pidfd on Linux, kqueue's `EVFILT_PROC` on macOS and FreeBSD, and a thread-pool wait on the process handle on Windows, and the task then reaps the child. Where none of these is there (no pidfd, `NABIR_IO_LANE=1`), a thread of the blocking lane waits and reaps. The status is the same either way, and a cancelled `wait_async` leaves the status to the next wait.
+
 ## 3.6.4. Modern additions - pidfd / posix_spawn / CLOEXEC
 
 On top of the builder pattern, the standard library adds several modern reinforcements. What each means and what it achieves:

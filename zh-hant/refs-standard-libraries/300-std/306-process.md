@@ -187,6 +187,8 @@ let timer = task::spawn(async {
 let status = try await child.wait_async();
 ```
 
+`wait_async` 暫停的是任務而不是執行緒：子行程結束時，I/O 驅動程式（[refs-lang 7.7.1](../../refs-lang/007-runtime/707-io-and-timer.md#771-io-多工)）會喚醒它，在 Linux 上透過 pidfd，在 macOS 與 FreeBSD 上透過 kqueue 的 `EVFILT_PROC`，在 Windows 上透過對行程控制代碼的執行緒集區等待，接著由任務回收子行程。在這些機制都不存在的地方（沒有 pidfd、`NABIR_IO_LANE=1`），由阻塞通道的一個執行緒等待並回收。不論哪種方式狀態都相同，而被取消的 `wait_async` 會把狀態留給下一次等待。
+
 ## 3.6.4. 現代的補強：pidfd / posix_spawn / CLOEXEC
 
 在建構器模式之上，標準函式庫加入了幾項現代的補強。各項的意義與效果如下：

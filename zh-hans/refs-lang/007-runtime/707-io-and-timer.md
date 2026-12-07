@@ -20,6 +20,17 @@ reactor 线程在第一次异步 I/O 等待时启动。
 
 在 `wasm32-wasip2`（preview 2 组件）上，驱动是 `wasi:io/poll`；当宿主授予网络访问权限时，`std::net` 通过 `wasi:sockets` 工作。在 `wasm32-wasip1-threads`（preview 1）上，`poll_oneoff` 监视宿主传入的套接字。
 
+除了就绪之外，驱动还交付**完成**（completion）：运行时启动一个操作，操作结束时唤醒驻留在该操作自身键上的任务。
+
+| 操作系统 / 环境       | 完成                                                                        |
+|-----------------------|-----------------------------------------------------------------------------|
+| Linux                 | `io_uring`（文件读写）；epoll 上的 pidfd（子进程结束）                      |
+| BSD（FreeBSD / macOS） | kqueue `EVFILT_PROC` / `NOTE_EXIT`（子进程结束）                           |
+| Windows               | IOCP（以 overlapped 方式打开的句柄上的文件读写）；对子进程的进程句柄的线程池等待，投递到端口（子进程结束） |
+| WASI                  | 无                                                                          |
+
+`io_uring` 在第一次文件操作时通过原始系统调用建立。当内核拒绝它（早于 5.6、seccomp 过滤器的 `EPERM` / `ENOSYS`、`kernel.io_uring_disabled`），或操作系统对某个操作没有完成机制时，该操作按下文在阻塞通道上运行。`NABIR_IO_LANE=1` 关闭完成，REPL 会话宿主也会关闭它。除了速度之外，程序看不出两条路径有任何区别。
+
 ## 7.7.2. I/O 等待模式
 
 一次 I/O 等待按如下方式进行：
@@ -36,7 +47,9 @@ reactor 线程在第一次异步 I/O 等待时启动。
 
 阻塞调用（`TcpStream::read` 等）不使用这条路径；它们阻塞调用方的操作系统线程。挂起任务的 I/O 由标准库的 `*_async` 方法提供（[标准库 3.2.0](../../refs-standard-libraries/300-std/302-net.md#320-通用规则)）。
 
-普通文件无法用就绪模型等待（在 epoll / kqueue 下它们总是就绪的）。因此，普通文件上的异步 I/O（`fs::*_async`，[标准库 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-异步文件-io_async)）在另一个操作系统线程上执行阻塞的系统调用（`task::spawn_blocking`），并在此期间挂起任务。
+普通文件无法用就绪模型等待（在 epoll / kqueue 下它们总是就绪的）。因此，普通文件上的异步 I/O（`fs::*_async`，[标准库 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-异步文件-io_async)）在操作系统提供完成机制的地方是一次完成（7.7.1）：`File` 在 `io_uring` 或 IOCP 上的 `read_async` / `write_async` / `write_all_async`。其余的在另一个操作系统线程上执行阻塞的系统调用（`task::spawn_blocking`），并在此期间挂起任务。`Child::wait_async`（[标准库 3.6](../../refs-standard-libraries/300-std/306-process.md)）同样以完成的方式等待子进程结束，在没有完成机制的地方则在阻塞通道上回收子进程。
+
+完成拥有它读写的字节：这是运行时自己的缓冲区，一直存活到内核报告操作结束，即使等待的任务被取消或其 future 被丢弃也是如此。内核从不读写 GC 对象，调用方的缓冲区只在操作结束之后才被填充。
 
 ## 7.7.3. I/O 驱动抽象
 
@@ -49,7 +62,7 @@ trait IODriver {
 }
 ```
 
-这个接口是概念性的；确切的签名由运行时实现决定。驱动不持有唤醒器。要唤醒的任务通过由 fd 和方向（读 / 写）决定的驻留键，在 `core::task` 的驻留表中查找。运行时符号见 [8.5.5](../008-abi/805-extern-symbols.md#855-io--定时器区域)。
+这个接口是概念性的；确切的签名由运行时实现决定。驱动不持有唤醒器。要唤醒的任务通过驻留键在 `core::task` 的驻留表中查找：就绪时是由 fd 和方向（读 / 写）决定的键，完成时是该操作自身的键。运行时符号见 [8.5.5](../008-abi/805-extern-symbols.md#855-io--定时器区域)。
 
 ## 7.7.4. 定时器结构
 

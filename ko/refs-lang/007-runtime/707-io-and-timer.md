@@ -20,6 +20,17 @@ reactor 스레드는 첫 async I/O 대기 때 시작합니다.
 
 `wasm32-wasip2`(preview 2 component)에서는 드라이버가 `wasi:io/poll`입니다. 호스트가 네트워크 접근을 허락하면 `std::net`은 `wasi:sockets`로 동작합니다. `wasm32-wasip1-threads`(preview 1)에서는 호스트가 넘겨준 소켓을 `poll_oneoff`로 지켜봅니다.
 
+readiness 외에도 드라이버는 **completion**을 전달합니다. 런타임이 연산을 시작하고, 그 연산이 끝나면 연산 자신의 키에 park한 task가 깨어납니다.
+
+| OS / 환경             | completion                                                                  |
+|-----------------------|-----------------------------------------------------------------------------|
+| Linux                 | `io_uring`(파일 읽기와 쓰기), epoll에 건 pidfd(자식의 종료)                 |
+| BSD (FreeBSD / macOS) | kqueue `EVFILT_PROC` / `NOTE_EXIT`(자식의 종료)                             |
+| Windows               | IOCP(overlapped로 연 핸들의 파일 읽기와 쓰기), 자식의 프로세스 핸들에 건 스레드 풀 대기를 포트로 보냄(자식의 종료) |
+| WASI                  | 없음                                                                        |
+
+`io_uring`은 첫 파일 연산 때 raw 시스템 호출로 설정합니다. 커널이 이를 거부하거나(5.6보다 오래된 커널, seccomp 필터의 `EPERM` / `ENOSYS`, `kernel.io_uring_disabled`) OS에 그 연산의 completion이 없으면, 연산은 아래처럼 blocking lane에서 실행합니다. `NABIR_IO_LANE=1`이면 completion을 쓰지 않습니다. REPL 세션 호스트도 마찬가지입니다. 프로그램이 보기에 두 경로는 속도 말고는 차이가 없습니다.
+
 ## 7.7.2. I/O 대기 패턴
 
 I/O 대기는 다음 흐름으로 진행합니다.
@@ -36,7 +47,9 @@ I/O 대기는 다음 흐름으로 진행합니다.
 
 blocking 호출(`TcpStream::read` 등)은 이 경로를 쓰지 않고 호출한 OS 스레드를 막습니다. task를 중단하는 I/O는 표준 라이브러리의 `*_async` 메서드에 있습니다([stdlib 3.2.0](../../refs-standard-libraries/300-std/302-net.md#320-공통-규칙)).
 
-일반 파일은 readiness 모델로 기다릴 수 없습니다. epoll / kqueue에서 일반 파일은 늘 준비된 상태입니다. 그래서 일반 파일의 비동기 I/O(`fs::*_async`, [stdlib 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-비동기-파일-io_async))는 blocking syscall을 `task::spawn_blocking`으로 다른 OS 스레드에서 실행하고, 그동안 task를 중단합니다.
+일반 파일은 readiness 모델로 기다릴 수 없습니다. epoll / kqueue에서 일반 파일은 늘 준비된 상태입니다. 그래서 일반 파일의 비동기 I/O(`fs::*_async`, [stdlib 3.1.4a](../../refs-standard-libraries/300-std/301-fs.md#314a-비동기-파일-io_async))는 OS에 completion이 있으면 completion입니다(7.7.1). `io_uring`이나 IOCP 위의 `File`의 `read_async` / `write_async` / `write_all_async`가 그렇습니다. 나머지는 blocking syscall을 `task::spawn_blocking`으로 다른 OS 스레드에서 실행하고, 그동안 task를 중단합니다. `Child::wait_async`([stdlib 3.6](../../refs-standard-libraries/300-std/306-process.md))도 자식의 종료를 completion으로 기다리고, completion이 없는 곳에서는 blocking lane에서 자식을 회수합니다.
+
+completion은 자기가 읽거나 쓰는 바이트를 소유합니다. 그 바이트는 런타임의 버퍼에 있고, 이 버퍼는 기다리던 task가 취소되거나 그 future가 drop되어도 커널이 연산의 종료를 알릴 때까지 살아 있습니다. 커널은 GC 객체를 읽거나 쓰지 않으며, 호출자의 버퍼는 그 종료 뒤에야 채워집니다.
 
 ## 7.7.3. I/O 드라이버 추상화
 
@@ -49,7 +62,7 @@ trait IODriver {
 }
 ```
 
-이 인터페이스는 개념상의 모습입니다. 정확한 시그니처는 런타임 구현이 정합니다. 드라이버에는 waker가 없습니다. 깨울 task는 `core::task`의 parking 표에서 찾습니다. 찾는 키는 fd와 방향(읽기 / 쓰기)으로 정한 parking key입니다. 런타임 심볼은 [8.5.5](../008-abi/805-extern-symbols.md#855-io--타이머-영역)에 있습니다.
+이 인터페이스는 개념상의 모습입니다. 정확한 시그니처는 런타임 구현이 정합니다. 드라이버에는 waker가 없습니다. 깨울 task는 `core::task`의 parking 표에서 찾습니다. 찾는 키는 parking key입니다. readiness에서는 fd와 방향(읽기 / 쓰기)으로 정한 키이고, completion에서는 연산 자신의 키입니다. 런타임 심볼은 [8.5.5](../008-abi/805-extern-symbols.md#855-io--타이머-영역)에 있습니다.
 
 ## 7.7.4. 타이머 구조
 
