@@ -49,4 +49,4 @@
 3. **修正（并发）**。同样这些线程按块改写开始时已存在的对象所持有的、指向候选对象的每个精确引用，每个字都用比较并交换（compare-and-swap）改写，使竞争的存储获胜。
 4. **结束停顿（STW）**。完成剩余的复制或修正，修正自开始以来被存入的对象和新分配的对象（记忆集、脏卡、年轻对象），释放旧副本并清除标志。疏散期间到来的任何回收都会先结束疏散。
 
-不移动的对象与全局停顿的疏散相同：根指向的对象、`PINNED` 和 `NOMOVE` 对象（因此裸指针和交给 C 的指针保持有效，[8.5](../008-abi/805-extern-symbols.md#nabi_gc_pin--nabi_gc_unpin)）、LOS 对象，以及不确定字指向的对象（每次标记都会记下它们，因此疏散之前的完整并发标记已找到全部这些对象）。在开始停顿时被固定的对象，以及在疏散期间被固定的对象（此时 `nabi_gc_pin` 会等待对象复制完成），即使在此之前被取消固定，也保持不动直到结束停顿。`NABIR_GC_LOG` 把两次停顿记为 `minor, concurrent evacuation started` 和 `concurrent evacuation finished`。
+不移动的对象与全局停顿的疏散相同：根指向的对象（包括栈映射精确字指向的对象：并发疏散不改写任何根字）、`PINNED` 和 `NOMOVE` 对象（因此裸指针和交给 C 的指针保持有效，[8.5](../008-abi/805-extern-symbols.md#nabi_gc_pin--nabi_gc_unpin)）、LOS 对象，以及不确定字指向的对象（每次标记都会记下它们，因此疏散之前的完整并发标记已找到全部这些对象）。在开始停顿时被固定的对象，以及在疏散期间被固定的对象（此时 `nabi_gc_pin` 会等待对象复制完成），即使在此之前被取消固定，也保持不动直到结束停顿。`NABIR_GC_LOG` 把两次停顿记为 `minor, concurrent evacuation started` 和 `concurrent evacuation finished`。

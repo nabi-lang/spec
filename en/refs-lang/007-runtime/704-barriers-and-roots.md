@@ -43,6 +43,16 @@ ShadowFrame {
 
 Above `-O0` a slot `(n << 1) | 1` followed by an address stands for `n` adjacent words from that address, and a frame with `count` 0 points with its one slot at a static descriptor holding the list in 16-bit entries, each address as an offset from the frame ([8.9.12](../008-abi/809-lowering-control.md#8912-shadow-stack-frame)).
 
+On every native target (all but wasm32), outside `--hot` builds, the frame is described by a **stack map** instead ([8.9.12](../008-abi/809-lowering-control.md#8912-shadow-stack-frame)): `count` has its top bit set and holds the complement of the number of the safepoint the function is stopped at (all ones at the first), and the one slot holds the address of the function's map in read-only data. The map lists every root word of the frame, each as its offset from the frame, and marks, for each safepoint, the exact ones: a word that holds an object's start (or null) and that the code reads again after the safepoint, with nothing derived from it outliving the safepoint. A collection may move the object an exact word points to and rewrite the word ([objects pointed to by roots](#objects-pointed-to-by-roots-are-not-moved)).
+
+```
+ShadowFrame (stack map) {
+    prev:  ptr          // caller's frame (null if none)
+    count: usize        // !site: top bit set
+    map:   ptr          // the function's map
+}
+```
+
 `slots` holds not GC reference values but **addresses of words holding GC references**. Such a word is a local variable's stack slot or a spill slot; words inside array elements or `struct` fields are pointed to the same way. So assigning to a variable needs no separate frame update.
 
 ### Compiler emit rules
@@ -56,13 +66,15 @@ Only locals live across a safepoint need a root.
 3. Immediately before every `return` on a path that linked the frame, restore the head to `prev` (unlink). An error return is also an ordinary `return`, so it takes the same path. A panic terminates the process, so no unlink is needed.
 4. A local live across back-edge polls only ([8.4.8](../008-abi/804-safepoint.md#848-loop-back-edge-poll)), and across no other safepoint, may instead be registered on the poll's slow path alone: in a second frame whose words the slow path writes (null where the local is dead) just before it links that frame and calls the runtime, and which it unlinks right after. Such a word is written nowhere else. A frame of rule 2 not yet linked on that path is linked and unlinked with it. This rests on one rule: a thread stops for a collection only at a safepoint the compiler counts (a call, an allocation, an entry poll) or at a back-edge poll. A runtime function that is not a safepoint ([8.5.2](../008-abi/805-extern-symbols.md#functions-that-are-not-safepoints)) must therefore never wait for a stop: it neither allocates, nor blocks, nor polls.
 
-When a variable is no longer used (by liveness), the word its root slot points to may be cleared to null. This does not change meaning as long as that word is not read again, and keeps the frame from holding dead objects alive.
+When a variable is no longer used (by liveness), the word its root slot points to may be cleared to null. This does not change meaning as long as that word is not read again, and keeps the frame from holding dead objects alive. A stack map lists every root word at every safepoint, as the list does, so the clear matters there too.
 
-When marking, the GC starts from every thread's chain head, walks the frames, and marks the value of the word each `slots[i]` points to as a root.
+With a stack map, rule 2 links `map` instead of the addresses, and every safepoint first stores its number's complement in `count`, unless the word holds it already on every path there. A safepoint here is a call, except inside the native window of an `extern "C"` call ([8.4.10](../008-abi/804-safepoint.md#8410-native-calls)), where the collector may read the frame at any moment: the window's start is the safepoint for the whole window. A reference kept in a register between safepoints is written to its word before each safepoint where the map lists it, and read back after it.
+
+When marking, the GC starts from every thread's chain head, walks the frames, and marks the value of the word each `slots[i]` points to as a root; for a stack-map frame, the words the map lists for the safepoint its `count` names.
 
 ### Objects pointed to by roots are not moved
 
-Objects pointed to directly by roots (shadow stack, `static`s, registered thread roots) are not moved in that collection. So a GC pointer passed to a blocking runtime call or an `extern "C"` function stays in place **as long as the argument is in the roots until the call ends**. If C code keeps the pointer after the call ends, it must be pinned with `nabi_gc_pin` ([8.5.1](../008-abi/805-extern-symbols.md#851-gc-area)).
+Objects pointed to directly by roots (shadow stack, `static`s, registered thread roots) are not moved in that collection, with one exception: an exact word of a stack map. Its object may move when every root word that points to it is exact; the collector then rewrites those words. The compiler marks a word exact only where its type holds an object's start and nothing outlives the safepoint that holds a copy of it or a pointer computed from it: no live temporary, no argument of the call, no store to memory the frame does not list. A word passed to a runtime function or an `extern "C"` function is never exact at that call, nor is any word inside a native window. So a GC pointer passed to a blocking runtime call or an `extern "C"` function stays in place **as long as the argument is in the roots until the call ends**. If C code keeps the pointer after the call ends, it must be pinned with `nabi_gc_pin` ([8.5.1](../008-abi/805-extern-symbols.md#851-gc-area)).
 
 A coroutine frame is a GC heap object ([7.8](708-coroutine.md)), so the variables in it are tracked through the frame object's scan table, not the shadow stack.
 
@@ -156,14 +168,20 @@ When the GC starts marking, it does the following:
 for each thread T:
     frame = T.nabi_tls_shadow_stack_top
     while frame != null:
-        for i in 0..frame.count:
-            ref = *frame.slots[i]          // slot is the address of a word
-            if ref != null:
-                mark(ref)
+        if frame.count & top bit:       // a stack map
+            for (word, exact) in frame.map.list(!frame.count):
+                ref = *(frame + word)
+                if ref != null:
+                    mark(ref, pin = !exact)
+        else:
+            for i in 0..frame.count:
+                ref = *frame.slots[i]      // slot is the address of a word
+                if ref != null:
+                    mark(ref, pin = true)
         frame = frame.prev
 ```
 
-It walks each thread's shadow stack and adds every live GC object variable to the mark queue.
+It walks each thread's shadow stack and adds every live GC object variable to the mark queue. An evacuating collection leaves every pinned object in place and, after moving the others, rewrites each exact word whose object moved.
 
 After that, the mark algorithm ([GC algorithm](703-gc-algorithm.md)) starts from those objects and follows their children.
 

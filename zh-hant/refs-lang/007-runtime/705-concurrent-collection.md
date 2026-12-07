@@ -49,4 +49,4 @@
 3. **修正（並行）**。同樣這些執行緒按區塊改寫開始時已存在之物件所持有、指向候選物件的每個精確參照，每個字組都以 compare-and-swap 改寫，讓競爭的存入勝出。
 4. **結束暫停（STW）**。完成剩下的複製或修正，修正自開始以來被存入的物件與新配置的物件（記憶集、髒卡片、年輕物件），釋放舊副本並清除旗標。疏散期間到來的任何回收都會先結束疏散。
 
-不會被移動的物件與 stop-the-world 疏散相同：被根指向的物件、`PINNED` 與 `NOMOVE` 物件（因此原始指標與交給 C 的指標保持有效，[8.5](../008-abi/805-extern-symbols.md#nabi_gc_pin--nabi_gc_unpin)）、LOS 物件，以及被模糊字組指向的物件（每次標記都會記下它們，因此疏散之前的完整並行標記已找出全部）。在開始暫停時被固定的物件，以及在疏散期間被固定的物件（此時 `nabi_gc_pin` 會等待物件複製完成），即使在此之前被取消固定，也保持不動直到結束暫停。`NABIR_GC_LOG` 把兩次暫停記錄為 `minor, concurrent evacuation started` 與 `concurrent evacuation finished`。
+不會被移動的物件與 stop-the-world 疏散相同：被根指向的物件（包括被堆疊對應表之精確字組指向的物件：並行疏散不改寫任何根字組）、`PINNED` 與 `NOMOVE` 物件（因此原始指標與交給 C 的指標保持有效，[8.5](../008-abi/805-extern-symbols.md#nabi_gc_pin--nabi_gc_unpin)）、LOS 物件，以及被模糊字組指向的物件（每次標記都會記下它們，因此疏散之前的完整並行標記已找出全部）。在開始暫停時被固定的物件，以及在疏散期間被固定的物件（此時 `nabi_gc_pin` 會等待物件複製完成），即使在此之前被取消固定，也保持不動直到結束暫停。`NABIR_GC_LOG` 把兩次暫停記錄為 `minor, concurrent evacuation started` 與 `concurrent evacuation finished`。

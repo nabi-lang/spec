@@ -97,15 +97,15 @@
 - back-edge poll만 보는 지역 변수는 대신 poll의 slow path에서만 등록해도 됩니다([7.4.1](../007-runtime/704-barriers-and-roots.md#741-루트-추적-컴파일러가-직접-내보내는-shadow-stack) 규칙 4). `nabic`의 코드 생성기는 진입에서 프레임 하나를 연결하고 이런 지역 변수도 모두 거기에 등록합니다.
 - 죽은 지역 변수의 word는 0으로 지워도 됩니다(`StorageDead`, 마지막 사용의 끝). 쓰레기를 붙잡지 않게 하려는 것이고 필수는 아닙니다.
 
-**레지스터와 움직이는 객체.** 전체 수집은 객체를 옮길 수 있습니다(evacuation, [7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)). 힙의 정확한 참조는 모두 고쳐 쓰지만 루트 word는 고쳐 쓰지 않습니다. 등록된 word, ambiguous word, pin이 닿는 객체는 제자리에 있고, 큰 객체는 옮기지 않습니다. 그래서 다음을 지킵니다.
+**레지스터와 움직이는 객체.** 전체 수집은 객체를 옮길 수 있습니다(evacuation, [7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)). 힙의 정확한 참조는 모두 고쳐 쓰지만, 루트 word 중에서는 stack map의 exact word만 고쳐 씁니다([8.9.12](809-lowering-control.md#8912-shadow-stack-프레임)). 그 밖의 등록된 word, ambiguous word, pin이 닿는 객체는 제자리에 있고, 큰 객체는 옮기지 않습니다. 그래서 다음을 지킵니다.
 
 - GC 참조가 safepoint를 넘어 레지스터에 남을 수 있는 것은, 그 safepoint를 넘어 등록되어 있는 word의 사본일 때뿐입니다. 그 객체 안을 가리키는 포인터도 마찬가지입니다.
 - 그 밖의 GC 참조나 GC 객체 안을 가리키는 포인터(힙 객체의 필드에서 읽은 참조 등)는 safepoint를 넘어 살아 있지 않습니다. 그 뒤에 다시 읽습니다. 코드 생성기는 이런 값을 safepoint를 넘어 등록되지 않은 레지스터, spill 슬롯, 스택 슬롯에 두면 안 됩니다.
-- `nabic`의 코드 생성기는 루트를 레지스터에 두지 않습니다. safepoint를 넘어 GC 참조를 담는 변수는 등록된 자기 스택 슬롯에 있습니다.
+- `nabic`의 코드 생성기는 safepoint 사이에서만 루트를 이런 사본으로 레지스터에 둡니다. safepoint마다 그 앞에서 등록된 word를 최신 값으로 맞추고, 그 뒤에는 word를 다시 읽습니다.
 
 **write barrier.** GC word가 있는 값을 GC 객체(힙 객체의 필드, 버퍼 원소, 코루틴 프레임 슬롯)에 저장할 때마다 [8.9.10](809-lowering-control.md#8910-write-barrier)의 barrier를 둡니다. 대상 객체의 `gc_flags & (UNLOGGED | CARDED)`를 검사하고, `UNLOGGED`이면 `nabi_gc_wb_slow(obj, slot, len)`(슬롯 주소와 저장하는 값의 크기)를 부르고, `CARDED`이면 쓴 슬롯이 걸치는 card 바이트에 `1`을 저장합니다. card 바이트는 `card_table + ((slot - obj) >> 9)`에 있고, card table의 주소는 헤더 바로 앞 word에 있습니다. barrier와 그 저장 사이에는 safepoint가 없습니다. 방금 할당한 객체에 다음 safepoint 전에 하는 저장, static에 하는 저장, raw 메모리에 하는 저장, GC word가 없는 값의 저장에는 필요 없습니다. barrier는 저장하는 값의 헤더를 읽지 않습니다.
 
-수집기는 컴파일된 코드에 이 밖의 것을 요구하지 않습니다([7.4.1](../007-runtime/704-barriers-and-roots.md#741-루트-추적-컴파일러가-직접-내보내는-shadow-stack)). stack map도 register map도 없습니다.
+수집기는 컴파일된 코드에 이 밖의 것을 요구하지 않습니다([7.4.1](../007-runtime/704-barriers-and-roots.md#741-루트-추적-컴파일러가-직접-내보내는-shadow-stack)). 프레임은 루트 word 목록이거나 stack map이고([8.9.12](809-lowering-control.md#8912-shadow-stack-프레임)), register map은 없습니다.
 
 ## 8.11.7. safepoint와 poll
 

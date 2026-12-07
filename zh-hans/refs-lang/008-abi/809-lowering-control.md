@@ -368,6 +368,35 @@ store.ptr [frame + 2p], &desc
 store.ptr [t + 0], &frame
 ```
 
+在除 wasm32 以外的所有原生目标上，非 `--hot` 构建用栈映射而不是列表来描述帧。帧和描述符帧一样持有三个字：`prev`、`count` 和映射的地址。`count` 的最高位为 1，存放函数停在的安全点编号的按位取反（列表 0 时各位全为 1）。映射是由 `u16` 组成的只读数据，和描述符一样按内容命名：
+
+```
+[0]                版本 (1)
+[1]                n，列表的个数（至少 1）
+[2 .. 2 + n]       各列表的起点，以 u16 计，自映射起
+每个列表           count，然后是 count 个由两个 u16 组成的条目：
+                   offset  首个字相对帧的偏移，以字计（有符号）
+                   flags   bit 0 精确（MOVE），bit 1 安全点之后重新
+                           读取（RELOAD），bit 2..7 保留；
+                           高字节为首个字之后、标志相同的字数
+```
+
+没有精确位的字会固定它所指向的位置。读取方遇到不认识的保留位时停止：以后的版本可能指明寄存器。每个安全点（调用；对 `extern "C"` 调用则是其原生窗口的起点，[8.4.10](804-safepoint.md#8410-原生调用)）都有一个列表，相同的列表合并为一个。有多个列表时，每个安全点先把自己列表编号的按位取反存入 `count`，除非到达该处的每条路径都已留下这个编号。同一循环中的安全点共用一个列表（字仅在每个安全点都精确时才精确），其编号在进入循环处存入，循环本身不再存储。
+
+```
+; the same frame with a stack map; a pointer into x is live across g
+; map: 1, 2, 4, 9,  2, x', MOVE | RELOAD, y', MOVE | RELOAD,  2, x', RELOAD, y', MOVE | RELOAD
+; (x' = (x - frame) / p, y' = (y - frame) / p)
+store.ptr [frame + 0], load.ptr [t + 0]
+store.usize [frame + p], !0                ; a stack map, at list 0
+store.ptr [frame + 2p], &map
+store.ptr [t + 0], &frame
+call f                                     ; list 0: x and y exact
+load.ptr r, [x]                            ; read again: the collector may have moved it
+store.usize [frame + p], !1
+call g                                     ; list 1: x pinned, y exact
+```
+
 `t` 是 [8.3.8](803-tls-slots.md#838-编译器生成的形式) 中线程局部块 `nabi_tls` 的地址（[8.7.7](807-code-generation.md#877-tls-访问)）；影子栈头是其偏移 0 处的槽。错误返回同样是普通的 `return`（[8.9.6](#896-try--catch--finally基于值的分支)），因此经过同一次解除链接。链接也可以比示例中更晚，只要在每条路径的第一个安全点之前即可（[8.4.7](804-safepoint.md#847-安全点不变式)）；此时只有已链接的路径上的返回才会解除链接。只有当函数持有 GC 引用且能到达安全点时，才需要栈帧（[8.4.2](804-safepoint.md#842-生成位置)）。对从不返回的函数（panic）的调用，以及对既不分配也不阻塞的运行时函数（[8.5.2](805-extern-symbols.md#不是安全点的函数)）的调用，不计在内。
 
 ## 8.9.13. 索引

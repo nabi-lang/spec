@@ -30,7 +30,7 @@ executable
 |-------|-----------------|
 | nabi-mir → 优化后的 nabi-mir | `-O0` 以上的内联与简化（8.7.3） |
 | nabi-mir → LIR | 一切不依赖指令集的内容：每个值的布局（8.8）、调用约定（[8.6](806-calling-convention.md)）、影子栈帧、分配快速路径、写屏障、安全点轮询（8.9）、溢出与边界检查及其 panic 消息 |
-| LIR → 机器码 | 某一指令集（`x86_64`、`aarch64`、i686、armv7、riscv64、riscv32、powerpc64le、s390x、wasm32）的指令；在 `-O0` 以上，还决定哪些值放在寄存器中 |
+| LIR → 机器码 | 某一指令集（`x86_64`、`aarch64`、i686、armv7、riscv64、riscv32、powerpc64le、s390x、wasm32）的指令；在 `-O0` 以上，还决定哪些值放在寄存器中；影子栈帧的栈映射（[8.9.12](809-lowering-control.md#8912-影子栈帧)） |
 | 机器码 → 目标文件 | 容器格式（Mach-O、ELF、COFF、wasm 目标文件）及其重定位、栈展开信息，以及使用 `-g` 时的调试信息（[9.9.6](../009-tools/909-debug-tools.md#996-调试器集成gdb--lldb)） |
 | 目标文件 → 可执行文件 | `nabic` 的链接器；`NABI_CC` 可以替换它（[9.2.14](../009-tools/902-aot-pipeline.md#9214-链接可执行文件)） |
 

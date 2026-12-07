@@ -368,6 +368,35 @@ store.ptr [frame + 2p], &desc
 store.ptr [t + 0], &frame
 ```
 
+在 wasm32 以外的所有原生目標上，非 `--hot` 建置以堆疊映射而不是清單來描述框架。框架和描述子框架一樣容納三個字組：`prev`、`count` 與映射的位址。`count` 的最高位元為 1，存放函式停在的安全點編號的位元反相（清單 0 時位元全為 1）。映射是由 `u16` 組成的唯讀資料，和描述子一樣依內容命名：
+
+```
+[0]                版本 (1)
+[1]                n，清單的個數（至少 1）
+[2 .. 2 + n]       各清單的起點，以 u16 計，自映射起
+每個清單           count，接著是 count 個由兩個 u16 組成的項目：
+                   offset  首個字組相對框架的偏移，以字組計（有號）
+                   flags   bit 0 精確（MOVE），bit 1 安全點之後重新
+                           讀取（RELOAD），bit 2..7 保留；
+                           高位元組為首個字組之後、旗標相同的字組數
+```
+
+沒有精確位元的字組會釘選它所指向的位置。讀取方遇到不認得的保留位元時停止：之後的版本可能指明暫存器。每個安全點（呼叫；對 `extern "C"` 呼叫則是其原生視窗的起點，[8.4.10](804-safepoint.md#8410-原生呼叫)）都有一個清單，相同的清單合併為一個。有多個清單時，每個安全點先把自己清單編號的位元反相存入 `count`，除非到達該處的每條路徑都已留下這個編號。同一迴圈中的安全點共用一個清單（字組僅在每個安全點都精確時才精確），其編號在進入迴圈處存入，迴圈本身不再存放。
+
+```
+; the same frame with a stack map; a pointer into x is live across g
+; map: 1, 2, 4, 9,  2, x', MOVE | RELOAD, y', MOVE | RELOAD,  2, x', RELOAD, y', MOVE | RELOAD
+; (x' = (x - frame) / p, y' = (y - frame) / p)
+store.ptr [frame + 0], load.ptr [t + 0]
+store.usize [frame + p], !0                ; a stack map, at list 0
+store.ptr [frame + 2p], &map
+store.ptr [t + 0], &frame
+call f                                     ; list 0: x and y exact
+load.ptr r, [x]                            ; read again: the collector may have moved it
+store.usize [frame + p], !1
+call g                                     ; list 1: x pinned, y exact
+```
+
 `t` 是 [8.3.8](803-tls-slots.md#838-編譯器發出的形式) 中執行緒區域區塊 `nabi_tls` 的位址（[8.7.7](807-code-generation.md#877-tls-存取)）；影子堆疊的開頭是它在偏移 0 的槽位。錯誤回傳也是一般的 `return`（[8.9.6](#896-try--catch--finally以值為基礎的分支)），因此它經過相同的解開。連上也可以比圖示更晚，在每條路徑的第一個安全點之前（[8.4.7](804-safepoint.md#847-安全點不變條件)）；此時只有已連上之路徑的回傳才會解開。函式只有在容納 GC 參照、而且可能到達安全點時（[8.4.2](804-safepoint.md#842-發出位置)）才需要框架。對永不回傳之函式（panic）以及既不配置記憶體也不阻塞之執行環境函式（[8.5.2](805-extern-symbols.md#不是安全點的函式)）的呼叫不算在內。
 
 ## 8.9.13. 索引

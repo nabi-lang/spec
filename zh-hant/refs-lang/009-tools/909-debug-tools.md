@@ -548,7 +548,7 @@ perf report --stdio | nabi demangle
 | `NABIR_GC_LOG=1`           | 每次回收在 stderr 印出一行：種類（minor / full）、暫停時間、標記數量與清除結果（存活位元組 之前 -> 之後），然後是以微秒表示的暫停各部分（到達安全點的時間、標記、清除、疏散）、執行緒數量，以及自回收器啟動以來的時間。並行的完整回收分別記錄其開始暫停（一次 minor 回收；其標記數量是 minor 的）與其結束暫停。到達安全點的時間是從停止請求到其他每個執行緒都靜止下來的等待時間：數值很長表示有執行緒拖住了停止，而不是回收很慢 |
 | `NABIR_GC_STATS=1`         | 結束時在 stderr 印出回收次數（minor / full）、暫停時間與回收器的 CPU 時間。第二行給出區塊數量 / 常駐大小 / 疏散次數 / 移動的位元組，第三行給出完整暫停、並行標記（以及由配置在暫停中完成的那些）、並行標記的 CPU 時間（標記執行緒與輔助執行緒的）與標記協助（[7.5.4](../007-runtime/705-concurrent-collection.md#754-配置與回收)）。然後是每種執行過的暫停（minor、full、並行開始、並行結束、疏散開始、疏散結束）一行：次數、p50 / p90 / p99（誤差在八分之一以內，來自直方圖）、最長與總暫停時間、最長與總到達安全點時間 |
 | `NABIR_GC_CONCURRENT=auto\|always\|off` | 完整回收的並行標記。`auto` 在老物件達 32 MiB 以上，或設定了暫停目標時適用（[7.5](../007-runtime/705-concurrent-collection.md)） |
-| `NABIR_GC_EVAC=always`     | 測試用。每次完整回收都進行疏散（[7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)），並在每次並行標記之後進行一次並行疏散 |
+| `NABIR_GC_EVAC=always\|poison` | 測試用。每次完整回收都進行疏散（[7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)），並在每次並行標記之後進行一次並行疏散。`poison` 還讓每次 `NABIR_GC_STRESS` 回收都成為完整回收，並以 `0xa5` 填滿被移動物件在可用行中留下的位元組 |
 | `NABIR_GC_CONCURRENT_EVAC=on\|off` | 以 `-C gc-load-barrier` 建置之程式中的並行疏散（預設 `on`）；`off` 只在 stop-the-world 的完整回收中疏散（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)） |
 | `NABIR_GC_YOUNG=<bytes>`   | 年輕代預算：兩次回收之間確切交出的位元組數（預設：每個配置中的執行緒 8 MiB，介於 32 MiB 到 128 MiB；若老位元組更多，則與老位元組一樣多，最多 128 MiB）（[7.2.8](../007-runtime/702-allocation.md#728-gc-觸發)） |
 | `NABIR_GC_WORKERS=<n>`     | 在 stop-the-world 暫停中於回收器旁、在並行標記中於標記執行緒旁一起標記，並在疏散後修正參照的輔助執行緒（預設：第一個之外每個上線的 CPU 一個，最多 7 個；`0`：無）（[7.3.3](../007-runtime/703-gc-algorithm.md#733-標記步驟)） |

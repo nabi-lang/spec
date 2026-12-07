@@ -30,7 +30,7 @@ All steps run inside `nabic`. The code examples of 8.8 through 8.10 are pseudo-c
 |-------|-----------------|
 | nabi-mir → optimized nabi-mir | Inlining and simplification above `-O0` (8.7.3) |
 | nabi-mir → LIR | Everything that does not depend on the instruction set: the layout of every value (8.8), the calling convention ([8.6](806-calling-convention.md)), shadow stack frames, allocation fast paths, write barriers, safepoint polls (8.9), overflow and bounds checks and their panic messages |
-| LIR → machine code | The instructions of one instruction set (`x86_64`, `aarch64`, i686, armv7, riscv64, riscv32, powerpc64le, s390x, wasm32); above `-O0`, which values live in registers |
+| LIR → machine code | The instructions of one instruction set (`x86_64`, `aarch64`, i686, armv7, riscv64, riscv32, powerpc64le, s390x, wasm32); above `-O0`, which values live in registers; the stack maps of shadow stack frames ([8.9.12](809-lowering-control.md#8912-shadow-stack-frame)) |
 | machine code → object | The container (Mach-O, ELF, COFF, wasm object) with its relocations, unwind information and, with `-g`, debug information ([9.9.6](../009-tools/909-debug-tools.md#996-debugger-integration-gdb--lldb)) |
 | objects → executable | `nabic`'s linker; `NABI_CC` overrides it ([9.2.14](../009-tools/902-aot-pipeline.md#9214-linking-for-executables)) |
 

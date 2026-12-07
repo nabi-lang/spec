@@ -30,7 +30,7 @@ executable
 |-------|-----------------|
 | nabi-mir → 最佳化後的 nabi-mir | `-O0` 以上的內嵌與簡化（8.7.3） |
 | nabi-mir → LIR | 一切與指令集無關的事：每個值的配置（8.8）、呼叫慣例（[8.6](806-calling-convention.md)）、影子堆疊框架、配置的快速路徑、寫入屏障、安全點輪詢（8.9）、溢位與邊界檢查及其 panic 訊息 |
-| LIR → 機器碼 | 單一指令集（`x86_64`、`aarch64`、i686、armv7、riscv64、riscv32、powerpc64le、s390x、wasm32）的指令；在 `-O0` 以上，哪些值放在暫存器中 |
+| LIR → 機器碼 | 單一指令集（`x86_64`、`aarch64`、i686、armv7、riscv64、riscv32、powerpc64le、s390x、wasm32）的指令；在 `-O0` 以上，哪些值放在暫存器中；影子堆疊框架的堆疊映射（[8.9.12](809-lowering-control.md#8912-影子堆疊框架)） |
 | 機器碼 → 目的檔 | 容器（Mach-O、ELF、COFF、wasm 目的檔），包含其重定位、展開資訊，以及有 `-g` 時的偵錯資訊（[9.9.6](../009-tools/909-debug-tools.md#996-偵錯工具整合gdb--lldb)） |
 | 目的檔 → 執行檔 | `nabic` 的連結器；`NABI_CC` 會覆寫它（[9.2.14](../009-tools/902-aot-pipeline.md#9214-連結執行檔)） |
 
