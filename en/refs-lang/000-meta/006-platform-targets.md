@@ -105,12 +105,17 @@ The targets below are built in, but not yet tested on the hardware they are for,
 | `powerpc64le-unknown-linux-gnu` (IBM Power) | tested under qemu-user; not yet on POWER hardware | none |
 | `s390x-unknown-linux-gnu` (IBM Z; big-endian) | tested under qemu-user; not yet on IBM Z | none |
 | `riscv32imac-unknown-none-elf` (RISC-V embedded, no operating system) | tested under qemu-riscv32; not yet on a board | none |
+| `x86_64-apple-darwin` (Intel Macs) | tested under Rosetta 2 on Apple Silicon Macs; not yet on an Intel Mac | `aarch64-apple-darwin`, on an Apple Silicon Mac |
 
 Their code stays in the toolchain while they are tested. The maintainers build them with `NABI_IN_PROGRESS_TARGETS=1` in the environment, which lets `--target` and `--print target-list` take them. It is a switch for testing the toolchain, not part of Nabi: it promises nothing, and may change or go away in any release. What this page says of these targets describes them as they build now.
 
 ### `riscv32imac-unknown-none-elf`
 
 `riscv32imac-unknown-none-elf` has no operating system. A program links with the runtime and no C library into one static image, and runs on one thread: as on `wasm32-wasip2`, `thread::spawn` panics and `thread::Builder::spawn` throws `Unsupported`. Files, processes, sockets and C library functions are not there, and a program that uses them does not link; there are no environment variables (setting one throws `Unsupported`), and `random` panics for want of an entropy source. The runtime brings the image's entry point `_start` and its heap; `_start` takes the arguments from the initial stack as a Linux process starts, sets up the TLS block and calls `main`. Memory, output, time and the program's end come from four board functions: `nabi_bare_morecore(len)`, `nabi_bare_write(fd, ptr, len)`, `nabi_bare_clock_ns(realtime)` and `nabi_bare_exit(code)`. Its own definitions of `_start` and of these are weak and make Linux system calls, which is how `qemu-riscv32` runs the image in user mode; a board defines its own, and its startup sets up `sp` and `gp` and calls `nabir_bare_start(null)` (no arguments). Floating point, 64-bit division and the math functions come from the runtime (compiler_builtins), so results of `exp`, `ln` and the like may differ from glibc's in the last bit.
+
+### `x86_64-apple-darwin`
+
+`x86_64-apple-darwin` builds for Intel Macs, macOS 10.12 and later (`MACOSX_DEPLOYMENT_TARGET` raises the version). Its objects are `x86_64` Mach-O, with a compact unwind entry for each function, and the C calling convention is the System V one as Apple uses it ([8.6.3](../008-abi/806-calling-convention.md)). Thread-locals, the runtime's TLS block among them, are thread-local variable descriptors, which dyld resolves on a thread's first use. Nabi's linker links an executable against `libSystem` of the macOS SDK, as for `aarch64-apple-darwin`, and signs it ad hoc; `--crate-type=cdylib` and `--crate-type=plugin` link too ([9.3.3](../009-tools/903-package-archive.md#933-static-and-shared-libraries)). The baseline CPU is `x86-64` (SSE2, 0.6.4). The REPL does not run there. On an Apple Silicon Mac, Rosetta 2 runs its executables, and the maintainers run its corpora at `-O0` and `-O2` there; it moves to 0.6.1 once they run on an Intel Mac.
 
 ## 0.6.3. Not supported
 
@@ -122,7 +127,6 @@ Every other target is not supported. `--target` with its name is an unknown targ
 | `armv7-linux-androideabi` (32-bit Android) | none; `aarch64-linux-android` is in progress (0.6.2) |
 | `thumbv6m-none-eabi`, `thumbv7m-none-eabi`, `thumbv7em-none-eabi`, `thumbv7em-none-eabihf`, `thumbv8m.main-none-eabi`, `thumbv8m.main-none-eabihf` (Cortex-M) | none |
 | `x86_64-apple-ios` (iOS simulator on Intel Macs) | `aarch64-apple-ios-sim` (0.6.1), on an Apple Silicon Mac |
-| `x86_64-apple-darwin` (Intel Macs) | `aarch64-apple-darwin`, on an Apple Silicon Mac |
 
 ## 0.6.4. SIMD
 

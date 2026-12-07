@@ -105,12 +105,17 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | `powerpc64le-unknown-linux-gnu`(IBM Power) | qemu-user에서 테스트했고, POWER 하드웨어에서는 아직 안 함 | 없음 |
 | `s390x-unknown-linux-gnu`(IBM Z, big-endian) | qemu-user에서 테스트했고, IBM Z에서는 아직 안 함 | 없음 |
 | `riscv32imac-unknown-none-elf`(RISC-V 임베디드, 운영체제 없음) | qemu-riscv32에서 테스트했고, 보드에서는 아직 안 함 | 없음 |
+| `x86_64-apple-darwin`(Intel Mac) | Apple Silicon Mac의 Rosetta 2에서 테스트했고, Intel Mac에서는 아직 안 함 | Apple Silicon Mac에서 `aarch64-apple-darwin` |
 
 테스트하는 동안 이 타깃의 코드는 toolchain에 남습니다. 메인테이너는 환경에 `NABI_IN_PROGRESS_TARGETS=1`을 두고 이 타깃을 빌드합니다. 이것이 있으면 `--target`과 `--print target-list`가 이 타깃을 받습니다. toolchain을 테스트하기 위한 스위치이고 Nabi의 일부가 아닙니다. 아무것도 약속하지 않으며, 어느 릴리스에서든 바뀌거나 없어질 수 있습니다. 이 페이지가 이 타깃에 관해 말하는 내용은 지금 빌드되는 모습을 적은 것입니다.
 
 ### `riscv32imac-unknown-none-elf`
 
 `riscv32imac-unknown-none-elf`에는 운영체제가 없습니다. 프로그램은 C 라이브러리 없이 런타임과 함께 정적 이미지 하나로 링크되고, 스레드 하나로 실행됩니다. `wasm32-wasip2`와 마찬가지로 `thread::spawn`은 panic하고 `thread::Builder::spawn`은 `Unsupported`를 던집니다. 파일, 프로세스, 소켓, C 라이브러리 함수는 없으며, 이를 쓰는 프로그램은 링크되지 않습니다. 환경 변수는 없고(설정하면 `Unsupported`를 던짐), `random`은 엔트로피 소스가 없어 panic합니다. 런타임은 이미지의 진입점 `_start`와 힙을 갖춥니다. `_start`는 Linux 프로세스가 시작할 때처럼 초기 스택에서 인자를 얻고, TLS 블록을 마련한 뒤 `main`을 부릅니다. 메모리, 출력, 시간, 프로그램 종료는 보드 함수 네 개에서 얻습니다: `nabi_bare_morecore(len)`, `nabi_bare_write(fd, ptr, len)`, `nabi_bare_clock_ns(realtime)`, `nabi_bare_exit(code)`. 런타임이 직접 정의한 `_start`와 이 함수들은 weak이고 Linux 시스템 호출을 씁니다. `qemu-riscv32`가 user mode로 이미지를 실행하는 방식입니다. 보드는 자기 정의를 두며, 보드의 startup은 `sp`와 `gp`를 마련한 뒤 `nabir_bare_start(null)`을 부릅니다(인자 없음). 부동소수점, 64비트 나눗셈, 수학 함수는 런타임(compiler_builtins)에서 오므로 `exp`, `ln` 같은 함수의 결과가 glibc와 마지막 비트에서 다를 수 있습니다.
+
+### `x86_64-apple-darwin`
+
+`x86_64-apple-darwin`은 Intel Mac용이며, macOS 10.12 이상을 대상으로 빌드합니다(`MACOSX_DEPLOYMENT_TARGET`이 버전을 올립니다). 오브젝트는 `x86_64` Mach-O이고 함수마다 compact unwind 항목이 있으며, C 호출 규약은 Apple이 쓰는 System V 규약입니다([8.6.3](../008-abi/806-calling-convention.md)). 런타임의 TLS 블록을 포함한 스레드 지역 변수는 스레드 지역 변수 descriptor이며, 각 스레드에서 처음 쓸 때 dyld가 풀어 줍니다. Nabi의 링커는 `aarch64-apple-darwin`과 마찬가지로 macOS SDK의 `libSystem`에 맞춰 실행 파일을 링크하고 ad hoc 서명합니다. `--crate-type=cdylib`과 `--crate-type=plugin`도 링크합니다([9.3.3](../009-tools/903-package-archive.md#933-정적-라이브러리와-공유-라이브러리)). 기준 CPU는 `x86-64`(SSE2, 0.6.4)입니다. REPL은 이 타깃에서 실행되지 않습니다. Apple Silicon Mac에서는 Rosetta 2가 실행 파일을 실행하며, 메인테이너는 거기서 코퍼스를 `-O0`과 `-O2`로 실행합니다. Intel Mac에서 실행하면 0.6.1로 옮깁니다.
 
 ## 0.6.3. 지원 안 함
 
@@ -122,7 +127,6 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | `armv7-linux-androideabi`(32비트 Android) | 없음. `aarch64-linux-android`는 진행 중(0.6.2) |
 | `thumbv6m-none-eabi`, `thumbv7m-none-eabi`, `thumbv7em-none-eabi`, `thumbv7em-none-eabihf`, `thumbv8m.main-none-eabi`, `thumbv8m.main-none-eabihf`(Cortex-M) | 없음 |
 | `x86_64-apple-ios`(Intel Mac의 iOS 시뮬레이터) | Apple Silicon Mac에서 `aarch64-apple-ios-sim`(0.6.1) |
-| `x86_64-apple-darwin`(Intel Mac) | Apple Silicon Mac에서 `aarch64-apple-darwin` |
 
 ## 0.6.4. SIMD
 

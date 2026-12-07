@@ -96,7 +96,7 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 A variadic argument is one 8-byte stack slot, in order, as clang passes it on arm64 Apple (DarwinPCS): every variadic argument goes on the stack, none in registers. `VarArg` gives the slot: signed integers and `char` sign- or zero-extended as C's default argument promotions say, `bool` as `0` / `1`, `f32` promoted to `f64` and `f64` as its bits (so `%f` reads it), `Id<T>`, `Class`, `Sel` and `CPtr<T>` as their address; `CPtr::null()` passes nil, which ends `arrayWithObjects:`. A call passes at most 16 variadic arguments; more panic at run time with the method's name (pass an `NSArray`, or send more than once). Other value types (structs, `str`) do not implement `VarArg`: pass `ns(s)` for a string.
 
-A parameter `args: ...T` is an error that says to write `...` instead; a variadic method that `throws` is an error, since its `NSError **` would follow the `...` (drop the `throws` and pass the `NSError **` among the arguments). On a non-arm64 Apple target, which Nabi does not have, a variadic method is an error.
+A parameter `args: ...T` is an error that says to write `...` instead; a variadic method that `throws` is an error, since its `NSError **` would follow the `...` (drop the `throws` and pass the `NSError **` among the arguments). On `x86_64-apple-darwin` (in progress, [0.6.2](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin)), which passes variadic arguments in registers by type, a variadic method is an error, and `ffi::objc::import` leaves variadic methods out.
 
 ## 1.10.5. Ownership: `Id<T>`
 
@@ -200,7 +200,7 @@ dispatch_async(Queue::main(), Block::new_main_thread(|| { window.performClose(no
 
 ## 1.10.11. Lowering
 
-- Each method is a Nabi function calling an `extern "C"` declaration of `objc_msgSend` with the C signature `R (*)(id, SEL, A..)` (and a final `NSError **` for a throwing one), so the target's C ABI classifies arguments and results, struct results through the result pointer included. arm64 has one `objc_msgSend` for every return type. (x86_64's `objc_msgSend_stret` / `_fpret` are not needed: Nabi has no x86_64 Apple target.)
+- Each method is a Nabi function calling an `extern "C"` declaration of `objc_msgSend` with the C signature `R (*)(id, SEL, A..)` (and a final `NSError **` for a throwing one), so the target's C ABI classifies arguments and results, struct results through the result pointer included. arm64 has one `objc_msgSend` for every return type. On `x86_64-apple-darwin` a result the C ABI returns in memory is sent with `objc_msgSend_stret`, which takes the result's address first; `_fpret` is for `long double` results only, which Nabi has no type for.
 - A call of `sel_registerName("..")` / `objc_getRequiredClass("..")` with a string literal is compiled, on Mach-O, to a load of a static reference: `__TEXT,__objc_methname` holds the name and `__DATA,__objc_selrefs` (`S_LITERAL_POINTERS`, no dead strip) a pointer to it, which the runtime replaces with the registered selector at load; `__DATA,__objc_classrefs` holds a pointer to `_OBJC_CLASS_$_C`, bound by dyld from the framework's `.tbd` (`objc-classes`). An object that has either also has an `__objc_imageinfo` (version 0, flags `0x40`), and the linker keeps one per image. The generated methods use these calls, so no selector or class is looked up at run time.
 
 ## 1.10.12. Headers: `ffi::objc::import`
