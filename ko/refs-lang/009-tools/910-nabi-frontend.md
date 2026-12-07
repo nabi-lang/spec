@@ -1101,6 +1101,14 @@ nabi lsp
 
 `nabi lsp`는 표준 입출력으로 Language Server Protocol 서버를 실행합니다. VS Code, Vim, Emacs 같은 LSP 클라이언트가 호출하는 용도입니다. 에디터용 독립 바이너리 `nabils`도 같은 서버입니다. `.nabion` 버퍼는 구문만 검사합니다. 루트 파일이 둘 다 있는 패키지에서는 라이브러리의 모듈 트리가 닿는 파일을 라이브러리의 일부로 검사하고, 그 밖의 파일은 실행 파일의 일부로 검사합니다. 실행 파일은 라이브러리의 열린 버퍼를 봅니다. 기능 목록은 [9.9.13](909-debug-tools.md#9913-lsp-서버)에 있습니다. 검사는 백그라운드에서 돌고, 그동안 질의는 마지막으로 통과한 검사로 답합니다.
 
+### `nabi debug`: 디버그 어댑터
+
+```
+nabi debug [--debugger lldb|gdb] [--adapter <path>] [--check]
+```
+
+`nabi debug`는 lldb-dap이나 gdb 14+ 앞에서 표준 입출력으로 Debug Adapter Protocol 서버를 실행합니다. 편집기가 띄우며, launch 구성의 `program`은 먼저 빌드되는 `.nabi` 파일이나 패키지 디렉터리일 수 있습니다. `--check`는 띄울 디버거(`lldb <path>`)를 출력하고 끝납니다. [9.9.6](909-debug-tools.md#디버그-어댑터-nabi-debug)에서 정의합니다.
+
 ### `nabi fmt`: 포매터
 
 ```

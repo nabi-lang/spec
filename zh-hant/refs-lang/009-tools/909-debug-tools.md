@@ -468,6 +468,47 @@ cdb -c ".nvload $(nabic --print natvis)" my_binary.exe
 - 在 macOS 上，使用 lldb 或 Xcode 偵錯工具。
 - 在 Windows 上，使用 Visual Studio 偵錯工具或 WinDbg（它們讀取 PDB：函式、原始碼行、參數與區域變數）。
 
+### 偵錯配接器：`nabi debug`
+
+`nabi debug` 是一個在標準輸入輸出上通訊的 Debug Adapter Protocol（DAP）伺服器，由編輯器（VS Code、Zed、Neovim 的 nvim-dap 等）啟動。它本身不是偵錯工具：它啟動系統的偵錯配接器並原樣轉送協定，同時加上 Nabi 所需的部分。
+
+```
+nabi debug                      # 在 stdio 上提供服務
+nabi debug --debugger gdb       # 只用 gdb
+nabi debug --adapter <path>     # 用這個 lldb-dap 或 gdb
+nabi debug --check              # 印出將要啟動的偵錯工具後結束
+```
+
+- **偵錯工具。** 使用 `PATH` 上的 lldb-dap（LLVM 18 之前名為 lldb-vscode，也包括帶版本號的 `lldb-dap-<N>`），在 macOS 上還包括 `xcrun -f lldb-dap` 找到的那個；否則以 `gdb --interpreter=dap` 啟動 gdb 14 或更新版本。`--debugger lldb|gdb` 只使用其中一個。兩者都沒有時，`nabi debug` 說明應安裝什麼並以 1 結束。
+- **格式化器。** lldb 先執行 `nabic --print lldbinit` 給出的 `command script import` 行（`launch` 與 `attach` 的 `initCommands`），gdb 執行 `--print gdbinit` 給出的 `source` 行（[格式化器](#格式化器)）。lldb 還會得到 `enableAutoVariableSummaries`，因此沒有格式化器的結構體顯示其欄位（`{x:4, y:5}`）。在 lldb 下，持有值的 `T | none` 顯示該值（`7`），持有 none 的顯示 `none`。
+- **`launch`。** `program` 是帶偵錯資訊建置的執行檔、`.nabi` 檔案或套件目錄（相對於 `cwd`）。檔案或套件會先以 debug 設定檔執行 `nabi build -o <執行檔>`，後面附加 `buildArgs`（更多 `nabi build` 選項的陣列）；建置輸出寫到偵錯主控台，建置失敗則 `launch` 請求失敗。執行檔以絕對路徑傳給偵錯工具。`args`、`cwd`、`env`、`stopOnEntry` 以及偵錯工具自己的鍵原樣傳遞。`attach`（`pid`，或 lldb 的 `program` 加 `waitFor`）在載入格式化器後原樣傳遞。
+- **panic。** 配接器只提供一個例外篩選器 `panic`（預設開啟），取代偵錯工具自己的篩選器。每次 panic 在印出訊息之後、印出回溯之前呼叫執行期函式 `nabi_debug_panic`，此時全域變數 `nabi_debug_panic_message` 中存有 `panicked at <path:line:col>: <message>`（截斷到 1023 位元組，以 NUL 結尾，記錄第一個 panic 的執行緒）。偵錯工具有了目標後，配接器在 `nabi_debug_panic` 上設定中斷點，依 `setExceptionBreakpoints` 啟用或停用它，並把在那裡的停止回報為 `reason: "exception"`、`description: "panic"` 並附帶該文字的 `stopped` 事件；對該執行緒的 `exceptionInfo` 也回傳它（`exceptionId: "panic"`）。
+- **堆疊框架。** 框架名稱是偵錯資訊中的 Nabi 路徑（[上文](#dwarf-偵錯資訊)）；名稱中的 `_Y` 符號會被解修飾（9.9.3），Rust 雜湊會被去掉。執行期的框架（Rust 原始碼或沒有原始碼）標記為 `presentationHint: "subtle"`，其來源標記為 `deemphasize`，這樣編輯器顯示程式發生 panic 的 Nabi 框架。
+- **求值。** 請求轉交給偵錯工具。變數路徑（`p.x`）在兩者上都可求值；集合元素（`xs[1]`）只能透過 lldb 的格式化器求值。
+
+| | lldb（lldb-dap） | gdb 14+（DAP） |
+|---|---|---|
+| launch、attach、行中斷點與函式中斷點、step in / over / out | 是 | 是 |
+| `str`、`List`、`Dict` 及其他集合 | 摘要（`size=3`），元素作為子項 | 摘要，元素作為子項（映射的鍵與值交替作為子項） |
+| 結構體 | `{x:4, y:5}`，欄位作為子項 | 欄位作為子項 |
+| 和型別、列舉、`T \| none` | 作用中變體的名稱（`T \| none` 顯示其值），其欄位作為子項 | 作用中變體作為唯一的子項 |
+| 在 panic 處停止並給出訊息 | 是 | 是 |
+
+平台：Linux 上使用 lldb-dap 或 gdb，macOS 上使用 lldb-dap（Xcode 命令列工具內附）。在 Windows 上，偵錯資訊是 PDB 中的 CodeView，`nabi debug` 會啟動 `PATH` 上找到的 lldb-dap（LLVM 的），但未經驗證；那裡支援的偵錯工具是配合 [natvis](#格式化器) 檔案的 Visual Studio 與 WinDbg。
+
+編輯器擴充功能會啟動它：VS Code 的 `nabi` 偵錯類型（[nabi.vscode](https://github.com/nabi-lang/nabi.vscode)）為每個套件提供一個啟動設定，並用 F5 偵錯目前檔案所在的套件。
+
+```json
+{
+  "type": "nabi",
+  "request": "launch",
+  "name": "Debug app",
+  "program": "${workspaceFolder}",
+  "args": [],
+  "cwd": "${workspaceFolder}"
+}
+```
+
 ### panic 回溯
 
 `NABI_BACKTRACE=1` 或 `full` 會讓 panic 印出呼叫堆疊（[4.14.13](../004-functions/414-throws.md#41413-panic-與致命錯誤)）。它不需要 `-g`：執行環境從對執行環境之 panic 進入點（`nabi_panic`、`nabi_panic_at`、`nabi_panic_str`、`nabi_try_failed`）的呼叫開始，走訪 nabic 所發出之每個函式都保留的框架指標，並依 Nabi 的連結器寫進每個執行檔的函式表（`.nabi_symbols`、`__TEXT,__nabi_symbols`，或在 Windows 上是 `.rdata` 的一部分）為每個回傳位址命名：每個存活之 Nabi 函式的位址範圍、Nabi 路徑與其行表，依位址排序。執行環境的字組 `nabi_backtrace_symbols` 容納該表相對於它自己的偏移，因此該表不需要重定位。
@@ -750,4 +791,4 @@ Concrete .o files:
 
 ## 9.9.15. 總結
 
-上述工具是 Nabi 所搭配的標準工具（gdb、lldb、perf、Jupyter）以及 Nabi 自己的工具（`--emit`、`nabi demangle`、`nabi inspect`、LSP 伺服器）。前端 `nabi` 及其工具定義於 [9.10](910-nabi-frontend.md)，nabi-mir 檔案格式定義於 [9.11](911-mir-format.md)。
+上述工具是 Nabi 所搭配的標準工具（gdb、lldb、perf、Jupyter）以及 Nabi 自己的工具（`--emit`、`nabi demangle`、`nabi inspect`、LSP 伺服器、偵錯配接器 `nabi debug`）。前端 `nabi` 及其工具定義於 [9.10](910-nabi-frontend.md)，nabi-mir 檔案格式定義於 [9.11](911-mir-format.md)。

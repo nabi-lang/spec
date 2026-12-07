@@ -468,6 +468,47 @@ cdb -c ".nvload $(nabic --print natvis)" my_binary.exe
 - 在 macOS 上，使用 lldb 或 Xcode 调试器。
 - 在 Windows 上，使用 Visual Studio 调试器或 WinDbg（它们读取 PDB：函数、源代码行、参数和局部变量）。
 
+### 调试适配器：`nabi debug`
+
+`nabi debug` 是一个在标准输入输出上通信的 Debug Adapter Protocol（DAP）服务器，由编辑器（VS Code、Zed、Neovim 的 nvim-dap 等）启动。它本身不是调试器：它启动系统的调试适配器并原样转发协议，同时加上 Nabi 所需的部分。
+
+```
+nabi debug                      # 在 stdio 上提供服务
+nabi debug --debugger gdb       # 只用 gdb
+nabi debug --adapter <path>     # 用这个 lldb-dap 或 gdb
+nabi debug --check              # 打印将要启动的调试器后退出
+```
+
+- **调试器。** 使用 `PATH` 上的 lldb-dap（LLVM 18 之前名为 lldb-vscode，也包括带版本号的 `lldb-dap-<N>`），在 macOS 上还包括 `xcrun -f lldb-dap` 找到的那个；否则以 `gdb --interpreter=dap` 启动 gdb 14 或更高版本。`--debugger lldb|gdb` 只使用其中一个。两者都没有时，`nabi debug` 说明应安装什么并以 1 退出。
+- **格式化器。** lldb 先执行 `nabic --print lldbinit` 给出的 `command script import` 行（`launch` 和 `attach` 的 `initCommands`），gdb 执行 `--print gdbinit` 给出的 `source` 行（[格式化器](#格式化器)）。lldb 还会得到 `enableAutoVariableSummaries`，因此没有格式化器的结构体显示其字段（`{x:4, y:5}`）。在 lldb 下，持有值的 `T | none` 显示该值（`7`），持有 none 的显示 `none`。
+- **`launch`。** `program` 是带调试信息构建的可执行文件、`.nabi` 文件或包目录（相对于 `cwd`）。文件或包会先以 debug 配置执行 `nabi build -o <可执行文件>`，后面附加 `buildArgs`（更多 `nabi build` 选项的数组）；构建输出写到调试控制台，构建失败则 `launch` 请求失败。可执行文件以绝对路径传给调试器。`args`、`cwd`、`env`、`stopOnEntry` 以及调试器自己的键原样传递。`attach`（`pid`，或 lldb 的 `program` 加 `waitFor`）在加载格式化器后原样传递。
+- **panic。** 适配器只提供一个异常过滤器 `panic`（默认开启），取代调试器自己的过滤器。每次 panic 在打印消息之后、打印回溯之前调用运行时函数 `nabi_debug_panic`，此时全局变量 `nabi_debug_panic_message` 中存有 `panicked at <path:line:col>: <message>`（截断到 1023 字节，以 NUL 结尾，记录第一个 panic 的线程）。调试器有了目标后，适配器在 `nabi_debug_panic` 上设置断点，按 `setExceptionBreakpoints` 启用或停用它，并把在那里的停止报告为 `reason: "exception"`、`description: "panic"` 并附带该文本的 `stopped` 事件；对该线程的 `exceptionInfo` 也返回它（`exceptionId: "panic"`）。
+- **栈帧。** 帧名是调试信息中的 Nabi 路径（[上文](#dwarf-调试信息)）；名称中的 `_Y` 符号会被还原（9.9.3），Rust 哈希会被去掉。运行时的帧（Rust 源码或没有源码）标记为 `presentationHint: "subtle"`，其源标记为 `deemphasize`，这样编辑器显示程序发生 panic 的 Nabi 帧。
+- **求值。** 请求转交给调试器。变量路径（`p.x`）在两者上都可求值；集合元素（`xs[1]`）只能通过 lldb 的格式化器求值。
+
+| | lldb（lldb-dap） | gdb 14+（DAP） |
+|---|---|---|
+| launch、attach、行断点和函数断点、step in / over / out | 是 | 是 |
+| `str`、`List`、`Dict` 及其他集合 | 摘要（`size=3`），元素作为子项 | 摘要，元素作为子项（映射的键和值交替作为子项） |
+| 结构体 | `{x:4, y:5}`，字段作为子项 | 字段作为子项 |
+| 和类型、枚举、`T \| none` | 活动变体的名称（`T \| none` 显示其值），其字段作为子项 | 活动变体作为唯一的子项 |
+| 在 panic 处停止并给出消息 | 是 | 是 |
+
+平台：Linux 上使用 lldb-dap 或 gdb，macOS 上使用 lldb-dap（Xcode 命令行工具自带）。在 Windows 上，调试信息是 PDB 中的 CodeView，`nabi debug` 会启动 `PATH` 上找到的 lldb-dap（LLVM 的），但未经验证；那里支持的调试器是配合 [natvis](#格式化器) 文件的 Visual Studio 和 WinDbg。
+
+编辑器扩展会启动它：VS Code 的 `nabi` 调试类型（[nabi.vscode](https://github.com/nabi-lang/nabi.vscode)）为每个包提供一个启动配置，并用 F5 调试当前文件所在的包。
+
+```json
+{
+  "type": "nabi",
+  "request": "launch",
+  "name": "Debug app",
+  "program": "${workspaceFolder}",
+  "args": [],
+  "cwd": "${workspaceFolder}"
+}
+```
+
 ### panic 栈回溯
 
 `NABI_BACKTRACE=1` 或 `full` 使 panic 打印调用栈（[4.14.13](../004-functions/414-throws.md#41413-panic-与致命错误)）。它不需要 `-g`：运行时从对运行时 panic 入口点（`nabi_panic`、`nabi_panic_at`、`nabi_panic_str`、`nabi_try_failed`）的调用开始，沿着 nabic 生成的每个函数都保留的帧指针遍历，并根据 Nabi 的链接器写入每个可执行文件的函数表（`.nabi_symbols`、`__TEXT,__nabi_symbols`，或在 Windows 上作为 `.rdata` 的一部分）为每个返回地址命名：该表按地址排序，记录每个存活 Nabi 函数的地址范围、Nabi 路径及其行表。运行时的字 `nabi_backtrace_symbols` 保存该表相对于自身的偏移，因此该表不需要重定位。
@@ -750,4 +791,4 @@ Concrete .o files:
 
 ## 9.9.15. 总结
 
-上述工具既包括 Nabi 能够配合使用的标准工具（gdb、lldb、perf、Jupyter），也包括 Nabi 自己的工具（`--emit`、`nabi demangle`、`nabi inspect`、LSP 服务器）。前端 `nabi` 及其工具在 [9.10](910-nabi-frontend.md) 中定义，nabi-mir 文件格式在 [9.11](911-mir-format.md) 中定义。
+上述工具既包括 Nabi 能够配合使用的标准工具（gdb、lldb、perf、Jupyter），也包括 Nabi 自己的工具（`--emit`、`nabi demangle`、`nabi inspect`、LSP 服务器、调试适配器 `nabi debug`）。前端 `nabi` 及其工具在 [9.10](910-nabi-frontend.md) 中定义，nabi-mir 文件格式在 [9.11](911-mir-format.md) 中定义。

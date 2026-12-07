@@ -1059,6 +1059,14 @@ nabi lsp
 
 `nabi lsp` runs the Language Server Protocol server on standard input and output. It is invoked by LSP clients such as VS Code, Vim and Emacs. The standalone editor binary `nabils` is the same server. `.nabion` buffers are checked for syntax only. In a package with both root files, a file the library's module tree reaches is checked as part of the library, any other as part of the executable, which sees the library's open buffers. The features are listed in [9.9.13](909-debug-tools.md#9913-lsp-server); checks run in the background and queries answer from the last good check meanwhile.
 
+### `nabi debug`: debug adapter
+
+```
+nabi debug [--debugger lldb|gdb] [--adapter <path>] [--check]
+```
+
+`nabi debug` runs the Debug Adapter Protocol server on standard input and output, in front of lldb-dap or gdb 14+. Editors invoke it; a launch configuration's `program` may be a `.nabi` file or a package directory, built first. `--check` prints the debugger it would run (`lldb <path>`) and exits. Defined in [9.9.6](909-debug-tools.md#debug-adapter-nabi-debug).
+
 ### `nabi fmt`: formatter
 
 ```

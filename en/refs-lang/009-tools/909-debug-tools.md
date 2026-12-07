@@ -468,6 +468,47 @@ Each platform's native debugger handles Nabi binaries.
 - On macOS, use lldb or the Xcode debugger.
 - On Windows, use the Visual Studio debugger or WinDbg (they read the PDB: functions, source lines, parameters and locals).
 
+### Debug adapter: `nabi debug`
+
+`nabi debug` is a Debug Adapter Protocol (DAP) server on standard input and output, for editors (VS Code, Zed, Neovim's nvim-dap and others). It is not a debugger of its own: it starts the system's debug adapter and passes the protocol through, adding what Nabi needs.
+
+```
+nabi debug                      # serve on stdio
+nabi debug --debugger gdb       # gdb only
+nabi debug --adapter <path>     # this lldb-dap or gdb
+nabi debug --check              # print the debugger it would run, then exit
+```
+
+- **The debugger.** lldb-dap (named lldb-vscode before LLVM 18; also a versioned `lldb-dap-<N>`) on `PATH`, on macOS also the one `xcrun -f lldb-dap` finds; else gdb 14 or later, run as `gdb --interpreter=dap`. `--debugger lldb|gdb` takes only that one. With neither, `nabi debug` exits with 1 and says what to install.
+- **Formatters.** lldb runs the `command script import` line of `nabic --print lldbinit` first (the `initCommands` of `launch` and `attach`), gdb the `source` line of `--print gdbinit` ([formatters](#formatters)). lldb also gets `enableAutoVariableSummaries`, so a struct with no formatter shows its fields (`{x:4, y:5}`). Under lldb a `T | none` that holds a value shows the value (`7`), one that holds none `none`.
+- **`launch`.** `program` is an executable built with debug information, a `.nabi` file or a package directory (relative to `cwd`). A file or a package is built first with `nabi build -o <executable>` in the debug profile, with `buildArgs` (an array of more `nabi build` options) after; the build's output goes to the debug console, and a failed build fails the `launch` request. The executable is passed on as an absolute path. `args`, `cwd`, `env`, `stopOnEntry` and the debugger's own keys pass through. `attach` (`pid`, or lldb's `program` with `waitFor`) passes through with the formatters loaded.
+- **Panics.** The adapter offers one exception filter, `panic` (on by default), in place of the debugger's own. Every panic calls the runtime function `nabi_debug_panic` after printing its message and before its backtrace, with the global `nabi_debug_panic_message` holding `panicked at <path:line:col>: <message>` (cut at 1023 bytes, NUL-terminated; the first panicking thread's). The adapter sets a breakpoint on `nabi_debug_panic` once the debugger has a target, enables or disables it by `setExceptionBreakpoints`, and reports a stop there as `stopped` with `reason: "exception"`, `description: "panic"` and the text; `exceptionInfo` on that thread returns it (`exceptionId: "panic"`).
+- **Stack frames.** Frame names are the Nabi paths of the debug information ([above](#dwarf-debug-information)); a `_Y` symbol in a name is demangled (9.9.3) and a Rust hash dropped. Frames of the runtime (Rust source, or no source) are marked `presentationHint: "subtle"` with their source `deemphasize`, so an editor shows the Nabi frame where the program panicked.
+- **Evaluate.** Requests pass to the debugger. A variable path (`p.x`) evaluates on both; an element of a collection (`xs[1]`) through lldb's formatters only.
+
+| | lldb (lldb-dap) | gdb 14+ (DAP) |
+|---|---|---|
+| launch, attach, line and function breakpoints, step in / over / out | yes | yes |
+| `str`, `List`, `Dict` and the other collections | summary (`size=3`), elements as children | summary, elements as children (a map's keys and values as alternating children) |
+| structs | `{x:4, y:5}`, fields as children | fields as children |
+| sums, enums, `T \| none` | the active variant's name (a `T \| none`'s value), its fields as children | the active variant as the one child |
+| panic stops with the message | yes | yes |
+
+Platforms: Linux, with lldb-dap or gdb, and macOS, with lldb-dap (the Xcode command line tools have it). On Windows, where the debug information is CodeView in a PDB, `nabi debug` runs an lldb-dap found on `PATH` (LLVM's), untested; Visual Studio and WinDbg with the [natvis](#formatters) file are the supported debuggers there.
+
+The editor extensions start it: VS Code's `nabi` debug type ([nabi.vscode](https://github.com/nabi-lang/nabi.vscode)) offers a launch configuration per package and debugs the active file's package with F5.
+
+```json
+{
+  "type": "nabi",
+  "request": "launch",
+  "name": "Debug app",
+  "program": "${workspaceFolder}",
+  "args": [],
+  "cwd": "${workspaceFolder}"
+}
+```
+
 ### Panic backtraces
 
 `NABI_BACKTRACE=1` or `full` makes a panic print the call stack ([4.14.13](../004-functions/414-throws.md#41413-panics-and-fatal-errors)). It needs no `-g`: the runtime walks the frame pointers every function nabic emits keeps, from the call into the panic entry points of the runtime (`nabi_panic`, `nabi_panic_at`, `nabi_panic_str`, `nabi_try_failed`), and names each return address from a function table that Nabi's linker writes into every executable (`.nabi_symbols`, `__TEXT,__nabi_symbols`, or part of `.rdata` on Windows): each live Nabi function's address range and Nabi path, sorted by address, and its line table. The runtime's word `nabi_backtrace_symbols` holds the table's offset from itself, so the table needs no relocation.
@@ -750,4 +791,4 @@ This gives an at-a-glance view of what the package exposes externally.
 
 ## 9.9.15. Summary
 
-The tools above are the standard tools Nabi works with (gdb, lldb, perf, Jupyter) and Nabi's own (`--emit`, `nabi demangle`, `nabi inspect`, the LSP server). The front end `nabi` and its tools are defined in [9.10](910-nabi-frontend.md), the nabi-mir file format in [9.11](911-mir-format.md).
+The tools above are the standard tools Nabi works with (gdb, lldb, perf, Jupyter) and Nabi's own (`--emit`, `nabi demangle`, `nabi inspect`, the LSP server, the debug adapter `nabi debug`). The front end `nabi` and its tools are defined in [9.10](910-nabi-frontend.md), the nabi-mir file format in [9.11](911-mir-format.md).
