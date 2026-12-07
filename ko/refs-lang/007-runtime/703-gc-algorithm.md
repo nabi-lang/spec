@@ -30,7 +30,7 @@ sweep은 비밀 버퍼(`WIPE`, [7.1.2](701-object-layout.md#712-메모리-공간
 full 수집은 단편화된 block의 산 객체를 다른 block으로 옮길 수 있습니다.
 
 - 후보는 직전 sweep이 남긴 line 상태를 보고 고릅니다. 절반 이하로 찬 block이 후보입니다. 그 뒤에 나눠 준 line은 차 있는 것으로 셉니다. 그 객체가 살아 있는지 아직 모르기 때문입니다. 단편화가 임계값을 넘었을 때만 옮깁니다.
-- 옮긴 객체의 옛 자리에는 forwarding pointer를 남깁니다. 같은 수집 안에서 모든 정밀 참조를 새 위치로 고칩니다.
+- 옮긴 객체의 옛 자리에는 forwarding pointer를 남깁니다. 같은 수집 안에서 모든 정밀 참조를 새 위치로 고칩니다. 참조를 고치는 일은 도우미 스레드 `NABIR_GC_WORKERS`개도 block 단위로 나눠 맡으며, 참조 word 하나는 스레드 하나만 고칩니다.
 - 다음 객체는 옮기지 않습니다. 루트가 직접 가리키는 객체([7.4.1](704-barriers-and-roots.md#루트가-가리키는-객체는-옮기지-않음)), 모호한 word(`AMBIGUOUS`: type id `2` buffer, untagged `union`)가 가리키는 객체, `PINNED` / `NOMOVE` 객체, LOS 객체.
 - 다음 사이클의 할당 예산을 넘는 빈 block은 OS에 돌려줍니다.
 - 테스트용 설정 `NABIR_GC_EVAC=always`를 쓰면 full 수집마다 evacuation을 합니다([9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)).
@@ -54,7 +54,7 @@ nursery 공간은 따로 없습니다. 세대는 헤더의 `STICKY` 비트([8.1.
 2. 도달한 객체마다 헤더의 `MARK`를 켜고, 객체가 걸친 line을 표시하고, `type_id`의 [ScanTable](../008-abi/802-scan-table.md)로 자식을 따라갑니다.
 3. 큐가 비면 끝납니다.
 
-stop-the-world 일시 정지에서는 큐에 나눌 만큼 쌓이면 mark를 여러 스레드에서 합니다(도우미 스레드 `NABIR_GC_WORKERS`개, [9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)). 스레드마다 자기 스택에서 mark하고 공유 풀로 일을 주고받습니다. `MARK`는 atomic `fetch_or`로 켜므로 객체마다 한 번만 훑고, block의 young line은 한 스레드가 파싱하는 동안 다른 스레드가 기다립니다. 동시 mark([7.5](705-concurrent-collection.md))는 marker 스레드와 그것을 돕는 스레드에서 돕니다.
+stop-the-world 일시 정지에서는 큐에 나눌 만큼 쌓이면 mark를 여러 스레드에서 합니다(도우미 스레드 `NABIR_GC_WORKERS`개, [9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)). 스레드마다 자기 스택에서 mark하고 공유 풀로 일을 주고받습니다. `MARK`는 atomic `fetch_or`로 켜므로 객체마다 한 번만 훑고, block의 young line은 한 스레드가 파싱하는 동안 다른 스레드가 기다립니다. 동시 mark([7.5](705-concurrent-collection.md))는 marker 스레드, 그 옆의 같은 도우미 스레드, 그것을 돕는 mutator에서 돕니다.
 
 ScanTable은 `nabi_gc_register_type`([8.5.1](../008-abi/805-extern-symbols.md#851-gc-영역))으로 등록합니다.
 

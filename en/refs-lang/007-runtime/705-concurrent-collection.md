@@ -18,8 +18,8 @@ An unset or empty variable has its default. A value outside those listed prints 
 ## 7.5.2. Phases
 
 1. **Initial pause (STW).** Run one minor collection and take a snapshot of the roots at a safepoint. Set the global `MARKING` flag.
-2. **Concurrent mark.** A single marker thread marks starting from the snapshot. Mutators keep running; one whose allocation outruns the marker marks too (7.5.4).
-3. **Final pause (STW).** Drain the SATB buffers, rescan the roots, and sweep the large objects. Clear `MARKING`.
+2. **Concurrent mark.** The marker thread marks starting from the snapshot; once its queue holds enough to share, the `NABIR_GC_WORKERS` helper threads ([7.3.3](703-gc-algorithm.md#733-mark-procedure)) mark beside it, each from a stack of its own. When a pause needs the mark, every one of them stops within a few hundred objects and hands back what it still holds, so the pause waits for no marking. Each object is scanned by the one thread whose atomic `fetch_or` set its `MARK`, so the snapshot (7.5.3) does not depend on how many threads mark. Mutators keep running; one whose allocation outruns the markers marks too (7.5.4).
+3. **Final pause (STW).** Drain the SATB buffers, rescan the roots and finish the mark (on the helper threads too, as in a stop-the-world mark), and sweep the large objects. Clear `MARKING`.
 4. **Lazy sweep.** The blocks are swept after the final pause while mutators run: by the marker thread, by an allocating thread that finds no free block (it sweeps a few blocks instead of growing the heap), and by the next pause for whatever is left, which every pause finishes first. A block is handed out again as soon as it is swept; free blocks beyond the next cycle's budget go back to the OS first.
 
 ## 7.5.3. SATB barrier

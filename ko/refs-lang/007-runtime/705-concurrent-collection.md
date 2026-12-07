@@ -18,8 +18,8 @@ full 수집은 mark 단계를 mutator와 동시에 실행할 수 있고, block s
 ## 7.5.2. 단계
 
 1. **시작 pause (STW).** minor 수집을 한 번 하고, safepoint에서 루트의 스냅숏을 뜹니다. 전역 `MARKING` 플래그를 켭니다.
-2. **동시 mark.** marker 스레드 하나가 스냅숏에서 출발해 mark합니다. mutator는 계속 실행되고, 할당이 marker를 앞지른 mutator는 직접 mark를 돕습니다(7.5.4).
-3. **마지막 pause (STW).** SATB 버퍼를 비우고 루트를 다시 훑은 뒤 큰 객체를 sweep합니다. `MARKING`을 끕니다.
+2. **동시 mark.** marker 스레드가 스냅숏에서 출발해 mark합니다. 큐에 나눌 만큼 쌓이면 도우미 스레드 `NABIR_GC_WORKERS`개([7.3.3](703-gc-algorithm.md#733-mark의-절차))가 저마다 자기 스택에서 함께 mark합니다. pause가 mark를 넘겨받아야 하면 모두 수백 객체 안에 멈추고 들고 있던 일을 돌려주므로, pause는 mark가 끝나기를 기다리지 않습니다. 객체는 atomic `fetch_or`로 `MARK`를 켠 스레드 하나만 훑으므로, 스냅숏(7.5.3)은 mark하는 스레드 수와 상관없이 지켜집니다. mutator는 계속 실행되고, 할당이 marker를 앞지른 mutator는 직접 mark를 돕습니다(7.5.4).
+3. **마지막 pause (STW).** SATB 버퍼를 비우고 루트를 다시 훑어 mark를 마친 뒤(stop-the-world mark처럼 도우미 스레드도 함께 합니다) 큰 객체를 sweep합니다. `MARKING`을 끕니다.
 4. **지연 sweep.** block은 마지막 pause 뒤에 mutator가 실행되는 동안 sweep합니다. marker 스레드가 하고, 빈 block을 찾지 못한 할당 스레드가 힙을 늘리는 대신 block 몇 개를 sweep하고, 남은 것은 다음 pause가 마칩니다. 모든 pause는 먼저 이것부터 끝냅니다. sweep한 block은 바로 다시 나눠 줍니다. 다음 사이클의 예산을 넘는 빈 block은 그 전에 OS에 돌려줍니다.
 
 ## 7.5.3. SATB 배리어
