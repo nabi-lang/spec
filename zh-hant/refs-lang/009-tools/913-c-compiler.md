@@ -60,7 +60,6 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 | 對 `_Complex` 值的算術（`__real__`、`__imag__`、運算子） | 放在兩個變數中的實部與虛部 |
 | `long double` 比 `double` 寬之處的 `long double` 值（x86 與 x86-64 Linux 與 FreeBSD 上的 80 位元 x87；aarch64、riscv64、powerpc64le 與 s390x Linux、Android、riscv32 與 wasm32 上的 128 位元） | `double`（許多函式庫接受 `-DLONGDOUBLE_TYPE=double` 之類的選項） |
 | 對 `_Float16`、`__fp16` 與 `__bf16` 的算術 | 先轉換為 `float` |
-| `aarch64-pc-windows-msvc` 上的可變參數函式定義（其他目標會編譯它們） | 一個 `va_list` 版本 `int vf(const char *fmt, va_list ap)`，由非可變參數的包裝函式呼叫 |
 | Windows 結構化例外處理（`__try`、`__except`、`__finally`、`__leave`） | 不使用它建置的函式庫（sqlite：`-DSQLITE_OMIT_SEH`） |
 | 向量型別（`__attribute__((vector_size(N)))`、`__m128`、`float32x4_t`、SVE 型別） | 函式庫的純量程式碼路徑（其 `NO_SIMD` / `NO_SSE` 選項） |
 | `__builtin_frame_address`、`__builtin_return_address` 以及 9.13.4 未列出的內建函式 | 以 C 撰寫的運算，或 C 函式庫的函式 |
