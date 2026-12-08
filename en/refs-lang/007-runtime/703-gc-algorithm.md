@@ -60,7 +60,7 @@ ScanTables are registered with `nabi_gc_register_type` ([8.5.1](../008-abi/805-e
 
 ## 7.3.4. Migration (hot reload)
 
-Under `nabi dev` ([9.14](../009-tools/914-hot-reload.md)), a new version of a hot package may change the layout of a type. Its objects are rewritten in a migration: a full stop-the-world collection whose last phase, after the mark and sweep (and evacuation, if any), rewrites every live object of a changed type.
+Under `nabi run --hot` ([9.14](../009-tools/914-hot-reload.md)), a new version of a hot package may change the layout of a type. Its objects are rewritten in a migration: a full stop-the-world collection whose last phase, after the mark and sweep (and evacuation, if any), rewrites every live object of a changed type.
 
 - Which objects: a hot build gives each box and buffer that holds a hot type by value its own type id, so the type id names the type and the version. The affected types are the changed ones and every type that holds one by value.
 - How: kept fields are copied by name (or `#[renamed_from]`), added fields take the values their defaults made before the pause, removed fields are dropped, enum variants are matched by name ([9.14.3](../009-tools/914-hot-reload.md#9143-what-may-change)). An object whose new layout fits is rewritten in place; another is copied into a new object and forwarded as in evacuation, and every heap reference to it is fixed, interior references into buffers and weak cells included. Root words are never rewritten.

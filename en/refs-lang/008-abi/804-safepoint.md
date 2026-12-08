@@ -183,7 +183,7 @@ The ABI is the slot at offset 10p+8 of `nabi_tls` (`nabi_tls_yield_flag`) and it
 
 Code built with `--hot` ([9.1](../009-tools/901-nabic-cli.md)) runs under a hot runtime that may rewrite root words: a state migration copies objects of a changed type into new ones and updates every reference to them, roots included. Such code therefore keeps no private copy of a GC reference across a safepoint: every reference live across one is read back from its root word after it.
 
-- Hot builds are `-O0` builds. There every local lives in its frame slot, which is the word the shadow-stack frame registers, so each use reads the root word.
+- At `-O0` every local lives in its frame slot, which is the word the shadow-stack frame registers, so each use reads the root word. Above `-O0` a root word is never given a register, a copy of it kept in a register is written through at every write and read again after every call, and stack maps are not used, so each use after a safepoint reads the root word too.
 - A call to a function of a hot package counts as a safepoint, whatever its current body does: the slot it goes through may reach a later version that stops. The caller roots what is live across it.
 - A function that holds a value of a type of a hot package links its shadow-stack frame in the descriptor form ([7.4.1](../007-runtime/704-barriers-and-roots.md#741-root-tracking-a-shadow-stack-emitted-directly-by-the-compiler)), also when it roots nothing, and the word before its descriptor holds the address of its frame record (the types it holds), which one of its root words holds too. The hot runtime finds the stopped frames of old code there.
 

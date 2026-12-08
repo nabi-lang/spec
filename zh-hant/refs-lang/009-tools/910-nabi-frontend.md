@@ -17,7 +17,7 @@
 | `install`、`uninstall`                                            | 供 REPL / Jupyter 使用的函式庫，以及執行檔（9.10.5a） |
 | `build`、`check`、`emit`                                          | 附上相依套件後委派給 `nabic`            |
 | `test`、`bench`                                                   | `nabic` 附上相依套件建置 harness；`nabi` 執行它（[9.1](901-nabic-cli.md)） |
-| `run`、`dev`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc` | 工具，附上相依套件（9.10.8）          |
+| `run`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc`        | 工具，附上相依套件（9.10.8）          |
 | `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附相依套件（9.10.8）     |
 | `watch`                                                           | 套件有變更時重新執行指令（9.10.8）      |
 | `cc`                                                              | C 編譯器 `nabicc`，引數原樣傳入（[9.13](913-c-compiler.md)） |
@@ -906,10 +906,10 @@ greet();
 ### `nabi run`：建置並執行
 
 ```
-nabi run [path] [build options] [-- args...]
+nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
 ```
 
-`nabi run` 與 `nabic build` 一樣建置可執行套件，並立即執行它（另一個 `--target` 的執行檔經由其執行器執行，見下文）；`--` 之後的引數原樣傳給執行檔，可以是任何位元組（[9.1.1](901-nabic-cli.md#911-一般形式)）。選項就是 `nabic build` 的選項。函式庫套件沒有東西可以執行，因此是錯誤。
+`nabi run` 與 `nabic build` 一樣建置可執行套件，並立即執行它（另一個 `--target` 的執行檔經由其執行器執行，見下文）；`--` 之後的引數原樣傳給執行檔，可以是任何位元組（[9.1.1](901-nabic-cli.md#911-一般形式)）。選項就是 `nabic build` 的選項，另加 `--watch` 與 `--hot`（見下文）。`--bin <name>` 指名套件的執行檔（一個套件有一個，以套件命名）；其他名稱是錯誤（``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```）。函式庫套件沒有東西可以執行，因此是錯誤，使用 `--watch` 與 `--hot` 時也一樣。`--watch` 與 `--hot` 一起使用是錯誤（``` `--hot` already watches files; drop `--watch` ```）。
 
 套件建置到 `target/<profile>/<name>`；單獨的 `.nabi` 檔案作為匿名套件建置，並從 9.10.7 的快取執行，因此不會在檔案旁邊建立 `target/`。`nabic build <file>.nabi` 則會建置它並把執行檔複製到檔案旁邊。若自上次建置以來沒有任何改變，`nabi run` 會印出 `Fresh`，然後再次印出那次建置的警告，並略過建置（[9.2.16](902-aot-pipeline.md#9216-增量建置)）。
 
@@ -921,25 +921,40 @@ nabi run hello.nabi -- arg1 arg2
 
 程式不會在 `nabi run` 結束之後繼續存活。送給 `nabi` 的 `SIGTERM`、`SIGHUP`、`SIGINT` 或 `SIGQUIT` 會轉送給程式（終端機送給其前景群組的訊號本來就會到達它），而若程式因該訊號結束，`nabi run` 也會因它結束。若 `nabi run` 本身被終止，程式也會一起被終止；在 Windows 上，程式在一個與 `nabi` 一起結束的 job object 中執行。
 
-### `nabi dev`：以熱重載執行
+### `nabi run --watch`：變更時重新執行
 
 ```
-nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+nabi run --watch [path] [build options] [-- args...]
 ```
 
-`nabi dev` 為熱重載（[9.14](914-hot-reload.md)）建置套件的程式，執行它，並監看其原始碼。儲存會重新建置它所觸及的本地套件，程式在執行中取用新的程式碼，並保留其狀態。
+`nabi run --watch` 像 `nabi run` 一樣執行程式，每當套件改變時，結束程式、重新建置並再次啟動它，使用所要求的設定檔（`--release` 亦可）。每次都是一般建置：程式從頭開始。
 
-- *主機*（執行環境以及每個登錄庫或 git 套件）只建置一次，即 `target/dev/<name>-host`。每個本地套件（該套件、其 `path` 相依套件、它所使用的工作區成員）都是熱外掛，以 `nabic build --hot` 建置為 `target/dev/<package>.<n>.dylib`（`.so`、`.dll`），建置編號 `n` 從 1 開始，旁邊是其配置 `target/dev/<package>.<n>.layout`。工作階段開始時會清空 `target/dev/`。
+- 它監看 `nabi watch`（見下文）所監看的東西（不含 `nabi.lock`），以及工具鏈的 `nabi` 與 `nabic`；單獨的 `.nabi` 檔案則只監看該檔案。變更的發現方式與 `nabi run --hot` 相同。
+- 第一次執行之前它印出 `Watching`；發生變更時印出一行說明原因（`` Restarting a source changed ``、`` Restarting nabi.nabion changed ``），並結束這次執行：程式收到 `SIGTERM`（在 Windows 上被終止），兩秒內未結束則被終止。仍在進行的建置也以同樣方式停止。
+- 當程式自行結束時，`nabi run --watch` 會說明其結束碼（`Exited with 1; ..`）並等待變更。建置失敗時同樣等待。
+- 程式的標準輸入是 `nabi` 的。Ctrl-C（或 `SIGTERM`、`SIGHUP`）結束程式與 `nabi run --watch`，後者以 130 結束。
+
+### `nabi run --hot`：以熱重載執行
+
+```
+nabi run --hot [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --hot` 為熱重載（[9.14](914-hot-reload.md)）建置套件的程式，執行它，並監看其原始碼。儲存會重新建置它所觸及的本地套件，程式在執行中取用新的程式碼，並保留其狀態。
+
+- *主機*（執行環境以及每個登錄庫或 git 套件）只建置一次，即 `target/hot/<name>-host`。每個本地套件（該套件、其 `path` 相依套件、它所使用的工作區成員）都是熱外掛，以 `nabic build --hot` 建置為 `target/hot/<package>.<n>.dylib`（`.so`、`.dll`），建置編號 `n` 從 1 開始，旁邊是其配置 `target/hot/<package>.<n>.layout`。工作階段開始時會清空 `target/hot/`。
 - 每 100 ms 輪詢一次本地套件的 `src/` 樹（每個 `.nabi` 檔案的修改時間與大小）。在檔案靜止 50 ms 之後才採納改變，因此一次儲存多個檔案算作一個改變。它增量地（[9.2.16](902-aot-pipeline.md#9216-增量建置)）重新建置檔案有改變的套件以及相依於它們的每個本地套件，相依套件在前，並把新版本送給程式（[9.14.5](914-hot-reload.md#9145-dev-頻道)）。
 - 程式的回覆以狀態行印出：`Applied`、`Waiting`、`Refused`（附上該怎麼做）、`Superseded`。
 - 編譯錯誤與 `nabi build` 一樣印出，其後接著 `` Kept the running code of `game`: fix the error and save ``。程式以其舊程式碼繼續執行。
 - 對 `nabi.nabion`（套件的、本地相依套件的或工作區根的）、`nabi.lock`，或工具鏈之 `nabi` 或 `nabic` 的改變，會在一行說明原因的訊息之後重新啟動程式：`` Restarting nabi.nabion changed ``。重新啟動會重新解析相依套件，並重新建置一切；程式的狀態會遺失。
-- 按鍵：`r` 重新啟動，`q` 結束。在終端機上，按鍵一按下就作用（`nabi dev` 會關閉行編輯與回顯，並在結束時恢復它們）；否則以每行的第一個字母為準。程式的標準輸入是空的；其標準輸出與錯誤就是 `nabi dev` 的。
-- 當程式自行結束時，`nabi dev` 會連同其結束碼說明這一點並等待：儲存或 `r` 會再次執行它，`q` 結束。其熱外掛無法載入的程式會在載入器的錯誤之後以結束碼 101 結束（[9.12.6](912-plugins.md#9126-穩定性與錯誤)）。
-- Ctrl-C（或 `SIGTERM`、`SIGHUP`）結束工作階段：程式被終止並回收，`nabi dev` 以 130 結束。`q` 以 0 結束。
+- 按鍵：`r` 重新啟動，`q` 結束。在終端機上，按鍵一按下就作用（`nabi run --hot` 會關閉行編輯與回顯，並在結束時恢復它們）；否則以每行的第一個字母為準。程式的標準輸入是空的；其標準輸出與錯誤就是 `nabi run --hot` 的。
+- 當程式自行結束時，`nabi run --hot` 會連同其結束碼說明這一點並等待：儲存或 `r` 會再次執行它，`q` 結束。其熱外掛無法載入的程式會在載入器的錯誤之後以結束碼 101 結束（[9.12.6](912-plugins.md#9126-穩定性與錯誤)）。
+- Ctrl-C（或 `SIGTERM`、`SIGHUP`）結束工作階段：程式被終止並回收，`nabi run --hot` 以 130 結束。`q` 以 0 結束。
 - `--` 之後的引數在每次啟動時都傳給程式。
 
-`-p <member>` 執行一個工作區成員；`--bin <name>` 指名套件的執行檔（一個套件有一個，以套件命名）。建置選項是 `nabic build` 的選項，僅適用於這台機器上的 dev 設定檔：`--release` 或其他 `-O` 等級是錯誤（``hot reload runs debug builds; drop `--release` ``），`--target`、`-o` 與 `--crate-type` 也是（``` `nabi dev` builds for this machine only; drop `--target` ```）。沒有 `src/main.nabi` 的套件是錯誤，錯誤訊息會說明要在程式的套件中執行它。
+`-p <member>` 執行一個工作區成員。建置選項是 `nabic build` 的選項，僅適用於這台機器：`--target`、`-o` 與 `--crate-type` 是錯誤（``` `nabi run --hot` builds for this machine only; drop `--target` ```）。沒有 `src/main.nabi` 的套件是錯誤，錯誤訊息會說明要在程式的套件中執行它。
+
+`nabi run --release --hot` 以 release 等級（`-O2`，或給定的 `-O`）建置主機與熱外掛的每個版本，但遵循熱重載程式碼的規則（[9.14.1](914-hot-reload.md#9141-模型)），並先說明這一點：`` Optimized hot build: release optimizations under the hot-reload rules, not the shipped binary ``。它是給在 dev 設定檔下慢得難以開發的程式用的；要量測與發行的程式仍是 `nabi build --release` 產生的那個。
 
 ### 其他目標的執行檔
 
@@ -969,7 +984,7 @@ nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
 - 它自己的選項寫在指令之前。從指令開始的所有內容，包括 `--`，都交給該指令（`nabi watch run -- input.txt` 執行 `nabi run -- input.txt`）；指令之前的 `--` 結束 `nabi watch` 的選項。指令之前的未知選項是錯誤；`nabi` 沒有的指令（以未知子指令回報，9.10.1）與 `watch` 本身（`` `nabi watch watch` would never run anything: name another command ``）也是錯誤。
 - 它需要一個套件：目前目錄或其上層中含有 `src/main.nabi`、`src/lib.nabi` 或 `nabi.nabion` 的目錄。在其他地方是錯誤（`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``）。
 - 它監看套件目錄之下的 `.nabi` 檔案（略過隱藏目錄與 `target/`）以及套件的 `nabi.nabion` 與 `nabi.lock`；套件是工作區根或成員時，同樣監看工作區的成員，以及上述每一個的路徑相依套件（`deps` 與 `dev_deps`），並沿著它們自己的清單繼續追蹤。
-- 變更像 `nabi dev` 一樣以輪詢發現：每 100 ms 檢查一次修改時間與大小。指令自己寫出的東西（例如 `nabi.lock`）不算變更：每次執行之後的檔案狀態作為基準。發生變更後，`nabi watch` 會等到連續 `--debounce <ms>` 毫秒（預設 200）沒有檔案變更，因此一次儲存造成的編輯只觸發一次執行。不是整數的值是錯誤（`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``）。
+- 變更像 `nabi run --hot` 一樣以輪詢發現：每 100 ms 檢查一次修改時間與大小。指令自己寫出的東西（例如 `nabi.lock`）不算變更：每次執行之後的檔案狀態作為基準。發生變更後，`nabi watch` 會等到連續 `--debounce <ms>` 毫秒（預設 200）沒有檔案變更，因此一次儲存造成的編輯只觸發一次執行。不是整數的值是錯誤（`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``）。
 - `--clear`（`-c`）在每次執行之前清除畫面及其捲動緩衝區。
 - 指令以同一個 `nabi` 的子行程執行，並帶上 `nabi watch` 收到的全域選項（`+<toolchain>`、`--offline`、`--locked` 或 `--frozen`、`--env`、`--color`、`-q`、`-v`）。每次執行之前印出 `` Running `nabi check` ``，之後印出一則提示：`` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``，失敗時 `succeeded` 換成 `failed (exit status <n>)`。`-q` 省略這兩者。
 - 被訊號結束的執行也會讓 `nabi watch` 停止，結束碼為 130；Ctrl-C 會同時送到兩者。

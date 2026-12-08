@@ -17,7 +17,7 @@ A package without dependencies builds by file conventions alone, without a manif
 | `install`, `uninstall`                                            | Libraries for the REPL / Jupyter, and executables (9.10.5a) |
 | `build`, `check`, `emit`                                          | Delegated to `nabic` with dependencies attached |
 | `test`, `bench`                                                   | `nabic` builds the harness with dependencies attached; `nabi` runs it ([9.1](901-nabic-cli.md)) |
-| `run`, `dev`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc` | Tools, with dependencies attached (9.10.8) |
+| `run`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc`        | Tools, with dependencies attached (9.10.8) |
 | `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | Tools, without dependencies (9.10.8) |
 | `watch`                                                           | Rerun a command when the package changes (9.10.8) |
 | `cc`                                                              | The C compiler `nabicc`, with the arguments unchanged ([9.13](913-c-compiler.md)) |
@@ -906,10 +906,10 @@ The tools are `nabi`'s own subcommands. `nabi` runs them in its own process with
 ### `nabi run`: build and run
 
 ```
-nabi run [path] [build options] [-- args...]
+nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
 ```
 
-`nabi run` builds an executable package as `nabic build` does and runs it at once (an executable of another `--target` through its runner, below); arguments after `--` are passed to the executable unchanged, any bytes ([9.1.1](901-nabic-cli.md#911-general-form)). The options are those of `nabic build`. A library package has nothing to run, so it is an error.
+`nabi run` builds an executable package as `nabic build` does and runs it at once (an executable of another `--target` through its runner, below); arguments after `--` are passed to the executable unchanged, any bytes ([9.1.1](901-nabic-cli.md#911-general-form)). The options are those of `nabic build`, and `--watch` and `--hot` (below). `--bin <name>` names the package's executable (a package has one, named after the package); another name is an error (``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```). A library package has nothing to run, so it is an error, with `--watch` and `--hot` too. `--watch` with `--hot` is an error (``` `--hot` already watches files; drop `--watch` ```).
 
 A package is built to `target/<profile>/<name>`; a lone `.nabi` file is built as an anonymous package and runs from the cache of 9.10.7, so no `target/` is created next to the file. `nabic build <file>.nabi` builds it and copies the executable next to the file instead. If nothing has changed since the previous build, `nabi run` prints `Fresh`, then that build's warnings again, and skips the build ([9.2.16](902-aot-pipeline.md#9216-incremental-build)).
 
@@ -921,25 +921,40 @@ The exit code of `nabi run` is the exit code of the program. If the program term
 
 The program does not outlive `nabi run`. A `SIGTERM`, `SIGHUP`, `SIGINT` or `SIGQUIT` sent to `nabi` goes on to the program (one the terminal sends to its foreground group already reaches it), and if the program ends by that signal, `nabi run` ends by it too. If `nabi run` itself is killed, the program is killed with it; on Windows the program runs in a job object that ends with `nabi`.
 
-### `nabi dev`: run with hot reload
+### `nabi run --watch`: run again on changes
 
 ```
-nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+nabi run --watch [path] [build options] [-- args...]
 ```
 
-`nabi dev` builds the package's program for hot reload ([9.14](914-hot-reload.md)), runs it, and watches its sources. A save rebuilds the local packages it touches and the program takes the new code while it runs, keeping its state.
+`nabi run --watch` runs the program as `nabi run` does, and each time the package changes it ends the program, builds it again and starts it again, in the profile asked for (`--release` too). It is a plain build each time: the program starts afresh.
 
-- The *host* (the runtime and every registry or git package) is built once, as `target/dev/<name>-host`. Each local package (the package, its `path` dependencies, the workspace members it uses) is a hot plugin, built with `nabic build --hot` as `target/dev/<package>.<n>.dylib` (`.so`, `.dll`), build `n` from 1, with its layout `target/dev/<package>.<n>.layout` beside it. `target/dev/` is emptied when a session starts.
+- It watches what `nabi watch` watches (below), without `nabi.lock`, and the toolchain's `nabi` and `nabic`; a lone `.nabi` file, just that file. Changes are found as by `nabi run --hot`.
+- Before the first run it prints `Watching`; a change prints a line that says why (`` Restarting a source changed ``, `` Restarting nabi.nabion changed ``) and ends the run: the program gets `SIGTERM` (on Windows it is killed), and is killed if it has not ended within two seconds. A build that is still going is stopped the same way.
+- When the program ends by itself, `nabi run --watch` says so with its exit code (`Exited with 1; ..`) and waits for a change. A failed build waits the same way.
+- The program's standard input is `nabi`'s. Ctrl-C (or `SIGTERM`, `SIGHUP`) ends the program and `nabi run --watch`, which exits with 130.
+
+### `nabi run --hot`: run with hot reload
+
+```
+nabi run --hot [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --hot` builds the package's program for hot reload ([9.14](914-hot-reload.md)), runs it, and watches its sources. A save rebuilds the local packages it touches and the program takes the new code while it runs, keeping its state.
+
+- The *host* (the runtime and every registry or git package) is built once, as `target/hot/<name>-host`. Each local package (the package, its `path` dependencies, the workspace members it uses) is a hot plugin, built with `nabic build --hot` as `target/hot/<package>.<n>.dylib` (`.so`, `.dll`), build `n` from 1, with its layout `target/hot/<package>.<n>.layout` beside it. `target/hot/` is emptied when a session starts.
 - The `src/` trees of the local packages are polled every 100 ms (modification time and size of each `.nabi` file). A change is taken once the files have been still for 50 ms, so a save of several files is one change. It rebuilds the packages whose files changed and every local package that depends on them, dependencies first, incrementally ([9.2.16](902-aot-pipeline.md#9216-incremental-build)), and sends the new versions to the program ([9.14.5](914-hot-reload.md#9145-dev-channel)).
 - The program's replies are printed as status lines: `Applied`, `Waiting`, `Refused` (with what to do), `Superseded`.
 - A compile error is printed as by `nabi build`, followed by `` Kept the running code of `game`: fix the error and save ``. The program goes on with its old code.
 - A change to `nabi.nabion` (the package's, a local dependency's or the workspace root's), to `nabi.lock`, or to the toolchain's `nabi` or `nabic` restarts the program, after a line that says why: `` Restarting nabi.nabion changed ``. A restart resolves the dependencies again and builds everything anew; the program's state is lost.
-- Keys: `r` restarts, `q` quits. On a terminal a key acts when pressed (`nabi dev` turns off line editing and echo, and puts them back when it ends); otherwise each line's first letter counts. The program's standard input is empty; its standard output and error are `nabi dev`'s.
-- When the program ends by itself, `nabi dev` says so with its exit code and waits: a save or `r` runs it again, `q` quits. A program whose hot plugins do not load ends with exit code 101 after the loader's error ([9.12.6](912-plugins.md#9126-stability-and-errors)).
-- Ctrl-C (or `SIGTERM`, `SIGHUP`) ends the session: the program is killed and reaped, and `nabi dev` exits with 130. `q` exits with 0.
+- Keys: `r` restarts, `q` quits. On a terminal a key acts when pressed (`nabi run --hot` turns off line editing and echo, and puts them back when it ends); otherwise each line's first letter counts. The program's standard input is empty; its standard output and error are `nabi run --hot`'s.
+- When the program ends by itself, `nabi run --hot` says so with its exit code and waits: a save or `r` runs it again, `q` quits. A program whose hot plugins do not load ends with exit code 101 after the loader's error ([9.12.6](912-plugins.md#9126-stability-and-errors)).
+- Ctrl-C (or `SIGTERM`, `SIGHUP`) ends the session: the program is killed and reaped, and `nabi run --hot` exits with 130. `q` exits with 0.
 - The arguments after `--` go to the program at every start.
 
-`-p <member>` runs a workspace member; `--bin <name>` names the package's executable (a package has one, named after the package). The build options are those of `nabic build`, for the dev profile on this machine only: `--release` or another `-O` level is an error (``hot reload runs debug builds; drop `--release` ``), and so are `--target`, `-o` and `--crate-type` (``` `nabi dev` builds for this machine only; drop `--target` ```). A package without `src/main.nabi` is an error that says to run it in the program's package.
+`-p <member>` runs a workspace member. The build options are those of `nabic build`, for this machine only: `--target`, `-o` and `--crate-type` are errors (``` `nabi run --hot` builds for this machine only; drop `--target` ```). A package without `src/main.nabi` is an error that says to run it in the program's package.
+
+`nabi run --release --hot` builds the host and every version of the hot plugins at the release level (`-O2`, or the `-O` given), under the rules of hot-reload code ([9.14.1](914-hot-reload.md#9141-model)), and says so first: `` Optimized hot build: release optimizations under the hot-reload rules, not the shipped binary ``. It is for a program too slow to work on in the dev profile; what `nabi build --release` makes is still the program to measure and ship.
 
 ### Executables of other targets
 
@@ -969,7 +984,7 @@ nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
 - Its own options come before the command. Everything from the command on goes to that command, `--` included (`nabi watch run -- input.txt` runs `nabi run -- input.txt`); a `--` before the command ends `nabi watch`'s options. An unknown option before the command is an error, and so are a command `nabi` does not have (reported as an unknown subcommand, 9.10.1) and `watch` itself (`` `nabi watch watch` would never run anything: name another command ``).
 - It needs a package: the current directory or one above it with `src/main.nabi`, `src/lib.nabi` or `nabi.nabion`. Elsewhere it is an error (`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``).
 - It watches the `.nabi` files under the package's directory (skipping hidden directories and `target/`) and its `nabi.nabion` and `nabi.lock`; the same for the members of its workspace, when it is a workspace root or member, and for the path dependencies (`deps` and `dev_deps`) of each of these, followed through their own manifests.
-- Changes are found by polling, as `nabi dev` does: every 100 ms, by modification time and size. What the command itself writes, such as `nabi.lock`, does not count: the files as they are after a run are the base. After a change, `nabi watch` waits until no file has changed for `--debounce <ms>` milliseconds (default 200), so the edits of one save start one run. A value that is not a whole number is an error (`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``).
+- Changes are found by polling, as `nabi run --hot` does: every 100 ms, by modification time and size. What the command itself writes, such as `nabi.lock`, does not count: the files as they are after a run are the base. After a change, `nabi watch` waits until no file has changed for `--debounce <ms>` milliseconds (default 200), so the edits of one save start one run. A value that is not a whole number is an error (`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``).
 - `--clear` (`-c`) clears the screen and its scrollback before each run.
 - The command runs as a child process of the same `nabi`, given the global options `nabi watch` has (`+<toolchain>`, `--offline`, `--locked` or `--frozen`, `--env`, `--color`, `-q`, `-v`). Before each run `nabi watch` prints `` Running `nabi check` ``, and after it a note: `` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``, or `failed (exit status <n>)` in place of `succeeded`. `-q` leaves both out.
 - A run that a signal ends stops `nabi watch` too, with exit code 130; Ctrl-C reaches both.
