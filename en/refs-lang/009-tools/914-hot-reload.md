@@ -1,6 +1,6 @@
 # 9.14. Hot reload
 
-*Hot reload* applies an edit to a running program: `nabi dev` (9.10.8) rebuilds the packages whose sources changed and the program loads the new code at a safepoint, keeping its heap, its threads and its statics. It is a development tool built on plugins ([9.12](912-plugins.md)): the code of every local package lives in a plugin that can be replaced, and the rest of the program never changes while it runs.
+*Hot reload* applies an edit to a running program: `nabi run --hot` (9.10.8) rebuilds the packages whose sources changed and the program loads the new code at a safepoint, keeping its heap, its threads and its statics. It is a development tool built on plugins ([9.12](912-plugins.md)): the code of every local package lives in a plugin that can be replaced, and the rest of the program never changes while it runs.
 
 ## 9.14.1. Model
 
@@ -17,7 +17,7 @@ Under `--hot`, every call into a function of a hot package goes through a slot, 
 
 A hot package's package hash ([9.5](905-symbol-mangling.md)) is pinned for the session (it is derived from the package name), so symbols keep their names from version to version. Registry and git packages keep their content hashes.
 
-`--hot` costs a load and an indirect branch per call into a hot package, no inlining of hot functions across functions, kept frame pointers, and the root re-read rule ([8.4](../008-abi/804-safepoint.md)). A normal build (`nabi build`, `nabi run`) has none of it. `--hot` builds the dev profile only.
+`--hot` costs a load and an indirect branch per call into a hot package, no inlining of hot functions across functions, kept frame pointers, and the root re-read rule ([8.4](../008-abi/804-safepoint.md)). A normal build (`nabi build`, `nabi run`) has none of it. `--hot` builds either profile: with `--release` (`nabi run --release --hot`) the optimizer runs as usual, but a function of a hot package stays opaque to its callers: it is never inlined, and nothing it does (what it reads, writes, keeps or returns) is assumed where it is called, since a later version may replace it. Such a build is faster than a dev one and still slower than the shipped release binary.
 
 ## 9.14.2. When a version applies
 
@@ -25,7 +25,7 @@ The program loads a version on its dev channel thread and applies it at a stop o
 
 - A change of code only applies at the next stop.
 - A change of a type's layout applies at the first stop at which no frame holds a value of a changed type (9.14.4); then the live values are migrated (9.14.3).
-- `std::reload::point()` ([3.13](../../refs-standard-libraries/300-std/313-reload.md)) asks for a stop and is the usual place where a layout change passes. Outside `nabi dev` it does nothing.
+- `std::reload::point()` ([3.13](../../refs-standard-libraries/300-std/313-reload.md)) asks for a stop and is the usual place where a layout change passes. Outside `nabi run --hot` it does nothing.
 
 A version that cannot apply yet stays pending and is tried at every stop; the next save replaces it. A version that can never apply is refused, and the program keeps running the code it has.
 
@@ -65,20 +65,20 @@ Migration is the last phase of a full collection: each object of a changed type 
 
 ## 9.14.5. Dev channel
 
-`nabi dev` talks to the program over a channel it creates before it starts the program and names in the program's environment as `NABI_DEV`: a unix stream socket's path, or on Windows a named pipe's name (`\\.\pipe\nabi-dev-<pid>-<n>`). The runtime connects at startup when `NABI_DEV` is set; a program started without it never opens a channel, and `std::reload::active()` is false.
+`nabi run --hot` talks to the program over a channel it creates before it starts the program and names in the program's environment as `NABI_DEV`: a unix stream socket's path, or on Windows a named pipe's name (`\\.\pipe\nabi-dev-<pid>-<n>`). The runtime connects at startup when `NABI_DEV` is set; a program started without it never opens a channel, and `std::reload::active()` is false.
 
 Each message is one line of UTF-8 ending in `\n`.
 
 | From | Line | Meaning |
 |------|------|---------|
 | program | `hello 1 <pid>` | the first line: protocol version 1 |
-| `nabi dev` | `load <path>` | load this file, a new version of one hot package. Packages that changed together come as several lines, dependencies first. |
+| `nabi run --hot` | `load <path>` | load this file, a new version of one hot package. Packages that changed together come as several lines, dependencies first. |
 | program | `applied <pkg> v<n>: <what>` | the version is in: `applied game v3: 4 functions, 1 type (Enemy: +mana), 120 objects migrated` |
 | program | `waiting <pkg> v<n>: <why>` | not yet (9.14.4); sent again when the reason changes; a final line for the same load follows |
 | program | `refused <pkg> v<n>: <why>` | the version will not apply; the program keeps its code |
 | program | `superseded <pkg> v<n>` | a newer `load` of the same package replaced this one while it waited |
 
-`<pkg>` is the package's name as code spells it, `<n>` the version the program counts (1 is the one it started with). Loads apply in the order they were sent, and a waiting load holds back the loads behind it; a newer load of the same package takes the waiting one's place. Every `load` gets exactly one final reply (`applied`, `refused` or `superseded`), and the replies of one package come in the order of its loads; those of different packages may not. `nabi dev` never waits for a reply before it sends the next `load`. An unknown line is answered `refused <line>: unknown request`. The end of the channel is the end of the program.
+`<pkg>` is the package's name as code spells it, `<n>` the version the program counts (1 is the one it started with). Loads apply in the order they were sent, and a waiting load holds back the loads behind it; a newer load of the same package takes the waiting one's place. Every `load` gets exactly one final reply (`applied`, `refused` or `superseded`), and the replies of one package come in the order of its loads; those of different packages may not. `nabi run --hot` never waits for a reply before it sends the next `load`. An unknown line is answered `refused <line>: unknown request`. The end of the channel is the end of the program.
 
 ## 9.14.6. Not in hot reload
 
@@ -86,5 +86,5 @@ Each message is one line of UTF-8 ending in `\n`.
 - Converting a field's value to a new type.
 - Moving an existing closure to a new body.
 - Values held in C frames: a hot frame below a C callback holds back a layout change.
-- wasm targets, release builds, and the REPL.
-- Reloading plugins that a shipped program loads: hot reload is for `nabi dev` only.
+- wasm targets and the REPL.
+- Reloading plugins that a shipped program loads: hot reload is for `nabi run --hot` only.

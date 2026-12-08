@@ -17,7 +17,7 @@
 | `install`, `uninstall`                                            | REPL / Jupyter용 라이브러리와 실행 파일(9.10.5a) |
 | `build`, `check`, `emit`                                          | 의존성을 붙여 `nabic`에 위임            |
 | `test`, `bench`                                                   | `nabic`가 의존성을 붙여 하네스를 빌드하고, `nabi`가 실행([9.1](901-nabic-cli.md)) |
-| `run`, `dev`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc` | 도구. 의존성을 붙임(9.10.8)             |
+| `run`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc`        | 도구. 의존성을 붙임(9.10.8)             |
 | `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | 도구. 의존성 없음(9.10.8)        |
 | `watch`                                                           | 패키지가 바뀌면 명령을 다시 실행(9.10.8) |
 | `cc`                                                              | C 컴파일러 `nabicc`. 인자는 그대로([9.13](913-c-compiler.md)) |
@@ -948,10 +948,10 @@ greet();
 ### `nabi run`: 빌드 후 실행
 
 ```
-nabi run [path] [build options] [-- args...]
+nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
 ```
 
-`nabi run`은 실행 패키지를 `nabic build`처럼 빌드한 뒤 곧바로 실행합니다(다른 `--target`의 실행 파일은 아래의 러너로 실행합니다). `--` 뒤에 적은 인자는 어떤 바이트든 실행 파일에 그대로 전달됩니다([9.1.1](901-nabic-cli.md#911-일반-형태)). 옵션은 `nabic build`와 같습니다. 라이브러리 패키지에는 실행할 것이 없으므로 에러입니다.
+`nabi run`은 실행 패키지를 `nabic build`처럼 빌드한 뒤 곧바로 실행합니다(다른 `--target`의 실행 파일은 아래의 러너로 실행합니다). `--` 뒤에 적은 인자는 어떤 바이트든 실행 파일에 그대로 전달됩니다([9.1.1](901-nabic-cli.md#911-일반-형태)). 옵션은 `nabic build`와 같고, 여기에 `--watch`와 `--hot`(아래)이 더해집니다. `--bin <name>`은 패키지의 실행 파일을 가리킵니다(패키지에는 패키지 이름을 딴 실행 파일이 하나 있습니다). 다른 이름은 에러입니다(``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```). 라이브러리 패키지에는 실행할 것이 없으므로 에러이며, `--watch`와 `--hot`에서도 같습니다. `--watch`와 `--hot`을 함께 쓰면 에러입니다(``` `--hot` already watches files; drop `--watch` ```).
 
 패키지는 `target/<profile>/<name>`에 빌드합니다. 단독 `.nabi` 파일은 익명 패키지로 빌드해 9.10.7의 캐시에서 실행하므로 파일 옆에 `target/`을 만들지 않습니다. `nabic build <file>.nabi`는 이를 빌드해 실행 파일을 파일 옆에 복사합니다. 이전 빌드 뒤로 바뀐 것이 없으면 `nabi run`은 `Fresh`를 출력하고, 그 빌드의 경고를 다시 출력한 뒤 빌드를 건너뜁니다([9.2.16](902-aot-pipeline.md#9216-증분-빌드)).
 
@@ -963,25 +963,40 @@ nabi run hello.nabi -- arg1 arg2
 
 프로그램은 `nabi run`보다 오래 남지 않습니다. `nabi`에 보낸 `SIGTERM`, `SIGHUP`, `SIGINT`, `SIGQUIT`는 프로그램에 전달됩니다(터미널이 포그라운드 그룹에 보내는 시그널은 이미 프로그램에 닿습니다). 프로그램이 그 시그널로 끝나면 `nabi run`도 같은 시그널로 끝납니다. `nabi run` 자체가 강제 종료되면 프로그램도 함께 종료됩니다. Windows에서는 프로그램이 `nabi`와 함께 끝나는 job object 안에서 실행됩니다.
 
-### `nabi dev`: 핫 리로드로 실행
+### `nabi run --watch`: 변경 시 다시 실행
 
 ```
-nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+nabi run --watch [path] [build options] [-- args...]
 ```
 
-`nabi dev`는 패키지의 프로그램을 핫 리로드용으로 빌드하고([9.14](914-hot-reload.md)) 실행한 뒤 소스를 지켜봅니다. 저장하면 그 저장이 건드린 로컬 패키지를 다시 빌드하고, 프로그램은 실행 중에 새 코드를 받아 상태를 유지합니다.
+`nabi run --watch`는 프로그램을 `nabi run`처럼 실행하고, 패키지가 바뀔 때마다 프로그램을 끝낸 뒤 다시 빌드해서 다시 시작합니다. 프로파일은 요청한 대로입니다(`--release`도 됩니다). 매번 일반 빌드이므로 프로그램은 처음부터 다시 시작합니다.
 
-- *호스트*(런타임과 모든 레지스트리 패키지, git 패키지)는 `target/dev/<name>-host`로 한 번 빌드합니다. 로컬 패키지(이 패키지, 그 `path` 의존성, 이 패키지가 쓰는 워크스페이스 멤버)는 각각 핫 플러그인이며, `nabic build --hot`으로 `target/dev/<package>.<n>.dylib`(`.so`, `.dll`)에 빌드합니다. 빌드 번호 `n`은 1부터이고, 그 레이아웃 `target/dev/<package>.<n>.layout`이 옆에 놓입니다. 세션이 시작될 때 `target/dev/`를 비웁니다.
+- `nabi watch`(아래)가 지켜보는 것을 `nabi.lock`만 빼고 지켜보며, 툴체인의 `nabi`와 `nabic`도 지켜봅니다. 단독 `.nabi` 파일이면 그 파일만 지켜봅니다. 변경은 `nabi run --hot`처럼 찾습니다.
+- 첫 실행 전에 `Watching`을 출력합니다. 변경이 있으면 이유를 말하는 줄(`` Restarting a source changed ``, `` Restarting nabi.nabion changed ``)을 출력하고 실행을 끝냅니다. 프로그램은 `SIGTERM`을 받고(Windows에서는 종료됩니다), 2초 안에 끝나지 않으면 종료됩니다. 아직 진행 중인 빌드도 같은 방식으로 멈춥니다.
+- 프로그램이 스스로 끝나면 `nabi run --watch`는 그 종료 코드를 알리고(`Exited with 1; ..`) 변경을 기다립니다. 빌드가 실패해도 같은 방식으로 기다립니다.
+- 프로그램의 표준 입력은 `nabi`의 것입니다. Ctrl-C(또는 `SIGTERM`, `SIGHUP`)는 프로그램과 `nabi run --watch`를 끝내며, 종료 코드는 130입니다.
+
+### `nabi run --hot`: 핫 리로드로 실행
+
+```
+nabi run --hot [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --hot`은 패키지의 프로그램을 핫 리로드용으로 빌드하고([9.14](914-hot-reload.md)) 실행한 뒤 소스를 지켜봅니다. 저장하면 그 저장이 건드린 로컬 패키지를 다시 빌드하고, 프로그램은 실행 중에 새 코드를 받아 상태를 유지합니다.
+
+- *호스트*(런타임과 모든 레지스트리 패키지, git 패키지)는 `target/hot/<name>-host`로 한 번 빌드합니다. 로컬 패키지(이 패키지, 그 `path` 의존성, 이 패키지가 쓰는 워크스페이스 멤버)는 각각 핫 플러그인이며, `nabic build --hot`으로 `target/hot/<package>.<n>.dylib`(`.so`, `.dll`)에 빌드합니다. 빌드 번호 `n`은 1부터이고, 그 레이아웃 `target/hot/<package>.<n>.layout`이 옆에 놓입니다. 세션이 시작될 때 `target/hot/`를 비웁니다.
 - 로컬 패키지의 `src/` 트리를 100 ms마다 훑습니다(각 `.nabi` 파일의 수정 시각과 크기). 파일이 50 ms 동안 그대로이면 변경을 받아들이므로, 여러 파일을 한 번에 저장해도 변경은 하나입니다. 파일이 바뀐 패키지와 그에 의존하는 모든 로컬 패키지를 의존성 먼저 증분으로 다시 빌드하고([9.2.16](902-aot-pipeline.md#9216-증분-빌드)), 새 버전을 프로그램에 보냅니다([9.14.5](914-hot-reload.md#9145-dev-채널)).
 - 프로그램의 답은 상태 줄로 출력합니다: `Applied`, `Waiting`, `Refused`(할 일과 함께), `Superseded`.
 - 컴파일 에러는 `nabi build`처럼 출력하고, 이어서 `` Kept the running code of `game`: fix the error and save ``를 출력합니다. 프로그램은 옛 코드로 계속 실행됩니다.
 - `nabi.nabion`(이 패키지의 것, 로컬 의존성의 것, 워크스페이스 루트의 것), `nabi.lock`, 또는 toolchain의 `nabi`나 `nabic`가 바뀌면, 이유를 말하는 줄(`` Restarting nabi.nabion changed ``)을 출력하고 프로그램을 재시작합니다. 재시작은 의존성을 다시 해소하고 모두 새로 빌드하므로 프로그램의 상태는 사라집니다.
-- 키: `r`은 재시작, `q`는 끝냄입니다. 터미널에서는 키를 누르는 즉시 동작합니다(`nabi dev`는 줄 편집과 에코를 끄고, 끝날 때 되돌립니다). 그 밖에는 각 줄의 첫 글자가 키입니다. 프로그램의 표준 입력은 비어 있고, 표준 출력과 표준 에러는 `nabi dev`의 것입니다.
-- 프로그램이 스스로 끝나면 `nabi dev`는 그 종료 코드를 알리고 기다립니다. 저장하거나 `r`을 누르면 다시 실행하고, `q`로 끝냅니다. 핫 플러그인이 로드되지 않은 프로그램은 로더의 에러([9.12.6](912-plugins.md#9126-안정성과-오류)) 뒤에 종료 코드 101로 끝납니다.
-- Ctrl-C(또는 `SIGTERM`, `SIGHUP`)는 세션을 끝냅니다. 프로그램을 종료하고 회수한 뒤 `nabi dev`는 130으로 끝납니다. `q`는 0으로 끝납니다.
+- 키: `r`은 재시작, `q`는 끝냄입니다. 터미널에서는 키를 누르는 즉시 동작합니다(`nabi run --hot`은 줄 편집과 에코를 끄고, 끝날 때 되돌립니다). 그 밖에는 각 줄의 첫 글자가 키입니다. 프로그램의 표준 입력은 비어 있고, 표준 출력과 표준 에러는 `nabi run --hot`의 것입니다.
+- 프로그램이 스스로 끝나면 `nabi run --hot`은 그 종료 코드를 알리고 기다립니다. 저장하거나 `r`을 누르면 다시 실행하고, `q`로 끝냅니다. 핫 플러그인이 로드되지 않은 프로그램은 로더의 에러([9.12.6](912-plugins.md#9126-안정성과-오류)) 뒤에 종료 코드 101로 끝납니다.
+- Ctrl-C(또는 `SIGTERM`, `SIGHUP`)는 세션을 끝냅니다. 프로그램을 종료하고 회수한 뒤 `nabi run --hot`은 130으로 끝납니다. `q`는 0으로 끝납니다.
 - `--` 뒤의 인자는 시작할 때마다 프로그램에 넘깁니다.
 
-`-p <member>`는 워크스페이스 멤버를 실행하고, `--bin <name>`은 패키지의 실행 파일을 가리킵니다(패키지에는 패키지 이름을 딴 실행 파일이 하나 있습니다). 빌드 옵션은 `nabic build`의 것이되 이 기계의 dev 프로파일만 됩니다. `--release`나 다른 `-O` 수준은 에러이고(``hot reload runs debug builds; drop `--release` ``), `--target`, `-o`, `--crate-type`도 에러입니다(``` `nabi dev` builds for this machine only; drop `--target` ```). `src/main.nabi`가 없는 패키지는 프로그램의 패키지에서 실행하라는 에러입니다.
+`-p <member>`는 워크스페이스 멤버를 실행합니다. 빌드 옵션은 `nabic build`의 것이되 이 기계용만 됩니다. `--target`, `-o`, `--crate-type`은 에러입니다(``` `nabi run --hot` builds for this machine only; drop `--target` ```). `src/main.nabi`가 없는 패키지는 프로그램의 패키지에서 실행하라는 에러입니다.
+
+`nabi run --release --hot`은 호스트와 핫 플러그인의 모든 버전을 릴리스 수준(`-O2`, 또는 준 `-O`)으로 빌드하되 핫 리로드 코드의 규칙([9.14.1](914-hot-reload.md#9141-모델))을 따르며, 먼저 그 사실을 알립니다(`` Optimized hot build: release optimizations under the hot-reload rules, not the shipped binary ``). dev 프로파일로는 너무 느려서 작업하기 어려운 프로그램을 위한 것입니다. 측정하고 배포할 프로그램은 여전히 `nabi build --release`가 만드는 것입니다.
 
 ### 다른 타깃의 실행 파일
 
@@ -1011,7 +1026,7 @@ nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
 - 자기 옵션은 명령 앞에 둡니다. 명령부터 뒤의 것은 `--`를 포함해 모두 그 명령에 넘깁니다(`nabi watch run -- input.txt`는 `nabi run -- input.txt`를 실행). 명령 앞의 `--`는 `nabi watch`의 옵션을 끝냅니다. 명령 앞의 모르는 옵션은 에러이고, `nabi`에 없는 명령(모르는 서브명령으로 보고, 9.10.1)과 `watch` 자신(`` `nabi watch watch` would never run anything: name another command ``)도 에러입니다.
 - 패키지가 필요합니다. 현재 디렉터리나 그 위에 `src/main.nabi`, `src/lib.nabi`, `nabi.nabion` 중 하나가 있는 디렉터리입니다. 그 밖에서는 에러입니다(`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``).
 - 패키지 디렉터리 아래의 `.nabi` 파일(숨은 디렉터리와 `target/`은 건너뜀)과 그 `nabi.nabion`, `nabi.lock`을 지켜봅니다. 패키지가 워크스페이스 루트나 멤버이면 워크스페이스의 멤버도, 그리고 이들 각각의 path 의존성(`deps`와 `dev_deps`)도 그 매니페스트를 따라가며 같은 방식으로 지켜봅니다.
-- 변경은 `nabi dev`처럼 폴링으로 찾습니다. 100 ms마다 수정 시각과 크기를 봅니다. 명령 자신이 쓴 것(`nabi.lock` 등)은 변경으로 치지 않습니다. 실행이 끝난 뒤의 파일 상태가 기준입니다. 변경이 있으면 `nabi watch`는 `--debounce <ms>` 밀리초(기본값 200) 동안 아무 파일도 바뀌지 않을 때까지 기다리므로, 한 번의 저장으로 생긴 편집은 실행 한 번이 됩니다. 정수가 아닌 값은 에러입니다(`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``).
+- 변경은 `nabi run --hot`처럼 폴링으로 찾습니다. 100 ms마다 수정 시각과 크기를 봅니다. 명령 자신이 쓴 것(`nabi.lock` 등)은 변경으로 치지 않습니다. 실행이 끝난 뒤의 파일 상태가 기준입니다. 변경이 있으면 `nabi watch`는 `--debounce <ms>` 밀리초(기본값 200) 동안 아무 파일도 바뀌지 않을 때까지 기다리므로, 한 번의 저장으로 생긴 편집은 실행 한 번이 됩니다. 정수가 아닌 값은 에러입니다(`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``).
 - `--clear`(`-c`)는 실행할 때마다 먼저 화면과 스크롤백을 지웁니다.
 - 명령은 같은 `nabi`의 자식 프로세스로 실행하며, `nabi watch`가 받은 전역 옵션(`+<toolchain>`, `--offline`, `--locked`나 `--frozen`, `--env`, `--color`, `-q`, `-v`)을 넘깁니다. 실행 전에는 `` Running `nabi check` ``를, 실행 뒤에는 note `` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``를 출력합니다. 실패하면 `succeeded` 자리에 `failed (exit status <n>)`가 옵니다. `-q`는 둘 다 뺍니다.
 - 시그널로 끝난 실행은 `nabi watch`도 멈추며, 종료 코드는 130입니다. Ctrl-C는 둘 다에 전달됩니다.

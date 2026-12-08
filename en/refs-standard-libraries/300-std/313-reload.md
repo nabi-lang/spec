@@ -1,6 +1,6 @@
 # 3.13. `reload::` - hot reload hooks and state
 
-`std::reload` is what a program sees of hot reload under `nabi dev` ([refs-lang 9.14](../../refs-lang/009-tools/914-hot-reload.md)): where a change applies, code that runs around it, and state that lives through it. Outside `nabi dev` `point()` returns at once, the hooks never run and a `State` is a plain box.
+`std::reload` is what a program sees of hot reload under `nabi run --hot` ([refs-lang 9.14](../../refs-lang/009-tools/914-hot-reload.md)): where a change applies, code that runs around it, and state that lives through it. Outside `nabi run --hot` `point()` returns at once, the hooks never run and a `State` is a plain box.
 
 ```nabi
 // std::reload
@@ -29,7 +29,7 @@ pub fn host_main();
 
 ## 3.13.1. `active` / `point`
 
-`active()` is true while the program runs under `nabi dev` with its channel connected.
+`active()` is true while the program runs under `nabi run --hot` with its channel connected.
 
 `point()` applies a change that is ready, on the calling thread. A change that keeps every type's layout applies as soon as it arrives; one that changes a layout applies at the first stop where no running frame or live value of old code depends on a changed type ([refs-lang 9.14.4](../../refs-lang/009-tools/914-hot-reload.md#9144-code-that-is-still-running)), and `point()` is where that usually holds. Call it where no local holds a value of a type you may edit: the top of a frame loop.
 
@@ -57,6 +57,6 @@ fn new_state() -> reload::State<World> { reload::State::new(World::new()) }
 
 ## 3.13.4. `host_main`
 
-`host_main()` is the whole `main` of the program `nabi dev` builds and runs: it connects the channel (`NABI_DEV`), loads the first version of each hot package (`NABI_DEV_PLUGINS`, one path a line, dependencies first) with [`plugin::load`](311-plugin.md) and calls the function `NABI_DEV_MAIN` names in the last one. A load that fails prints the plugin error and exits with status 101. Programs do not call it themselves.
+`host_main()` is the whole `main` of the program `nabi run --hot` builds and runs: it connects the channel (`NABI_DEV`), loads the first version of each hot package (`NABI_DEV_PLUGINS`, one path a line, dependencies first) with [`plugin::load`](311-plugin.md) and calls the function `NABI_DEV_MAIN` names in the last one. A load that fails prints the plugin error and exits with status 101. Programs do not call it themselves.
 
 The runtime side is `nabi_hot_*` (`active`, `connect`, `ready`, `point`, `events`, `hold`).

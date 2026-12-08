@@ -29,8 +29,7 @@ nabi  (front-end, cargo-like; the compiler linked in)
   │   search / publish / yank / owner / login / logout (registry), watch (rerun a command on changes)
   │
   ├── tools (run in nabi itself)
-  │   ├── nabi run         : build, then run
-  │   ├── nabi dev         : run, applying edits while it runs (hot reload)
+  │   ├── nabi run         : build, then run (--watch: again on edits; --hot: hot reload)
   │   ├── nabi lint        : linter
   │   ├── nabi repl        : terminal REPL (each cell runs once)
   │   ├── nabi jupyter     : Jupyter kernel (REPL cell session + ZMQ)

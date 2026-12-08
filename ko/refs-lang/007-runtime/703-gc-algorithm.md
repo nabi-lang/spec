@@ -60,7 +60,7 @@ ScanTable은 `nabi_gc_register_type`([8.5.1](../008-abi/805-extern-symbols.md#85
 
 ## 7.3.4. migration (핫 리로드)
 
-`nabi dev`([9.14](../009-tools/914-hot-reload.md)) 아래에서 핫 패키지의 새 버전은 타입의 레이아웃을 바꿀 수 있습니다. 그 객체는 migration으로 다시 씁니다. migration은 full stop-the-world 수집이고, mark와 sweep(있으면 evacuation도) 뒤의 마지막 단계에서 바뀐 타입의 산 객체를 모두 다시 씁니다.
+`nabi run --hot`([9.14](../009-tools/914-hot-reload.md)) 아래에서 핫 패키지의 새 버전은 타입의 레이아웃을 바꿀 수 있습니다. 그 객체는 migration으로 다시 씁니다. migration은 full stop-the-world 수집이고, mark와 sweep(있으면 evacuation도) 뒤의 마지막 단계에서 바뀐 타입의 산 객체를 모두 다시 씁니다.
 
 - 대상: 핫 빌드는 핫 타입을 값으로 담는 box와 buffer마다 자기 type id를 주므로, type id가 타입과 버전을 가리킵니다. 영향을 받는 타입은 바뀐 타입과, 그 타입을 값으로 담는 모든 타입입니다.
 - 방법: 남은 필드는 이름(또는 `#[renamed_from]`)으로 복사하고, 추가된 필드는 일시 정지 전에 기본값이 만든 값을 받고, 없어진 필드는 버리고, enum variant는 이름으로 맞춥니다([9.14.3](../009-tools/914-hot-reload.md#9143-바꿀-수-있는-것)). 새 레이아웃이 들어가는 객체는 제자리에서 다시 씁니다. 들어가지 않는 객체는 새 객체로 복사하고 evacuation처럼 forwarding하며, 그 객체를 가리키는 힙 참조를 모두 고칩니다. buffer 안을 가리키는 내부 참조와 weak cell도 고칩니다. 루트 word는 고치지 않습니다.

@@ -17,7 +17,7 @@
 | `install`、`uninstall`                                            | 供 REPL / Jupyter 使用的库，以及可执行文件（9.10.5a） |
 | `build`、`check`、`emit`                                          | 附上依赖后交给 `nabic`                  |
 | `test`、`bench`                                                   | `nabic` 附上依赖构建测试框架（harness），`nabi` 运行它（[9.1](901-nabic-cli.md)） |
-| `run`、`dev`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc` | 工具，附上依赖（9.10.8）              |
+| `run`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc`        | 工具，附上依赖（9.10.8）              |
 | `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附依赖（9.10.8）          |
 | `watch`                                                           | 包发生变化时重新运行命令（9.10.8）      |
 | `cc`                                                              | C 编译器 `nabicc`，实参原样传递（[9.13](913-c-compiler.md)） |
@@ -906,10 +906,10 @@ greet();
 ### `nabi run`：构建并运行
 
 ```
-nabi run [path] [build options] [-- args...]
+nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
 ```
 
-`nabi run` 像 `nabic build` 那样构建可执行包，并立即运行它（其他 `--target` 的可执行文件通过其运行器运行，见下文）；`--` 之后的参数原样传给可执行文件，可以是任意字节（[9.1.1](901-nabic-cli.md#911-一般形式)）。选项与 `nabic build` 相同。库包没有可运行的东西，所以是错误。
+`nabi run` 像 `nabic build` 那样构建可执行包，并立即运行它（其他 `--target` 的可执行文件通过其运行器运行，见下文）；`--` 之后的参数原样传给可执行文件，可以是任意字节（[9.1.1](901-nabic-cli.md#911-一般形式)）。选项与 `nabic build` 相同，另有 `--watch` 和 `--hot`（见下文）。`--bin <name>` 指定包的可执行文件（一个包有一个可执行文件，以包名命名）；其他名字是错误（``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```）。库包没有可运行的东西，所以是错误，使用 `--watch` 和 `--hot` 时也一样。`--watch` 与 `--hot` 同时使用是错误（``` `--hot` already watches files; drop `--watch` ```）。
 
 包构建到 `target/<profile>/<name>`；单独的 `.nabi` 文件作为匿名包构建，从 9.10.7 的缓存中运行，所以不会在文件旁边创建 `target/`。`nabic build <file>.nabi` 则会构建它并把可执行文件复制到文件旁边。如果自上次构建以来没有任何变化，`nabi run` 打印 `Fresh`，再次打印那次构建的警告，并跳过构建（[9.2.16](902-aot-pipeline.md#9216-增量构建)）。
 
@@ -921,25 +921,40 @@ nabi run hello.nabi -- arg1 arg2
 
 程序不会在 `nabi run` 结束后继续存活。发给 `nabi` 的 `SIGTERM`、`SIGHUP`、`SIGINT` 或 `SIGQUIT` 会转发给程序（终端发给其前台进程组的信号已经会到达程序），如果程序因该信号结束，`nabi run` 也因它结束。如果 `nabi run` 本身被杀死，程序随之被杀死；在 Windows 上，程序在一个随 `nabi` 结束的作业对象中运行。
 
-### `nabi dev`：带热重载运行
+### `nabi run --watch`：变化时重新运行
 
 ```
-nabi dev [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+nabi run --watch [path] [build options] [-- args...]
 ```
 
-`nabi dev` 为热重载（[9.14](914-hot-reload.md)）构建包的程序，运行它，并监视其源代码。保存时会重新构建所涉及的本地包，程序在运行中采用新代码，同时保留其状态。
+`nabi run --watch` 像 `nabi run` 那样运行程序，每当包发生变化时，结束程序、重新构建并重新启动它，使用所要求的构建配置（也可以是 `--release`）。每次都是普通构建：程序从头开始。
 
-- *宿主*（运行时以及每个注册表包或 git 包）只构建一次，为 `target/dev/<name>-host`。每个本地包（该包、它的 `path` 依赖、它使用的工作区成员）是一个热插件，用 `nabic build --hot` 构建为 `target/dev/<package>.<n>.dylib`（`.so`、`.dll`），`n` 是从 1 开始的构建序号，旁边是其布局文件 `target/dev/<package>.<n>.layout`。会话开始时清空 `target/dev/`。
+- 它监视 `nabi watch`（见下文）所监视的内容（不含 `nabi.lock`），以及工具链的 `nabi` 和 `nabic`；单独的 `.nabi` 文件则只监视该文件。变化的发现方式与 `nabi run --hot` 相同。
+- 第一次运行之前它打印 `Watching`；发生变化时打印一行说明原因（`` Restarting a source changed ``、`` Restarting nabi.nabion changed ``），并结束本次运行：程序收到 `SIGTERM`（在 Windows 上被杀死），两秒内未结束则被杀死。仍在进行的构建也以同样方式停止。
+- 程序自行结束时，`nabi run --watch` 报告其退出码（`Exited with 1; ..`）并等待变化。构建失败时同样等待。
+- 程序的标准输入是 `nabi` 的。Ctrl-C（或 `SIGTERM`、`SIGHUP`）结束程序和 `nabi run --watch`，后者以 130 退出。
+
+### `nabi run --hot`：带热重载运行
+
+```
+nabi run --hot [path] [-p <member>] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --hot` 为热重载（[9.14](914-hot-reload.md)）构建包的程序，运行它，并监视其源代码。保存时会重新构建所涉及的本地包，程序在运行中采用新代码，同时保留其状态。
+
+- *宿主*（运行时以及每个注册表包或 git 包）只构建一次，为 `target/hot/<name>-host`。每个本地包（该包、它的 `path` 依赖、它使用的工作区成员）是一个热插件，用 `nabic build --hot` 构建为 `target/hot/<package>.<n>.dylib`（`.so`、`.dll`），`n` 是从 1 开始的构建序号，旁边是其布局文件 `target/hot/<package>.<n>.layout`。会话开始时清空 `target/hot/`。
 - 每 100 ms 轮询一次本地包的 `src/` 目录树（每个 `.nabi` 文件的修改时间和大小）。文件静止 50 ms 后才采纳变更，所以一次保存多个文件算作一次变更。它以增量方式（[9.2.16](902-aot-pipeline.md#9216-增量构建)）、依赖优先，重新构建文件有变化的包以及依赖它们的每个本地包，并把新版本发送给程序（[9.14.5](914-hot-reload.md#9145-开发通道)）。
 - 程序的回复打印为状态行：`Applied`、`Waiting`、`Refused`（附带应当怎么做）、`Superseded`。
 - 编译错误像 `nabi build` 那样打印，后接 `` Kept the running code of `game`: fix the error and save ``。程序继续运行旧代码。
 - 对 `nabi.nabion`（该包的、本地依赖的或工作区根的）、`nabi.lock`，或工具链的 `nabi` 或 `nabic` 的改动会重启程序，重启前打印一行说明原因：`` Restarting nabi.nabion changed ``。重启会重新解析依赖并全部重新构建；程序的状态会丢失。
-- 按键：`r` 重启，`q` 退出。在终端上，按键按下即生效（`nabi dev` 关闭行编辑和回显，结束时恢复）；否则以每行的第一个字母为准。程序的标准输入为空；其标准输出和标准错误就是 `nabi dev` 的。
-- 程序自行结束时，`nabi dev` 报告其退出码并等待：保存或按 `r` 会再次运行它，按 `q` 退出。热插件加载失败的程序在加载器的错误之后以退出码 101 结束（[9.12.6](912-plugins.md#9126-稳定性与错误)）。
-- Ctrl-C（或 `SIGTERM`、`SIGHUP`）结束会话：程序被杀死并回收，`nabi dev` 以 130 退出。`q` 以 0 退出。
+- 按键：`r` 重启，`q` 退出。在终端上，按键按下即生效（`nabi run --hot` 关闭行编辑和回显，结束时恢复）；否则以每行的第一个字母为准。程序的标准输入为空；其标准输出和标准错误就是 `nabi run --hot` 的。
+- 程序自行结束时，`nabi run --hot` 报告其退出码并等待：保存或按 `r` 会再次运行它，按 `q` 退出。热插件加载失败的程序在加载器的错误之后以退出码 101 结束（[9.12.6](912-plugins.md#9126-稳定性与错误)）。
+- Ctrl-C（或 `SIGTERM`、`SIGHUP`）结束会话：程序被杀死并回收，`nabi run --hot` 以 130 退出。`q` 以 0 退出。
 - `--` 之后的参数在每次启动时传给程序。
 
-`-p <member>` 运行一个工作区成员；`--bin <name>` 指定包的可执行文件（一个包有一个可执行文件，以包名命名）。构建选项与 `nabic build` 相同，只用于本机的 dev 构建配置：`--release` 或其他 `-O` 级别是错误（``hot reload runs debug builds; drop `--release` ``），`--target`、`-o` 和 `--crate-type` 也是错误（``` `nabi dev` builds for this machine only; drop `--target` ```）。没有 `src/main.nabi` 的包是错误，错误信息说明应在程序所在的包中运行它。
+`-p <member>` 运行一个工作区成员。构建选项与 `nabic build` 相同，只用于本机：`--target`、`-o` 和 `--crate-type` 是错误（``` `nabi run --hot` builds for this machine only; drop `--target` ```）。没有 `src/main.nabi` 的包是错误，错误信息说明应在程序所在的包中运行它。
+
+`nabi run --release --hot` 以 release 级别（`-O2`，或给出的 `-O`）构建宿主和热插件的每个版本，但遵循热重载代码的规则（[9.14.1](914-hot-reload.md#9141-模型)），并先说明这一点：`` Optimized hot build: release optimizations under the hot-reload rules, not the shipped binary ``。它用于在 dev 构建配置下慢得无法开发的程序；要测量和发布的程序仍是 `nabi build --release` 生成的那个。
 
 ### 其他目标的可执行文件
 
@@ -969,7 +984,7 @@ nabi watch [--clear] [--debounce <ms>] [<command> [args..]]
 - 它自己的选项写在命令之前。从命令开始的所有内容，包括 `--`，都交给该命令（`nabi watch run -- input.txt` 运行 `nabi run -- input.txt`）；命令之前的 `--` 结束 `nabi watch` 的选项。命令之前的未知选项是错误；`nabi` 没有的命令（按未知子命令报告，9.10.1）和 `watch` 本身（`` `nabi watch watch` would never run anything: name another command ``）也是错误。
 - 它需要一个包：当前目录或其上层中含有 `src/main.nabi`、`src/lib.nabi` 或 `nabi.nabion` 的目录。在其他地方是错误（`` not inside a package (no src/main.nabi, src/lib.nabi or nabi.nabion here or above): `nabi watch` reruns a command on a package's changes ``）。
 - 它监视包目录下的 `.nabi` 文件（跳过隐藏目录和 `target/`）以及包的 `nabi.nabion` 和 `nabi.lock`；包是工作区根或成员时，同样监视工作区的成员，以及上述每一个的路径依赖（`deps` 和 `dev_deps`），并沿它们自己的清单继续追踪。
-- 变化像 `nabi dev` 那样通过轮询发现：每 100 ms 检查一次修改时间和大小。命令自己写出的内容（例如 `nabi.lock`）不算变化：每次运行之后的文件状态作为基准。发生变化后，`nabi watch` 会等到连续 `--debounce <ms>` 毫秒（默认 200）没有文件变化，因此一次保存产生的编辑只触发一次运行。不是整数的值是错误（`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``）。
+- 变化像 `nabi run --hot` 那样通过轮询发现：每 100 ms 检查一次修改时间和大小。命令自己写出的内容（例如 `nabi.lock`）不算变化：每次运行之后的文件状态作为基准。发生变化后，`nabi watch` 会等到连续 `--debounce <ms>` 毫秒（默认 200）没有文件变化，因此一次保存产生的编辑只触发一次运行。不是整数的值是错误（`` `--debounce` takes milliseconds, not `x`: e.g. `--debounce 500` ``）。
 - `--clear`（`-c`）在每次运行之前清除屏幕及其回滚缓冲区。
 - 命令作为同一个 `nabi` 的子进程运行，并带上 `nabi watch` 收到的全局选项（`+<toolchain>`、`--offline`、`--locked` 或 `--frozen`、`--env`、`--color`、`-q`、`-v`）。每次运行之前打印 `` Running `nabi check` ``，之后打印一条提示：`` `nabi check` succeeded; waiting for changes (Ctrl-C to stop) ``，失败时 `succeeded` 换成 `failed (exit status <n>)`。`-q` 省略这两者。
 - 被信号结束的运行也会使 `nabi watch` 停止，退出码为 130；Ctrl-C 会同时传给两者。
