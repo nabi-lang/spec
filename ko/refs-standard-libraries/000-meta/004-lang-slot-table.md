@@ -178,7 +178,7 @@
 | `core::io::IoError::retold`       | `std::fs` (경로를 붙여 다시 말한 에러)                | 2.23 |
 | `core::io::IoError::resolver`     | `std::net` (실패한 이름 조회)                         | 2.23 |
 | `core::io::Owned::of`            | `std::net` (`TcpListener::into_incoming`)             | 2.23 |
-| `core::io::Read::copy_handle` / `Write::copy_handle` | `std`의 fs, net, process, `os::unix::net` (`io::copy`가 커널에 넘기는 OS 핸들) | 2.23 |
+| `core::io::Read::copy_handle` / `Write::copy_handle` | `std`의 fs, net, process, `net::unix` (`io::copy`가 커널에 넘기는 OS 핸들) | 2.23 |
 | `core::num::bigint::Int::from_literal` / `bigfloat::Float::from_literal` | `std::nabion` (수 리터럴의 숫자열) | 2.1 |
 | `bare::gc::Pinnable::gc_object`   | `core::marker` (`GcPtr`를 복사하는 hand-off)          | 1.6  |
 
