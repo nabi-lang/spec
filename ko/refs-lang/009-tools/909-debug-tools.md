@@ -400,7 +400,7 @@ IDE와 CI 시스템은 이 형식으로 진단을 기계적으로 읽을 수 있
 - 함수의 `DW_AT_name`은 Nabi 경로(`geom::distance`)입니다. linkage name(맹글링된 심볼)은 두지 않습니다. 디버거가 `_Y` 맹글링을 모르기 때문입니다. 프로그램의 `main`을 부르는 래퍼([9.5.9](905-symbol-mangling.md#959-main-함수의-심볼))의 이름은 `nabi_main`입니다. 그래서 백트레이스에서 `main` 프레임은 프로그램의 것 하나뿐입니다.
 - 줄 번호는 원본 .nabi 파일의 줄을 가리킵니다.
 - 지역 변수는 원본 이름과 타입으로 보입니다. 원시 타입(정수, 부동소수, `bool`, `char`) 외에 struct(필드 이름. 제네릭 struct의 인스턴스는 타입 인자를 소스에 쓰는 대로 붙인 이름, `core::collections::list::List<i64>`), 튜플, `str`, `any`, 합 타입, 배열의 DWARF 타입을 냅니다.
-- 합 타입과 enum은 DWARF variant part입니다. variant part에는 artificial discriminant 멤버가 하나 있고, 변형마다(데이터 없는 변형 포함) `DW_AT_discr_value`가 붙은 `DW_TAG_variant`가 하나씩 있습니다. 각 변형은 이름이 `<Sum>::<Variant>`인 struct를 담습니다. 디버거가 variant part를 읽도록 컴파일 단위는 `DW_LANG_Rust`를 씁니다(Nabi의 DWARF 언어 코드는 없음).
+- 합 타입과 enum은 DWARF variant part입니다. variant part에는 artificial discriminant 멤버가 하나 있고, 변형마다(데이터 없는 변형 포함) `DW_AT_discr_value`가 붙은 `DW_TAG_variant`가 하나씩 있습니다. 각 변형은 이름이 `<Sum>::<Variant>`인 struct를 담습니다. 그 필드 이름은 rustc가 튜플 변형의 필드에 붙이는 `__0`, `__1`, ..이므로 gdb는 `Shape::Rect(3, 4)`로 출력하고, lldb 포매터는 `0`, `1`, ..로 보여 줍니다. 디버거가 variant part를 읽도록 컴파일 단위는 `DW_LANG_Rust`를 씁니다(Nabi의 DWARF 언어 코드는 없음).
 - `GcBuf<T>` 참조는 그 객체(헤더, 그다음 `T` 원소)를 가리키는 포인터로 기술합니다.
 - `any` 값은 그 안에 저장된 타입의 variant part이고, discriminant는 저장된 태그입니다. discriminant는 artificial `i32`입니다. `throws` carrier의 `bool` 태그는 바이트입니다.
 - 함수 값(`fn` 타입이나 클로저)은 그 타입 이름(`fn(i32) -> i32`)의 struct입니다. 멤버 `code`는 `DW_TAG_subroutine_type`을 가리키는 포인터이고, 그 매개변수는 환경, 그다음 함수 매개변수입니다. 멤버 `env`는 그 환경이고, 클로저의 타입을 알면 환경 객체를 가리키는 포인터입니다. 그래서 디버거가 대상 함수를 보여 줍니다. 참조로 캡처한 변수는 그 값으로 보입니다.
