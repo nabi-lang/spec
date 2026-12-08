@@ -27,9 +27,9 @@ impl Command {
     fn stderr(self, cfg: Stdio) -> Command;
 
     fn kill_on_drop(self, on: bool) -> Command;         // 띄운 Child 가 해제될 때 kill (Drop)
+    fn process_group(self, pgid: i32) -> Command;      // 0: 자식이 이끄는 새 그룹 (3.6.6)
     fn pty(self, size: terminal::Size) -> Command;      // 새 의사 터미널에서 실행 (3.6.6)
-    // unix: process_group, CommandExt (3.10.5)
-    // Windows: new_process_group, CommandExt (3.10.7)
+    // unix: CommandExt (3.10.5)
 
     // 실행
     fn spawn(self) throws (IoError) -> Child;
@@ -237,7 +237,7 @@ impl SignalError {
 // + Display, Debug, Error, PartialEq, Eq, Clone
 ```
 
-`on_signal`의 핸들러는 신호 문맥(signal handler) 안에서 돌지 않습니다. 런타임이 신호를 받아 전용 디스패처 스레드 `nabi-signal`로 넘깁니다. 핸들러는 그 스레드에서 일반 함수처럼 실행됩니다. 그래서 핸들러는 `Send`여야 하고, 보관해 두었다가 신호마다 부르므로 `Sync`이기도 해야 합니다. 할당하거나 락을 잡아도 됩니다. 같은 신호에 `on_signal`을 다시 호출하면 핸들러가 바뀝니다. 핸들러가 없는 `SIGTERM`, `SIGINT`, `SIGHUP`도 프로세스가 그 신호로 종료되기 전에 stdout 버퍼를 써 내보냅니다([2.23.8](../200-core/223-io.md#2238-표준-스트림)). 핸들러가 있으면 프로세스를 끝낼지는 핸들러가 정하고, `exit`이 버퍼를 비웁니다. `Signal`은 어느 OS에서나 신호를 이름으로 가리킵니다. `process_group`(`CommandExt`, unix), `new_process_group`(`CommandExt`, Windows)과 `Child::signal_group`은 자식과 자식이 시작한 프로세스에 함께 신호를 보냅니다(3.6.6).
+`on_signal`의 핸들러는 신호 문맥(signal handler) 안에서 돌지 않습니다. 런타임이 신호를 받아 전용 디스패처 스레드 `nabi-signal`로 넘깁니다. 핸들러는 그 스레드에서 일반 함수처럼 실행됩니다. 그래서 핸들러는 `Send`여야 하고, 보관해 두었다가 신호마다 부르므로 `Sync`이기도 해야 합니다. 할당하거나 락을 잡아도 됩니다. 같은 신호에 `on_signal`을 다시 호출하면 핸들러가 바뀝니다. 핸들러가 없는 `SIGTERM`, `SIGINT`, `SIGHUP`도 프로세스가 그 신호로 종료되기 전에 stdout 버퍼를 써 내보냅니다([2.23.8](../200-core/223-io.md#2238-표준-스트림)). 핸들러가 있으면 프로세스를 끝낼지는 핸들러가 정하고, `exit`이 버퍼를 비웁니다. `Signal`은 어느 OS에서나 신호를 이름으로 가리킵니다. `Command::process_group`과 `Child::signal_group`은 자식과 자식이 시작한 프로세스에 함께 신호를 보냅니다(3.6.6).
 
 Windows에서는 콘솔 이벤트를 신호에 대응합니다. Ctrl-C → `Interrupt`(2), 콘솔 닫기 / 로그오프 / 종료 → `Hangup`(1)입니다. Ctrl-Break에는 `Signal`이 없고, `os::windows::process::on_ctrl_break`가 받습니다([3.10.7](310-os.md#3107-oswindowsprocess-ctrl-break)). `send_signal`은 `Signal::Kill`과 `Signal::Terminate`만 보내며 둘 다 `TerminateProcess`(종료 코드 1)입니다. `raise`는 `Interrupt`와 `Hangup`만 올립니다. 다른 `Signal`은 `IoError`(`Unsupported`)이고, `Interrupt`나 `Hangup`이 아닌 신호에 대한 `on_signal`은 `SignalError`입니다.
 
@@ -247,10 +247,9 @@ Windows에서는 콘솔 이벤트를 신호에 대응합니다. Ctrl-C → `Inte
 
 ```nabi
 impl Command {
+    fn process_group(self, pgid: i32) -> Command;
     fn pty(self, size: terminal::Size) -> Command;
 }
-// unix: CommandExt::process_group(self, pgid: i32) (3.10.5)
-// Windows: CommandExt::new_process_group(self) (3.10.7)
 impl Child {
     fn take_pty(ref self) -> Pty | none;
     fn signal_group(self, sig: Signal) throws (IoError);
@@ -270,9 +269,9 @@ impl io::Close for Pty { ... }
 impl Drop for Pty { ... }                // 에러 경로에서 해제
 ```
 
-Unix에서 `process_group(pgid)`(`CommandExt`)는 자식을 프로세스 그룹 `pgid`에 넣습니다. `0`이면 자식이 이끄는 새 그룹을 만듭니다. 그러면 `signal_group`이 그룹 전체에 신호를 보냅니다. 자식과, 자식이 시작해 그룹에 남은 모든 프로세스입니다. `send_signal`로는 이들에 닿지 않습니다. 자기 그룹을 이끌지 않는 자식(`process_group`, `setsid`, `pty`가 없음)은 `InvalidInput`입니다. `send_signal`처럼 자식을 회수하는 중에는 아무 일도 하지 않습니다.
+`process_group(pgid)`는 자식을 프로세스 그룹 `pgid`에 넣습니다. `0`이면 자식이 이끄는 새 그룹을 만듭니다. 그러면 `signal_group`이 그룹 전체에 신호를 보냅니다. 자식과, 자식이 시작해 그룹에 남은 모든 프로세스입니다. `send_signal`로는 이들에 닿지 않습니다. 자기 그룹을 이끌지 않는 자식(`process_group`, `setsid`, `pty`가 없음)은 `InvalidInput`입니다. `send_signal`처럼 자식을 회수하는 중에는 아무 일도 하지 않습니다.
 
-Windows에서는 `new_process_group()`(`CommandExt`)이 이 일을 합니다. 자식은 새 콘솔 프로세스 그룹(`CREATE_NEW_PROCESS_GROUP`)과, 자식과 자식이 시작하는 모든 것을 담는 job 객체 안에서 시작합니다. `signal_group(Kill)`과 `signal_group(Terminate)`는 job의 모든 프로세스를 끝냅니다(`TerminateJobObject`, 종료 코드 1). `signal_group(Interrupt)`는 그룹에 Ctrl-C를 보냅니다(`GenerateConsoleCtrlEvent`). 새 그룹은 그 프로그램이 Ctrl-C를 다시 켜기 전까지 이를 무시합니다(Nabi 프로그램은 `on_signal(Signal::Interrupt, ..)`을 설치하면 다시 켭니다). 다른 `Signal`은 `Unsupported`입니다.
+Windows의 `process_group`은 `0`만 받습니다(다른 값이면 spawn이 `Unsupported`를 던집니다). 자식은 새 콘솔 프로세스 그룹(`CREATE_NEW_PROCESS_GROUP`)과, 자식과 자식이 시작하는 모든 것을 담는 job 객체 안에서 시작합니다. `signal_group(Kill)`과 `signal_group(Terminate)`는 job의 모든 프로세스를 끝냅니다(`TerminateJobObject`, 종료 코드 1). `signal_group(Interrupt)`는 그룹에 Ctrl-C를 보냅니다(`GenerateConsoleCtrlEvent`). 새 그룹은 그 프로그램이 Ctrl-C를 다시 켜기 전까지 이를 무시합니다(Nabi 프로그램은 `on_signal(Signal::Interrupt, ..)`을 설치하면 다시 켭니다). 다른 `Signal`은 `Unsupported`입니다.
 
 `pty(size)`는 자식을 크기 `size`([3.14](314-terminal.md))의 새 의사 터미널에서 실행합니다. 자식의 표준 입력, 출력, 에러가 그 터미널이므로 `stdin` / `stdout` / `stderr` 설정은 무시되고, `take_pty`가 다른 쪽 끝을 줍니다. `Pty`에 쓴 것은 자식이 받는 타이핑 입력이고, `Pty`에서 읽는 것은 이스케이프 시퀀스까지 포함한 터미널의 출력입니다. 자식과 터미널의 다른 모든 사용자가 터미널을 놓으면 읽기가 끝납니다(0). `resize`는 자식에게 새 크기를 알립니다. `close`는 터미널을 끊습니다. `Pty`는 `File`처럼 affine이고, 가져간 쪽이 닫습니다. `spawn`과 함께 씁니다. `output`과 `status`는 터미널을 곧바로 닫게 됩니다. `Pty` 값 하나로 읽고 씁니다. 아직 `split`은 없습니다.
 
@@ -289,7 +288,7 @@ Windows에서는 `new_process_group()`(`CommandExt`)이 이 일을 합니다. �
 | `posix_spawn`    | ✓          | ✓     | (CreateProcess) | ✗    |
 | `pidfd`          | linux 5.3+ (`os::linux`) | ✗ | ✗         | ✗    |
 | `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
-| `process_group`  | ✓          | ✓     | `new_process_group` (job 객체) | ✗ |
+| `process_group`  | ✓          | ✓     | `0`만 (job 객체) | ✗ |
 | `pty`            | ✓          | ✓     | 10 1809+ (의사 콘솔) | ✗ |
 | 신호 핸들러      | ✓          | ✓     | (제한적)        | ✗    |
 | `process::id()`  | ✓          | ✓     | ✓               | panic (wasm32) |

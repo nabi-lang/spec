@@ -27,9 +27,9 @@ impl Command {
     fn stderr(self, cfg: Stdio) -> Command;
 
     fn kill_on_drop(self, on: bool) -> Command;         // kill when the spawned Child is released (Drop)
+    fn process_group(self, pgid: i32) -> Command;      // 0: a new group the child leads (3.6.6)
     fn pty(self, size: terminal::Size) -> Command;      // run on a new pseudo-terminal (3.6.6)
-    // unix: process_group, CommandExt (3.10.5)
-    // Windows: new_process_group, CommandExt (3.10.7)
+    // unix: CommandExt (3.10.5)
 
     // execution
     fn spawn(self) throws (IoError) -> Child;
@@ -237,7 +237,7 @@ impl SignalError {
 // + Display, Debug, Error, PartialEq, Eq, Clone
 ```
 
-An `on_signal` handler does not run in signal context (inside a signal handler). The runtime receives the signal and hands it to a dedicated dispatcher thread `nabi-signal`, where the handler runs like an ordinary function. The handler must therefore be `Send`; it is kept and called once per signal, so it is also `Sync`. It may allocate or take locks. Calling `on_signal` again for the same signal replaces the handler. A `SIGTERM`, `SIGINT` or `SIGHUP` with no handler still writes out the stdout buffer before the process dies of it ([2.23.8](../200-core/223-io.md#2238-standard-streams)); with one, ending the process is the handler's call, and `exit` flushes. `Signal` names the signal on every OS. `process_group` (`CommandExt`, unix), `new_process_group` (`CommandExt`, Windows) and `Child::signal_group` signal a child together with the processes it started (3.6.6).
+An `on_signal` handler does not run in signal context (inside a signal handler). The runtime receives the signal and hands it to a dedicated dispatcher thread `nabi-signal`, where the handler runs like an ordinary function. The handler must therefore be `Send`; it is kept and called once per signal, so it is also `Sync`. It may allocate or take locks. Calling `on_signal` again for the same signal replaces the handler. A `SIGTERM`, `SIGINT` or `SIGHUP` with no handler still writes out the stdout buffer before the process dies of it ([2.23.8](../200-core/223-io.md#2238-standard-streams)); with one, ending the process is the handler's call, and `exit` flushes. `Signal` names the signal on every OS. `Command::process_group` and `Child::signal_group` signal a child together with the processes it started (3.6.6).
 
 On Windows, console events map to signals: Ctrl-C → `Interrupt` (2), console close / logoff / shutdown → `Hangup` (1). Ctrl-Break has no `Signal`; `os::windows::process::on_ctrl_break` routes it ([3.10.7](310-os.md#3107-oswindowsprocess---ctrl-break)). `send_signal` sends only `Signal::Kill` and `Signal::Terminate`, both as `TerminateProcess` (exit code 1), and `raise` raises only `Interrupt` and `Hangup`; any other `Signal` is an `IoError` (`Unsupported`), and `on_signal` of a signal other than `Interrupt` or `Hangup` is a `SignalError`.
 
@@ -247,10 +247,9 @@ Most users never need to touch this. These tools become necessary only where sig
 
 ```nabi
 impl Command {
+    fn process_group(self, pgid: i32) -> Command;
     fn pty(self, size: terminal::Size) -> Command;
 }
-// unix: CommandExt::process_group(self, pgid: i32) (3.10.5)
-// Windows: CommandExt::new_process_group(self) (3.10.7)
 impl Child {
     fn take_pty(ref self) -> Pty | none;
     fn signal_group(self, sig: Signal) throws (IoError);
@@ -270,9 +269,9 @@ impl io::Close for Pty { ... }
 impl Drop for Pty { ... }                // releases on an error path
 ```
 
-On Unix, `process_group(pgid)` (`CommandExt`) puts the child in process group `pgid`; `0` makes a new group the child leads. `signal_group` then signals the whole group: the child and every process it started that stayed in the group, which `send_signal` would miss. A child that leads no group of its own (no `process_group`, `setsid` or `pty`) gives `InvalidInput`. Like `send_signal`, it is a no-op once the child is being reaped.
+`process_group(pgid)` puts the child in process group `pgid`; `0` makes a new group the child leads. `signal_group` then signals the whole group: the child and every process it started that stayed in the group, which `send_signal` would miss. A child that leads no group of its own (no `process_group`, `setsid` or `pty`) gives `InvalidInput`. Like `send_signal`, it is a no-op once the child is being reaped.
 
-On Windows, `new_process_group()` (`CommandExt`) plays that part: the child starts in a new console process group (`CREATE_NEW_PROCESS_GROUP`) and in a job object that holds it and everything it starts. `signal_group(Kill)` and `signal_group(Terminate)` end every process in the job (`TerminateJobObject`, exit code 1); `signal_group(Interrupt)` sends Ctrl-C to the group (`GenerateConsoleCtrlEvent`), which a new group ignores unless its program turns Ctrl-C back on (a Nabi program does by installing `on_signal(Signal::Interrupt, ..)`). Any other `Signal` is `Unsupported`.
+On Windows `process_group` takes only `0` (another value makes the spawn throw `Unsupported`): the child starts in a new console process group (`CREATE_NEW_PROCESS_GROUP`) and in a job object that holds it and everything it starts. `signal_group(Kill)` and `signal_group(Terminate)` end every process in the job (`TerminateJobObject`, exit code 1); `signal_group(Interrupt)` sends Ctrl-C to the group (`GenerateConsoleCtrlEvent`), which a new group ignores unless its program turns Ctrl-C back on (a Nabi program does by installing `on_signal(Signal::Interrupt, ..)`). Any other `Signal` is `Unsupported`.
 
 `pty(size)` runs the child on a new pseudo-terminal of `size` ([3.14](314-terminal.md)). The child's standard input, output and error are the terminal, so the `stdin` / `stdout` / `stderr` settings are ignored, and `take_pty` gives the other end. What is written to the `Pty` is the child's input as typed, and what is read from it is the terminal's output, escape sequences included; the reads end (0) once the child and everything else on the terminal has let it go. `resize` tells the child the new size. `close` hangs the terminal up. A `Pty` is affine like a `File` and is closed by its taker. Use `spawn` with it: `output` and `status` would close the terminal at once. One `Pty` value both reads and writes; there is no `split` for it yet.
 
@@ -289,7 +288,7 @@ Per-platform support:
 | `posix_spawn`    | ✓          | ✓     | (CreateProcess) | ✗    |
 | `pidfd`          | linux 5.3+ (`os::linux`) | ✗ | ✗         | ✗    |
 | `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
-| `process_group`  | ✓          | ✓     | `new_process_group` (job object) | ✗ |
+| `process_group`  | ✓          | ✓     | `0` only (job object) | ✗ |
 | `pty`            | ✓          | ✓     | 10 1809+ (pseudo console) | ✗ |
 | signal handler   | ✓          | ✓     | (limited)       | ✗    |
 | `process::id()`  | ✓          | ✓     | ✓               | panics (wasm32) |

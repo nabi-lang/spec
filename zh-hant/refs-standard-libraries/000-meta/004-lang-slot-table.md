@@ -178,7 +178,7 @@ Trait 槽位指出：使用者撰寫的語法被去語法糖為標準函式庫 t
 | `core::io::IoError::retold`       | `std::fs`（針對某個路徑重新陳述的錯誤）            | 2.23 |
 | `core::io::IoError::resolver`     | `std::net`（名稱查詢失敗）                     | 2.23 |
 | `core::io::Owned::of`            | `std::net`（`TcpListener::into_incoming`）             | 2.23 |
-| `core::io::Read::copy_handle` / `Write::copy_handle` | `std` 的 fs、net、process 和 `os::unix::net`（`io::copy` 交給核心的 OS 控制代碼） | 2.23 |
+| `core::io::Read::copy_handle` / `Write::copy_handle` | `std` 的 fs、net、process 和 `net::unix`（`io::copy` 交給核心的 OS 控制代碼） | 2.23 |
 | `core::num::bigint::Int::from_literal` / `bigfloat::Float::from_literal` | `std::nabion`（數字字面值的位數） | 2.1 |
 | `bare::gc::Pinnable::gc_object`   | `core::marker`（複製 `GcPtr` 的交接）         | 1.6  |
 

@@ -178,7 +178,7 @@ trait 槽指明把用户编写的语法脱糖为标准库 trait 调用时，编�
 | `core::io::IoError::retold`       | `std::fs`（针对某个路径重新表述的错误）               | 2.23 |
 | `core::io::IoError::resolver`     | `std::net`（失败的名称查找）                          | 2.23 |
 | `core::io::Owned::of`            | `std::net`（`TcpListener::into_incoming`）            | 2.23 |
-| `core::io::Read::copy_handle` / `Write::copy_handle` | `std` 的 fs、net、process 和 `os::unix::net`（`io::copy` 交给内核的操作系统句柄） | 2.23 |
+| `core::io::Read::copy_handle` / `Write::copy_handle` | `std` 的 fs、net、process 和 `net::unix`（`io::copy` 交给内核的操作系统句柄） | 2.23 |
 | `core::num::bigint::Int::from_literal` / `bigfloat::Float::from_literal` | `std::nabion`（数值字面量的数字） | 2.1 |
 | `bare::gc::Pinnable::gc_object`   | `core::marker`（复制 `GcPtr` 的移交）                 | 1.6  |
 
