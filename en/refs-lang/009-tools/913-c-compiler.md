@@ -60,7 +60,6 @@ The constructs below are errors at their `file:line:col`. Each error says what t
 | arithmetic on `_Complex` values (`__real__`, `__imag__`, operators) | the real and imaginary parts in two variables |
 | `long double` values where `long double` is wider than `double` (80-bit x87 on x86 and x86-64 Linux and FreeBSD; 128-bit on aarch64, riscv64, powerpc64le and s390x Linux, on Android, on riscv32 and on wasm32) | `double` (many libraries take an option such as `-DLONGDOUBLE_TYPE=double`) |
 | arithmetic on `_Float16`, `__fp16` and `__bf16` | a conversion to `float` first |
-| a variadic function definition on `aarch64-pc-windows-msvc` (other targets compile them) | a `va_list` version, `int vf(const char *fmt, va_list ap)`, called from a non-variadic wrapper |
 | Windows structured exception handling (`__try`, `__except`, `__finally`, `__leave`) | the library built without it (sqlite: `-DSQLITE_OMIT_SEH`) |
 | vector types (`__attribute__((vector_size(N)))`, `__m128`, `float32x4_t`, SVE types) | the library's scalar code path (its `NO_SIMD` / `NO_SSE` option) |
 | `__builtin_frame_address`, `__builtin_return_address` and builtins not listed in 9.13.4 | the operation in C, or the C library's function |

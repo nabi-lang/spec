@@ -60,7 +60,6 @@ C89, C99, C11, C17, C23은 하나의 방언으로 읽습니다. 어느 표준용
 | `_Complex` 값의 산술(`__real__`, `__imag__`, 연산자) | 실수부와 허수부를 두 변수에 |
 | `long double`이 `double`보다 넓은 곳의 `long double` 값(x86과 x86-64 Linux, FreeBSD의 80비트 x87, aarch64, riscv64, powerpc64le, s390x Linux와 Android, riscv32, wasm32의 128비트) | `double`(많은 라이브러리가 `-DLONGDOUBLE_TYPE=double` 같은 옵션을 받음) |
 | `_Float16`, `__fp16`, `__bf16`의 산술 | 먼저 `float`로 변환 |
-| `aarch64-pc-windows-msvc`의 가변 인자 함수 정의(다른 타깃은 컴파일함) | `va_list` 판(`int vf(const char *fmt, va_list ap)`)과 그것을 부르는 가변 인자 없는 래퍼 |
 | Windows 구조적 예외 처리(`__try`, `__except`, `__finally`, `__leave`) | 그것 없이 빌드한 라이브러리(sqlite: `-DSQLITE_OMIT_SEH`) |
 | 벡터 타입(`__attribute__((vector_size(N)))`, `__m128`, `float32x4_t`, SVE 타입) | 라이브러리의 스칼라 경로(`NO_SIMD` / `NO_SSE` 옵션) |
 | `__builtin_frame_address`, `__builtin_return_address`, 9.13.4에 없는 builtin | C로 쓴 연산, 또는 C 라이브러리의 함수 |

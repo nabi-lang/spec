@@ -60,7 +60,6 @@ C89、C99、C11、C17 和 C23 作为同一种方言读取：为其中任何一�
 | `_Complex` 值上的运算（`__real__`、`__imag__`、运算符） | 用两个变量分别保存实部和虚部 |
 | `long double` 比 `double` 宽时的 `long double` 值（x86 和 x86-64 Linux 及 FreeBSD 上为 80 位 x87；aarch64、riscv64、powerpc64le 和 s390x Linux、Android、riscv32 以及 wasm32 上为 128 位） | `double`（许多库接受诸如 `-DLONGDOUBLE_TYPE=double` 的选项） |
 | `_Float16`、`__fp16` 和 `__bf16` 上的运算 | 先转换为 `float` |
-| `aarch64-pc-windows-msvc` 上的可变参数函数定义（其他目标可以编译） | `va_list` 版本 `int vf(const char *fmt, va_list ap)`，由一个非可变参数的包装函数调用 |
 | Windows 结构化异常处理（`__try`、`__except`、`__finally`、`__leave`） | 不使用它来构建该库（sqlite：`-DSQLITE_OMIT_SEH`） |
 | 向量类型（`__attribute__((vector_size(N)))`、`__m128`、`float32x4_t`、SVE 类型） | 库的标量代码路径（其 `NO_SIMD` / `NO_SSE` 选项） |
 | `__builtin_frame_address`、`__builtin_return_address` 以及 9.13.4 未列出的内建函数 | 用 C 实现该操作，或使用 C 库的函数 |
