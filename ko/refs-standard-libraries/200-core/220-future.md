@@ -80,7 +80,7 @@ let v = loop {
 
 ## 2.20.4. `async fn` / `async { }` / `async || { }`
 
-세 형태 모두 **`AsyncFuture<T>`**를 반환합니다([refs-lang 4.1.11](../../refs-lang/004-functions/401-function-declaration.md#코루틴-함수의-결과-타입)).
+세 형태 모두 **`AsyncFuture<T>`를** 반환합니다([refs-lang 4.1.11](../../refs-lang/004-functions/401-function-declaration.md#코루틴-함수의-결과-타입)).
 
 ```nabi
 // (a) named function

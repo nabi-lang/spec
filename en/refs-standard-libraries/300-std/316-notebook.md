@@ -41,7 +41,7 @@ for i in 1..=10 {
 - `recv()` returns the `data` of the oldest message the front end sent on the comm that no `recv` took yet, as JSON text, and `none` when there is none or the comm is closed. It does not wait: a cell that waits for a message calls it in a loop. Messages are taken as they arrive, so a running cell receives one sent while it runs.
 - `close(data)` closes the comm (`comm_close`); later calls on it do nothing.
 
-`data` that is not a JSON object is not sent: the cell's stderr gets `error: std::notebook: the data of `<op>` is not a JSON object: <data>`, and `open` returns a `Comm` with an empty `id`. On such a `Comm`, as on any `Comm` outside a notebook, every method does nothing and `recv` returns `none`.
+`data` that is not a JSON object is not sent: the cell's stderr gets ``error: std::notebook: the data of `<op>` is not a JSON object: <data>``, and `open` returns a `Comm` with an empty `id`. On such a `Comm`, as on any `Comm` outside a notebook, every method does nothing and `recv` returns `none`.
 
 ```nabi
 use std::notebook;

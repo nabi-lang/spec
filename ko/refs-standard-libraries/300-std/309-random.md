@@ -78,7 +78,7 @@ pub trait SampleRange {                                  // 모든 정수 타입
 
 **`Xoshiro256PlusPlus`**(Blackman, Vigna. Julia의 기본값)는 `Rng`를 구현합니다. `Xoshiro256PlusPlus::seed(n: u64)`는 `n`에서 시작한 SplitMix64 출력 네 개를 상태 워드로 씁니다. 한 시드의 수열은 바뀌지 않으며 새 알고리즘은 새 타입이 됩니다. `from_os()`는 OS 원천으로 시드를 정합니다. `split(ref self) -> Xoshiro256PlusPlus`는 생성기의 복사본을 돌려주고 원본을 2^128걸음 앞으로 건너뜁니다(Vigna의 `jump`). 그래서 병렬 작업용으로 겹치지 않는 수열을 주며, 수열은 시드와 `split` 호출 순서에만 달려 있습니다. 비밀 값에는 쓰지 않습니다.
 
-**`OsRng`**는 OS 원천 위의 `Rng`입니다(`next_u64`는 8바이트를 빅 엔디언으로 읽음). 결코 재현되지 않습니다.
+**`OsRng`는** OS 원천 위의 `Rng`입니다(`next_u64`는 8바이트를 빅 엔디언으로 읽음). 결코 재현되지 않습니다.
 
 ## 3.9.3. 한 번 호출 형태
 

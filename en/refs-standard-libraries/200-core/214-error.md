@@ -83,7 +83,7 @@ impl<T, E> Result<T, E> {
 }
 ```
 
-`unwrap` on an `Err` panics with `Result::unwrap: called on `Err(<e>)`` and the error's text, then `; use `try r.get()` to throw it instead` (0.5.10).
+`unwrap` on an `Err` panics with `` Result::unwrap: called on `Err(<e>)` `` and the error's text, then ``; use `try r.get()` to throw it instead`` (0.5.10).
 
 `Result<T, E>` implements `Debug`, `Clone`, `PartialEq`, `Eq` and `Hash` when both `T` and `E` do (2.14.8).
 

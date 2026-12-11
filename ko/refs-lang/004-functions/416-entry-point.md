@@ -96,13 +96,13 @@ fn main() throws {          // 암묵 main 의 형태 (4.16.4 참고)
 진입점이 끝나는 방식에 따라 프로세스 종료 코드가 정해집니다.
 
 - **정상 종료**: 4.16.3의 표대로 `0` 또는 반환된 `i32`.
-- **미처리 예외**: `throws` main(`->` 없는 `fn main()` 포함)에서 에러가 진입점 밖으로 전파되면 런타임은 ``error: `main` returned an uncaught error: `` 뒤에 예외 값을 붙여 표준 에러(stderr)에 출력합니다. 그리고 종료 코드 **`1`**로 끝냅니다. 값이 [`Display`](../../refs-standard-libraries/200-core/210-fmt.md)를 구현하면 `Display`로, 아니면 `Debug`로 출력합니다. 둘 다 없으면 타입 이름을 출력합니다. [`Error`](../../refs-standard-libraries/200-core/214-error.md) 트레잇은 `Display`를 요구하므로 일반적인 에러 타입은 `Display`로 출력됩니다. 다음 줄에는 에러가 `main`을 떠난 위치를 `  --> path:line:col` 형식으로 씁니다. 에러를 던진 `throw`를 알고 그 위치가 다르면, 마지막 줄에 그 위치를 `  raised at path:line:col` 형식으로 씁니다(어느 `throw`를 보여 주는지는 실패한 `try!`와 같습니다, [3.14.8](../003-expressions/314-error-control-flow.md#3148-panic과-fatal-에러)).
-- **panic**: panic과 fatal 에러는 `catch`로 잡히지 않습니다. 런타임은 메시지를 표준 에러에 출력하고 종료 코드 **`101`**로 끝냅니다. C가 호출한 함수 아래에서는 대신 abort합니다([4.14.13](414-throws.md#41413-panic과-fatal-에러)).
+- **미처리 예외**: `throws` main(`->` 없는 `fn main()` 포함)에서 에러가 진입점 밖으로 전파되면 런타임은 ``error: `main` returned an uncaught error: `` 뒤에 예외 값을 붙여 표준 에러(stderr)에 출력합니다. 그리고 종료 코드 **`1`로** 끝냅니다. 값이 [`Display`](../../refs-standard-libraries/200-core/210-fmt.md)를 구현하면 `Display`로, 아니면 `Debug`로 출력합니다. 둘 다 없으면 타입 이름을 출력합니다. [`Error`](../../refs-standard-libraries/200-core/214-error.md) 트레잇은 `Display`를 요구하므로 일반적인 에러 타입은 `Display`로 출력됩니다. 다음 줄에는 에러가 `main`을 떠난 위치를 `  --> path:line:col` 형식으로 씁니다. 에러를 던진 `throw`를 알고 그 위치가 다르면, 마지막 줄에 그 위치를 `  raised at path:line:col` 형식으로 씁니다(어느 `throw`를 보여 주는지는 실패한 `try!`와 같습니다, [3.14.8](../003-expressions/314-error-control-flow.md#3148-panic과-fatal-에러)).
+- **panic**: panic과 fatal 에러는 `catch`로 잡히지 않습니다. 런타임은 메시지를 표준 에러에 출력하고 종료 코드 **`101`로** 끝냅니다. C가 호출한 함수 아래에서는 대신 abort합니다([4.14.13](414-throws.md#41413-panic과-fatal-에러)).
 - **명시 종료**: [`std::process::exit(code)`](../../refs-standard-libraries/300-std/306-process.md)는 어느 지점에서든 즉시 프로세스를 종료합니다. 이 경로는 `finally`와 `Drop`을 실행하지 않습니다.
 
 `->`도 `throws`도 없는 명시 `fn main()`은 암묵 `main`처럼 타입을 적지 않은 `fn main() throws`로 읽습니다. 그래서 스크립트의 `try`에 `main`의 `throws`가 필요 없습니다. `fn main() -> i32`는 던지지 않습니다(`-> i32`와 `throws`를 함께 쓰는 진입 형태는 없습니다).
 
-**암묵 `main`**은 타입을 적지 않은 `fn main() throws`(에러 타입 `any Error`)로 봅니다. 본체에 `await`가 있으면 `async fn main() throws`로 봅니다(4.16.5). 그래서 top-level 문에서 `try`로 표시한 throwing 호출의 에러는 따로 `catch`하지 않아도 진입점 밖으로 전파될 수 있습니다. 미처리 예외는 위 규칙대로 종료 코드 `1`이 됩니다. 끝까지 정상 실행되면 종료 코드는 `0`입니다.
+**암묵 `main`은** 타입을 적지 않은 `fn main() throws`(에러 타입 `any Error`)로 봅니다. 본체에 `await`가 있으면 `async fn main() throws`로 봅니다(4.16.5). 그래서 top-level 문에서 `try`로 표시한 throwing 호출의 에러는 따로 `catch`하지 않아도 진입점 밖으로 전파될 수 있습니다. 미처리 예외는 위 규칙대로 종료 코드 `1`이 됩니다. 끝까지 정상 실행되면 종료 코드는 `0`입니다.
 
 `wasm32-wasip2`(preview 2 component)에서는 `wasi:cli/exit`가 성공과 실패만 전합니다. 그래서 0이 아닌 종료 코드(`1`, `101` 포함)는 모두 호스트에 실패(status 1)로 전해집니다. `wasm32-wasip1-threads`(preview 1)는 코드를 그대로 전합니다. 다만 호스트가 126 이상의 `proc_exit`를 실패(status 1)로 바꿀 수 있습니다. `abort` 같은 trap은 134로 끝납니다.
 

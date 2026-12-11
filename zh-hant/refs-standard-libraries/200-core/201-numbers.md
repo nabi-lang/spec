@@ -611,7 +611,7 @@ let d = a + u;   // help: convert both sides: `(a as i64) + (u as i64)`
 
 Nabi 的雙世界模型（自動提升的 `int` 與固定基本型別）借鑑了多種語言。Smalltalk 的 SmallInteger ↔ LargeInteger 是自動提升的原型，而 Lisp 與 Scheme 的數值塔（fixnum / bignum / rational / real）是另一個重要參考。**Python int** 以任意精度為預設，但沒有固定基本型別；**Julia** 則以固定基本型別為預設。在 Nabi 中，字面值同樣預設為固定型別（`i64` / `f64`），`int` 需選擇性加入。
 
-與各語言的差異：**Python** 只提供 int；由於缺少固定寬度，FFI 與效能關鍵的工作需要相依於 NumPy**。Julia** 與 Nabi 一樣預設為固定型別，需要任意精度時必須明確使用 `BigInt`**。Rust** 只有固定型別，因此使用者必須一律寫出型別**。Nabi** 讓兩個世界並存：字面值依循預期型別（沒有時為 `i64` / `f64`），需要任意精度的地方則寫 `int` / `float`。
+與各語言的差異：**Python** 只提供 int；由於缺少固定寬度，FFI 與效能關鍵的工作需要相依於 NumPy。**Julia** 與 Nabi 一樣預設為固定型別，需要任意精度時必須明確使用 `BigInt`。**Rust** 只有固定型別，因此使用者必須一律寫出型別。**Nabi** 讓兩個世界並存：字面值依循預期型別（沒有時為 `i64` / `f64`），需要任意精度的地方則寫 `int` / `float`。
 
 ## 2.1.11. 數值 trait、浮點數排序、範圍、複數
 

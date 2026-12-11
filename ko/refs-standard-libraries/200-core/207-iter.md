@@ -620,7 +620,7 @@ trait TryIterator {
 - **던진 뒤.** 던진 뒤의 `next`가 무엇을 하는지는 타입마다 문서로 정합니다. 다음 항목으로 이어 가거나(`io::Bytes`) 끝나서 계속 `none`을 줍니다(`TryGenIter`).
 - **어댑터 함수는 `Error`를 던짐.** `map`, `filter`, `fold` 등에 넘기는 함수는 반복자 자신의 `Error`를 던질 수 있습니다. 던지지 않는 함수도 맞습니다([refs-lang 4.14.8](../../refs-lang/004-functions/414-throws.md#4148-함수-타입의-throws)). 다른 타입을 던지는 함수는 호출 자리에서 타입 에러입니다. 먼저 `.map_err(..)`로 바꾸거나 함수 안에서 `catch`로 처리하십시오. `Error`를 바꾸는 방법은 `map_err` 하나뿐입니다. `.map_err(|e| -> IoError | ParseError { e })`는 넓히고, `.map_err(|e| -> any Error { e })`는 지웁니다.
 - **`try_fold` / `try_for_each` 없음.** `fold`와 `for_each`가 이미 던지는 함수를 받습니다. `Iterator::try_fold` / `try_for_each`(2.7.1)는 그대로 있습니다. 던지지 않는 반복자에 throw를 더하는 다른 연산이기 때문입니다.
-- **`collect`**는 어떤 `FromIterator` 컬렉션(2.7.5)이든 만듭니다. 별도 트레잇은 없습니다. 첫 에러에서 멈추고 그 에러를 던집니다.
+- **`collect`는** 어떤 `FromIterator` 컬렉션(2.7.5)이든 만듭니다. 별도 트레잇은 없습니다. 첫 에러에서 멈추고 그 에러를 던집니다.
 - **이름.** 어댑터 타입은 `Try` 접두어를 붙이고 `Map`, `Filter` 등과 함께 `core::iter`에 있습니다. `MapErr`와 `Results`는 여기에만 있습니다.
 - **`for`.** `TryIterator`는 `try for x in it { .. }`로 진행합니다([refs-lang 3.13.3](../../refs-lang/003-expressions/313-loop-expressions.md#3133-for-반복자-기반-반복)). `try`는 반복 대상과 각 `next`를 덮고 본체는 덮지 않습니다. `TryIterator`를 일반 `for`로 돌면 컴파일 에러이며 `try for`나 `.results()`를 쓰라고 알려 줍니다.
 

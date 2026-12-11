@@ -15,12 +15,12 @@ pipe_target     ::= path                          // x |> f        is f(x)
 
 | Written                 | Meaning               |
 |-------------------------|-----------------------|
-| `x |> f`                | `f(x)`                |
-| `x |> f(a, b)`          | `f(x, a, b)`          |
-| `x |> p::q::f`          | `p::q::f(x)`          |
-| `x |> f::<T>(a)`        | `f::<T>(x, a)`        |
-| `x |> (|v| v + 1)`      | `(|v| v + 1)(x)`      |
-| `x |> f |> g(a)`        | `g(f(x), a)`          |
+| `x \|> f`                | `f(x)`                |
+| `x \|> f(a, b)`          | `f(x, a, b)`          |
+| `x \|> p::q::f`          | `p::q::f(x)`          |
+| `x \|> f::<T>(a)`        | `f::<T>(x, a)`        |
+| `x \|> (\|v\| v + 1)`      | `(\|v\| v + 1)(x)`      |
+| `x \|> f \|> g(a)`        | `g(f(x), a)`          |
 
 The left operand becomes the first argument of the call, before the arguments written there; a trailing closure stays the last. A call on the right is the call that receives it, so `x |> make(a)` is `make(x, a)`, not a call of what `make(a)` returns (bind that first: `let g = make(a); x |> g`). A method call receives it as its first argument too (`x |> s.push_to(a)` is `s.push_to(x, a)`); to call a method on `x`, use `.` as usual: `x.trim()`.
 

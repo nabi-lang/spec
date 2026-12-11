@@ -87,7 +87,7 @@ async yield fn ticks(interval: Duration) -> Instant {
 }
 ```
 
-`-> Instant`는 원소 타입입니다. 호출 결과는 `Stream<Item = Instant>`를 구현하는 `AsyncStream<Instant>`입니다([refs-lang 4.1.11](../../refs-lang/004-functions/401-function-declaration.md#코루틴-함수의-결과-타입)). 컴파일러는 이 함수를 상태 기계로 바꿉니다([refs-lang 7.8](../../refs-lang/007-runtime/708-coroutine.md)). 이때 `yield` 자리와 `await` 자리는 모두 **중단 지점(suspend point)**입니다.
+`-> Instant`는 원소 타입입니다. 호출 결과는 `Stream<Item = Instant>`를 구현하는 `AsyncStream<Instant>`입니다([refs-lang 4.1.11](../../refs-lang/004-functions/401-function-declaration.md#코루틴-함수의-결과-타입)). 컴파일러는 이 함수를 상태 기계로 바꿉니다([refs-lang 7.8](../../refs-lang/007-runtime/708-coroutine.md)). 이때 `yield` 자리와 `await` 자리는 모두 **중단 지점**(suspend point)입니다.
 
 문법은 [refs-lang 4.13 stream (`async yield`)](../../refs-lang/004-functions/413-stream.md)이 정합니다.
 
