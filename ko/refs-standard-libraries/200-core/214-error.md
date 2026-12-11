@@ -83,7 +83,7 @@ impl<T, E> Result<T, E> {
 }
 ```
 
-`Err`에 `unwrap`을 부르면 `Result::unwrap: called on `Err(<e>)``와 에러 텍스트, 이어서 `; use `try r.get()` to throw it instead`로 panic합니다(0.5.10).
+`Err`에 `unwrap`을 부르면 `` Result::unwrap: called on `Err(<e>)` ``와 에러 텍스트, 이어서 ``; use `try r.get()` to throw it instead``로 panic합니다(0.5.10).
 
 `Result<T, E>`는 `T`와 `E`가 모두 구현하면 `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash`를 구현합니다(2.14.8).
 

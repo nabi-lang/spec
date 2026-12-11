@@ -41,7 +41,7 @@ for i in 1..=10 {
 - `recv()` 以 JSON 文本返回前端在该 comm 上发送、尚未被任何 `recv` 取走的最早一条消息的 `data`；没有这样的消息或 comm 已关闭时返回 `none`。它不会等待：需要等待消息的单元格在循环中调用它。消息一到达就被接收，因此正在运行的单元格也能收到在它运行期间发来的消息。
 - `close(data)` 关闭 comm（`comm_close`）；之后对它的调用什么也不做。
 
-不是 JSON 对象的 `data` 不会被发送：单元格的 stderr 收到 `error: std::notebook: the data of `<op>` is not a JSON object: <data>`，并且 `open` 返回一个 `id` 为空的 `Comm`。在这样的 `Comm` 上，与笔记本之外的任何 `Comm` 一样，每个方法都什么也不做，`recv` 返回 `none`。
+不是 JSON 对象的 `data` 不会被发送：单元格的 stderr 收到 ``error: std::notebook: the data of `<op>` is not a JSON object: <data>``，并且 `open` 返回一个 `id` 为空的 `Comm`。在这样的 `Comm` 上，与笔记本之外的任何 `Comm` 一样，每个方法都什么也不做，`recv` 返回 `none`。
 
 ```nabi
 use std::notebook;

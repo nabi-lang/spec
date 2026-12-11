@@ -83,7 +83,7 @@ impl<T, E> Result<T, E> {
 }
 ```
 
-对 `Err` 调用 `unwrap` 会 panic，消息为 `Result::unwrap: called on `Err(<e>)`` 加上错误的文本，然后是 `; use `try r.get()` to throw it instead`（0.5.10）。
+对 `Err` 调用 `unwrap` 会 panic，消息为 `` Result::unwrap: called on `Err(<e>)` `` 加上错误的文本，然后是 ``; use `try r.get()` to throw it instead``（0.5.10）。
 
 当 `T` 和 `E` 都实现 `Debug`、`Clone`、`PartialEq`、`Eq` 和 `Hash` 时，`Result<T, E>` 也实现它们（2.14.8）。
 

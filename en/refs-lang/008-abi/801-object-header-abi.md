@@ -142,7 +142,7 @@ A single i32 takes 24 bytes in total: a 16-byte header, a 4-byte value and 4 byt
 
 This overhead looks large for small objects, but most objects have larger payloads (composite structures), so the ratio shrinks.
 
-## 8.1.9. Example: large object (buffer of List<i64>)
+## 8.1.9. Example: large object (buffer of `List<i64>`)
 
 An example list buffer with a 16 KB payload:
 

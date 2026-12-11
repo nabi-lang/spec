@@ -1005,7 +1005,7 @@ let n = counts["zz", default: 0];        // 항목을 만들지 않음
 
 **`List + List`.** `xs + ys`는 `xs`의 항목 다음에 `ys`의 항목이 오는 새 리스트이고 둘 다 바뀌지 않습니다(`xs += ys`는 제자리에 덧붙임). 원소별 덧셈은 브로드캐스트 `.+`입니다([2.6](206-broadcast.md)).
 
-**`List::from_fn(n: usize, f: fn(usize) -> T) -> List<T>`**는 항목 `n`개를 만들며 `i`번째 항목은 `f(i)`입니다. `List::filled(n, x)`는 `x`를 `n`개 복사해 만듭니다.
+**`List::from_fn(n: usize, f: fn(usize) -> T) -> List<T>`는** 항목 `n`개를 만들며 `i`번째 항목은 `f(i)`입니다. `List::filled(n, x)`는 `x`를 `n`개 복사해 만듭니다.
 
 ## 2.9.14. `Array<T, const N: usize>`: n차원 배열
 

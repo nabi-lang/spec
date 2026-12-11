@@ -1,6 +1,6 @@
 # 2.12. reflect: `Reflect` / `Inspect`
 
-`core::reflect` 모듈은 런타임 타입 정보와 **필드 인트로스펙션(introspection)**의 권위 시그니처를 정의합니다. 자세한 의미는 [refs-lang 6.10 reflection](../../refs-lang/006-meta-system/610-reflection.md)이 정합니다. 이 장은 표준 라이브러리 쪽 트레잇 형태만 다룹니다.
+`core::reflect` 모듈은 런타임 타입 정보와 **필드 인트로스펙션**(introspection)의 권위 시그니처를 정의합니다. 자세한 의미는 [refs-lang 6.10 reflection](../../refs-lang/006-meta-system/610-reflection.md)이 정합니다. 이 장은 표준 라이브러리 쪽 트레잇 형태만 다룹니다.
 
 ## 2.12.1. 두 단계 트레잇
 

@@ -41,7 +41,7 @@ for i in 1..=10 {
 - `recv()`는 프런트엔드가 그 comm으로 보낸 메시지 가운데 아직 어떤 `recv`도 가져가지 않은 가장 오래된 것의 `data`를 JSON 텍스트로 돌려주고, 그런 메시지가 없거나 comm이 닫혔으면 `none`을 돌려줍니다. 기다리지 않습니다. 메시지를 기다리는 셀은 반복문에서 부릅니다. 메시지는 도착하는 대로 받으므로, 실행 중인 셀도 실행 중에 온 메시지를 받습니다.
 - `close(data)`는 comm을 닫습니다(`comm_close`). 그 뒤의 호출은 아무 일도 하지 않습니다.
 
-JSON 객체가 아닌 `data`는 보내지 않습니다. 셀의 stderr에 `error: std::notebook: the data of `<op>` is not a JSON object: <data>`가 가고, `open`은 `id`가 빈 `Comm`을 돌려줍니다. 그런 `Comm`에서는, 노트북 밖의 `Comm`과 마찬가지로 모든 메서드가 아무 일도 하지 않고 `recv`는 `none`을 돌려줍니다.
+JSON 객체가 아닌 `data`는 보내지 않습니다. 셀의 stderr에 ``error: std::notebook: the data of `<op>` is not a JSON object: <data>``가 가고, `open`은 `id`가 빈 `Comm`을 돌려줍니다. 그런 `Comm`에서는, 노트북 밖의 `Comm`과 마찬가지로 모든 메서드가 아무 일도 하지 않고 `recv`는 `none`을 돌려줍니다.
 
 ```nabi
 use std::notebook;
