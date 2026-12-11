@@ -1117,7 +1117,7 @@ nabi fmt [path..] [--check] [--diff]
 ### `nabi doc`：文档生成
 
 ```
-nabi doc [path] [--std] [--open]
+nabi doc [path] [--std] [--open] [--format html|nabion|json] [--sandbox]
 ```
 
 根据包的库（没有库时为其可执行程序）及其依赖包的公开项和文档（`///`、`//!`、`#[doc]`，[6.2.8](../006-meta-system/602-built-in-attributes.md#628-doc---文档注释形式)），在 `target/doc/` 中生成 HTML API 文档。
@@ -1150,6 +1150,83 @@ docs.nabi-lang.org 上的标准库 API 就是按这些规则生成的：每个�
 `nabi doc` 打印包的根页面（`Generated ./target/doc/<pkg>/index.html`）；带 `--std` 且不带路径时为 `std/index.html`。`--open` 随后打开该页面：设置了 `$BROWSER` 时用它，否则用系统的打开程序（macOS 上为 `open`，Linux 上为 `xdg-open`，Windows 上为 `start`）。如果无法启动，会发出警告，指出需要手动打开的文件；退出码不受影响。
 
 文档文本按 markdown 的一个子集解释（标题、围栏代码块、行内代码、链接、`**bold**`、列表、段落）。在 Nabi 代码块中，以 `# ` 开头的行（或单独的 `#`）不显示：它是该块的文档测试（[9.1.2](901-nabic-cli.md#文档测试)）的准备代码，由 `nabi test` 运行。
+
+#### API 文件：`--format`
+
+`--format html` 是默认值，生成上面的页面。`--format nabion` 和 `--format json` 改为生成一个文件，`target/doc/<pkg>.api.nabion` 或 `target/doc/<pkg>.api.json`，其中是包本身（不含依赖）的公开 API，并把它的路径打印到标准输出；`Generated` 行仍像以前一样输出到标准错误。文件中的模块和项与页面显示的相同，规则也相同：`pub use` 从私有模块引入的项位于重新导出它的模块中，名称为重新导出时的名称。`--format nabion` 或 `--format json` 与 `--std` 或 `--open` 一起使用是用法错误（退出码 2）。
+
+文件是一个值，即 `Api`；在 JSON 中，每个结构体都是不带名称的对象，字段顺序相同：
+
+```nabion
+Api {
+    format_version: 1,
+    package: "my-pkg",
+    version: "0.3.1",
+    toolchain: "0.2.1",
+    modules: [
+        Module {
+            path: "my_pkg",
+            file: "src/lib.nabi",
+            doc: "Small math helpers.",
+            items: [
+                Item {
+                    kind: "fn",
+                    name: "gcd",
+                    sig: "pub fn gcd(a: i64, b: i64) -> i64",
+                    doc: "The greatest common divisor.",
+                    line: 4,
+                    file: "",
+                    origin: "",
+                    members: [],
+                    traits: [],
+                    uses: [],
+                    skip: [],
+                },
+            ],
+            impls: [],
+            children: ["geo"],
+        },
+    ],
+}
+```
+
+| 字段 | 含义 |
+|------|------|
+| `Api.format_version` | `1`。之后删除字段或改变字段含义的布局使用另一个编号；增加字段可以不改编号 |
+| `Api.package` | 清单的 `name`（`my-pkg`） |
+| `Api.version` | 清单的 `version`；没有时为 `""` |
+| `Api.toolchain` | 写出该文件的 `nabi` 的版本 |
+| `Api.modules` | 公开模块：根模块在前，然后按名称深度优先列出各模块的公开子模块 |
+| `Module.path` | 代码中书写的模块路径（`my_pkg::geo`） |
+| `Module.file` | 其源文件，相对于包目录，以 `/` 分隔；内联模块为它所在的文件 |
+| `Module.doc` | 模块的文档 |
+| `Module.items` | 其项，按页面列出的顺序 |
+| `Module.impls` | 在别处声明的类型的固有 impl，每个都是 kind 为 `impl`、以类型名为名称的 `Item` |
+| `Module.children` | 其公开子模块的名称 |
+| `Item.kind` | `fn`、`struct`（含 union）、`enum`、`trait`、`type`、`const`、`static` 或 `use`；在 `impls` 中为 `impl` |
+| `Item.name` | 名称；`use` 为原样书写的树（`buffer::{BufReader, LineWriter as Lines}`） |
+| `Item.sig` | 原样书写的签名；改名重新导出的项使用新名称 |
+| `Item.doc` | 文档；显示在 `pub use` 下的项为 `pub use` 的文档、一个空行、再是项自己的文档 |
+| `Item.line` | 声明所在的行（从 1 开始），在属性和文档注释之后；未知时为 `0` |
+| `Item.file` | 不是模块的文件时（显示在 `pub use` 下的项）为其源文件；否则为 `""` |
+| `Item.origin` | 显示在 `pub use` 下的项为声明它的模块及其在那里的名称（`my_pkg::buffer::LineWriter`）；否则为 `""` |
+| `Item.members` | 公开字段、变体、trait 项，以及其固有 impl 的公开方法和常量，每个都是 `Member` |
+| `Item.traits` | 其 trait 实现，以 `impl Trait for Type` 头部表示 |
+| `Item.uses` | `use` 的每个未内联显示的引入名称，形式为 `Use { path, name }`；`path` 指向已文档化的模块或项时为绝对路径，否则原样，glob 以 `::*` 结尾 |
+| `Item.skip` | `use` 引入的、改为内联显示的名称 |
+| `Member.name`、`.sig`、`.doc`、`.line` | 与项相同 |
+| `Member.file` | 不是其项的文件时（写在另一个模块中的 `impl` 的方法）为其源文件；否则为 `""` |
+
+#### `--sandbox`
+
+`--sandbox` 用于无人审查过的包，例如注册表为已发布的版本生成文档。使用它时：
+
+- `include_str!` 和 `include_bytes!`（[6.11](../006-meta-system/611-include.md)）只读取包含它们的文件所在包内的文件：即从该文件向上最近的、含有 `nabi.nabion`、`src/lib.nabi` 或 `src/main.nabi` 的目录。依赖也以同样方式限制在各自的包内。绝对路径是错误，`` error[E0122]: `include_str!` cannot read "/etc/hosts": `--sandbox` refuses absolute paths; name a file inside the package, relative to this one (`include_str!("data/x.txt")`) ``；通过 `..` 或符号链接离开包的路径也是错误，`` error[E0122]: `include_str!` cannot read "../../x.txt": it is outside the package (<dir>), and `--sandbox` reads only files inside it; move the file into the package and name it relative to this one ``。
+- 与 `--offline` 一样不获取任何东西：git 和注册表依赖必须已 vendor 或已在缓存中，否则是 `--offline` 错误。
+- 不运行其他工具链（9.10.6）：当 `+<version>`、`NABI_TOOLCHAIN` 或清单的 `toolchain` 指向另一个工具链时，命令不会交给那个工具链，而是报错，并提示写 `nabi +<当前版本> doc --sandbox`；指向未安装工具链的固定版本也得到同样的提示。
+- 不使用之前构建保留的解析结果（增量存储），并重新构建不带 `--sandbox` 构建的依赖。
+
+没有 `--sandbox` 时，这些都与其他命令相同。无论是否带 `--sandbox`，`nabi doc` 都不会编译包的 `c.sources`，不会构建 `plugin: true` 依赖，也不会运行它构建的东西。只有 `nabi doc` 接受 `--sandbox`；其他命令会报告它是未知选项。
 
 ### `nabi clean`：删除构建输出
 

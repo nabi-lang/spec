@@ -1117,7 +1117,7 @@ This layout rule stays the standard format until 1.0: no pretty-printer that re-
 ### `nabi doc`: documentation generation
 
 ```
-nabi doc [path] [--std] [--open]
+nabi doc [path] [--std] [--open] [--format html|nabion|json] [--sandbox]
 ```
 
 Generates HTML API documentation in `target/doc/` from the public items and docs (`///`, `//!`, `#[doc]`, [6.2.8](../006-meta-system/602-built-in-attributes.md#628-doc---doc-comment-form)) of the package's library (its executable when it has none) and of its dependency packages.
@@ -1150,6 +1150,83 @@ The standard library API on docs.nabi-lang.org is made by these rules: the same 
 `nabi doc` prints the package's root page (`Generated ./target/doc/<pkg>/index.html`); with `--std` and no path it is `std/index.html`. `--open` then opens that page with `$BROWSER` if set, else with the system's opener (`open` on macOS, `xdg-open` on Linux, `start` on Windows). If that cannot start, a warning names the file to open by hand; the exit code is not affected.
 
 Doc text is interpreted as a subset of markdown (headings, fenced code blocks, inline code, links, `**bold**`, lists, paragraphs). In a Nabi code block a line starting with `# ` (or a lone `#`) is not shown: it is setup for the block's doc test ([9.1.2](901-nabic-cli.md#doc-tests)), which `nabi test` runs.
+
+#### API file: `--format`
+
+`--format html`, the default, writes the pages above. `--format nabion` and `--format json` write one file instead, `target/doc/<pkg>.api.nabion` or `target/doc/<pkg>.api.json`, holding the public API of the package itself (not of its dependencies), and print its path on standard output; the `Generated` line goes to standard error as before. It holds the modules and items the pages show, by the same rules: an item a `pub use` brings in from a private module is in the re-exporting module, under the name it is re-exported as. `--format nabion` or `--format json` together with `--std` or `--open` is a usage error (exit 2).
+
+The file is one value, an `Api`; in JSON each struct is an object without its name, with the fields in the same order:
+
+```nabion
+Api {
+    format_version: 1,
+    package: "my-pkg",
+    version: "0.3.1",
+    toolchain: "0.2.1",
+    modules: [
+        Module {
+            path: "my_pkg",
+            file: "src/lib.nabi",
+            doc: "Small math helpers.",
+            items: [
+                Item {
+                    kind: "fn",
+                    name: "gcd",
+                    sig: "pub fn gcd(a: i64, b: i64) -> i64",
+                    doc: "The greatest common divisor.",
+                    line: 4,
+                    file: "",
+                    origin: "",
+                    members: [],
+                    traits: [],
+                    uses: [],
+                    skip: [],
+                },
+            ],
+            impls: [],
+            children: ["geo"],
+        },
+    ],
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `Api.format_version` | `1`. A later layout that removes a field or changes what one means has another number; fields may be added without one |
+| `Api.package` | The manifest's `name` (`my-pkg`) |
+| `Api.version` | The manifest's `version`; `""` without one |
+| `Api.toolchain` | The version of the `nabi` that wrote the file |
+| `Api.modules` | The public modules, the root first, then each module's public children by name, depth first |
+| `Module.path` | The module path as code spells it (`my_pkg::geo`) |
+| `Module.file` | Its source file, relative to the package directory, `/`-separated; an inline module's is the file it is written in |
+| `Module.doc` | Its doc |
+| `Module.items` | Its items, in the order the page lists them |
+| `Module.impls` | The inherent impls of types declared elsewhere, each an `Item` of kind `impl` named after the type |
+| `Module.children` | The names of its public child modules |
+| `Item.kind` | `fn`, `struct` (unions too), `enum`, `trait`, `type`, `const`, `static` or `use`; `impl` in `impls` |
+| `Item.name` | Its name; of a `use`, its tree as written (`buffer::{BufReader, LineWriter as Lines}`) |
+| `Item.sig` | Its signature as written; under the new name for a renamed re-export |
+| `Item.doc` | Its doc; for an item shown under a `pub use`, the `pub use`'s doc first, a blank line, then the item's |
+| `Item.line` | The 1-based line of its declaration, after its attributes and doc comments; `0` when not known |
+| `Item.file` | Its source file when it is not the module's (an item shown under a `pub use`); else `""` |
+| `Item.origin` | For an item shown under a `pub use`, the module that declares it and its name there (`my_pkg::buffer::LineWriter`); else `""` |
+| `Item.members` | Public fields, variants, trait items, and the public methods and constants of its inherent impls, each a `Member` |
+| `Item.traits` | Its trait implementations, as `impl Trait for Type` headers |
+| `Item.uses` | Of a `use`: each name it brings in that is not shown inline, as `Use { path, name }`; `path` is absolute when it names a documented module or item, else as written, and a glob's ends in `::*` |
+| `Item.skip` | Of a `use`: the names it brings in that are shown inline instead |
+| `Member.name`, `.sig`, `.doc`, `.line` | As for an item |
+| `Member.file` | Its source file when it is not its item's (a method of an `impl` written in another module); else `""` |
+
+#### `--sandbox`
+
+`--sandbox` is for a package nobody has vetted, such as a registry making the docs of a published version. With it:
+
+- `include_str!` and `include_bytes!` ([6.11](../006-meta-system/611-include.md)) read only files inside the package of the file that contains them: the nearest directory at or above that file with a `nabi.nabion`, a `src/lib.nabi` or a `src/main.nabi`. Dependencies are held to their own package the same way. An absolute path is an error, `` error[E0122]: `include_str!` cannot read "/etc/hosts": `--sandbox` refuses absolute paths; name a file inside the package, relative to this one (`include_str!("data/x.txt")`) ``, and so is a path that leaves the package, by `..` or through a symbolic link, `` error[E0122]: `include_str!` cannot read "../../x.txt": it is outside the package (<dir>), and `--sandbox` reads only files inside it; move the file into the package and name it relative to this one ``.
+- Nothing is fetched, as with `--offline`: git and registry dependencies must be vendored or already in the cache, and one that is not is the `--offline` error.
+- No other toolchain runs (9.10.6): when `+<version>`, `NABI_TOOLCHAIN` or the manifest's `toolchain` names another toolchain, the command is an error that says to write `nabi +<this version> doc --sandbox`, instead of being handed to that toolchain; a pin naming no installed toolchain gets the same advice.
+- No parse kept by an earlier build is used (the incremental store), and dependencies built without `--sandbox` are built again.
+
+Without `--sandbox` all of this is as elsewhere. With or without it, `nabi doc` never compiles a package's `c.sources`, never builds `plugin: true` dependencies, and never runs what it builds. Only `nabi doc` takes `--sandbox`; any other command reports it as an unknown option.
 
 ### `nabi clean`: remove build output
 
