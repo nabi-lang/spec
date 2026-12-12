@@ -560,7 +560,7 @@ nabi_net_splice        nabi_net_getopt
 
 ## 8.5.7. 진단 영역
 
-`wasm32-wasip2`에서는 아래 종료 코드(`101` 등)가 호스트에 단순한 실패로 전달됩니다([4.16.4](../004-functions/416-entry-point.md#4164-종료-코드와-미처리-예외)).
+`wasm32-wasip2`에서는 아래 종료 코드(`101` 등)가 `exit-with-code`가 없는 호스트에 단순한 실패로 전달됩니다([4.16.4](../004-functions/416-entry-point.md#4164-종료-코드와-미처리-예외)).
 
 ### `nabi_panic`
 

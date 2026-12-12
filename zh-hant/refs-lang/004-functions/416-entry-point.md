@@ -104,7 +104,7 @@ fn main() throws {          // form of the implicit main (see 4.16.4)
 
 **隱含 `main`** 被視為未定型的 `fn main() throws`（錯誤型別為 `any Error`）（若主體含有 `await`，則為 `async fn main() throws`，4.16.5）。因此頂層陳述式中以 `try` 標示之會擲回錯誤的呼叫，其錯誤不需要另外的 `catch` 就可以傳播出進入點，而未處理的例外依上述規則得到結束碼 `1`。若執行正常地跑到結尾，結束碼是 `0`。
 
-在 `wasm32-wasip2`（preview 2 元件）上，`wasi:cli/exit` 只能傳遞成功或失敗，因此任何非零結束碼（包括 `1` 與 `101`）都以失敗（狀態 1）到達主機。`wasm32-wasip1-threads`（preview 1）傳遞完整的結束碼，但主機可能把 126 以上的 `proc_exit` 轉成失敗（狀態 1）。`abort` 之類的 trap 以 134 結束。
+在 `wasm32-wasip2`（preview 2 元件）上，程式透過 `wasi:cli/exit` 的 `exit-with-code` 結束，因此結束碼（`1`、`101` 等）原樣到達主機；沒有 `exit-with-code` 的主機只能得到成功或失敗，任何非零結束碼都以失敗（狀態 1）到達。`wasm32-wasip1-threads`（preview 1）同樣傳遞完整的結束碼，但主機可能把 126 以上的 `proc_exit` 轉成失敗（狀態 1）。`abort` 之類的 trap 以 134 結束。
 
 > [!IMPORTANT]
 > **頂層的 `return;` 結束程式。** 在 `main.nabi` 的頂層陳述式中（包括巢狀區塊與 `let .. else`），單獨的 `return;` 從隱含 `main` 回傳：`finally` 區塊與 `using` 的釋放會執行，結束碼是 `0`。這讓指令碼能提前停止，例如 `let x = opt else { return; };`。頂層陳述式不回傳任何東西，因此那裡的 `return v;` 是編譯錯誤（E0018），其說明會指出 `return;` 與 `process::exit(v)`。要使用其他結束碼，請呼叫 `process::exit(code)`，或使用明確的 `fn main() -> i32` 形式。
