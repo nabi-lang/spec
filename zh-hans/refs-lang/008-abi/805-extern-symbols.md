@@ -560,7 +560,7 @@ nabi_net_splice        nabi_net_getopt
 
 ## 8.5.7. 诊断区域
 
-在 `wasm32-wasip2` 上，下列退出码（`101` 等）以普通失败的形式到达宿主（[4.16.4](../004-functions/416-entry-point.md#4164-退出码与未处理的异常)）。
+在 `wasm32-wasip2` 上，下列退出码（`101` 等）以普通失败的形式到达没有 `exit-with-code` 的宿主（[4.16.4](../004-functions/416-entry-point.md#4164-退出码与未处理的异常)）。
 
 ### `nabi_panic`
 

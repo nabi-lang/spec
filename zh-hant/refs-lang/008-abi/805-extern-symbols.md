@@ -560,7 +560,7 @@ nabi_net_splice        nabi_net_getopt
 
 ## 8.5.7. 診斷區域
 
-下列結束碼（`101` 等）在 `wasm32-wasip2` 上以單純的失敗到達主機（[4.16.4](../004-functions/416-entry-point.md#4164-結束碼與未處理的例外)）。
+下列結束碼（`101` 等）在 `wasm32-wasip2` 上以單純的失敗到達沒有 `exit-with-code` 的主機（[4.16.4](../004-functions/416-entry-point.md#4164-結束碼與未處理的例外)）。
 
 ### `nabi_panic`
 

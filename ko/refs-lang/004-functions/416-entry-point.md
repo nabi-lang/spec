@@ -104,7 +104,7 @@ fn main() throws {          // 암묵 main 의 형태 (4.16.4 참고)
 
 **암묵 `main`은** 타입을 적지 않은 `fn main() throws`(에러 타입 `any Error`)로 봅니다. 본체에 `await`가 있으면 `async fn main() throws`로 봅니다(4.16.5). 그래서 top-level 문에서 `try`로 표시한 throwing 호출의 에러는 따로 `catch`하지 않아도 진입점 밖으로 전파될 수 있습니다. 미처리 예외는 위 규칙대로 종료 코드 `1`이 됩니다. 끝까지 정상 실행되면 종료 코드는 `0`입니다.
 
-`wasm32-wasip2`(preview 2 component)에서는 `wasi:cli/exit`가 성공과 실패만 전합니다. 그래서 0이 아닌 종료 코드(`1`, `101` 포함)는 모두 호스트에 실패(status 1)로 전해집니다. `wasm32-wasip1-threads`(preview 1)는 코드를 그대로 전합니다. 다만 호스트가 126 이상의 `proc_exit`를 실패(status 1)로 바꿀 수 있습니다. `abort` 같은 trap은 134로 끝납니다.
+`wasm32-wasip2`(preview 2 component)에서는 프로그램이 `wasi:cli/exit`의 `exit-with-code`로 끝납니다. 그래서 종료 코드(`1`, `101` 등)가 호스트에 그대로 전해집니다. `exit-with-code`가 없는 호스트는 성공과 실패만 받으므로, 0이 아닌 코드는 모두 실패(status 1)로 전해집니다. `wasm32-wasip1-threads`(preview 1)도 코드를 그대로 전합니다. 다만 호스트가 126 이상의 `proc_exit`를 실패(status 1)로 바꿀 수 있습니다. `abort` 같은 trap은 134로 끝납니다.
 
 > [!IMPORTANT]
 > **top-level `return;`은 프로그램을 끝냅니다.** `main.nabi`의 top-level 문에서 값 없는 `return;`은 안쪽 블록과 `let .. else`를 포함해 암묵 `main`에서 돌아옵니다. `finally` 블록과 `using` 해제는 실행되고 종료 코드는 `0`입니다. 그래서 스크립트도 `let x = opt else { return; };`처럼 일찍 멈출 수 있습니다. top-level 문은 아무것도 반환하지 않으므로 그곳의 `return v;`는 컴파일 에러(E0018)이며, help가 `return;`과 `process::exit(v)`를 알려 줍니다. 다른 종료 코드가 필요하면 `process::exit(code)`를 호출하거나 명시 `fn main() -> i32` 형태를 씁니다.
