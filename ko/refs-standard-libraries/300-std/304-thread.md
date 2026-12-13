@@ -74,6 +74,7 @@ impl Thread {
 fn current() -> Thread;
 fn yield_now();
 fn sleep(dur: Duration);
+fn sleep_until(deadline: Instant);             // 단조 시계의 deadline까지 block (이미 지났으면 바로 반환)
 fn park();                                     // unpark 될 때까지 block (깨운 이유 없이 돌아올 수 있음)
 fn park_timeout(dur: Duration);
 fn panicking() -> bool;                        // panic 한 스레드에서, 프로세스가 끝나는 동안 true
