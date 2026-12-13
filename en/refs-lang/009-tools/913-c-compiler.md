@@ -200,6 +200,7 @@ Package {
 | `define` | Macros (`-D<name>=<value>`); an empty value defines the macro empty |
 | `std` | The standard: `c89`, `c99`, `c11`, `c17`, `c23` or a `gnu` one (default `gnu17`) |
 | `flags` | Further options: `-O*`, `-g`, `-W*`, `-f*` (not `-flto`) and `-m*` only |
+| `target` | Builds for this target only: a target name or `cfg(..)`; `c` may be a list of blocks, of which a build joins those its target matches ([9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)) |
 
 The built-in compiler compiles each source at the optimization level of the build (`-O0`, or `-O2` with `--release`, or the `-O` given); an `-O` in `flags` takes its place. The objects go to `target/<profile>/c/<package>/`, and only a source whose inputs (it and the headers it read) or options changed compiles again. They are linked with the package wherever it is linked: into its executable and test harnesses, and into the executables of the packages that depend on it. Its Nabi code calls the C functions through an `extern "C"` block ([5.9](../005-modules/509-extern-block.md)); `--target` compiles the C for that target too.
 
