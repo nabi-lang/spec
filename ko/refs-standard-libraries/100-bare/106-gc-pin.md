@@ -354,7 +354,7 @@ fn set_pause_goal(ms: f64);   // 0: 목표 없음 (기본값)
 
 목표가 있으면 수집기는 일을 나누어 일시 정지를 `ms` 밀리초 가까이에 둡니다.
 
-- young 예산이 목표를 따릅니다. 최근 minor 수집으로 보아 목표 안에 드는 양의 4분의 3이며, 1 MiB부터 기본 예산까지입니다([refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-트리거)). 지금 값은 `GcStats::young_budget`에 있습니다.
+- young 예산이 목표를 따릅니다. 최근 minor 수집으로 보아 목표의 4분의 3 안에 드는 양이며, 1 MiB부터 기본 예산까지입니다([refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-트리거)). 추정은 minor 수집마다 고정 부분(루트, remembered set, dirty card)과 young 바이트당 비용을 재고, 최근의 느린 수집 쪽을 따릅니다. 최근 수집한 young 바이트의 두 배를 넘겨 잡지 않으며, 1 MiB에서 시작합니다. 지금 값은 `GcStats::young_budget`에 있습니다.
 - full 수집은 힙 크기와 상관없이 모두 동시에 mark하고, 힙을 스스로 evacuation하지 않습니다. 힙을 압축하는 것은 `collect()`뿐입니다.
 - 동시 mark 뒤의 sweep과 mark assist는 원래 일시 정지 밖에서 합니다([refs-lang 7.5.2](../../refs-lang/007-runtime/705-concurrent-collection.md#752-단계)).
 

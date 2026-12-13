@@ -335,7 +335,7 @@ fn set_pause_goal(ms: f64);   // 0: no goal (the default)
 
 設定目標後，回收器會切分工作，讓每次暫停接近 `ms` 毫秒：
 
-- 年輕預算跟隨目標：取最近次要回收顯示能放進目標的量的四分之三，範圍從 1 MiB 到預設預算（[refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-觸發)）。`GcStats::young_budget` 顯示目前的值。
+- 年輕預算跟隨目標：取最近次要回收顯示能放進目標四分之三的量，範圍從 1 MiB 到預設預算（[refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-觸發)）。估計對每次次要回收分別計時其固定部分（根、記憶集、髒卡片）與每個年輕位元組的成本，並跟隨最近較慢的那些；它從不要求超過最近回收之年輕位元組的兩倍，並從 1 MiB 開始。`GcStats::young_budget` 顯示目前的值。
 - 不論堆積大小，每次完整回收都並行標記，而且堆積絕不會自行疏散：只有 `collect()` 會壓縮它。
 - 並行標記之後的清掃及其標記協助本來就在暫停之外執行（[refs-lang 7.5.2](../../refs-lang/007-runtime/705-concurrent-collection.md#752-階段)）。
 
