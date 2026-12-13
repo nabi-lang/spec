@@ -11,4 +11,6 @@ static ICON: [u8; 1406] = include_bytes!("res/icon.png");
 
 It is a compile error if the file cannot be read, or, for `include_str!`, if its contents are not valid UTF-8. The included file is an input of the build: changing it rebuilds what uses it ([9.2.16](../009-tools/902-aot-pipeline.md#9216-incremental-build)).
 
+Under `nabi doc --sandbox` ([9.10.8](../009-tools/910-nabi-frontend.md)) the file must also be inside the package of the source file: an absolute path, or one that leaves the package by `..` or through a symbolic link, is a compile error (`E0122`).
+
 Like `cfg!` ([6.3.5](603-cfg.md#635-cfg-compile-time-bool-value)), these are compiler built-in forms, not user-defined macros.

@@ -1159,7 +1159,7 @@ nabi fmt [path..] [--check] [--diff]
 ### `nabi doc`: 문서 생성
 
 ```
-nabi doc [path] [--std] [--open]
+nabi doc [path] [--std] [--open] [--format html|nabion|json] [--sandbox]
 ```
 
 패키지의 라이브러리(없으면 실행 파일)와 그 의존 패키지의 공개 항목과 문서(`///`, `//!`, `#[doc]`, [6.2.8](../006-meta-system/602-built-in-attributes.md#628-doc---문서-주석-형태))로 HTML API 문서를 `target/doc/`에 만듭니다.
@@ -1192,6 +1192,83 @@ docs.nabi-lang.org의 표준 라이브러리 API도 이 규칙으로 만듭니�
 `nabi doc`은 패키지의 루트 쪽을 출력합니다(`Generated ./target/doc/<pkg>/index.html`). 경로 없이 `--std`를 주면 `std/index.html`입니다. `--open`은 문서를 만든 뒤 그 쪽을 엽니다. `$BROWSER`가 있으면 그것으로, 없으면 시스템의 opener(macOS는 `open`, Linux는 `xdg-open`, Windows는 `start`)로 엽니다. opener를 시작할 수 없으면 직접 열 파일을 경고로 알립니다. 종료 코드는 바뀌지 않습니다.
 
 문서 텍스트는 markdown의 부분집합(제목, fenced 코드 블록, 인라인 코드, 링크, `**bold**`, 목록, 문단)으로 해석합니다. Nabi 코드 블록에서 `# `로 시작하는 줄(또는 `#`만 있는 줄)은 보이지 않습니다. `nabi test`가 실행하는 그 블록의 문서 테스트([9.1.2](901-nabic-cli.md#문서-테스트))를 위한 준비 코드입니다.
+
+#### API 파일: `--format`
+
+기본값인 `--format html`은 위의 쪽을 만듭니다. `--format nabion`과 `--format json`은 그 대신 파일 하나, `target/doc/<pkg>.api.nabion` 또는 `target/doc/<pkg>.api.json`을 만들고 그 경로를 표준 출력에 찍습니다. 이 파일에는 패키지 자신(의존성은 빼고)의 공개 API가 들어 있습니다. `Generated` 줄은 전처럼 표준 에러로 나갑니다. 파일에 담기는 모듈과 항목은 쪽에 나오는 것과 같고 규칙도 같습니다. `pub use`가 비공개 모듈에서 가져온 항목은 다시 내보내는 모듈에, 다시 내보낸 이름으로 들어갑니다. `--format nabion`이나 `--format json`을 `--std` 또는 `--open`과 함께 주면 사용법 에러입니다(종료 코드 2).
+
+파일은 `Api` 값 하나입니다. JSON에서는 구조체마다 이름 없는 객체가 되고 필드 순서는 같습니다.
+
+```nabion
+Api {
+    format_version: 1,
+    package: "my-pkg",
+    version: "0.3.1",
+    toolchain: "0.2.1",
+    modules: [
+        Module {
+            path: "my_pkg",
+            file: "src/lib.nabi",
+            doc: "Small math helpers.",
+            items: [
+                Item {
+                    kind: "fn",
+                    name: "gcd",
+                    sig: "pub fn gcd(a: i64, b: i64) -> i64",
+                    doc: "The greatest common divisor.",
+                    line: 4,
+                    file: "",
+                    origin: "",
+                    members: [],
+                    traits: [],
+                    uses: [],
+                    skip: [],
+                },
+            ],
+            impls: [],
+            children: ["geo"],
+        },
+    ],
+}
+```
+
+| 필드 | 뜻 |
+|------|----|
+| `Api.format_version` | `1`. 필드를 없애거나 뜻을 바꾸는 이후 배치는 다른 번호를 씁니다. 필드를 더할 때는 번호를 바꾸지 않을 수 있습니다 |
+| `Api.package` | 매니페스트의 `name`(`my-pkg`) |
+| `Api.version` | 매니페스트의 `version`. 없으면 `""` |
+| `Api.toolchain` | 파일을 쓴 `nabi`의 버전 |
+| `Api.modules` | 공개 모듈. 루트가 먼저이고, 그다음 각 모듈의 공개 자식 모듈을 이름순으로 깊이 우선 |
+| `Module.path` | 코드에서 쓰는 모듈 경로(`my_pkg::geo`) |
+| `Module.file` | 소스 파일. 패키지 디렉터리 기준 상대 경로이고 `/`로 구분합니다. 인라인 모듈은 그것이 적힌 파일 |
+| `Module.doc` | 모듈의 문서 |
+| `Module.items` | 항목. 쪽에 나열되는 순서 |
+| `Module.impls` | 다른 곳에 선언된 타입의 inherent impl. 각각 종류가 `impl`이고 타입 이름을 이름으로 갖는 `Item` |
+| `Module.children` | 공개 자식 모듈의 이름 |
+| `Item.kind` | `fn`, `struct`(union 포함), `enum`, `trait`, `type`, `const`, `static`, `use`. `impls` 안에서는 `impl` |
+| `Item.name` | 이름. `use`는 적힌 그대로의 트리(`buffer::{BufReader, LineWriter as Lines}`) |
+| `Item.sig` | 적힌 그대로의 시그니처. 이름을 바꿔 다시 내보낸 항목은 새 이름으로 |
+| `Item.doc` | 문서. `pub use` 아래에 보이는 항목은 `pub use`의 문서, 빈 줄, 항목의 문서 순 |
+| `Item.line` | 속성과 문서 주석 다음, 선언이 있는 줄(1부터). 모르면 `0` |
+| `Item.file` | 모듈의 파일이 아닐 때(`pub use` 아래에 보이는 항목) 그 소스 파일. 아니면 `""` |
+| `Item.origin` | `pub use` 아래에 보이는 항목이면 그것을 선언한 모듈과 거기서의 이름(`my_pkg::buffer::LineWriter`). 아니면 `""` |
+| `Item.members` | 공개 필드, variant, 트레이트 항목, inherent impl의 공개 메서드와 상수. 각각 `Member` |
+| `Item.traits` | 트레이트 구현. `impl Trait for Type` 머리 |
+| `Item.uses` | `use`에서, 가져오는 이름 중 인라인으로 보이지 않는 것마다 `Use { path, name }`. `path`는 문서화된 모듈이나 항목을 가리키면 절대 경로, 아니면 적힌 그대로이고, glob은 `::*`로 끝납니다 |
+| `Item.skip` | `use`에서, 가져오는 이름 중 대신 인라인으로 보이는 것 |
+| `Member.name`, `.sig`, `.doc`, `.line` | 항목과 같음 |
+| `Member.file` | 그 항목의 파일이 아닐 때(다른 모듈에 적힌 `impl`의 메서드) 그 소스 파일. 아니면 `""` |
+
+#### `--sandbox`
+
+`--sandbox`는 아무도 검토하지 않은 패키지를 위한 것입니다. 예를 들어 레지스트리가 게시된 버전의 문서를 만들 때 씁니다. 이것을 주면 다음과 같습니다.
+
+- `include_str!`과 `include_bytes!`([6.11](../006-meta-system/611-include.md))는 자신이 들어 있는 파일의 패키지 안에 있는 파일만 읽습니다. 그 패키지는 그 파일에서 위로 가장 가까운, `nabi.nabion`이나 `src/lib.nabi`, `src/main.nabi`가 있는 디렉터리입니다. 의존성도 같은 방식으로 저마다의 패키지 안에 머뭅니다. 절대 경로는 에러입니다. `` error[E0122]: `include_str!` cannot read "/etc/hosts": `--sandbox` refuses absolute paths; name a file inside the package, relative to this one (`include_str!("data/x.txt")`) ``. `..`이나 심볼릭 링크로 패키지를 벗어나는 경로도 에러입니다. `` error[E0122]: `include_str!` cannot read "../../x.txt": it is outside the package (<dir>), and `--sandbox` reads only files inside it; move the file into the package and name it relative to this one ``.
+- `--offline`처럼 아무것도 받아 오지 않습니다. git과 레지스트리 의존성은 vendor되어 있거나 이미 캐시에 있어야 하고, 그렇지 않으면 `--offline` 에러입니다.
+- 다른 툴체인을 실행하지 않습니다(9.10.6). `+<version>`, `NABI_TOOLCHAIN`, 매니페스트의 `toolchain`이 다른 툴체인을 가리키면 그 툴체인에 명령을 넘기지 않고 에러를 내며, `nabi +<이 버전> doc --sandbox`라고 쓰라고 알려 줍니다. 설치되지 않은 툴체인을 가리키는 pin에도 같은 안내가 붙습니다.
+- 이전 빌드가 남긴 파싱 결과(증분 저장소)를 쓰지 않고, `--sandbox` 없이 빌드된 의존성은 다시 빌드합니다.
+
+`--sandbox`가 없으면 이 모든 것이 다른 명령과 같습니다. `nabi doc`은 `--sandbox`가 있든 없든 패키지의 `c.sources`를 컴파일하지 않고, `plugin: true` 의존성을 빌드하지 않으며, 빌드한 것을 실행하지 않습니다. `--sandbox`는 `nabi doc`만 받습니다. 다른 명령은 알 수 없는 옵션이라고 알립니다.
 
 ### `nabi clean`: 빌드 산출물 제거
 
