@@ -560,7 +560,7 @@ nabi_net_splice        nabi_net_getopt
 
 ## 8.5.7. Diagnostic area
 
-Exit codes below (`101` etc.) reach the host as plain failure on `wasm32-wasip2` ([4.16.4](../004-functions/416-entry-point.md#4164-exit-codes-and-unhandled-exceptions)).
+On `wasm32-wasip2`, exit codes below (`101` etc.) reach a host without `exit-with-code` as plain failure ([4.16.4](../004-functions/416-entry-point.md#4164-exit-codes-and-unhandled-exceptions)).
 
 ### `nabi_panic`
 
