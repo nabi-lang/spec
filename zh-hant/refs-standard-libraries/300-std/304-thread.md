@@ -74,6 +74,7 @@ impl Thread {
 fn current() -> Thread;
 fn yield_now();
 fn sleep(dur: Duration);
+fn sleep_until(deadline: Instant);             // blocks until deadline on the monotonic clock; at once if it has passed
 fn park();                                     // blocks until unparked (may return without a reason)
 fn park_timeout(dur: Duration);
 fn panicking() -> bool;                        // true on a thread that panicked, while the process ends
