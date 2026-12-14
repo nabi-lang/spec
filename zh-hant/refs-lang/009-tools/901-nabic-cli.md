@@ -88,6 +88,7 @@ nabic build [path]
 - `-L <dir>` 為 `#[link]`（[5.9.9](../005-modules/509-extern-block.md#599-linklibname指名函式庫)）新增一個函式庫搜尋目錄，在 `LIBRARY_PATH` 之前搜尋。可重複。
 - `-l [static=|dylib=|framework=]<name>` 連結函式庫 `<name>`（與 `#[link]` 一樣搜尋），或者搭配 `framework=` 時，如 `#[link(name = "<name>", kind = "framework")]` 一樣連結 Apple framework `<name>`；`-F <dir>` 新增一個 framework 搜尋目錄，在 SDK 的目錄之前搜尋。`--native-runtime <file>` 指定一個要與執行檔一起發行的共用函式庫（[9.2.14](902-aot-pipeline.md#9214-連結執行檔)）。以上全都可以重複；`nabi` 為原生套件與系統函式庫傳入它們（[9.10.4b](910-nabi-frontend.md#9104b-原生套件)）。在 Apple 以外的目標上使用 framework 是連結錯誤，並提示把 `extern` 區塊放在 `#[cfg(target_os = "macos")]` 之下。
 - `--native-object <file>` 把一個目的檔或封存檔原樣連結進執行檔或共用函式庫（可重複）；`nabi` 傳入套件之 C 原始碼的目的檔（[9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)）。
+- `--js-module <name>=<file>` 是匯入模組 `<name>` 的 JS 黏合程式碼（可重複）。連結 `wasm32-unknown-unknown` 執行檔時，會把每個檔案複製到執行檔旁邊的 `js/<name>.mjs`，並在那裡寫入為 JS 主機匯入它們的 `<stem>.glue.mjs`（[stdlib 3.17.1](../../refs-standard-libraries/300-std/317-js.md#套件的-js-黏合程式碼)）；不帶此選項的連結會移除先前的連結留下的 `<stem>.glue.mjs`。其他目標忽略它。`nabi` 傳入套件的 `js` 模組（[9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)）。
 - `-o <path>` / `--output=<path>` 選擇輸出位置。
 - `--keep` 保留建置的暫存目錄（目的檔與其他中間檔案）而不移除，並在標準錯誤上指出它（`nabic: kept temporaries in <dir>`）。
 - `--cfg <flag>` / `--cfg <key>=<value>` 為[條件編譯](../006-meta-system/603-cfg.md)設定一個 cfg 旗標。可重複。

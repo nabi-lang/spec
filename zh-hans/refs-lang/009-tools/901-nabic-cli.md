@@ -88,6 +88,7 @@ nabic build [path]
 - `-L <dir>` 为 `#[link]` 添加一个库搜索目录（[5.9.9](../005-modules/509-extern-block.md#599-linklibname指名库)），在 `LIBRARY_PATH` 之前搜索。可重复。
 - `-l [static=|dylib=|framework=]<name>` 链接库 `<name>`（像 `#[link]` 一样搜索），或者使用 `framework=` 时，像 `#[link(name = "<name>", kind = "framework")]` 那样链接 Apple framework `<name>`；`-F <dir>` 添加一个 framework 搜索目录，在 SDK 的目录之前搜索。`--native-runtime <file>` 指定一个要随可执行文件一起分发、放在其旁边的共享库（[9.2.14](902-aot-pipeline.md#9214-链接可执行文件)）。这些选项都可重复；`nabi` 为原生包和系统库传入它们（[9.10.4b](910-nabi-frontend.md#9104b-原生包)）。在非 Apple 目标上使用 framework 是链接错误，帮助信息会建议把该 `extern` 块放在 `#[cfg(target_os = "macos")]` 之下。
 - `--native-object <file>` 把一个目标文件或归档文件原样链接进可执行文件或共享库（可重复）；`nabi` 传入包的 C 源文件编译出的目标文件（[9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)）。
+- `--js-module <name>=<file>` 是导入模块 `<name>` 的 JS 胶水代码（可重复）。链接 `wasm32-unknown-unknown` 可执行文件时，把每个文件复制到可执行文件旁边的 `js/<name>.mjs`，并在那里写入为 JS 宿主导入它们的 `<stem>.glue.mjs`（[标准库 3.17.1](../../refs-standard-libraries/300-std/317-js.md#包的-js-胶水代码)）；不带该选项的链接会删除之前的链接留下的 `<stem>.glue.mjs`。其他目标忽略它。`nabi` 传入包的 `js` 模块（[9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)）。
 - `-o <path>` / `--output=<path>` 选择输出位置。
 - `--keep` 保留构建的临时目录（目标文件和其他中间文件），而不是删除它，并在标准错误上给出其名称（`nabic: kept temporaries in <dir>`）。
 - `--cfg <flag>` / `--cfg <key>=<value>` 为[条件编译](../006-meta-system/603-cfg.md)设置一个 cfg 标志。可重复。
