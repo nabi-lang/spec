@@ -335,7 +335,7 @@ fn set_pause_goal(ms: f64);   // 0: no goal (the default)
 
 设定目标后，回收器会切分自己的工作，使每次停顿接近 `ms` 毫秒：
 
-- 年轻代预算跟随目标：取最近次要回收表明能放进目标的量的四分之三，范围从 1 MiB 到默认预算（[refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-触发)）。`GcStats::young_budget` 显示当前值。
+- 年轻代预算跟随目标：取最近次要回收表明能放进目标四分之三的量，范围从 1 MiB 到默认预算（[refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-触发)）。估计对每次次要回收分别计时其固定部分（根、记忆集、脏卡）和每个年轻字节的成本，并跟随最近较慢的那些；它从不要求超过最近回收的年轻字节的两倍，并从 1 MiB 开始。`GcStats::young_budget` 显示当前值。
 - 每一次完整回收都并发标记，无论堆有多大，堆也永远不会自行疏散：只有 `collect()` 会压缩它。
 - 并发标记之后的清除以及标记协助本来就在停顿之外运行（[refs-lang 7.5.2](../../refs-lang/007-runtime/705-concurrent-collection.md#752-阶段)）。
 

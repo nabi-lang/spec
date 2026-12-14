@@ -335,7 +335,7 @@ fn set_pause_goal(ms: f64);   // 0: no goal (the default)
 
 With a goal the collector slices its work to keep each pause near `ms` milliseconds:
 
-- The young budget follows the goal: three quarters of what the recent minor collections say fits in it, from 1 MiB up to the default budget ([refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-trigger)). `GcStats::young_budget` shows the current value.
+- The young budget follows the goal: what the recent minor collections say fits in three quarters of it, from 1 MiB up to the default budget ([refs-lang 7.2.8](../../refs-lang/007-runtime/702-allocation.md#728-gc-trigger)). The estimate times each minor collection's fixed part (roots, remembered set, dirty cards) and its cost per young byte, and follows the slower recent ones; it never asks for more than twice the young bytes recently collected, and starts from 1 MiB. `GcStats::young_budget` shows the current value.
 - Every full collection marks concurrently, whatever the heap size, and the heap is never evacuated on its own: only `collect()` compacts it.
 - Sweeping after a concurrent mark and its mark assists already run outside pauses ([refs-lang 7.5.2](../../refs-lang/007-runtime/705-concurrent-collection.md#752-phases)).
 

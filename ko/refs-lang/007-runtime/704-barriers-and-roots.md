@@ -111,14 +111,14 @@ if (p.gc_flags & UNLOGGED) {
 
 ### Card marking
 
-8 KiB 이상의 old 객체는 객체 전체가 아니라 512바이트 **card** 단위로 기록합니다. 그런 객체에는 `UNLOGGED` 대신 `CARDED` 비트([8.1.3](../008-abi/801-object-header-abi.md#813-gc_flags오프셋-4-u32))를 켭니다.
+8 KiB 이상의 old 객체는 객체 전체가 아니라 512바이트 **card** 단위로 기록합니다. 그런 객체에는 `UNLOGGED`와 함께 `CARDED` 비트([8.1.3](../008-abi/801-object-header-abi.md#813-gc_flags오프셋-4-u32))를 켭니다.
 
 - 그런 객체에는 card table(512 B마다 1바이트)이 있고, card table은 객체 뒤에 할당됩니다. card table 포인터는 헤더 바로 앞 word에 있습니다.
 - 인라인 fast path는 `p` 헤더의 `UNLOGGED | CARDED`를 한 번에 검사합니다(load 하나, 분기 하나).
-- 순서: `UNLOGGED`이면 먼저 slow path를 호출하고, 이어서 `CARDED`이면 card를 표시합니다. 동시 mark([7.5](705-concurrent-collection.md)) 중에는 old LOS 객체가 두 비트를 함께 가질 수 있습니다.
+- 순서: `UNLOGGED`이면 먼저 slow path를 호출하고, 이어서 `CARDED`이면 card를 표시합니다. 그래서 수집 뒤 그런 객체에 처음 저장하면 객체가 remembered set에 들어가고, 저장할 때마다 card가 표시됩니다.
 - `CARDED`이면 barrier는 호출 없이 인라인 코드로 card를 dirty로 표시합니다. 대상은 쓴 slot이 걸치는 card, 곧 `(slot - p) >> 9`부터 `(slot + len - 1 - p) >> 9`까지입니다. 그래서 barrier는 slot 주소와 저장하는 값의 크기(`len`)를 받습니다.
 - `UNLOGGED`이면 위의 `nabi_gc_wb_slow(p, slot, len)`를 호출합니다(변함 없음).
-- minor 수집은 `CARDED` 객체의 dirty card만 훑고, 그 card를 깨끗한 상태로 되돌립니다.
+- minor 수집은 remembered set에 든 `CARDED` 객체의 dirty card만 훑고, 그 card를 깨끗한 상태로 되돌립니다. 나머지 큰 객체는 돌아보지 않습니다. 동시 mark 동안에는 barrier가 snapshot을 위해 card를 기록하므로([7.5.3](705-concurrent-collection.md#753-satb-배리어)), mark가 끝난 뒤 첫 minor 수집은 모든 `CARDED` 객체의 dirty card를 한 번 훑습니다.
 
 barrier가 필요 없는 store는 다음과 같습니다.
 

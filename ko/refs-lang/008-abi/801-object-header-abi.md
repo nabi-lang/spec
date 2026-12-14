@@ -64,7 +64,7 @@ bit  6 ~ 31 : 예약 / GC 구현 결정
 | 비트 | 이름       | 의미                                                                                       |
 |------|------------|--------------------------------------------------------------------------------------------|
 | 6    | `UNLOGGED` | 수집에서 살아남은 객체에 `STICKY`와 함께 켬. write barrier가 객체를 remembered set에 처음 기록할 때 끔    |
-| 7    | `CARDED`   | 8 KiB 이상인 old 객체에 `UNLOGGED` 대신 켬. barrier가 512 B card를 dirty로 표시. card table 포인터는 헤더 바로 앞 word    |
+| 7    | `CARDED`   | 8 KiB 이상인 old 객체에 `UNLOGGED`와 함께 켬. barrier가 512 B card를 dirty로 표시. card table 포인터는 헤더 바로 앞 word    |
 | 8    | `NOMOVE`   | 주소를 수로 쓰는 객체. 수명과 상관없이 절대 옮기지 않음. `nabi_task_key` ([8.5](805-extern-symbols.md))가 켬  |
 | 9    | `NOEVAC`   | 수집기 내부용이며 full 수집 한 번 동안만 씀. 모호한 word(root, 또는 런타임 word 버퍼(type id `2`)의 word)가 객체를 가리키므로 그 수집의 evacuation은 객체를 제자리에 둠([7.3.1](../007-runtime/703-gc-algorithm.md#opportunistic-evacuation)). evacuation 전에 후보 block의 그런 객체에 켜고, evacuation이 그 객체를 지날 때 끔      |
 | 10   | `SATB`     | 동시 mark 중 barrier가 이 객체의 참조를 기록하는 동안 켬. 경쟁하는 store는 비트가 꺼질 때까지 기다림([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-배리어))   |

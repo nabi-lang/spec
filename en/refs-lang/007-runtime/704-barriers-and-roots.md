@@ -111,14 +111,14 @@ if (p.gc_flags & UNLOGGED) {
 
 ### Card marking
 
-Old objects of 8 KiB or more are recorded per 512-byte **card** instead of as a whole object. Such objects have the `CARDED` bit ([8.1.3](../008-abi/801-object-header-abi.md#813-gc_flags-offset-4-u32)) set instead of `UNLOGGED`.
+Old objects of 8 KiB or more are recorded per 512-byte **card** instead of as a whole object. Such objects have the `CARDED` bit ([8.1.3](../008-abi/801-object-header-abi.md#813-gc_flags-offset-4-u32)) set together with `UNLOGGED`.
 
 - Such an object has a card table (1 byte per 512 B), allocated after the object. The pointer to that card table is in the word immediately before the header.
 - The inline fast path checks `UNLOGGED | CARDED` in `p`'s header at once (one load, one branch).
-- Order: if `UNLOGGED`, call the slow path first; then, if `CARDED`, mark the cards. During concurrent mark ([7.5](705-concurrent-collection.md)), an old LOS object may have both bits.
+- Order: if `UNLOGGED`, call the slow path first; then, if `CARDED`, mark the cards. So the first store into such an object after a collection puts it in the remembered set, and every store marks its cards.
 - If `CARDED`, the barrier marks dirty, inline and without a call, the cards the written slot spans, i.e. from `(slot - p) >> 9` to `(slot + len - 1 - p) >> 9`. So the barrier takes the slot address and the size of the stored value (`len`).
 - If `UNLOGGED`, it calls `nabi_gc_wb_slow(p, slot, len)` as above (unchanged).
-- Minor collection scans only the dirty cards of `CARDED` objects and cleans those cards.
+- Minor collection scans only the dirty cards of the `CARDED` objects in the remembered set and cleans those cards; it does not walk the other large objects. After a concurrent mark, whose barrier records cards for the snapshot instead ([7.5.3](705-concurrent-collection.md#753-satb-barrier)), the next minor collection scans the dirty cards of every `CARDED` object once.
 
 Stores that need no barrier:
 
