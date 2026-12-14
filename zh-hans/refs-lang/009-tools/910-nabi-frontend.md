@@ -183,6 +183,7 @@ Package {
         "png": Dep::native(url: "vendor/png.nabion", sha256: "<64 hex>"),
         "sqlite3": Dep::system(brew: "sqlite", apt: "libsqlite3-dev"),   // installed on the machine
         "Foundation": Dep::framework(),                  // an Apple framework
+        "sdl3-system": Dep::system(pkg_config: "sdl3", target: "cfg(target_os = \"linux\")"),   // only for some targets
     },
     lib: { kind: "cdylib" },         // optional (also a shared library for C, 9.3.3; "plugin": 9.12)
     c: { sources: ["c/shim.c"], include: ["c"], define: { "N": "1" }, std: "c17" },   // optional
@@ -207,9 +208,9 @@ Package {
 - 在代码中，把名称中的 `-` 换成 `_` 后得到的名称，就是指向该包的顶层路径（`nabi-syntax` → `use nabi_syntax::..`，`--extern nabi_syntax=..`）。
 - 在注册表中以及同一个依赖图内，比较名称时 `-` 与 `_` 视为相同，且不区分大小写。因此 `nabi-syntax` 和 `nabi_syntax` 不能共存。
 - 依赖必须有 `src/lib.nabi`；无论该包是否还有 `src/main.nabi`，依赖方得到的都是这个库。只有 `src/main.nabi` 的依赖是错误，错误消息会说明它是一个程序，应当用于 `nabi install`。传递依赖是依赖包的 `deps`（`dev_deps` 不传递）。
-- `native` 把原生包名（它们有自己的命名空间：包和原生包可以同名）映射到 `Dep::native("req"[, registry: "url"])`、要求字符串，或 `Dep::native(url: "<url or path relative to the manifest>", sha256: "<64 hex digits>")`（9.10.4b）。它还把名称映射到 `Dep::system(..)`（机器上已安装的库）和 `Dep::framework()`（Apple 框架），这两者在构建时查找（9.10.4b）。在 `deps` / `dev_deps` 中使用 `Dep::native` 是错误。图中每个包的原生依赖都链接进可执行文件（只经由 `dev_deps` 到达的，只用于 test / bench）。
+- `native` 把原生包名（它们有自己的命名空间：包和原生包可以同名）映射到 `Dep::native("req"[, registry: "url"])`、要求字符串，或 `Dep::native(url: "<url or path relative to the manifest>", sha256: "<64 hex digits>")`（9.10.4b）。它还把名称映射到 `Dep::system(..)`（机器上已安装的库）和 `Dep::framework()`（Apple 框架），这两者在构建时查找（9.10.4b）。在 `deps` / `dev_deps` 中使用 `Dep::native` 是错误。图中每个包的原生依赖都链接进可执行文件（只经由 `dev_deps` 到达的，只用于 test / bench）。每个条目都像依赖一样接受 `target:`：针对不匹配目标的构建会去掉该条目，以及只有它需要的原生包，但锁文件仍保留它。键是唯一的，所以以两种方式取得同一个库要用两个键：`"sdl3": Dep::native("^3.4", target: "cfg(not(target_os = \"linux\"))")` 与 `"sdl3-system": Dep::system(pkg_config: "sdl3", target: "cfg(target_os = \"linux\")")`。
 - `lib: { kind: "nabi" | "cdylib" | "staticlib" | "plugin" }`（该记录可以命名为 `Lib`）说明库构建成什么。默认值 `"nabi"` 是供其他 Nabi 包使用的库；使用 `"cdylib"` 时，`nabi build` 传递 `--crate-type=cdylib` 以及带包的 `version` 的 `--lib-version`（[9.1.2](901-nabic-cli.md#nabic-buildaot-构建)），因此构建还会生成共享库及其 C 头文件（[9.3.3](903-package-archive.md#933-静态库与共享库)），除非命令行给出了 `--crate-type`。使用 `"staticlib"` 时传递 `--crate-type=staticlib`：构建还会生成一个 C 和 Swift 可以单独链接的静态库，以及它的头文件和模块映射（9.3.3）；在它旁边写 `xcframework: true` 还会传递 `--xcframework`，用于其他种类时是错误。使用 `"plugin"` 时传递 `--crate-type=plugin`：该包是由 Nabi 程序加载的共享库（[9.12](912-plugins.md)）；带有 `src/main.nabi` 的 `"plugin"` 包是错误，对它运行 `nabi run` 也是错误。其他种类是错误，错误消息会列出这四种。
-- `c: { sources, include, define, std, flags }`（该记录可以命名为 `C`）是由 nabicc（Nabi 自己的 C 编译器，从不使用系统编译器）构建进包的 C 文件：`sources`（相对于清单的路径，至少一个）、`include`（头文件目录，其后是该包的 `Dep::system` 库的目录）、`define`（`{ "NAME": "value" }`）、`std`（`c89`、`c99`、`c11`、`c17`、`c23` 或某个 `gnu` 版本）以及 `flags`，后者只接受 `-O*`、`-g`、`-W*`、`-f*`（`-flto` 除外）和 `-m*`：其他任何内容都是错误，错误消息会列出它们。目标文件放到 `target/<profile>/c/<name>/` 并参与链接（`--native-object`）。只有输入（源文件本身及其读取的头文件）或选项发生变化的源文件才会重新编译（[9.13.8](913-c-compiler.md#9138-包的-c-源文件)）。
+- `c: { sources, include, define, std, flags }`（该记录可以命名为 `C`）是由 nabicc（Nabi 自己的 C 编译器，从不使用系统编译器）构建进包的 C 文件：`sources`（相对于清单的路径，至少一个）、`include`（头文件目录，其后是该包的 `Dep::system` 库的目录）、`define`（`{ "NAME": "value" }`）、`std`（`c89`、`c99`、`c11`、`c17`、`c23` 或某个 `gnu` 版本）以及 `flags`，后者只接受 `-O*`、`-g`、`-W*`、`-f*`（`-flto` 除外）和 `-m*`：其他任何内容都是错误，错误消息会列出它们。目标文件放到 `target/<profile>/c/<name>/` 并参与链接（`--native-object`）。只有输入（源文件本身及其读取的头文件）或选项发生变化的源文件才会重新编译（[9.13.8](913-c-compiler.md#9138-包的-c-源文件)）。块也可以带 `target:`，`c` 也可以是块的列表：构建按顺序取其目标匹配的块，并合并它们的 `sources`、`include`、`define` 和 `flags`。列表中的块除 `target` 外至少要有一个字段，某个块必须有 `sources`，同一构建所取的两个块给出不同的 `std` 是错误（错误消息会指出目标）。所取的块中没有源文件的目标不构建 C：`c: [{ sources: ["c/shim.c"] }, { sources: ["c/win.c"], target: "cfg(target_os = \"windows\")" }]`。
 - `js: { modules }`（该记录可以命名为 `Js`）是包的 JS 胶水代码：`wasm32-unknown-unknown` 程序的 JS 宿主注册为导入模块的 ES 模块（[标准库 3.17.1](../../refs-standard-libraries/300-std/317-js.md#包的-js-胶水代码)）。`modules` 至少包含一个相对于清单的路径，用 `/` 书写，位于包内，并以 `.mjs` 结尾。模块的文件主名就是它所服务的导入模块（`js/canvas.mjs` 服务于 `#[link(wasm_import_module = "canvas")]`）：文件主名在包内唯一，由 ASCII 字母、数字、`_` 和 `-` 组成，以字母或 `_` 开头，且既不是 `nabi`，也不以 `wasi` 开头（这些属于运行时）。不满足其中任何一条，都是读取清单时的错误。对该目标，`build`、`run`、`test` 和 `bench` 把本包及其依赖的每个包的模块以 `--js-module=<name>=<file>` 传给 nabic（[9.1.2](901-nabic-cli.md#nabic-buildaot-构建)）；列出的文件不存在，或两个包服务同一名称，都是错误，错误消息会指出两者。其他目标忽略 `js`。
 - `lints` 设置 lint 级别（lint 或组名 → `"allow"` | `"warn"` | `"deny"`，[6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-lint-控制)）。它们被视为前置于 `nabi` 运行的每个编译命令（委托给 `nabic` 的，或工具）的 CLI 标志之前，因此 CLI 的 `-A/-W/-D` 和代码中的属性会覆盖它们。
 - `lints_from` 指定一个目录（相对于本清单所在目录，或绝对路径），由该目录的 `nabi.nabion` 提供初始 lint 级别。先应用那个清单的 `lints`（在它自己的 `lints_from` 链之后），再应用本清单的 `lints`，因此这里的条目会覆盖链中同一 lint 或组的设置（所有条目按此顺序以 `-A`/`-W`/`-D` 传递；后面的标志优先）。它只作用于正在构建或检查的包（以及环境的清单）；从不为 lint 查阅依赖的清单。该目录不存在、不含 `nabi.nabion`，或者链回到其中已有的清单（形成环）时，是错误。`nabi env import` 把相对的 `lints_from` 改写为绝对路径。脚本的 `//! ```nabion` 块不得使用它。
@@ -716,7 +717,7 @@ native: {
 
 交叉构建只在目标文件所在的位置查找：`PKG_CONFIG_PATH`、`PKG_CONFIG_LIBDIR`、目标的 multiarch 目录，以及设置了 `PKG_CONFIG_SYSROOT_DIR` 时该 sysroot 的默认目录；从不使用主机的 Homebrew。`nabi` 把找到的内容作为 `-L` 和 `-l` 传递；头文件目录交给 `c` 源文件。找不到时是错误，错误消息会指出查找过的位置以及主机上的安装命令：`` system library `png` (pkg-config `libpng16`) not found for x86_64-unknown-linux-gnu (looked in pkg-config (libpng16.pc)): install it with `sudo apt install libpng-dev` (or your distribution's package of it), or set PKG_CONFIG_PATH to the directory holding libpng16.pc ``（在 macOS 上为 `brew install`，在 Windows 上为 `vcpkg install <port>:<triplet>`）。
 
-`Dep::framework()` 不接受参数：键就是框架名（`Foundation`，保持 Apple 的拼写），以 `#[link(name = "Foundation", kind = "framework")]` 的方式链接（[5.9.9](../005-modules/509-extern-block.md#599-linklibname指名库)）。针对非 Apple 目标的构建会去掉它。
+`Dep::framework()` 除 `target:` 外不接受参数：键就是框架名（`Foundation`，保持 Apple 的拼写），以 `#[link(name = "Foundation", kind = "framework")]` 的方式链接（[5.9.9](../005-modules/509-extern-block.md#599-linklibname指名库)）。针对非 Apple 目标的构建会去掉它。
 
 图中每个包的系统库都会被链接，每个名称一个；注册表包的系统库来自它的 `nabi.nabion`（索引行中没有）。它们不在 `nabi.lock` 中：它们就是机器上已有的内容。
 
@@ -1241,7 +1242,8 @@ nabi clean [path]
 ### `nabi bindgen`：C 头文件绑定
 
 ```
-nabi bindgen <header> [-x objective-c] [-o <file>] [--target <t>] [--c-shim <file.c>] [-- <C compiler args>]
+nabi bindgen <header> [-x objective-c] [-o <file>] [--target <t>[,<t>...]] [--c-shim <file.c>] [-- <C compiler args>]
+nabi bindgen --merge <file>... [-o <file>] [--c-shim <file.c>]
 ```
 
 把 `<header>` 的 [标准库 1.7.6](../../refs-standard-libraries/100-bare/107-ffi.md#176-自动生成绑定) 声明写到标准输出（或 `-o <file>`）；其第一行是模块的文档，以 ``//! Generated by `nabi bindgen` `` 开头。`nabi` 用工具链的 C 编译器（[9.13](913-c-compiler.md)）的前端读取头文件；它不需要其他 C 编译器，也不需要 libclang。`--` 之后的参数是会改变头文件所声明内容的 C 编译器选项：`-I <dir>`、`-isystem <dir>`、`-iquote <dir>`、`-idirafter <dir>`、`-D <name>[=<value>]`、`-U <name>`、`-include <file>`、`--sysroot <dir>`、`-isysroot <dir>`、`-nostdinc`、`-nostdlibinc` 和 `-nobuiltininc`。`-std=` 和警告选项会被接受并忽略；其他任何选项都是错误，错误信息列出上述选项。前端拒绝的头文件是错误（退出码 1），报告在其 `file:line:col` 处，并说明应当改写成什么（[标准库 1.7.6](../../refs-standard-libraries/100-bare/107-ffi.md#bindgen-读取的-c) 列出它读取的内容）。
@@ -1249,6 +1251,8 @@ nabi bindgen <header> [-x objective-c] [-o <file>] [--target <t>] [--c-shim <fil
 带 `-x objective-c`（Apple 目标）时，头文件按 Objective-C 读取，其类、协议和类别像 `ffi::objc::import` 那样变为 `extern "objc"` 块（[标准库 1.10.12](../../refs-standard-libraries/100-bare/110-objc.md#11012-头文件ffiobjcimport)）；默认为 `-x c`。
 
 `static inline` 函数没有可链接的符号，所以会被跳过并留下一条注释。带 `--c-shim <file.c>` 时则会为它生成绑定：`<file.c>` 在 `#include "<header file name>"` 之后为每个这样的函数得到一个 C 包装函数 `R nabi_shim_<f>(A a0, ..) { return <f>(a0, ..); }`，绑定链接到该包装函数（`#[link_name = "nabi_shim_<f>"]`）。包从其清单的 `c.sources` 编译 `<file.c>`，并把头文件所在目录放入 `c.include`（9.10.3）。可变参数的 inline 函数仍被跳过。
+
+给出多个目标（`--target a,b,c`）时，会为每个目标生成绑定，再把输出合并成一个文件。各目标都相同的项只写一次；不同的项或只有部分目标才有的项，按每种形式各写一次，并加上 `#[cfg(..)]`。cfg 取恰好在具有该形式的目标上成立的最窄条件：`target_os`、`target_arch` 或 `target_env` 的一个值、它的 `not(..)`、同一键多个值的 `any(..)`、两个键的 `all(..)`，否则逐个列出目标。被跳过的项会在注释里写明其 cfg（``// skipped fn `f` for cfg(target_os = "linux"): ..``）。带 `--c-shim` 时，包装函数也以同样方式合并，只有部分目标才有的包装函数放在以 C 编译器预定义宏（`__linux__`、`_WIN32`、`__aarch64__`、`_MSC_VER` 等）为条件的 `#if` 中。第一行列出所有目标。`nabi bindgen --merge <file>... [-o <file>] [--c-shim <file.c>]` 则合并逐个目标生成的文件（每个文件的第一行写明其目标），用于头文件分布在不同机器上的目标（Apple SDK、MSVC）：`.c` 文件是包装函数，其余是绑定。
 
 ### `nabi inspect`：包检查
 

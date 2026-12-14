@@ -183,6 +183,7 @@ Package {
         "png": Dep::native(url: "vendor/png.nabion", sha256: "<64 hex>"),
         "sqlite3": Dep::system(brew: "sqlite", apt: "libsqlite3-dev"),   // installed on the machine
         "Foundation": Dep::framework(),                  // an Apple framework
+        "sdl3-system": Dep::system(pkg_config: "sdl3", target: "cfg(target_os = \"linux\")"),   // only for some targets
     },
     lib: { kind: "cdylib" },         // optional (also a shared library for C, 9.3.3; "plugin": 9.12)
     c: { sources: ["c/shim.c"], include: ["c"], define: { "N": "1" }, std: "c17" },   // optional
@@ -207,9 +208,9 @@ Package {
 - 在程式碼中，把 `-` 換成 `_` 的名稱是指稱該套件的頂層路徑（`nabi-syntax` → `use nabi_syntax::..`、`--extern nabi_syntax=..`）。
 - 在登錄庫以及同一個相依圖內，名稱的比較把 `-` 與 `_` 視為相同並忽略大小寫。因此 `nabi-syntax` 與 `nabi_syntax` 無法共存。
 - 相依套件必須有 `src/lib.nabi`；該函式庫就是其相依者所得到的東西，無論套件是否也有 `src/main.nabi`。只有 `src/main.nabi` 的相依套件是錯誤，錯誤訊息會說明它是程式，應使用 `nabi install`。間接相依套件是相依套件的 `deps`（`dev_deps` 不會傳遞）。
-- `native` 把原生套件名稱（自成一個命名空間：套件與原生套件可以同名）對應到 `Dep::native("req"[, registry: "url"])`、需求字串，或 `Dep::native(url: "<url or path relative to the manifest>", sha256: "<64 hex digits>")`（9.10.4b）。它也把名稱對應到 `Dep::system(..)`，即安裝在機器上的函式庫，以及 `Dep::framework()`，即 Apple framework，這些在建置時尋找（9.10.4b）。在 `deps` / `dev_deps` 中使用 `Dep::native` 是錯誤。圖中每個套件的原生相依套件都會連結進執行檔（只經由 `dev_deps` 到達者，只用於 test / bench）。
+- `native` 把原生套件名稱（自成一個命名空間：套件與原生套件可以同名）對應到 `Dep::native("req"[, registry: "url"])`、需求字串，或 `Dep::native(url: "<url or path relative to the manifest>", sha256: "<64 hex digits>")`（9.10.4b）。它也把名稱對應到 `Dep::system(..)`，即安裝在機器上的函式庫，以及 `Dep::framework()`，即 Apple framework，這些在建置時尋找（9.10.4b）。在 `deps` / `dev_deps` 中使用 `Dep::native` 是錯誤。圖中每個套件的原生相依套件都會連結進執行檔（只經由 `dev_deps` 到達者，只用於 test / bench）。每個項目都像相依套件一樣接受 `target:`：對不符合之目標的建置會省略該項目，以及只有它需要的原生套件，但鎖定檔仍保留它。鍵是唯一的，所以以兩種方式取得同一個函式庫要用兩個鍵：`"sdl3": Dep::native("^3.4", target: "cfg(not(target_os = \"linux\"))")` 與 `"sdl3-system": Dep::system(pkg_config: "sdl3", target: "cfg(target_os = \"linux\")")`。
 - `lib: { kind: "nabi" | "cdylib" | "staticlib" | "plugin" }`（該紀錄可以命名為 `Lib`）說明函式庫建置出什麼。`"nabi"` 是預設值，即其他 Nabi 套件所使用的函式庫；使用 `"cdylib"` 時，`nabi build` 會傳入 `--crate-type=cdylib` 以及帶有套件 `version` 的 `--lib-version`（[9.1.2](901-nabic-cli.md#nabic-buildaot-建置)），因此建置也會產生共用函式庫及其 C 標頭檔（[9.3.3](903-package-archive.md#933-靜態與共用函式庫)），除非命令列給出了 `--crate-type`。使用 `"staticlib"` 時，它傳入 `--crate-type=staticlib`：建置也會產生一個 C 與 Swift 可以單獨連結的靜態函式庫，連同其標頭檔與模組對應檔（9.3.3）；在它旁邊的 `xcframework: true` 還會傳入 `--xcframework`，用在其他種類上則是錯誤。使用 `"plugin"` 時，它傳入 `--crate-type=plugin`：該套件是由 Nabi 程式載入的共用函式庫（[9.12](912-plugins.md)）；帶有 `src/main.nabi` 的 `"plugin"` 套件是錯誤，對它執行 `nabi run` 也是。其他種類是錯誤，錯誤訊息會列出這四種。
-- `c: { sources, include, define, std, flags }`（該紀錄可以命名為 `C`）是由 nabicc，即 Nabi 自己的 C 編譯器（絕不是系統的 C 編譯器），建置進套件的 C 檔案：`sources`（相對於清單的路徑，至少一個）、`include`（標頭檔目錄，然後是套件之 `Dep::system` 函式庫的目錄）、`define`（`{ "NAME": "value" }`）、`std`（`c89`、`c99`、`c11`、`c17`、`c23` 或其 `gnu` 版本）以及 `flags`，後者只接受 `-O*`、`-g`、`-W*`、`-f*`（不包括 `-flto`）與 `-m*`：其他任何東西都是錯誤，錯誤訊息會列出它們。目的檔放到 `target/<profile>/c/<name>/` 並加入連結（`--native-object`）。只有其輸入（它以及它所讀取的標頭檔）或選項改變的原始檔才會重新編譯（[9.13.8](913-c-compiler.md#9138-套件的-c-原始碼)）。
+- `c: { sources, include, define, std, flags }`（該紀錄可以命名為 `C`）是由 nabicc，即 Nabi 自己的 C 編譯器（絕不是系統的 C 編譯器），建置進套件的 C 檔案：`sources`（相對於清單的路徑，至少一個）、`include`（標頭檔目錄，然後是套件之 `Dep::system` 函式庫的目錄）、`define`（`{ "NAME": "value" }`）、`std`（`c89`、`c99`、`c11`、`c17`、`c23` 或其 `gnu` 版本）以及 `flags`，後者只接受 `-O*`、`-g`、`-W*`、`-f*`（不包括 `-flto`）與 `-m*`：其他任何東西都是錯誤，錯誤訊息會列出它們。目的檔放到 `target/<profile>/c/<name>/` 並加入連結（`--native-object`）。只有其輸入（它以及它所讀取的標頭檔）或選項改變的原始檔才會重新編譯（[9.13.8](913-c-compiler.md#9138-套件的-c-原始碼)）。區塊也可以帶 `target:`，`c` 也可以是區塊的清單：建置依序取其目標符合的區塊，並合併它們的 `sources`、`include`、`define` 與 `flags`。清單中的區塊除 `target` 外至少要有一個欄位，某個區塊必須有 `sources`，同一建置所取的兩個區塊給出不同的 `std` 是錯誤（錯誤訊息會指出目標）。所取的區塊中沒有原始檔的目標不建置 C：`c: [{ sources: ["c/shim.c"] }, { sources: ["c/win.c"], target: "cfg(target_os = \"windows\")" }]`。
 - `js: { modules }`（該紀錄可以命名為 `Js`）是套件的 JS 黏合程式碼：`wasm32-unknown-unknown` 程式的 JS 主機註冊為匯入模組的 ES 模組（[stdlib 3.17.1](../../refs-standard-libraries/300-std/317-js.md#套件的-js-黏合程式碼)）。`modules` 至少包含一個相對於清單的路徑，以 `/` 書寫，位於套件內，並以 `.mjs` 結尾。模組的主檔名就是它所服務的匯入模組（`js/canvas.mjs` 服務 `#[link(wasm_import_module = "canvas")]`）：主檔名在套件內不可重複，由 ASCII 字母、數字、`_` 與 `-` 組成，以字母或 `_` 開頭，且既不是 `nabi`，也不以 `wasi` 開頭（這些屬於執行時）。不符合其中任何一條，都是讀取清單時的錯誤。對該目標，`build`、`run`、`test` 與 `bench` 把本套件及其相依的每個套件的模組以 `--js-module=<name>=<file>` 傳給 nabic（[9.1.2](901-nabic-cli.md#nabic-buildaot-建置)）；列出的檔案不存在，或兩個套件服務同一個名稱，都是錯誤，錯誤訊息會指出兩者。其他目標忽略 `js`。
 - `lints` 設定 lint 等級（lint 或群組名稱 → `"allow"` | `"warn"` | `"deny"`，[6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-lint-控制)）。它們被當作加在 `nabi` 所執行之每個編譯指令（委派給 `nabic` 的，或工具）的 CLI 旗標之前處理，因此 CLI 的 `-A/-W/-D` 與程式碼中的屬性會覆寫它們。
 - `lints_from` 指定一個目錄（相對於這個清單的目錄，或絕對路徑），其 `nabi.nabion` 提供起始的 lint 等級。該清單的 `lints`（在其自己的 `lints_from` 鏈之後）先套用，接著是這個清單的 `lints`，因此這裡的項目會覆寫鏈中相同的 lint 或群組（所有項目都依此順序以 `-A`/`-W`/`-D` 傳入；較後的旗標勝出）。它只適用於正在建置或檢查的套件（以及環境的清單）；絕不會參考相依套件之清單的 lint。若該目錄不存在、不含 `nabi.nabion`，或該鏈回到鏈中已有的清單（循環），則是錯誤。`nabi env import` 會把相對的 `lints_from` 改寫為絕對路徑。指令碼的 `//! ```nabion` 區塊不得使用它。
@@ -716,7 +717,7 @@ native: {
 
 交叉建置只在目標的檔案所在之處尋找：`PKG_CONFIG_PATH`、`PKG_CONFIG_LIBDIR`、目標的 multiarch 目錄，以及有 `PKG_CONFIG_SYSROOT_DIR` 時該 sysroot 的預設目錄；絕不會找主機的 Homebrew。`nabi` 把它找到的東西以 `-L` 與 `-l` 傳入；標頭檔目錄交給 `c` 原始碼。找不到時是錯誤，錯誤訊息會指出它找過的地方以及主機的安裝指令：`` system library `png` (pkg-config `libpng16`) not found for x86_64-unknown-linux-gnu (looked in pkg-config (libpng16.pc)): install it with `sudo apt install libpng-dev` (or your distribution's package of it), or set PKG_CONFIG_PATH to the directory holding libpng16.pc ``（在 macOS 上為 `brew install`，在 Windows 上為 `vcpkg install <port>:<triplet>`）。
 
-`Dep::framework()` 不接受任何引數：鍵就是 framework 的名稱（`Foundation`，保持 Apple 的拼法），以 `#[link(name = "Foundation", kind = "framework")]` 的方式連結（[5.9.9](../005-modules/509-extern-block.md#599-linklibname指名函式庫)）。對 Apple 以外之目標的建置會省略它。
+`Dep::framework()` 除 `target:` 外不接受任何引數：鍵就是 framework 的名稱（`Foundation`，保持 Apple 的拼法），以 `#[link(name = "Foundation", kind = "framework")]` 的方式連結（[5.9.9](../005-modules/509-extern-block.md#599-linklibname指名函式庫)）。對 Apple 以外之目標的建置會省略它。
 
 圖中每個套件的系統函式庫都會被連結，每個名稱一個；登錄庫套件的系統函式庫來自其 `nabi.nabion`（索引行中沒有）。它們不在 `nabi.lock` 中：它們就是機器所擁有的東西。
 
@@ -1241,7 +1242,8 @@ nabi clean [path]
 ### `nabi bindgen`：C 標頭檔繫結
 
 ```
-nabi bindgen <header> [-x objective-c] [-o <file>] [--target <t>] [--c-shim <file.c>] [-- <C compiler args>]
+nabi bindgen <header> [-x objective-c] [-o <file>] [--target <t>[,<t>...]] [--c-shim <file.c>] [-- <C compiler args>]
+nabi bindgen --merge <file>... [-o <file>] [--c-shim <file.c>]
 ```
 
 把 `<header>` 的 [std 1.7.6](../../refs-standard-libraries/100-bare/107-ffi.md#176-自動產生繫結) 宣告寫到標準輸出（或 `-o <file>`）；其第一行是模組的文件，以 ``//! Generated by `nabi bindgen` `` 開頭。`nabi` 以工具鏈之 C 編譯器（[9.13](913-c-compiler.md)）的前端讀取標頭檔；它不需要其他 C 編譯器，也不需要 libclang。`--` 之後的引數是會改變標頭檔所宣告內容的 C 編譯器選項：`-I <dir>`、`-isystem <dir>`、`-iquote <dir>`、`-idirafter <dir>`、`-D <name>[=<value>]`、`-U <name>`、`-include <file>`、`--sysroot <dir>`、`-isysroot <dir>`、`-nostdinc`、`-nostdlibinc` 與 `-nobuiltininc`。`-std=` 與警告選項會被接受並忽略；其他任何選項都是錯誤，錯誤訊息會列出這些選項。前端拒絕的標頭檔是位於其 `file:line:col` 的錯誤（結束碼 1），錯誤訊息會說明應改寫成什麼（[std 1.7.6](../../refs-standard-libraries/100-bare/107-ffi.md#bindgen-讀取的-c) 列出它所讀取的內容）。
@@ -1249,6 +1251,8 @@ nabi bindgen <header> [-x objective-c] [-o <file>] [--target <t>] [--c-shim <fil
 使用 `-x objective-c` 時（Apple 目標），標頭檔以 Objective-C 讀取，其類別、協定與 category 會與 `ffi::objc::import` 的做法一樣變成 `extern "objc"` 區塊（[std 1.10.12](../../refs-standard-libraries/100-bare/110-objc.md#11012-標頭檔ffiobjcimport)）；`-x c` 是預設值。
 
 `static inline` 函式沒有可以連結的符號，因此會被略過並附上註解。使用 `--c-shim <file.c>` 時，它則會被繫結：`<file.c>` 為每個這類函式取得一個 C 包裝函式，即位於 `#include "<header file name>"` 之後的 `R nabi_shim_<f>(A a0, ..) { return <f>(a0, ..); }`，而繫結連結到該包裝函式（`#[link_name = "nabi_shim_<f>"]`）。套件從其清單的 `c.sources` 編譯 `<file.c>`，並把標頭檔的目錄放在 `c.include` 中（9.10.3）。可變參數的 inline 函式仍會被略過。
+
+給出多個目標（`--target a,b,c`）時，會為每個目標產生繫結，再把輸出合併成一個檔案。各目標都相同的項目只寫一次；不同的項目或只有部分目標才有的項目，依每種形式各寫一次，並加上 `#[cfg(..)]`。cfg 取恰好在具有該形式的目標上成立的最窄條件：`target_os`、`target_arch` 或 `target_env` 的一個值、它的 `not(..)`、同一鍵多個值的 `any(..)`、兩個鍵的 `all(..)`，否則逐一列出目標。被略過的項目會在註解中寫明其 cfg（``// skipped fn `f` for cfg(target_os = "linux"): ..``）。使用 `--c-shim` 時，包裝函式也以同樣方式合併，只有部分目標才有的包裝函式放在以 C 編譯器預先定義巨集（`__linux__`、`_WIN32`、`__aarch64__`、`_MSC_VER` 等）為條件的 `#if` 中。第一行列出所有目標。`nabi bindgen --merge <file>... [-o <file>] [--c-shim <file.c>]` 則合併逐一目標產生的檔案（每個檔案的第一行寫明其目標），用於標頭檔分散在不同機器上的目標（Apple SDK、MSVC）：`.c` 檔案是包裝函式，其餘是繫結。
 
 ### `nabi inspect`：檢視套件
 
