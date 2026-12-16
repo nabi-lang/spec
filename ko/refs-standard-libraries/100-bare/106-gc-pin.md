@@ -351,7 +351,7 @@ fn collect_young_within(ms: f64) -> bool;
 
 `collect_young()`은 지금 minor 수집을 합니다. 지난 수집 뒤에 할당한 객체만 보므로 힙 크기가 아니라 그중 살아남은 것만큼 듭니다. 두 프레임 사이, 두 요청 사이가 수집하기 싼 때입니다. 동시 mark가 진행 중이면([refs-lang 7.5](../../refs-lang/007-runtime/705-concurrent-collection.md)) 아무것도 하지 않습니다. mark는 긴 일시 정지 없이 스스로 끝납니다.
 
-`collect_young_within(ms)`는 최근 minor 수집으로 보아 `ms` 밀리초(프레임에 남은 시간) 안에 끝날 때만 수집하고, 했는지를 돌려줍니다. 추정은 최근 minor 수집의 young 바이트당 비용에 지금의 young 바이트를 곱하고 고정 부분을 더한 값입니다. 아직 minor 수집을 한 적이 없으면 수집합니다.
+`collect_young_within(ms)`는 최근 minor 수집으로 보아 `ms` 밀리초(프레임에 남은 시간) 안에 끝날 때만 수집하고, 했는지를 돌려줍니다. 추정은 최근 minor 수집의 young 바이트당 비용에 지금의 young 바이트를 곱하고 고정 부분을 더한 값입니다. 아직 minor 수집을 한 적이 없으면 수집합니다. 어느 스레드에서든 `no_collect` 구간(1.6.13)이 열려 있으면 수집하지 않습니다.
 
 ## 1.6.12. `set_pause_goal`: 일시 정지 목표
 
@@ -381,6 +381,7 @@ fn no_collect<R>(f: fn() -> R) -> R;
 - 진행 중인 동시 mark는 구간 동안 mark를 계속하고, 마지막 pause는 구간 뒤에 합니다.
 - 힙 상한(1.6.14)은 그대로 지킵니다. 상한을 넘길 할당은 구간 안에서도 수집합니다.
 - 구간 안에서 부른 `collect()`와 `collect_young()`은 그대로 수집합니다.
+- `collect_young_within`(1.6.11)과 `Frame::end`(1.6.18)는 수집을 제안할 뿐입니다. 어느 스레드에서든 구간이 열려 있으면 수집하지 않습니다(`end`는 young 세대가 가득 차도 sweep만 합니다).
 
 ## 1.6.14. `set_heap_limit`: 힙 상한
 

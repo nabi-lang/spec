@@ -332,7 +332,7 @@ fn collect_young_within(ms: f64) -> bool;
 
 `collect_young()` runs a minor collection now: it looks at the objects allocated since the last collection, so it costs about what survived of them, not the size of the heap. Between two frames or two requests is the cheap moment to collect. While a concurrent mark runs ([refs-lang 7.5](../../refs-lang/007-runtime/705-concurrent-collection.md)) it does nothing: the mark finishes on its own, without a long pause.
 
-`collect_young_within(ms)` runs it only when the last minor collections say it takes at most `ms` milliseconds (the time left of the frame), and says whether it ran. The estimate is the cost per young byte of recent minor collections times the young bytes now, plus a fixed part; with no minor collection seen yet, it runs.
+`collect_young_within(ms)` runs it only when the last minor collections say it takes at most `ms` milliseconds (the time left of the frame), and says whether it ran. The estimate is the cost per young byte of recent minor collections times the young bytes now, plus a fixed part; with no minor collection seen yet, it runs. While a `no_collect` region (1.6.13) is open on any thread, it does not run.
 
 ## 1.6.12. `set_pause_goal` - a pause goal
 
@@ -362,6 +362,7 @@ fn no_collect<R>(f: fn() -> R) -> R;
 - A concurrent mark that is running keeps marking during the region and finishes (its final pause) after it.
 - The heap limit (1.6.14) still holds: an allocation that would pass it collects, inside a region too.
 - `collect()` and `collect_young()` called inside the region still collect.
+- `collect_young_within` (1.6.11) and `Frame::end` (1.6.18) only offer a collection: while a region is open on any thread they do not collect (`end` only sweeps, even when the young generation is full).
 
 ## 1.6.14. `set_heap_limit` - a heap limit
 
