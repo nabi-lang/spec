@@ -269,7 +269,7 @@ impl Pinned<StrBuf> {
 | `Arena<T>`       | `nabi_gc_arena_epoch` (1.6.15)  |
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
 | `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
-| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since` (1.6.18) |
+| `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
 | `GcPtr<T>`       | shadow stack 프레임 슬롯 (컴파일러가 내보냄) |
 | `as_data_ptr` 등 | 컨테이너별 레이아웃에 따름     |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
@@ -462,7 +462,7 @@ fn thread_allocated() -> u64;  // 지금까지 부른 스레드의 GC 바이트
 `counters()`는 수집기의 누적 카운터를 atomic load 몇 번으로 읽습니다. lock을 잡지 않고, 할당하지 않고, 수집을 기다리지도 않으므로 프레임마다 불러도 됩니다(`stats()`(1.6.10)는 lock을 잡고 힙을 훑습니다). 필드는 하나씩 따로 읽습니다. 그 사이에 일시 정지가 끼면 서로 조금 어긋날 수 있습니다. 예를 들어 `pauses`는 센 일시 정지의 시간이 `pause_total_ns`에는 아직 없을 수 있습니다.
 
 - `pauses`는 수집이 아니라 world가 멈춘 횟수를 셉니다. 동시 full 수집에는 일시 정지가 둘(`MarkStart`, `MarkFinish`) 있고, evacuation이 있으면 하나나 둘이 더 있습니다(1.6.17). 일시 정지의 시간은 1.6.10처럼 멈춤 요청부터 셉니다.
-- `young_used / young_room`이 young 세대가 찬 정도입니다. 열린 프레임(1.6.18)이나 `no_collect` 구간(1.6.13)이 수집을 미루는 동안에는 `young_used`가 `young_room`을 넘을 수 있습니다.
+- `young_used / young_room`이 young 세대가 찬 정도입니다. 열린 프레임(1.6.18)이나 `no_collect` 구간(1.6.13)이 수집을 미루는 동안에는 `young_used`가 `young_room`을 넘을 수 있습니다. `FrameGc::young_used`(1.6.18)는 이 비율을 1에서 자릅니다.
 
 `allocated()`는 프로그램이 시작된 뒤 모든 스레드가 할당한 GC 객체의 바이트이며, 헤더도 셉니다. lock을 잡지 않으므로, 다른 스레드가 할당하고 있는 것은 스레드마다 32 KiB block 하나까지 미리 잡히고, 그 스레드의 다음 일시 정지에서 쓰지 않고 남긴 만큼 다시 줄어들 수 있습니다. 그래서 이 값은 일시 정지를 사이에 두고 단조 증가하지 않습니다.
 
@@ -510,7 +510,7 @@ fn last_pauses() -> List<Pause>;
 struct Frame { /* 복사본끼리 공유 */ }
 
 struct FrameGc {
-    pub pauses: u64;         // begin부터 end가 끝날 때까지의 일시 정지, end 자신의 것 포함
+    pub pauses: u64;         // 프레임 시작부터 end가 끝날 때까지의 일시 정지, end 자신의 것 포함
     pub pause_ns: u64;       // 그 합계
     pub max_pause_ns: u64;   // 가장 긴 것
     pub allocated: u64;      // 이 스레드가 프레임에서 할당한 GC 바이트
@@ -523,27 +523,29 @@ struct FrameGc {
 impl Frame {
     fn new(budget_ms: f64) -> Frame;
     fn begin(self);
+    fn cancel(self);
     fn end(self, idle_ms: f64) -> FrameGc;
 }
 impl Debug for Frame {}
 impl Debug for FrameGc {}
 ```
 
-`Frame`은 수집기를 프레임 루프에 맞춥니다. `Frame`의 복사본은 같은 것을 공유합니다. `Sync`가 아니므로 프레임을 돌리는 스레드마다 자기 것을 만듭니다.
+`Frame`은 수집기를 프레임 루프에 맞춥니다. `Frame`의 복사본은 같은 것을 공유합니다. `Sync`가 아니므로 프레임을 돌리는 스레드마다 자기 것을 만듭니다. 프레임과 프레임 사이에 다른 스레드로 옮길 수는 있습니다.
 
-- `new(budget_ms)`는 일시 정지 목표를 `budget_ms`로 정합니다(`set_pause_goal`, 1.6.12). 목표는 프로그램 전체의 것이라, 뒤에 부른 `set_pause_goal`이나 `Frame::new`가 바꿉니다. 예산이 0이면 목표가 없고 `over_budget`은 서지 않습니다.
-- `begin()`은 프레임의 일이 시작됨을 알립니다. 수집하지도 할당하지도 않으며, 짧은 lock을 한 번 잡습니다. `end` 전에 다시 부른 `begin`은 프레임의 보고를 새로 시작할 뿐, 프레임을 두 번 열지 않습니다.
-- 어느 스레드에서든 프레임이 열려 있는 동안, 할당이 시작할 minor 수집은 young 예산의 절반만큼 더 나눠 줄 때까지 기다립니다. 그것을 넘기면 그 자리에서 수집하므로 young 세대는 한없이 커지지 않습니다. 여러 스레드에서 열린 프레임은 모두 수집을 미루고, 마지막 프레임이 끝나면 다시 수집합니다. 끝내지 않은 프레임은 끝낼 때까지 미룹니다. 동시 mark(refs-lang 7.5)는 그동안 수집기 스레드에서 계속 돌다가 끝나는 때에 끝나며, 그것이 프레임 안일 수도 있습니다.
-- `end(idle_ms)`는 다음 프레임까지 `idle_ms` 밀리초가 남은 채로 프레임을 닫습니다. 먼저 수집할 시간을 남기면서 동시 mark가 남긴 sweep을 합니다. 그다음 동시 mark가 돌고 있지 않으면, young 바이트에 프레임 동안 모든 스레드가 할당한 바이트를 더한 값이 young 예산을 넘고(같은 프레임이 한 번 더 오면 수집이 시작됨) 1.6.11의 추정으로 `idle_ms`의 남은 시간 안에 끝날 때 minor 수집을 합니다(`collected`). young 세대가 이미 가득 찼으면 비용과 상관없이 수집합니다(`collected`와 `forced`). old 세대가 full 수집을 할 때가 되었으면 그 minor 수집이 대신 동시 mark를 시작합니다. 처음부터 끝까지 world를 멈출 full 수집은 young 세대가 가득 찼을 때만 합니다. 강제 수집이 아니면 `end`가 수집기에 쓰는 시간은 대략 `idle_ms` 이하입니다. 수집 자체는 추정보다 길 수 있습니다. 할당하지 않습니다.
-- `begin` 없이 부른 `end`는 `new`나 마지막 `end` 뒤에 있었던 일을 보고합니다.
+- `new(budget_ms)`는 일시 정지 목표(`set_pause_goal`, 1.6.12)를 `budget_ms`로 낮추며, 높이지는 않습니다. 프레임이 여럿이면 가장 작은 예산이 목표가 되고, 그 목표는 모든 프레임에 맞습니다. 목표는 프로그램 전체의 것이라, 뒤에 부른 `set_pause_goal`은 더 높은 값으로도 바꿉니다. 예산이 0이면 목표를 건드리지 않고 `over_budget`은 서지 않습니다.
+- `begin()`은 프레임의 일이 시작됨을 알리고 프레임을 엽니다. 수집하지도 할당하지도 않으며, 짧은 lock을 한 번 잡습니다. `end` 전에 다시 부른 `begin`은 프레임의 보고를 새로 시작할 뿐, 프레임을 두 번 열지 않습니다.
+- `cancel()`은 열린 프레임을 수집도 보고도 없이 닫습니다. 시작하지 않은 것처럼, 미뤄 둔 수집은 할당이 시작하는 자리에서 돕니다. 그 뒤 `begin` 없이 부른 `end`는 취소한 `begin`부터 보고합니다. 열려 있지 않은 프레임에서는 아무것도 하지 않습니다. 짧은 lock을 한 번 잡고 할당하지 않습니다.
+- 어느 스레드에서든 프레임이 열려 있는 동안, 할당이 시작할 minor 수집은 young 예산의 절반만큼 더 나눠 줄 때까지 기다립니다. 그것을 넘기면 그 자리에서 수집하므로 young 세대는 한없이 커지지 않습니다. 여러 스레드에서 열린 프레임은 모두 수집을 미루고, 마지막 프레임이 닫히면 다시 수집합니다. 열린 프레임은 `end`나 `cancel`이 닫을 때까지, 또는 그 프레임을 연 스레드가 끝날 때까지 미룹니다. 끝나는 스레드는 자기가 연 프레임을 놓아 주며, 그 프레임에 뒤에 부른 `end`나 `cancel`은 더 닫지 않습니다. 동시 mark(refs-lang 7.5)는 그동안 수집기 스레드에서 계속 돌다가 끝나는 때에 끝나며, 그것이 프레임 안일 수도 있습니다.
+- `end(idle_ms)`는 다음 프레임까지 `idle_ms` 밀리초가 남은 채로 프레임을 닫습니다. 먼저 수집할 시간을 남기면서 동시 mark가 남긴 sweep을 합니다. 그다음 동시 mark가 돌고 있지 않으면, young 바이트에 프레임 동안 모든 스레드가 할당한 바이트를 더한 값이 young 예산을 넘고(같은 프레임이 한 번 더 오면 수집이 시작됨) 1.6.11의 추정으로 `idle_ms`의 남은 시간 안에 끝날 때 minor 수집을 합니다(`collected`). young 세대가 이미 가득 찼으면 비용과 상관없이 수집합니다(`collected`와 `forced`). old 세대가 full 수집을 할 때가 되었으면 그 minor 수집이 대신 동시 mark를 시작합니다. 처음부터 끝까지 world를 멈출 full 수집은 young 세대가 가득 찼을 때만 합니다. sweep과 수집은 기한이 아니라 추정에 따르므로, sweep 한 단계나 수집이 `idle_ms`를 넘길 수 있고 강제 수집은 걸리는 만큼 걸립니다. 할당하지 않습니다.
+- `begin` 없이 부른 `end`는 `new`나 마지막 `end`(또는 취소한 `begin`) 뒤에 있었던 일을 보고합니다.
 
 보고 내용은 다음과 같습니다.
 
-- `pauses`와 `pause_ns`는 `begin`(또는 앞의 `end`)부터 `end`가 돌아올 때까지 어느 스레드에서든 있었던 일시 정지를 셉니다. `end` 자신의 수집도 들어갑니다.
-- `max_pause_ns`는 그 일시 정지 중 ring(1.6.17)에 아직 남은 것 가운데 가장 긴 것입니다. 일시 정지가 `PAUSES_KEPT`개보다 많은 프레임에서는 마지막 `PAUSES_KEPT`개만 봅니다.
+- `pauses`와 `pause_ns`는 프레임 시작(`begin`, 없으면 `new`나 앞의 `end`)부터 `end`가 돌아올 때까지 어느 스레드에서든 있었던 일시 정지를 셉니다. `end` 자신의 수집도 들어갑니다.
+- `max_pause_ns`는 그 일시 정지가 몇 개든 그중 가장 긴 것입니다. 프레임을 시작한 스레드가 그 뒤의 가장 긴 일시 정지를 지켜봅니다. 한 번에 네 프레임까지 지켜보므로, 한 스레드에 네 겹까지 겹친 프레임과, 시작한 스레드가 도는 동안 다른 스레드로 옮긴 프레임도 정확합니다. 그것을 넘으면 스레드의 가장 오래된 프레임이나 시작한 스레드가 끝난 프레임은, ring(1.6.17)에 아직 남은 것과 그 스레드의 더 새 프레임이 시작한 뒤의 것 중 가장 긴 것을 받습니다.
 - `over_budget`은 `max_pause_ns`가 `new`에 준 예산보다 큰지입니다.
 - `allocated`는 부른 스레드의 것만 셉니다(`thread_allocated`). `end`의 판단에는 모든 스레드의 것(`allocated`)을 씁니다.
-- `young_used`는 1.6.16의 `young_used / young_room`이며, 남은 자리가 없으면 1입니다. 프레임이 수집을 미루는 동안에는 1보다 조금 클 수 있습니다.
+- `young_used`는 `end` 뒤의 1.6.16 `young_used / young_room`이며 1을 넘지 않습니다. 남은 자리가 없거나 다음 할당이 수집을 시작할 수 있으면 1입니다.
 
 ```nabi
 use bare::gc;

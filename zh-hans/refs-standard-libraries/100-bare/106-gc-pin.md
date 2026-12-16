@@ -254,7 +254,7 @@ impl Pinned<StrBuf> {
 | `Arena<T>`       | `nabi_gc_arena_epoch`（1.6.15） |
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
 | `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
-| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since`（1.6.18） |
+| `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end`（1.6.18） |
 | `GcPtr<T>`       | 影子栈帧槽（由编译器生成）     |
 | `as_data_ptr` 等 | 取决于各容器的布局             |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
@@ -443,7 +443,7 @@ fn thread_allocated() -> u64;  // the calling thread's GC bytes so far
 `counters()` 用几次原子读取来读取回收器的累计计数器：它不加锁、不分配，也从不等待回收，所以可以每帧调用（`stats()`（1.6.10）会获取锁并遍历堆）。各个字段是分别读取的：期间发生的停顿可能使它们稍有出入，例如 `pauses` 已经计入的某次停顿，其时长可能还没有计入 `pause_total_ns`。
 
 - `pauses` 统计的是全局停顿的次数，而不是回收的次数：一次并发完整回收有两次停顿（`MarkStart`、`MarkFinish`），如果有疏散，还要再加一到两次（1.6.17）。停顿的时长与 1.6.10 一样，从发出停止请求时开始计算。
-- `young_used / young_room` 表示年轻代有多满。当打开的帧（1.6.18）或 `no_collect` 区域（1.6.13）推迟回收时，`young_used` 可能超过 `young_room`。
+- `young_used / young_room` 表示年轻代有多满。当打开的帧（1.6.18）或 `no_collect` 区域（1.6.13）推迟回收时，`young_used` 可能超过 `young_room`。`FrameGc::young_used`（1.6.18）把这个比值限制在 1 以内。
 
 `allocated()` 是程序启动以来所有线程分配的 GC 对象字节数，包括对象头。它不加锁：其他线程正在分配的部分会提前计入，每个线程最多一个 32 KiB 的块，直到该线程的下一次停顿，届时计数可能回退该线程未用完的部分。因此这个值在跨越停顿时不是单调递增的。
 
@@ -491,7 +491,7 @@ fn last_pauses() -> List<Pause>;
 struct Frame { /* shared by copies */ }
 
 struct FrameGc {
-    pub pauses: u64;         // pauses from begin to the end of end, end's own included
+    pub pauses: u64;         // pauses from the frame's start to the end of end, end's own included
     pub pause_ns: u64;       // their total
     pub max_pause_ns: u64;   // the longest
     pub allocated: u64;      // GC bytes this thread allocated in the frame
@@ -504,27 +504,29 @@ struct FrameGc {
 impl Frame {
     fn new(budget_ms: f64) -> Frame;
     fn begin(self);
+    fn cancel(self);
     fn end(self, idle_ms: f64) -> FrameGc;
 }
 impl Debug for Frame {}
 impl Debug for FrameGc {}
 ```
 
-`Frame` 让回收器配合帧循环。`Frame` 的副本共享同一个对象；它不是 `Sync`，所以每个运行帧的线程各自创建自己的 `Frame`。
+`Frame` 让回收器配合帧循环。`Frame` 的副本共享同一个对象；它不是 `Sync`，所以每个运行帧的线程各自创建自己的 `Frame`。在两帧之间可以把它移到另一个线程。
 
-- `new(budget_ms)` 把停顿目标设为 `budget_ms`（`set_pause_goal`，1.6.12）。目标属于整个程序：之后调用的 `set_pause_goal` 或 `Frame::new` 会替换它。预算为 0 时没有目标，`over_budget` 永远不会被设置。
-- `begin()` 标记一帧工作的开始。它从不回收、从不分配，只获取一次短暂的锁。在 `end` 之前再次调用 `begin` 会重新开始这一帧的报告，而不会把帧打开两次。
-- 只要任何线程上有打开的帧，由分配触发的 minor 回收就会等到再分发半个年轻代预算之后。超过这一点，回收就在当下运行，所以年轻代始终有界。多个线程上打开的帧都会推迟回收，最后一个帧结束后回收才恢复。从未结束的帧会一直推迟回收，直到它结束。并发标记（refs-lang 7.5）在此期间继续在回收器线程上运行，完成时即结束，这可能发生在某一帧之内。
-- `end(idle_ms)` 关闭这一帧，此时距离下一帧还有 `idle_ms` 毫秒。它先清扫并发标记留下的部分，同时为一次回收留出时间。然后，在没有并发标记运行时，如果年轻字节数加上这一帧中所有线程分配的字节数会超过年轻代预算（下一个同样的帧会触发回收），并且 1.6.11 的估算表明它能在 `idle_ms` 的剩余时间内完成，就运行一次 minor 回收（`collected`）。如果年轻代已经满了，则不计代价地回收（`collected` 和 `forced`）。如果老年代该进行完整回收，这次 minor 回收会改为开始一次并发标记；会全程停止所有线程的完整回收只在年轻代满了时才运行。除强制回收外，`end` 花在回收器上的时间大约不超过 `idle_ms`；回收本身可能比估算更长。它不分配。
-- 没有 `begin` 就调用 `end`，会报告自 `new` 或上一次 `end` 以来发生的事。
+- `new(budget_ms)` 把停顿目标（`set_pause_goal`，1.6.12）降到 `budget_ms`，但从不提高它：有多个帧时，最小的预算就是目标，它对所有帧都成立。目标属于整个程序：之后调用的 `set_pause_goal` 可以设成任何目标，更高的也可以。预算为 0 时不改动目标，`over_budget` 永远不会被设置。
+- `begin()` 标记一帧工作的开始并打开这一帧。它从不回收、从不分配，只获取一次短暂的锁。在 `end` 之前再次调用 `begin` 会重新开始这一帧的报告，而不会把帧打开两次。
+- `cancel()` 关闭一个打开的帧，不回收也不报告，就像从未开始过：它推迟的回收会在分配触发的地方运行。之后没有 `begin` 就调用的 `end` 从被取消的 `begin` 开始报告。对没有打开的帧，它什么也不做。它只获取一次短暂的锁，不分配。
+- 只要任何线程上有打开的帧，由分配触发的 minor 回收就会等到再分发半个年轻代预算之后。超过这一点，回收就在当下运行，所以年轻代始终有界。多个线程上打开的帧都会推迟回收，最后一个帧关闭后回收才恢复。打开的帧会一直推迟回收，直到 `end` 或 `cancel` 关闭它，或打开它的线程结束：结束的线程会释放它打开的帧，之后对这些帧调用 `end` 或 `cancel` 不会再关闭什么。并发标记（refs-lang 7.5）在此期间继续在回收器线程上运行，完成时即结束，这可能发生在某一帧之内。
+- `end(idle_ms)` 关闭这一帧，此时距离下一帧还有 `idle_ms` 毫秒。它先清扫并发标记留下的部分，同时为一次回收留出时间。然后，在没有并发标记运行时，如果年轻字节数加上这一帧中所有线程分配的字节数会超过年轻代预算（下一个同样的帧会触发回收），并且 1.6.11 的估算表明它能在 `idle_ms` 的剩余时间内完成，就运行一次 minor 回收（`collected`）。如果年轻代已经满了，则不计代价地回收（`collected` 和 `forced`）。如果老年代该进行完整回收，这次 minor 回收会改为开始一次并发标记；会全程停止所有线程的完整回收只在年轻代满了时才运行。清扫和回收依据估算而不是期限：一步清扫或一次回收可能超过 `idle_ms`，强制回收需要多久就多久。它不分配。
+- 没有 `begin` 就调用 `end`，会报告自 `new` 或上一次 `end`（或被取消的 `begin`）以来发生的事。
 
 报告的内容：
 
-- `pauses` 和 `pause_ns` 统计从 `begin`（或上一次 `end`）到 `end` 返回之间任何线程上的所有停顿，包括 `end` 自己的回收。
-- `max_pause_ns` 是这些停顿中环形缓冲区（1.6.17）仍保存的那些里最长的一次：一帧中停顿超过 `PAUSES_KEPT` 次时，只计最后 `PAUSES_KEPT` 次。
+- `pauses` 和 `pause_ns` 统计从帧的开始（`begin`，否则 `new` 或上一次 `end`）到 `end` 返回之间任何线程上的所有停顿，包括 `end` 自己的回收。
+- `max_pause_ns` 是这些停顿中最长的一次，无论有多少次。开始一帧的线程会记录此后最长的停顿；它同时最多记录四帧，所以一个线程上最多四层嵌套的帧是精确的，在开始它的线程仍运行时移到另一个线程的帧也是精确的。超出这些时，线程最旧的帧，或开始它的线程已结束的帧，得到的是环形缓冲区（1.6.17）仍保存的停顿和该线程较新的帧开始以来的停顿中最长的一次。
 - `over_budget` 表示 `max_pause_ns` 大于传给 `new` 的预算。
 - `allocated` 只统计调用线程（`thread_allocated`）；`end` 的判断使用所有线程的值（`allocated`）。
-- `young_used` 是 1.6.16 中的 `young_used / young_room`，没有剩余空间时为 1；帧推迟回收期间它可能略大于 1。
+- `young_used` 是 `end` 之后 1.6.16 中的 `young_used / young_room`，最大为 1：没有剩余空间或下一次分配可能触发回收时为 1。
 
 ```nabi
 use bare::gc;

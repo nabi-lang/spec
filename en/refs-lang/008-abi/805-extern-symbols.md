@@ -716,9 +716,13 @@ extern "nabi" {
     fn nabi_gc_thread_allocated() -> u64;                   // GC bytes this thread allocated (bare::gc::thread_allocated)
     fn nabi_gc_last_pauses(out: GcBuf<u64>, max: usize) -> usize;
         // the last pauses, oldest first, five words each (number, kind, start, ns, ttsp); how many
-    fn nabi_gc_pause_max_since(from: u64) -> u64;          // the longest remembered pause numbered from on
-    fn nabi_gc_frame(open: u32);                            // 1: a bare::gc::Frame opens, 0: one closes unended
-    fn nabi_gc_frame_end(idle_ns: u64, alloc: u64) -> u32; // a frame ends: 1 collected, 2 forced
+    fn nabi_gc_lower_pause_goal(ns: u64);                   // lowers the pause goal to ns, never raises it; 0: no change
+    fn nabi_gc_frame_mark(out: GcBuf<u64>, from: u64, watcher: u64, open: u32) -> u64;
+        // a bare::gc::Frame starts on this thread: out = pauses, their total, the longest numbered from on
+        // as thread watcher saw them; open 1 opens it; returns this thread's serial (watcher, token)
+    fn nabi_gc_frame_close(token: u64);                     // the frame opened on thread token closes unended
+    fn nabi_gc_frame_end(idle_ns: u64, alloc: u64, token: u64) -> u32;
+        // a frame ends, closing the one opened on thread token (0: none): 1 collected, 2 forced
     fn nabi_gc_weak_new(target: Ptr<u8>) -> Ptr<u8>;       // a weak cell (type id 3) to target
     fn nabi_gc_weak_get(cell: Ptr<u8>) -> Ptr<u8>;         // the target, or null once freed
     fn nabi_gc_pinned(obj: GcBuf<u8>) -> i32;              // 1 while obj is pinned (a List / StrBuf refuses to grow)
