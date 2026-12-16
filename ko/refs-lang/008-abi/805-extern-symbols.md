@@ -711,6 +711,14 @@ extern "nabi" {
     fn nabi_gc_set_heap_limit(bytes: u64);                  // 0: 없음 (bare::gc::set_heap_limit)
     fn nabi_gc_no_collect(enter: u32);                      // 1: 수집하지 않는 구간에 들어감, 0: 나감
     fn nabi_gc_arena_epoch() -> u64;                        // 어떤 bare::gc::Arena도 쓴 적 없는 세대
+    fn nabi_gc_counter(which: u32) -> u64;                  // bare::gc::counters의 which번째 필드 (0~5), 그 밖은 0; lock 없음
+    fn nabi_gc_allocated() -> u64;                          // 모든 스레드가 할당한 GC 바이트 (bare::gc::allocated)
+    fn nabi_gc_thread_allocated() -> u64;                   // 이 스레드가 할당한 GC 바이트 (bare::gc::thread_allocated)
+    fn nabi_gc_last_pauses(out: GcBuf<u64>, max: usize) -> usize;
+        // 마지막 일시 정지들, 오래된 것부터, 하나에 다섯 word (번호, 종류, 시작, ns, ttsp); 개수
+    fn nabi_gc_pause_max_since(from: u64) -> u64;          // 번호가 from 이상인 기억된 일시 정지 중 가장 긴 것
+    fn nabi_gc_frame(open: u32);                            // 1: bare::gc::Frame이 열림, 0: 끝내지 않고 닫힘
+    fn nabi_gc_frame_end(idle_ns: u64, alloc: u64) -> u32; // 프레임이 끝남: 1 수집함, 2 강제로 수집함
     fn nabi_gc_weak_new(target: Ptr<u8>) -> Ptr<u8>;       // target 을 가리키는 weak cell (type id 3)
     fn nabi_gc_weak_get(cell: Ptr<u8>) -> Ptr<u8>;         // 대상, 해제되었으면 null
     fn nabi_gc_pinned(obj: GcBuf<u8>) -> i32;              // obj 가 pin 된 동안 1 (List / StrBuf 가 늘어나기를 거부)

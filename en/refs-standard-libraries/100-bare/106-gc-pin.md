@@ -61,6 +61,11 @@ fn set_pause_goal(ms: f64);             // 1.6.12
 fn no_collect<R>(f: fn() -> R) -> R;    // 1.6.13
 fn set_heap_limit(bytes: u64);          // 1.6.14
 struct Arena<T>;                        // 1.6.15
+fn counters() -> GcCounters;            // without the lock (1.6.16)
+fn allocated() -> u64;
+fn thread_allocated() -> u64;
+fn last_pauses() -> List<Pause>;        // 1.6.17
+struct Frame;                           // 1.6.18
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -247,6 +252,9 @@ Each item maps to GC runtime calls as follows.
 | `no_collect(f)`  | `nabi_gc_no_collect` (1.6.13)   |
 | `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit` (1.6.14) |
 | `Arena<T>`       | `nabi_gc_arena_epoch` (1.6.15)  |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
+| `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
+| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since` (1.6.18) |
 | `GcPtr<T>`       | shadow stack frame slot (compiler-emitted) |
 | `as_data_ptr` etc. | depends on each container's layout |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
@@ -411,5 +419,122 @@ loop {
     draw(particles);
     particles.reset();                         // the frame's particles are gone
     gc::collect_young_within(frame_left_ms());
+}
+```
+
+## 1.6.16. `counters` - counters without the lock
+
+```nabi
+// bare::gc
+struct GcCounters {
+    pub pauses: u64;           // pauses of every kind so far; the next pause's number (1.6.17)
+    pub pause_total_ns: u64;   // their total
+    pub pause_max_ns: u64;     // the longest
+    pub allocated: u64;        // as allocated()
+    pub young_used: u64;       // young bytes handed out since the last pause
+    pub young_room: u64;       // how many may be before the next collection
+}
+
+fn counters() -> GcCounters;
+fn allocated() -> u64;         // every thread's GC bytes so far
+fn thread_allocated() -> u64;  // the calling thread's GC bytes so far
+```
+
+`counters()` reads the collector's running counters with a few atomic loads: it takes no lock, allocates nothing and never waits for a collection, so it may be called every frame (`stats()`, 1.6.10, takes the lock and walks the heap). Each field is read on its own: a pause that happens meanwhile may make them disagree a little, for example `pauses` counting a pause whose time `pause_total_ns` does not hold yet.
+
+- `pauses` counts every stop of the world, not every collection: a concurrent full collection has two pauses (`MarkStart`, `MarkFinish`), plus one or two for its evacuation (1.6.17). A pause's time counts from the stop request, as in 1.6.10.
+- `young_used / young_room` is how full the young generation is. `young_used` may pass `young_room` while open frames (1.6.18) or `no_collect` regions (1.6.13) hold a collection back.
+
+`allocated()` is the bytes of GC objects, headers included, that every thread allocated since the program started. It takes no lock: what another thread is allocating counts early, by up to one 32 KiB block per thread, until that thread's next pause, which may then step the count back by what the thread left unused. The count is therefore not monotonic across a pause.
+
+`thread_allocated()` is the bytes of GC objects, headers included, that the calling thread allocated since it started. It is exact, monotonic, and as cheap as reading a field.
+
+## 1.6.17. `last_pauses` - the last pauses
+
+```nabi
+// bare::gc
+enum PauseKind {
+    Minor,        // a minor collection
+    Full,         // a full collection that stopped the world throughout
+    MarkStart,    // a concurrent full collection's first pause (a minor collection)
+    MarkFinish,   // its last pause
+    EvacStart,    // a concurrent evacuation's first pause (a minor collection)
+    EvacFinish,   // its last pause
+}
+impl Debug for PauseKind {}
+impl PartialEq for PauseKind {}
+
+struct Pause {
+    pub number: u64;       // pauses before it since the program started
+    pub kind: PauseKind;
+    pub start_ns: u64;     // when it started, on the clock time::Instant reads
+    pub ns: u64;           // how long every thread stood still
+    pub ttsp_ns: u64;      // the part of ns until the last thread stopped (time to safepoint)
+}
+impl Debug for Pause {}
+
+const PAUSES_KEPT: usize = 64;
+
+fn last_pauses() -> List<Pause>;
+```
+
+The collector remembers its last `PAUSES_KEPT` pauses in a ring. `last_pauses()` returns them, at most `PAUSES_KEPT`, oldest first.
+
+- Pauses are numbered from 0 in the order they happen, with no gaps: consecutive pauses have consecutive numbers, and `GcCounters::pauses` is the number the next pause will take. With no pause in between, the newest entry's `number` is `counters().pauses - 1`.
+- `start_ns` is on the monotonic clock of `time::Instant`, in nanoseconds. `ns` is the whole pause; `ttsp_ns` is the part of it until the last thread stopped.
+- It takes no lock. The pausing thread writes the ring, so a pause recorded while `last_pauses` reads may push out the oldest entry; that entry is then left out of the list, and no entry is ever half written. The only allocation is the returned list.
+
+## 1.6.18. `Frame` - pacing a frame loop
+
+```nabi
+// bare::gc
+struct Frame { /* shared by copies */ }
+
+struct FrameGc {
+    pub pauses: u64;         // pauses from begin to the end of end, end's own included
+    pub pause_ns: u64;       // their total
+    pub max_pause_ns: u64;   // the longest
+    pub allocated: u64;      // GC bytes this thread allocated in the frame
+    pub young_used: f64;     // how full the young generation is after end, 0 to 1
+    pub collected: bool;     // end ran a minor collection
+    pub forced: bool;        // it did though it was not expected to fit: the young generation was full
+    pub over_budget: bool;   // a pause in the frame took longer than the budget
+}
+
+impl Frame {
+    fn new(budget_ms: f64) -> Frame;
+    fn begin(self);
+    fn end(self, idle_ms: f64) -> FrameGc;
+}
+impl Debug for Frame {}
+impl Debug for FrameGc {}
+```
+
+A `Frame` paces the collector to a loop of frames. Copies of a `Frame` share it; it is not `Sync`, so each thread that runs frames makes its own.
+
+- `new(budget_ms)` sets the pause goal to `budget_ms` (`set_pause_goal`, 1.6.12). The goal is the program's: a later `set_pause_goal` or `Frame::new` replaces it. With a budget of 0 there is no goal and `over_budget` is never set.
+- `begin()` marks the start of a frame's work. It never collects or allocates and takes one short lock. A second `begin` before `end` restarts the frame's report and does not open it twice.
+- While a frame is open on any thread, a minor collection that allocation would start waits until half the young budget more has been handed out. Past that it runs where it falls, so the young generation stays bounded. Frames open on several threads all hold the collection back; it resumes when the last one ends. A frame never ended holds it back until it is. A concurrent mark (refs-lang 7.5) keeps running on the collector's thread meanwhile and finishes when it is done, which may be inside a frame.
+- `end(idle_ms)` closes the frame, with `idle_ms` milliseconds left before the next one is due. It first sweeps what a concurrent mark left, keeping time for a collection. Then, when no concurrent mark is running, it runs a minor collection if the young bytes plus what every thread allocated during the frame would pass the young budget (the next such frame would start one) and the estimate of 1.6.11 says it fits in what is left of `idle_ms` (`collected`). When the young generation is already full, it collects whatever the cost (`collected` and `forced`). When the old generation is due a full collection, that minor collection starts a concurrent mark instead; a full collection that would stop the world throughout runs only once the young generation is full. Apart from a forced collection, `end` spends at most about `idle_ms` on the collector; the collection itself may take longer than estimated. It allocates nothing.
+- `end` without `begin` reports what happened since `new` or the last `end`.
+
+The report:
+
+- `pauses` and `pause_ns` count every pause between `begin` (or the previous `end`) and the return of `end`, on any thread, `end`'s own collection included.
+- `max_pause_ns` is the longest of those pauses that the ring (1.6.17) still holds: of a frame with more than `PAUSES_KEPT` pauses, only the last `PAUSES_KEPT` count.
+- `over_budget` is `max_pause_ns` greater than the budget given to `new`.
+- `allocated` counts the calling thread only (`thread_allocated`); the decision in `end` uses every thread's (`allocated`).
+- `young_used` is `young_used / young_room` of 1.6.16, or 1 when there is no room; it may be a little more than 1 while frames hold a collection back.
+
+```nabi
+use bare::gc;
+
+let frame = gc::Frame::new(1.0);                // pauses of about 1 ms
+loop {
+    frame.begin();
+    update();
+    draw();
+    let done = frame.end(frame_left_ms());      // the idle time before the next frame
+    if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```

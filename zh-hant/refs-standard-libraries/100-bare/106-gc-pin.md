@@ -61,6 +61,11 @@ fn set_pause_goal(ms: f64);             // 1.6.12
 fn no_collect<R>(f: fn() -> R) -> R;    // 1.6.13
 fn set_heap_limit(bytes: u64);          // 1.6.14
 struct Arena<T>;                        // 1.6.15
+fn counters() -> GcCounters;            // without the lock (1.6.16)
+fn allocated() -> u64;
+fn thread_allocated() -> u64;
+fn last_pauses() -> List<Pause>;        // 1.6.17
+struct Frame;                           // 1.6.18
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -247,6 +252,9 @@ impl Pinned<StrBuf> {
 | `no_collect(f)`  | `nabi_gc_no_collect`（1.6.13）  |
 | `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit`（1.6.14） |
 | `Arena<T>`       | `nabi_gc_arena_epoch`（1.6.15） |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
+| `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
+| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since`（1.6.18） |
 | `GcPtr<T>`       | 影子堆疊框架槽位（由編譯器產生） |
 | `as_data_ptr` 等 | 取決於各容器的佈局             |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
@@ -411,5 +419,122 @@ loop {
     draw(particles);
     particles.reset();                         // the frame's particles are gone
     gc::collect_young_within(frame_left_ms());
+}
+```
+
+## 1.6.16. `counters`：不取鎖的計數器
+
+```nabi
+// bare::gc
+struct GcCounters {
+    pub pauses: u64;           // pauses of every kind so far; the next pause's number (1.6.17)
+    pub pause_total_ns: u64;   // their total
+    pub pause_max_ns: u64;     // the longest
+    pub allocated: u64;        // as allocated()
+    pub young_used: u64;       // young bytes handed out since the last pause
+    pub young_room: u64;       // how many may be before the next collection
+}
+
+fn counters() -> GcCounters;
+fn allocated() -> u64;         // every thread's GC bytes so far
+fn thread_allocated() -> u64;  // the calling thread's GC bytes so far
+```
+
+`counters()` 以幾次原子讀取來讀取回收器的累計計數器：它不取鎖、不配置，也從不等待回收，因此可以在每個影格呼叫（`stats()`（1.6.10）會取得鎖並走訪堆積）。各個欄位是分別讀取的：其間發生的暫停可能讓它們略有出入，例如 `pauses` 已計入的某次暫停，其時間可能還沒計入 `pause_total_ns`。
+
+- `pauses` 計算的是全域暫停的次數，而不是回收的次數：一次並行完整回收有兩次暫停（`MarkStart`、`MarkFinish`），若有疏散，還要再加一到兩次（1.6.17）。暫停的時間與 1.6.10 相同，從停止請求起算。
+- `young_used / young_room` 表示年輕代有多滿。當開啟的影格（1.6.18）或 `no_collect` 區域（1.6.13）延後回收時，`young_used` 可能超過 `young_room`。
+
+`allocated()` 是程式啟動以來所有執行緒配置的 GC 物件位元組數，包含物件標頭。它不取鎖：其他執行緒正在配置的部分會提前計入，每個執行緒最多一個 32 KiB 的區塊，直到該執行緒的下一次暫停，屆時計數可能退回該執行緒未用完的部分。因此這個值在跨越暫停時並非單調遞增。
+
+`thread_allocated()` 是呼叫端執行緒自啟動以來配置的 GC 物件位元組數，包含物件標頭。它是精確的、單調遞增的，成本與讀取一個欄位相當。
+
+## 1.6.17. `last_pauses`：最近的暫停
+
+```nabi
+// bare::gc
+enum PauseKind {
+    Minor,        // a minor collection
+    Full,         // a full collection that stopped the world throughout
+    MarkStart,    // a concurrent full collection's first pause (a minor collection)
+    MarkFinish,   // its last pause
+    EvacStart,    // a concurrent evacuation's first pause (a minor collection)
+    EvacFinish,   // its last pause
+}
+impl Debug for PauseKind {}
+impl PartialEq for PauseKind {}
+
+struct Pause {
+    pub number: u64;       // pauses before it since the program started
+    pub kind: PauseKind;
+    pub start_ns: u64;     // when it started, on the clock time::Instant reads
+    pub ns: u64;           // how long every thread stood still
+    pub ttsp_ns: u64;      // the part of ns until the last thread stopped (time to safepoint)
+}
+impl Debug for Pause {}
+
+const PAUSES_KEPT: usize = 64;
+
+fn last_pauses() -> List<Pause>;
+```
+
+回收器在一個環狀緩衝區中記住最近 `PAUSES_KEPT` 次暫停。`last_pauses()` 由舊到新回傳它們，最多 `PAUSES_KEPT` 筆。
+
+- 暫停依發生順序從 0 開始連續編號，沒有空缺：相鄰的暫停有相鄰的編號，`GcCounters::pauses` 是下一次暫停將取得的編號。若其間沒有暫停，最新一筆的 `number` 等於 `counters().pauses - 1`。
+- `start_ns` 是 `time::Instant` 所用單調時鐘上的奈秒數。`ns` 是整個暫停的時間；`ttsp_ns` 是其中直到最後一個執行緒停下為止的部分。
+- 它不取鎖。環狀緩衝區由發生暫停的執行緒寫入，因此在 `last_pauses` 讀取期間記錄的暫停可能擠掉最舊的一筆；這一筆隨後不會出現在清單中，也絕不會出現寫到一半的項目。唯一的配置是回傳的清單。
+
+## 1.6.18. `Frame`：讓回收配合影格迴圈
+
+```nabi
+// bare::gc
+struct Frame { /* shared by copies */ }
+
+struct FrameGc {
+    pub pauses: u64;         // pauses from begin to the end of end, end's own included
+    pub pause_ns: u64;       // their total
+    pub max_pause_ns: u64;   // the longest
+    pub allocated: u64;      // GC bytes this thread allocated in the frame
+    pub young_used: f64;     // how full the young generation is after end, 0 to 1
+    pub collected: bool;     // end ran a minor collection
+    pub forced: bool;        // it did though it was not expected to fit: the young generation was full
+    pub over_budget: bool;   // a pause in the frame took longer than the budget
+}
+
+impl Frame {
+    fn new(budget_ms: f64) -> Frame;
+    fn begin(self);
+    fn end(self, idle_ms: f64) -> FrameGc;
+}
+impl Debug for Frame {}
+impl Debug for FrameGc {}
+```
+
+`Frame` 讓回收器配合影格迴圈。`Frame` 的複本共用同一個物件；它不是 `Sync`，因此每個執行影格的執行緒各自建立自己的 `Frame`。
+
+- `new(budget_ms)` 把暫停目標設為 `budget_ms`（`set_pause_goal`，1.6.12）。目標屬於整個程式：之後呼叫的 `set_pause_goal` 或 `Frame::new` 會取代它。預算為 0 時沒有目標，`over_budget` 永遠不會被設定。
+- `begin()` 標示一個影格工作的開始。它從不回收、從不配置，只取得一次短暫的鎖。在 `end` 之前再次呼叫 `begin` 會重新開始該影格的報告，而不會把影格開啟兩次。
+- 只要任何執行緒上有開啟的影格，由配置啟動的 minor 回收就會等到再分出半個年輕代預算之後。超過這一點，回收就在當下執行，因此年輕代始終有上限。多個執行緒上開啟的影格都會延後回收，最後一個影格結束後回收才恢復。從未結束的影格會一直延後回收，直到它結束。並行標記（refs-lang 7.5）在這段期間繼續於回收器執行緒上執行，完成時即結束，這可能發生在某個影格之內。
+- `end(idle_ms)` 關閉這個影格，此時距離下一個影格還有 `idle_ms` 毫秒。它先清掃並行標記留下的部分，同時為一次回收保留時間。接著，在沒有並行標記執行時，若年輕位元組數加上該影格中所有執行緒配置的位元組數會超過年輕代預算（下一個同樣的影格會啟動回收），而且 1.6.11 的估計顯示它能在 `idle_ms` 剩下的時間內完成，就執行一次 minor 回收（`collected`）。若年輕代已經滿了，則不計成本地回收（`collected` 與 `forced`）。若老年代該進行完整回收，這次 minor 回收會改為啟動一次並行標記；會全程停止所有執行緒的完整回收只在年輕代滿了時才執行。除了強制回收之外，`end` 花在回收器上的時間大約不超過 `idle_ms`；回收本身可能比估計更久。它不配置。
+- 沒有 `begin` 就呼叫 `end`，會報告自 `new` 或上一次 `end` 以來發生的事。
+
+報告的內容：
+
+- `pauses` 與 `pause_ns` 計算從 `begin`（或上一次 `end`）到 `end` 回傳之間任何執行緒上的所有暫停，包含 `end` 自己的回收。
+- `max_pause_ns` 是這些暫停中環狀緩衝區（1.6.17）仍保存者裡最長的一次：一個影格中暫停超過 `PAUSES_KEPT` 次時，只計最後 `PAUSES_KEPT` 次。
+- `over_budget` 表示 `max_pause_ns` 大於傳給 `new` 的預算。
+- `allocated` 只計入呼叫端執行緒（`thread_allocated`）；`end` 的判斷使用所有執行緒的值（`allocated`）。
+- `young_used` 是 1.6.16 的 `young_used / young_room`，沒有剩餘空間時為 1；影格延後回收期間它可能略大於 1。
+
+```nabi
+use bare::gc;
+
+let frame = gc::Frame::new(1.0);                // pauses of about 1 ms
+loop {
+    frame.begin();
+    update();
+    draw();
+    let done = frame.end(frame_left_ms());      // the idle time before the next frame
+    if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```
