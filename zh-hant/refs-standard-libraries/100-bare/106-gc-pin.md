@@ -254,7 +254,7 @@ impl Pinned<StrBuf> {
 | `Arena<T>`       | `nabi_gc_arena_epoch`（1.6.15） |
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
 | `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
-| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since`（1.6.18） |
+| `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end`（1.6.18） |
 | `GcPtr<T>`       | 影子堆疊框架槽位（由編譯器產生） |
 | `as_data_ptr` 等 | 取決於各容器的佈局             |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
@@ -332,7 +332,7 @@ fn collect_young_within(ms: f64) -> bool;
 
 `collect_young()` 立即進行一次次要回收：它檢查上次回收以來配置的物件，因此成本大約取決於其中存活下來的部分，而不是堆積的大小。兩個影格或兩個請求之間是回收成本低的時機。並行標記（[refs-lang 7.5](../../refs-lang/007-runtime/705-concurrent-collection.md)）執行期間，它什麼也不做：標記會自行完成，不會造成長時間暫停。
 
-`collect_young_within(ms)` 只在最近幾次次要回收顯示其耗時至多 `ms` 毫秒（影格剩餘的時間）時才執行，並回報是否有執行。估計值是最近次要回收每個年輕位元組的成本乘以目前的年輕位元組數，再加上一個固定部分；尚未觀察到任何次要回收時，它會執行。
+`collect_young_within(ms)` 只在最近幾次次要回收顯示其耗時至多 `ms` 毫秒（影格剩餘的時間）時才執行，並回報是否有執行。估計值是最近次要回收每個年輕位元組的成本乘以目前的年輕位元組數，再加上一個固定部分；尚未觀察到任何次要回收時，它會執行。任何執行緒上有 `no_collect` 區域（1.6.13）開啟時，它不會執行。
 
 ## 1.6.12. `set_pause_goal`：暫停目標
 
@@ -362,6 +362,7 @@ fn no_collect<R>(f: fn() -> R) -> R;
 - 正在執行的並行標記在區域期間繼續標記，並在區域之後完成（其最後一次暫停）。
 - 堆積上限（1.6.14）仍然有效：會超過上限的配置會進行回收，在區域內也是如此。
 - 在區域內呼叫的 `collect()` 與 `collect_young()` 仍會進行回收。
+- `collect_young_within`（1.6.11）與 `Frame::end`（1.6.18）只是提供一次回收的機會：任何執行緒上有區域開啟時，它們都不回收（`end` 只做清掃，即使年輕代已滿）。
 
 ## 1.6.14. `set_heap_limit`：堆積上限
 
@@ -443,7 +444,7 @@ fn thread_allocated() -> u64;  // the calling thread's GC bytes so far
 `counters()` 以幾次原子讀取來讀取回收器的累計計數器：它不取鎖、不配置，也從不等待回收，因此可以在每個影格呼叫（`stats()`（1.6.10）會取得鎖並走訪堆積）。各個欄位是分別讀取的：其間發生的暫停可能讓它們略有出入，例如 `pauses` 已計入的某次暫停，其時間可能還沒計入 `pause_total_ns`。
 
 - `pauses` 計算的是全域暫停的次數，而不是回收的次數：一次並行完整回收有兩次暫停（`MarkStart`、`MarkFinish`），若有疏散，還要再加一到兩次（1.6.17）。暫停的時間與 1.6.10 相同，從停止請求起算。
-- `young_used / young_room` 表示年輕代有多滿。當開啟的影格（1.6.18）或 `no_collect` 區域（1.6.13）延後回收時，`young_used` 可能超過 `young_room`。
+- `young_used / young_room` 表示年輕代有多滿。當開啟的影格（1.6.18）或 `no_collect` 區域（1.6.13）延後回收時，`young_used` 可能超過 `young_room`。`FrameGc::young_used`（1.6.18）把這個比值限制在 1 以內。
 
 `allocated()` 是程式啟動以來所有執行緒配置的 GC 物件位元組數，包含物件標頭。它不取鎖：其他執行緒正在配置的部分會提前計入，每個執行緒最多一個 32 KiB 的區塊，直到該執行緒的下一次暫停，屆時計數可能退回該執行緒未用完的部分。因此這個值在跨越暫停時並非單調遞增。
 
@@ -491,7 +492,7 @@ fn last_pauses() -> List<Pause>;
 struct Frame { /* shared by copies */ }
 
 struct FrameGc {
-    pub pauses: u64;         // pauses from begin to the end of end, end's own included
+    pub pauses: u64;         // pauses from the frame's start to the end of end, end's own included
     pub pause_ns: u64;       // their total
     pub max_pause_ns: u64;   // the longest
     pub allocated: u64;      // GC bytes this thread allocated in the frame
@@ -504,27 +505,29 @@ struct FrameGc {
 impl Frame {
     fn new(budget_ms: f64) -> Frame;
     fn begin(self);
+    fn cancel(self);
     fn end(self, idle_ms: f64) -> FrameGc;
 }
 impl Debug for Frame {}
 impl Debug for FrameGc {}
 ```
 
-`Frame` 讓回收器配合影格迴圈。`Frame` 的複本共用同一個物件；它不是 `Sync`，因此每個執行影格的執行緒各自建立自己的 `Frame`。
+`Frame` 讓回收器配合影格迴圈。`Frame` 的複本共用同一個物件；它不是 `Sync`，因此每個執行影格的執行緒各自建立自己的 `Frame`。在兩個影格之間可以把它移到另一個執行緒。
 
-- `new(budget_ms)` 把暫停目標設為 `budget_ms`（`set_pause_goal`，1.6.12）。目標屬於整個程式：之後呼叫的 `set_pause_goal` 或 `Frame::new` 會取代它。預算為 0 時沒有目標，`over_budget` 永遠不會被設定。
-- `begin()` 標示一個影格工作的開始。它從不回收、從不配置，只取得一次短暫的鎖。在 `end` 之前再次呼叫 `begin` 會重新開始該影格的報告，而不會把影格開啟兩次。
-- 只要任何執行緒上有開啟的影格，由配置啟動的 minor 回收就會等到再分出半個年輕代預算之後。超過這一點，回收就在當下執行，因此年輕代始終有上限。多個執行緒上開啟的影格都會延後回收，最後一個影格結束後回收才恢復。從未結束的影格會一直延後回收，直到它結束。並行標記（refs-lang 7.5）在這段期間繼續於回收器執行緒上執行，完成時即結束，這可能發生在某個影格之內。
-- `end(idle_ms)` 關閉這個影格，此時距離下一個影格還有 `idle_ms` 毫秒。它先清掃並行標記留下的部分，同時為一次回收保留時間。接著，在沒有並行標記執行時，若年輕位元組數加上該影格中所有執行緒配置的位元組數會超過年輕代預算（下一個同樣的影格會啟動回收），而且 1.6.11 的估計顯示它能在 `idle_ms` 剩下的時間內完成，就執行一次 minor 回收（`collected`）。若年輕代已經滿了，則不計成本地回收（`collected` 與 `forced`）。若老年代該進行完整回收，這次 minor 回收會改為啟動一次並行標記；會全程停止所有執行緒的完整回收只在年輕代滿了時才執行。除了強制回收之外，`end` 花在回收器上的時間大約不超過 `idle_ms`；回收本身可能比估計更久。它不配置。
-- 沒有 `begin` 就呼叫 `end`，會報告自 `new` 或上一次 `end` 以來發生的事。
+- `new(budget_ms)` 把暫停目標（`set_pause_goal`，1.6.12）降到 `budget_ms`，但從不提高它：有多個影格時，最小的預算就是目標，它對所有影格都成立。目標屬於整個程式：之後呼叫的 `set_pause_goal` 可以設成任何目標，更高的也可以。預算為 0 時不改動目標，`over_budget` 永遠不會被設定。
+- `begin()` 標示一個影格工作的開始並開啟該影格。它從不回收、從不配置，只取得一次短暫的鎖。在 `end` 之前再次呼叫 `begin` 會重新開始該影格的報告，而不會把影格開啟兩次。
+- `cancel()` 關閉一個開啟的影格，不回收也不報告，就像從未開始過：它延後的回收會在配置啟動的地方執行。之後沒有 `begin` 就呼叫的 `end` 從被取消的 `begin` 開始報告。對沒有開啟的影格，它什麼也不做。它只取得一次短暫的鎖，不配置。
+- 只要任何執行緒上有開啟的影格，由配置啟動的 minor 回收就會等到再分出半個年輕代預算之後。超過這一點，回收就在當下執行，因此年輕代始終有上限。多個執行緒上開啟的影格都會延後回收，最後一個影格關閉後回收才恢復。開啟的影格會一直延後回收，直到 `end` 或 `cancel` 關閉它，或開啟它的執行緒結束：結束的執行緒會釋放它開啟的影格，之後對這些影格呼叫 `end` 或 `cancel` 不會再關閉什麼。並行標記（refs-lang 7.5）在這段期間繼續於回收器執行緒上執行，完成時即結束，這可能發生在某個影格之內。
+- `end(idle_ms)` 關閉這個影格，此時距離下一個影格還有 `idle_ms` 毫秒。它先清掃並行標記留下的部分，同時為一次回收保留時間。接著，在沒有並行標記執行時，若年輕位元組數加上該影格中所有執行緒配置的位元組數會超過年輕代預算（下一個同樣的影格會啟動回收），而且 1.6.11 的估計顯示它能在 `idle_ms` 剩下的時間內完成，就執行一次 minor 回收（`collected`）。若年輕代已經滿了，則不計成本地回收（`collected` 與 `forced`）。若老年代該進行完整回收，這次 minor 回收會改為啟動一次並行標記；會全程停止所有執行緒的完整回收只在年輕代滿了時才執行。清掃與回收依據估計而不是期限：一步清掃或一次回收可能超過 `idle_ms`，強制回收需要多久就多久。它不配置。
+- 沒有 `begin` 就呼叫 `end`，會報告自 `new` 或上一次 `end`（或被取消的 `begin`）以來發生的事。
 
 報告的內容：
 
-- `pauses` 與 `pause_ns` 計算從 `begin`（或上一次 `end`）到 `end` 回傳之間任何執行緒上的所有暫停，包含 `end` 自己的回收。
-- `max_pause_ns` 是這些暫停中環狀緩衝區（1.6.17）仍保存者裡最長的一次：一個影格中暫停超過 `PAUSES_KEPT` 次時，只計最後 `PAUSES_KEPT` 次。
+- `pauses` 與 `pause_ns` 計算從影格的開始（`begin`，否則 `new` 或上一次 `end`）到 `end` 回傳之間任何執行緒上的所有暫停，包含 `end` 自己的回收。
+- `max_pause_ns` 是這些暫停中最長的一次，無論有多少次。開始一個影格的執行緒會記錄此後最長的暫停；它同時最多記錄四個影格，因此一個執行緒上最多四層巢狀的影格是精確的，在開始它的執行緒仍執行時移到另一個執行緒的影格也是精確的。超出這些時，執行緒最舊的影格，或開始它的執行緒已結束的影格，得到的是環狀緩衝區（1.6.17）仍保存的暫停與該執行緒較新的影格開始以來的暫停中最長的一次。
 - `over_budget` 表示 `max_pause_ns` 大於傳給 `new` 的預算。
 - `allocated` 只計入呼叫端執行緒（`thread_allocated`）；`end` 的判斷使用所有執行緒的值（`allocated`）。
-- `young_used` 是 1.6.16 的 `young_used / young_room`，沒有剩餘空間時為 1；影格延後回收期間它可能略大於 1。
+- `young_used` 是 `end` 之後 1.6.16 的 `young_used / young_room`，最大為 1：沒有剩餘空間或下一次配置可能啟動回收時為 1。
 
 ```nabi
 use bare::gc;

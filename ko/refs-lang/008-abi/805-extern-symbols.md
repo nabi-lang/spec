@@ -716,9 +716,13 @@ extern "nabi" {
     fn nabi_gc_thread_allocated() -> u64;                   // 이 스레드가 할당한 GC 바이트 (bare::gc::thread_allocated)
     fn nabi_gc_last_pauses(out: GcBuf<u64>, max: usize) -> usize;
         // 마지막 일시 정지들, 오래된 것부터, 하나에 다섯 word (번호, 종류, 시작, ns, ttsp); 개수
-    fn nabi_gc_pause_max_since(from: u64) -> u64;          // 번호가 from 이상인 기억된 일시 정지 중 가장 긴 것
-    fn nabi_gc_frame(open: u32);                            // 1: bare::gc::Frame이 열림, 0: 끝내지 않고 닫힘
-    fn nabi_gc_frame_end(idle_ns: u64, alloc: u64) -> u32; // 프레임이 끝남: 1 수집함, 2 강제로 수집함
+    fn nabi_gc_lower_pause_goal(ns: u64);                   // 일시 정지 목표를 ns로 낮춤, 높이지는 않음; 0: 그대로
+    fn nabi_gc_frame_mark(out: GcBuf<u64>, from: u64, watcher: u64, open: u32) -> u64;
+        // 이 스레드에서 bare::gc::Frame이 시작됨: out = 일시 정지 수, 그 합, 번호가 from 이상인 것 중 가장 긴 것
+        // (스레드 watcher가 본 대로); open 1이면 엶; 이 스레드의 일련번호를 돌려줌 (watcher, token)
+    fn nabi_gc_frame_close(token: u64);                     // 스레드 token에서 열린 프레임이 끝내지 않고 닫힘
+    fn nabi_gc_frame_end(idle_ns: u64, alloc: u64, token: u64) -> u32;
+        // 프레임이 끝나고 스레드 token에서 열린 것을 닫음 (0: 없음): 1 수집함, 2 강제로 수집함
     fn nabi_gc_weak_new(target: Ptr<u8>) -> Ptr<u8>;       // target 을 가리키는 weak cell (type id 3)
     fn nabi_gc_weak_get(cell: Ptr<u8>) -> Ptr<u8>;         // 대상, 해제되었으면 null
     fn nabi_gc_pinned(obj: GcBuf<u8>) -> i32;              // obj 가 pin 된 동안 1 (List / StrBuf 가 늘어나기를 거부)
