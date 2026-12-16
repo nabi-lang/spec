@@ -61,6 +61,11 @@ fn set_pause_goal(ms: f64);             // 1.6.12
 fn no_collect<R>(f: fn() -> R) -> R;    // 1.6.13
 fn set_heap_limit(bytes: u64);          // 1.6.14
 struct Arena<T>;                        // 1.6.15
+fn counters() -> GcCounters;            // without the lock (1.6.16)
+fn allocated() -> u64;
+fn thread_allocated() -> u64;
+fn last_pauses() -> List<Pause>;        // 1.6.17
+struct Frame;                           // 1.6.18
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -247,6 +252,9 @@ impl Pinned<StrBuf> {
 | `no_collect(f)`  | `nabi_gc_no_collect`（1.6.13）  |
 | `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit`（1.6.14） |
 | `Arena<T>`       | `nabi_gc_arena_epoch`（1.6.15） |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
+| `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
+| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since`（1.6.18） |
 | `GcPtr<T>`       | 影子栈帧槽（由编译器生成）     |
 | `as_data_ptr` 等 | 取决于各容器的布局             |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
@@ -411,5 +419,122 @@ loop {
     draw(particles);
     particles.reset();                         // the frame's particles are gone
     gc::collect_young_within(frame_left_ms());
+}
+```
+
+## 1.6.16. `counters`：不加锁的计数器
+
+```nabi
+// bare::gc
+struct GcCounters {
+    pub pauses: u64;           // pauses of every kind so far; the next pause's number (1.6.17)
+    pub pause_total_ns: u64;   // their total
+    pub pause_max_ns: u64;     // the longest
+    pub allocated: u64;        // as allocated()
+    pub young_used: u64;       // young bytes handed out since the last pause
+    pub young_room: u64;       // how many may be before the next collection
+}
+
+fn counters() -> GcCounters;
+fn allocated() -> u64;         // every thread's GC bytes so far
+fn thread_allocated() -> u64;  // the calling thread's GC bytes so far
+```
+
+`counters()` 用几次原子读取来读取回收器的累计计数器：它不加锁、不分配，也从不等待回收，所以可以每帧调用（`stats()`（1.6.10）会获取锁并遍历堆）。各个字段是分别读取的：期间发生的停顿可能使它们稍有出入，例如 `pauses` 已经计入的某次停顿，其时长可能还没有计入 `pause_total_ns`。
+
+- `pauses` 统计的是全局停顿的次数，而不是回收的次数：一次并发完整回收有两次停顿（`MarkStart`、`MarkFinish`），如果有疏散，还要再加一到两次（1.6.17）。停顿的时长与 1.6.10 一样，从发出停止请求时开始计算。
+- `young_used / young_room` 表示年轻代有多满。当打开的帧（1.6.18）或 `no_collect` 区域（1.6.13）推迟回收时，`young_used` 可能超过 `young_room`。
+
+`allocated()` 是程序启动以来所有线程分配的 GC 对象字节数，包括对象头。它不加锁：其他线程正在分配的部分会提前计入，每个线程最多一个 32 KiB 的块，直到该线程的下一次停顿，届时计数可能回退该线程未用完的部分。因此这个值在跨越停顿时不是单调递增的。
+
+`thread_allocated()` 是调用线程自启动以来分配的 GC 对象字节数，包括对象头。它是精确的、单调递增的，开销与读取一个字段相当。
+
+## 1.6.17. `last_pauses`：最近的停顿
+
+```nabi
+// bare::gc
+enum PauseKind {
+    Minor,        // a minor collection
+    Full,         // a full collection that stopped the world throughout
+    MarkStart,    // a concurrent full collection's first pause (a minor collection)
+    MarkFinish,   // its last pause
+    EvacStart,    // a concurrent evacuation's first pause (a minor collection)
+    EvacFinish,   // its last pause
+}
+impl Debug for PauseKind {}
+impl PartialEq for PauseKind {}
+
+struct Pause {
+    pub number: u64;       // pauses before it since the program started
+    pub kind: PauseKind;
+    pub start_ns: u64;     // when it started, on the clock time::Instant reads
+    pub ns: u64;           // how long every thread stood still
+    pub ttsp_ns: u64;      // the part of ns until the last thread stopped (time to safepoint)
+}
+impl Debug for Pause {}
+
+const PAUSES_KEPT: usize = 64;
+
+fn last_pauses() -> List<Pause>;
+```
+
+回收器在一个环形缓冲区中记住最近 `PAUSES_KEPT` 次停顿。`last_pauses()` 按从旧到新的顺序返回它们，最多 `PAUSES_KEPT` 项。
+
+- 停顿按发生顺序从 0 开始连续编号，没有空缺：相邻的停顿有相邻的编号，`GcCounters::pauses` 是下一次停顿将得到的编号。如果期间没有发生停顿，最新一项的 `number` 等于 `counters().pauses - 1`。
+- `start_ns` 是 `time::Instant` 所用单调时钟上的纳秒数。`ns` 是整个停顿的时长；`ttsp_ns` 是其中直到最后一个线程停下为止的部分。
+- 它不加锁。环形缓冲区由发生停顿的线程写入，所以在 `last_pauses` 读取期间记录的停顿可能挤掉最旧的一项；这一项随后不会出现在列表中，也绝不会出现写了一半的项。唯一的分配是返回的列表。
+
+## 1.6.18. `Frame`：让回收配合帧循环
+
+```nabi
+// bare::gc
+struct Frame { /* shared by copies */ }
+
+struct FrameGc {
+    pub pauses: u64;         // pauses from begin to the end of end, end's own included
+    pub pause_ns: u64;       // their total
+    pub max_pause_ns: u64;   // the longest
+    pub allocated: u64;      // GC bytes this thread allocated in the frame
+    pub young_used: f64;     // how full the young generation is after end, 0 to 1
+    pub collected: bool;     // end ran a minor collection
+    pub forced: bool;        // it did though it was not expected to fit: the young generation was full
+    pub over_budget: bool;   // a pause in the frame took longer than the budget
+}
+
+impl Frame {
+    fn new(budget_ms: f64) -> Frame;
+    fn begin(self);
+    fn end(self, idle_ms: f64) -> FrameGc;
+}
+impl Debug for Frame {}
+impl Debug for FrameGc {}
+```
+
+`Frame` 让回收器配合帧循环。`Frame` 的副本共享同一个对象；它不是 `Sync`，所以每个运行帧的线程各自创建自己的 `Frame`。
+
+- `new(budget_ms)` 把停顿目标设为 `budget_ms`（`set_pause_goal`，1.6.12）。目标属于整个程序：之后调用的 `set_pause_goal` 或 `Frame::new` 会替换它。预算为 0 时没有目标，`over_budget` 永远不会被设置。
+- `begin()` 标记一帧工作的开始。它从不回收、从不分配，只获取一次短暂的锁。在 `end` 之前再次调用 `begin` 会重新开始这一帧的报告，而不会把帧打开两次。
+- 只要任何线程上有打开的帧，由分配触发的 minor 回收就会等到再分发半个年轻代预算之后。超过这一点，回收就在当下运行，所以年轻代始终有界。多个线程上打开的帧都会推迟回收，最后一个帧结束后回收才恢复。从未结束的帧会一直推迟回收，直到它结束。并发标记（refs-lang 7.5）在此期间继续在回收器线程上运行，完成时即结束，这可能发生在某一帧之内。
+- `end(idle_ms)` 关闭这一帧，此时距离下一帧还有 `idle_ms` 毫秒。它先清扫并发标记留下的部分，同时为一次回收留出时间。然后，在没有并发标记运行时，如果年轻字节数加上这一帧中所有线程分配的字节数会超过年轻代预算（下一个同样的帧会触发回收），并且 1.6.11 的估算表明它能在 `idle_ms` 的剩余时间内完成，就运行一次 minor 回收（`collected`）。如果年轻代已经满了，则不计代价地回收（`collected` 和 `forced`）。如果老年代该进行完整回收，这次 minor 回收会改为开始一次并发标记；会全程停止所有线程的完整回收只在年轻代满了时才运行。除强制回收外，`end` 花在回收器上的时间大约不超过 `idle_ms`；回收本身可能比估算更长。它不分配。
+- 没有 `begin` 就调用 `end`，会报告自 `new` 或上一次 `end` 以来发生的事。
+
+报告的内容：
+
+- `pauses` 和 `pause_ns` 统计从 `begin`（或上一次 `end`）到 `end` 返回之间任何线程上的所有停顿，包括 `end` 自己的回收。
+- `max_pause_ns` 是这些停顿中环形缓冲区（1.6.17）仍保存的那些里最长的一次：一帧中停顿超过 `PAUSES_KEPT` 次时，只计最后 `PAUSES_KEPT` 次。
+- `over_budget` 表示 `max_pause_ns` 大于传给 `new` 的预算。
+- `allocated` 只统计调用线程（`thread_allocated`）；`end` 的判断使用所有线程的值（`allocated`）。
+- `young_used` 是 1.6.16 中的 `young_used / young_room`，没有剩余空间时为 1；帧推迟回收期间它可能略大于 1。
+
+```nabi
+use bare::gc;
+
+let frame = gc::Frame::new(1.0);                // pauses of about 1 ms
+loop {
+    frame.begin();
+    update();
+    draw();
+    let done = frame.end(frame_left_ms());      // the idle time before the next frame
+    if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```

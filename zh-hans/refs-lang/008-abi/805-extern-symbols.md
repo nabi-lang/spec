@@ -711,6 +711,14 @@ extern "nabi" {
     fn nabi_gc_set_heap_limit(bytes: u64);                  // 0: none (bare::gc::set_heap_limit)
     fn nabi_gc_no_collect(enter: u32);                      // 1: into a no-collect region, 0: out of it
     fn nabi_gc_arena_epoch() -> u64;                        // a generation no bare::gc::Arena used before
+    fn nabi_gc_counter(which: u32) -> u64;                  // field which (0 to 5) of bare::gc::counters; 0 for others; no lock
+    fn nabi_gc_allocated() -> u64;                          // GC bytes every thread allocated (bare::gc::allocated)
+    fn nabi_gc_thread_allocated() -> u64;                   // GC bytes this thread allocated (bare::gc::thread_allocated)
+    fn nabi_gc_last_pauses(out: GcBuf<u64>, max: usize) -> usize;
+        // the last pauses, oldest first, five words each (number, kind, start, ns, ttsp); how many
+    fn nabi_gc_pause_max_since(from: u64) -> u64;          // the longest remembered pause numbered from on
+    fn nabi_gc_frame(open: u32);                            // 1: a bare::gc::Frame opens, 0: one closes unended
+    fn nabi_gc_frame_end(idle_ns: u64, alloc: u64) -> u32; // a frame ends: 1 collected, 2 forced
     fn nabi_gc_weak_new(target: Ptr<u8>) -> Ptr<u8>;       // a weak cell (type id 3) to target
     fn nabi_gc_weak_get(cell: Ptr<u8>) -> Ptr<u8>;         // the target, or null once freed
     fn nabi_gc_pinned(obj: GcBuf<u8>) -> i32;              // 1 while obj is pinned (a List / StrBuf refuses to grow)

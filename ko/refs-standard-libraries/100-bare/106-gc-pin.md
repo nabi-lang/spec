@@ -68,6 +68,11 @@ fn set_pause_goal(ms: f64);             // 1.6.12
 fn no_collect<R>(f: fn() -> R) -> R;    // 1.6.13
 fn set_heap_limit(bytes: u64);          // 1.6.14
 struct Arena<T>;                        // 1.6.15
+fn counters() -> GcCounters;            // lock 없이 (1.6.16)
+fn allocated() -> u64;
+fn thread_allocated() -> u64;
+fn last_pauses() -> List<Pause>;        // 1.6.17
+struct Frame;                           // 1.6.18
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -262,6 +267,9 @@ impl Pinned<StrBuf> {
 | `no_collect(f)`  | `nabi_gc_no_collect` (1.6.13)   |
 | `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit` (1.6.14) |
 | `Arena<T>`       | `nabi_gc_arena_epoch` (1.6.15)  |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
+| `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
+| `Frame`          | `nabi_gc_frame` / `nabi_gc_frame_end` / `nabi_gc_pause_max_since` (1.6.18) |
 | `GcPtr<T>`       | shadow stack 프레임 슬롯 (컴파일러가 내보냄) |
 | `as_data_ptr` 등 | 컨테이너별 레이아웃에 따름     |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
@@ -430,5 +438,122 @@ loop {
     draw(particles);
     particles.reset();                         // 이 프레임의 particle은 사라짐
     gc::collect_young_within(frame_left_ms());
+}
+```
+
+## 1.6.16. `counters`: lock 없이 읽는 카운터
+
+```nabi
+// bare::gc
+struct GcCounters {
+    pub pauses: u64;           // 지금까지 모든 종류의 일시 정지; 다음 일시 정지의 번호 (1.6.17)
+    pub pause_total_ns: u64;   // 그 합계
+    pub pause_max_ns: u64;     // 가장 긴 것
+    pub allocated: u64;        // allocated()와 같음
+    pub young_used: u64;       // 마지막 일시 정지 뒤에 나눠 준 young 바이트
+    pub young_room: u64;       // 다음 수집 전까지 나눠 줄 수 있는 바이트
+}
+
+fn counters() -> GcCounters;
+fn allocated() -> u64;         // 지금까지 모든 스레드의 GC 바이트
+fn thread_allocated() -> u64;  // 지금까지 부른 스레드의 GC 바이트
+```
+
+`counters()`는 수집기의 누적 카운터를 atomic load 몇 번으로 읽습니다. lock을 잡지 않고, 할당하지 않고, 수집을 기다리지도 않으므로 프레임마다 불러도 됩니다(`stats()`(1.6.10)는 lock을 잡고 힙을 훑습니다). 필드는 하나씩 따로 읽습니다. 그 사이에 일시 정지가 끼면 서로 조금 어긋날 수 있습니다. 예를 들어 `pauses`는 센 일시 정지의 시간이 `pause_total_ns`에는 아직 없을 수 있습니다.
+
+- `pauses`는 수집이 아니라 world가 멈춘 횟수를 셉니다. 동시 full 수집에는 일시 정지가 둘(`MarkStart`, `MarkFinish`) 있고, evacuation이 있으면 하나나 둘이 더 있습니다(1.6.17). 일시 정지의 시간은 1.6.10처럼 멈춤 요청부터 셉니다.
+- `young_used / young_room`이 young 세대가 찬 정도입니다. 열린 프레임(1.6.18)이나 `no_collect` 구간(1.6.13)이 수집을 미루는 동안에는 `young_used`가 `young_room`을 넘을 수 있습니다.
+
+`allocated()`는 프로그램이 시작된 뒤 모든 스레드가 할당한 GC 객체의 바이트이며, 헤더도 셉니다. lock을 잡지 않으므로, 다른 스레드가 할당하고 있는 것은 스레드마다 32 KiB block 하나까지 미리 잡히고, 그 스레드의 다음 일시 정지에서 쓰지 않고 남긴 만큼 다시 줄어들 수 있습니다. 그래서 이 값은 일시 정지를 사이에 두고 단조 증가하지 않습니다.
+
+`thread_allocated()`는 부른 스레드가 시작된 뒤 할당한 GC 객체의 바이트이며, 헤더도 셉니다. 정확하고, 단조 증가하며, 필드 하나를 읽는 만큼 쌉니다.
+
+## 1.6.17. `last_pauses`: 마지막 일시 정지들
+
+```nabi
+// bare::gc
+enum PauseKind {
+    Minor,        // minor 수집
+    Full,         // 처음부터 끝까지 world를 멈춘 full 수집
+    MarkStart,    // 동시 full 수집의 첫 일시 정지 (minor 수집)
+    MarkFinish,   // 그 마지막 일시 정지
+    EvacStart,    // 동시 evacuation의 첫 일시 정지 (minor 수집)
+    EvacFinish,   // 그 마지막 일시 정지
+}
+impl Debug for PauseKind {}
+impl PartialEq for PauseKind {}
+
+struct Pause {
+    pub number: u64;       // 프로그램이 시작된 뒤 그 앞의 일시 정지 수
+    pub kind: PauseKind;
+    pub start_ns: u64;     // 시작한 때, time::Instant가 읽는 시계로
+    pub ns: u64;           // 모든 스레드가 멈춰 있던 시간
+    pub ttsp_ns: u64;      // ns 중 마지막 스레드가 멈출 때까지 (time to safepoint)
+}
+impl Debug for Pause {}
+
+const PAUSES_KEPT: usize = 64;
+
+fn last_pauses() -> List<Pause>;
+```
+
+수집기는 마지막 `PAUSES_KEPT`개의 일시 정지를 ring에 기억합니다. `last_pauses()`는 그것을 최대 `PAUSES_KEPT`개, 오래된 것부터 돌려줍니다.
+
+- 일시 정지는 일어난 순서대로 0부터 빈틈없이 번호가 붙습니다. 이어진 일시 정지는 이어진 번호를 가지며, `GcCounters::pauses`는 다음 일시 정지가 받을 번호입니다. 그 사이에 일시 정지가 없으면 가장 새 항목의 `number`는 `counters().pauses - 1`입니다.
+- `start_ns`는 `time::Instant`의 단조 시계로 잰 나노초입니다. `ns`는 일시 정지 전체이고, `ttsp_ns`는 그중 마지막 스레드가 멈출 때까지의 부분입니다.
+- lock을 잡지 않습니다. ring은 일시 정지하는 스레드가 쓰므로, `last_pauses`가 읽는 동안 기록된 일시 정지가 가장 오래된 항목을 밀어낼 수 있습니다. 그 항목은 목록에서 빠지며, 반쯤 쓰인 항목이 나오는 일은 없습니다. 할당은 돌려주는 목록뿐입니다.
+
+## 1.6.18. `Frame`: 프레임 루프에 맞추기
+
+```nabi
+// bare::gc
+struct Frame { /* 복사본끼리 공유 */ }
+
+struct FrameGc {
+    pub pauses: u64;         // begin부터 end가 끝날 때까지의 일시 정지, end 자신의 것 포함
+    pub pause_ns: u64;       // 그 합계
+    pub max_pause_ns: u64;   // 가장 긴 것
+    pub allocated: u64;      // 이 스레드가 프레임에서 할당한 GC 바이트
+    pub young_used: f64;     // end 뒤에 young 세대가 찬 정도, 0부터 1까지
+    pub collected: bool;     // end가 minor 수집을 함
+    pub forced: bool;        // 시간 안에 들지 않을 것인데도 함: young 세대가 가득 참
+    pub over_budget: bool;   // 프레임 안의 어떤 일시 정지가 예산보다 길었음
+}
+
+impl Frame {
+    fn new(budget_ms: f64) -> Frame;
+    fn begin(self);
+    fn end(self, idle_ms: f64) -> FrameGc;
+}
+impl Debug for Frame {}
+impl Debug for FrameGc {}
+```
+
+`Frame`은 수집기를 프레임 루프에 맞춥니다. `Frame`의 복사본은 같은 것을 공유합니다. `Sync`가 아니므로 프레임을 돌리는 스레드마다 자기 것을 만듭니다.
+
+- `new(budget_ms)`는 일시 정지 목표를 `budget_ms`로 정합니다(`set_pause_goal`, 1.6.12). 목표는 프로그램 전체의 것이라, 뒤에 부른 `set_pause_goal`이나 `Frame::new`가 바꿉니다. 예산이 0이면 목표가 없고 `over_budget`은 서지 않습니다.
+- `begin()`은 프레임의 일이 시작됨을 알립니다. 수집하지도 할당하지도 않으며, 짧은 lock을 한 번 잡습니다. `end` 전에 다시 부른 `begin`은 프레임의 보고를 새로 시작할 뿐, 프레임을 두 번 열지 않습니다.
+- 어느 스레드에서든 프레임이 열려 있는 동안, 할당이 시작할 minor 수집은 young 예산의 절반만큼 더 나눠 줄 때까지 기다립니다. 그것을 넘기면 그 자리에서 수집하므로 young 세대는 한없이 커지지 않습니다. 여러 스레드에서 열린 프레임은 모두 수집을 미루고, 마지막 프레임이 끝나면 다시 수집합니다. 끝내지 않은 프레임은 끝낼 때까지 미룹니다. 동시 mark(refs-lang 7.5)는 그동안 수집기 스레드에서 계속 돌다가 끝나는 때에 끝나며, 그것이 프레임 안일 수도 있습니다.
+- `end(idle_ms)`는 다음 프레임까지 `idle_ms` 밀리초가 남은 채로 프레임을 닫습니다. 먼저 수집할 시간을 남기면서 동시 mark가 남긴 sweep을 합니다. 그다음 동시 mark가 돌고 있지 않으면, young 바이트에 프레임 동안 모든 스레드가 할당한 바이트를 더한 값이 young 예산을 넘고(같은 프레임이 한 번 더 오면 수집이 시작됨) 1.6.11의 추정으로 `idle_ms`의 남은 시간 안에 끝날 때 minor 수집을 합니다(`collected`). young 세대가 이미 가득 찼으면 비용과 상관없이 수집합니다(`collected`와 `forced`). old 세대가 full 수집을 할 때가 되었으면 그 minor 수집이 대신 동시 mark를 시작합니다. 처음부터 끝까지 world를 멈출 full 수집은 young 세대가 가득 찼을 때만 합니다. 강제 수집이 아니면 `end`가 수집기에 쓰는 시간은 대략 `idle_ms` 이하입니다. 수집 자체는 추정보다 길 수 있습니다. 할당하지 않습니다.
+- `begin` 없이 부른 `end`는 `new`나 마지막 `end` 뒤에 있었던 일을 보고합니다.
+
+보고 내용은 다음과 같습니다.
+
+- `pauses`와 `pause_ns`는 `begin`(또는 앞의 `end`)부터 `end`가 돌아올 때까지 어느 스레드에서든 있었던 일시 정지를 셉니다. `end` 자신의 수집도 들어갑니다.
+- `max_pause_ns`는 그 일시 정지 중 ring(1.6.17)에 아직 남은 것 가운데 가장 긴 것입니다. 일시 정지가 `PAUSES_KEPT`개보다 많은 프레임에서는 마지막 `PAUSES_KEPT`개만 봅니다.
+- `over_budget`은 `max_pause_ns`가 `new`에 준 예산보다 큰지입니다.
+- `allocated`는 부른 스레드의 것만 셉니다(`thread_allocated`). `end`의 판단에는 모든 스레드의 것(`allocated`)을 씁니다.
+- `young_used`는 1.6.16의 `young_used / young_room`이며, 남은 자리가 없으면 1입니다. 프레임이 수집을 미루는 동안에는 1보다 조금 클 수 있습니다.
+
+```nabi
+use bare::gc;
+
+let frame = gc::Frame::new(1.0);                // 1 ms쯤의 일시 정지
+loop {
+    frame.begin();
+    update();
+    draw();
+    let done = frame.end(frame_left_ms());      // 다음 프레임까지 남은 시간
+    if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```
