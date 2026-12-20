@@ -21,6 +21,16 @@ This group covers the major architectures of Linux, macOS and Windows, including
 | `aarch64-unknown-linux-musl` | Same, ARM                                  |
 | `x86_64-unknown-freebsd`     | FreeBSD 14                                 |
 
+### Other 64-bit Linux
+
+| Target                          | Notes                                |
+|---------------------------------|--------------------------------------|
+| `riscv64gc-unknown-linux-gnu`   | 64-bit RISC-V Linux                  |
+| `powerpc64le-unknown-linux-gnu` | IBM Power, little-endian             |
+| `s390x-unknown-linux-gnu`       | IBM Z; big-endian                    |
+
+These three are tested under qemu-user only (see Testing below), not yet on the hardware they are for. A build for one of them (`build`, `run`, `test` or `bench`, of `nabic` or `nabi`) prints one note, `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``, where `<what>` is `64-bit RISC-V Linux`, `64-bit POWER Linux` or `IBM Z Linux`. `-q` leaves it out; `check` and `--print` do not print it.
+
 ### WebAssembly
 
 Three WebAssembly targets are supported, covering browser-based and server-side execution. WASI sockets (preview 2 components only) and WASI threads (a preview 1 core-module proposal) cannot be combined in one module today, so server-side WASM has two targets.
@@ -88,22 +98,20 @@ CI builds and tests the supported targets as the table below shows. The levels a
 | `i686-pc-windows-msvc` | | | corpora at `-O0`, `-O2` and `-O2 -g` |
 | `i686-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` |
 | `armv7-unknown-linux-gnueabihf` | | | corpora at `-O0` and `-O2` under qemu-user |
+| `riscv64gc-unknown-linux-gnu`, `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` under qemu-user |
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | corpora at `-O0` and `-O2` under wasmtime and node |
 | `x86_64-unknown-freebsd` | | | corpora at `-O2` in a FreeBSD 14 virtual machine |
 
-A change merges only when the merge queue run passes. A failing nightly job opens an issue. The nightly run also builds the corpora of three in-progress targets (0.6.2), `riscv64gc-unknown-linux-gnu`, `powerpc64le-unknown-linux-gnu` and `s390x-unknown-linux-gnu`, at `-O0` and `-O2` under qemu-user. The other combinations of target and opt level are run on the maintainers' own test machines before a release, not in CI; `armv7-unknown-linux-gnueabihf` and `armv7-unknown-linux-musleabihf` run there natively, at every level, on an arm64 machine whose CPU also runs 32-bit ARM code (Neoverse N1); `x86_64-linux-android` is tested only there, in the Android emulator, and `aarch64-apple-ios-sim` in the iOS simulator. `wasm32-unknown-unknown` runs its corpora at `-O0` and `-O2` there in Chromium, Firefox and WebKit too, each program in a dedicated Worker of a page. There, too, the WASI targets run on runtimes besides wasmtime, corpora at `-O0` and `-O2`: `wasm32-wasip2` under jco (the component transpiled to JavaScript, on Node.js), `wasm32-wasip1-threads` under WAMR's iwasm and under wasmer. A component's exports are called under jco too, and a case one of these runtimes cannot run (a bug or gap of the runtime) is skipped there.
+A change merges only when the merge queue run passes. A failing nightly job opens an issue. The other 64-bit Linux targets are tested only in the nightly run, under qemu-user. The other combinations of target and opt level are run on the maintainers' own test machines before a release, not in CI; `armv7-unknown-linux-gnueabihf` and `armv7-unknown-linux-musleabihf` run there natively, at every level, on an arm64 machine whose CPU also runs 32-bit ARM code (Neoverse N1); `x86_64-linux-android` is tested only there, in the Android emulator, and `aarch64-apple-ios-sim` in the iOS simulator. `wasm32-unknown-unknown` runs its corpora at `-O0` and `-O2` there in Chromium, Firefox and WebKit too, each program in a dedicated Worker of a page. There, too, the WASI targets run on runtimes besides wasmtime, corpora at `-O0` and `-O2`: `wasm32-wasip2` under jco (the component transpiled to JavaScript, on Node.js), `wasm32-wasip1-threads` under WAMR's iwasm and under wasmer. A component's exports are called under jco too, and a case one of these runtimes cannot run (a bug or gap of the runtime) is skipped there.
 
 ## 0.6.2. In progress
 
-The targets below are built in, but not yet tested on the hardware they are for, so they are not supported. Each is to be supported in a later release, before 0.2.0, and then moves to 0.6.1. `--target` with one of their names (to `nabic`, `nabicc` or `nabi`, `--print target-spec` too) is an error that says the target is in progress and what to build for now; `nabic --print target-list` leaves them out.
+The targets below are built in, but not yet tested on the hardware they are for, so they are not supported. Each is to be supported in a later release, and then moves to 0.6.1. `--target` with one of their names (to `nabic`, `nabicc` or `nabi`, `--print target-spec` too) is an error that says the target is in progress and what to build for now; `nabic --print target-list` leaves them out.
 
 | Target | Why it is in progress | For now |
 |--------|-----------------------|---------|
 | `aarch64-apple-ios` (iOS devices) | builds and links; not yet run on an iPhone or iPad | `aarch64-apple-ios-sim`, in the iOS simulator |
 | `aarch64-linux-android` (Android arm64) | tested under qemu-user with an Android system image; not yet on a device | `x86_64-linux-android`, in the Android emulator |
-| `riscv64gc-unknown-linux-gnu` (64-bit RISC-V Linux) | tested under qemu-user; not yet on RISC-V hardware | none |
-| `powerpc64le-unknown-linux-gnu` (IBM Power) | tested under qemu-user; not yet on POWER hardware | none |
-| `s390x-unknown-linux-gnu` (IBM Z; big-endian) | tested under qemu-user; not yet on IBM Z | none |
 | `riscv32imac-unknown-none-elf` (RISC-V embedded, no operating system) | tested under qemu-riscv32; not yet on a board | none |
 | `x86_64-apple-darwin` (Intel Macs) | tested under Rosetta 2 on Apple Silicon Macs; not yet on an Intel Mac | `aarch64-apple-darwin`, on an Apple Silicon Mac |
 

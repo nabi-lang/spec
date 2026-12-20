@@ -424,6 +424,8 @@ error[E0027]: cannot find value `count` in this scope
 
 프런트엔드에서 실패한 빌드(`build`, `run`, `test`, `bench`, `doc`)는 진단 뒤에 `error: could not build <name> (<n> error(s), <m> warning(s))`로 끝납니다. 수는 `check`가 세는 방식과 같습니다. `-q`와 `--message-format=json`에서는 이 줄을 생략합니다.
 
+qemu에서만 테스트한 타깃([0.6.1](../000-meta/006-platform-targets.md#061-지원함))으로 빌드하면 그렇다고 알리는 `note:` 줄 하나를 상태 동사에 맞춰 정렬해 출력합니다. `-q`에서는 이 줄을 생략합니다.
+
 `nabi`도 자신의 진행을 같은 방식으로 출력합니다. `Added`, `Installed`, `Updated`, `Downloading` 등이 있습니다([9.10](910-nabi-frontend.md)).
 
 ### 색

@@ -21,6 +21,16 @@ Nabi 可以从任何主机为下列内置目标，以及具有相同架构和目
 | `aarch64-unknown-linux-musl` | 同上，ARM                                  |
 | `x86_64-unknown-freebsd`     | FreeBSD 14                                 |
 
+### 其他 64 位 Linux
+
+| 目标                            | 说明                                 |
+|---------------------------------|--------------------------------------|
+| `riscv64gc-unknown-linux-gnu`   | 64 位 RISC-V Linux                   |
+| `powerpc64le-unknown-linux-gnu` | IBM Power，小端                      |
+| `s390x-unknown-linux-gnu`       | IBM Z；大端                          |
+
+这三个目标只在 qemu-user 下测试过（见下文的测试），尚未在其所面向的硬件上测试。为其中之一构建时（`nabic` 或 `nabi` 的 `build`、`run`、`test` 或 `bench`）会输出一条提示 `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``，其中 `<what>` 是 `64-bit RISC-V Linux`、`64-bit POWER Linux` 或 `IBM Z Linux`。`-q` 不输出它；`check` 和 `--print` 也不输出它。
+
 ### WebAssembly
 
 支持三个 WebAssembly 目标，涵盖基于浏览器的执行和服务器端执行。WASI sockets（仅限 preview 2 组件）和 WASI threads（一个 preview 1 核心模块提案）目前无法在同一个模块中结合使用，所以服务器端 WASM 有两个目标。
@@ -88,22 +98,20 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | `i686-pc-windows-msvc` | | | `-O0`、`-O2` 和 `-O2 -g` 下的测试语料 |
 | `i686-unknown-linux-gnu` | | | `-O0` 和 `-O2` 下的测试语料 |
 | `armv7-unknown-linux-gnueabihf` | | | 在 qemu-user 下，`-O0` 和 `-O2` 下的测试语料 |
+| `riscv64gc-unknown-linux-gnu`、`powerpc64le-unknown-linux-gnu`、`s390x-unknown-linux-gnu` | | | 在 qemu-user 下，`-O0` 和 `-O2` 下的测试语料 |
 | `wasm32-wasip2`、`wasm32-wasip1-threads`、`wasm32-unknown-unknown` | | | 在 wasmtime 和 node 下，`-O0` 和 `-O2` 下的测试语料 |
 | `x86_64-unknown-freebsd` | | | 在 FreeBSD 14 虚拟机中，`-O2` 下的测试语料 |
 
-只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。每晚运行还会在 qemu-user 下以 `-O0` 和 `-O2` 构建三个进行中目标（0.6.2）的测试语料：`riscv64gc-unknown-linux-gnu`、`powerpc64le-unknown-linux-gnu` 和 `s390x-unknown-linux-gnu`。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
+只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中于 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
 
 ## 0.6.2. 进行中
 
-下列目标是内置的，但尚未在其所面向的硬件上测试，所以它们不受支持。每个目标都将在 0.2.0 之前的某个后续版本中得到支持，届时移入 0.6.1。以它们的名称作为 `--target`（无论是给 `nabic`、`nabicc` 还是 `nabi`，`--print target-spec` 也一样）是错误，错误会说明该目标正在进行中，以及目前应该为什么目标构建；`nabic --print target-list` 不列出它们。
+下列目标是内置的，但尚未在其所面向的硬件上测试，所以它们不受支持。每个目标都将在某个后续版本中得到支持，届时移入 0.6.1。以它们的名称作为 `--target`（无论是给 `nabic`、`nabicc` 还是 `nabi`，`--print target-spec` 也一样）是错误，错误会说明该目标正在进行中，以及目前应该为什么目标构建；`nabic --print target-list` 不列出它们。
 
 | 目标 | 处于进行中的原因 | 目前的替代 |
 |--------|-----------------------|---------|
 | `aarch64-apple-ios`（iOS 设备） | 能构建和链接；尚未在 iPhone 或 iPad 上运行 | `aarch64-apple-ios-sim`，在 iOS 模拟器中 |
 | `aarch64-linux-android`（Android arm64） | 已在 qemu-user 下配合 Android 系统映像测试；尚未在设备上测试 | `x86_64-linux-android`，在 Android 模拟器中 |
-| `riscv64gc-unknown-linux-gnu`（64 位 RISC-V Linux） | 已在 qemu-user 下测试；尚未在 RISC-V 硬件上测试 | 无 |
-| `powerpc64le-unknown-linux-gnu`（IBM Power） | 已在 qemu-user 下测试；尚未在 POWER 硬件上测试 | 无 |
-| `s390x-unknown-linux-gnu`（IBM Z；大端） | 已在 qemu-user 下测试；尚未在 IBM Z 上测试 | 无 |
 | `riscv32imac-unknown-none-elf`（RISC-V 嵌入式，无操作系统） | 已在 qemu-riscv32 下测试；尚未在开发板上测试 | 无 |
 | `x86_64-apple-darwin`（Intel Mac） | 已在 Apple Silicon Mac 的 Rosetta 2 下测试；尚未在 Intel Mac 上测试 | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 

@@ -424,6 +424,8 @@ error[E0027]: cannot find value `count` in this scope
 
 在前端失败的构建（`build`、`run`、`test`、`bench`、`doc`）在诊断之后以 `error: could not build <name> (<n> error(s), <m> warning(s))` 结束，计数方式与 `check` 相同。`-q` 和 `--message-format=json` 不输出这一行。
 
+为只在 qemu 下测试过的目标（[0.6.1](../000-meta/006-platform-targets.md#061-已支持)）构建时，会输出一行说明这一点的 `note:`，与状态动词对齐；`-q` 不输出它。
+
 `nabi` 以同样方式打印它自己的进度：`Added`、`Installed`、`Updated`、`Downloading` 等（[9.10](910-nabi-frontend.md)）。
 
 ### 颜色
