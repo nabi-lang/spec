@@ -21,6 +21,16 @@ Linux, macOS, Windows의 주요 아키텍처를 모두 다룹니다. 정적 바�
 | `aarch64-unknown-linux-musl` | 동일, ARM                                  |
 | `x86_64-unknown-freebsd`     | FreeBSD 14                                 |
 
+### 그 밖의 64비트 Linux
+
+| 타깃                            | 비고                                 |
+|---------------------------------|--------------------------------------|
+| `riscv64gc-unknown-linux-gnu`   | 64비트 RISC-V Linux                  |
+| `powerpc64le-unknown-linux-gnu` | IBM Power, little-endian             |
+| `s390x-unknown-linux-gnu`       | IBM Z, big-endian                    |
+
+이 세 타깃은 qemu-user에서만 테스트했고(아래 테스트 참고), 대상 하드웨어에서는 아직 테스트하지 않았습니다. 이 가운데 하나로 빌드하면(`nabic`이나 `nabi`의 `build`, `run`, `test`, `bench`) 노트 한 줄 `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``를 출력합니다. `<what>`은 `64-bit RISC-V Linux`, `64-bit POWER Linux`, `IBM Z Linux` 가운데 하나입니다. `-q`에서는 이 줄을 생략하고, `check`와 `--print`는 출력하지 않습니다.
+
 ### WebAssembly
 
 브라우저 실행과 서버사이드 실행을 모두 고려해 WebAssembly 타깃 세 가지를 지원합니다. 지금은 WASI 소켓(preview 2 component 전용)과 WASI threads(preview 1 core module 제안)를 한 모듈에서 함께 쓸 수 없습니다. 그래서 서버사이드 WASM 타깃이 둘입니다.
@@ -88,22 +98,20 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | `i686-pc-windows-msvc` | | | 코퍼스 `-O0`, `-O2`, `-O2 -g` |
 | `i686-unknown-linux-gnu` | | | 코퍼스 `-O0`, `-O2` |
 | `armv7-unknown-linux-gnueabihf` | | | qemu-user에서 코퍼스 `-O0`, `-O2` |
+| `riscv64gc-unknown-linux-gnu`, `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | qemu-user에서 코퍼스 `-O0`, `-O2` |
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | wasmtime과 node에서 코퍼스 `-O0`, `-O2` |
 | `x86_64-unknown-freebsd` | | | FreeBSD 14 가상 머신에서 코퍼스 `-O2` |
 
-변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 야간 실행은 진행 중인 타깃(0.6.2) 셋, `riscv64gc-unknown-linux-gnu`, `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu`의 코퍼스도 qemu-user에서 `-O0`, `-O2`로 빌드합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
+변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 qemu-user로 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
 
 ## 0.6.2. 진행 중
 
-아래 타깃은 내장되어 있지만, 대상 하드웨어에서 아직 테스트하지 않았으므로 지원하지 않습니다. 각 타깃은 이후 릴리스에서, 0.2.0 전에 지원할 예정이며, 그때 0.6.1로 옮깁니다. 그 이름을 `--target`에 주면(`nabic`, `nabicc`, `nabi` 모두, `--print target-spec`도) 타깃이 진행 중이라는 것과 지금 무엇으로 빌드할지 알리는 에러입니다. `nabic --print target-list`는 이 타깃을 나열하지 않습니다.
+아래 타깃은 내장되어 있지만, 대상 하드웨어에서 아직 테스트하지 않았으므로 지원하지 않습니다. 각 타깃은 이후 릴리스에서 지원할 예정이며, 그때 0.6.1로 옮깁니다. 그 이름을 `--target`에 주면(`nabic`, `nabicc`, `nabi` 모두, `--print target-spec`도) 타깃이 진행 중이라는 것과 지금 무엇으로 빌드할지 알리는 에러입니다. `nabic --print target-list`는 이 타깃을 나열하지 않습니다.
 
 | 타깃 | 진행 중인 이유 | 지금 쓸 것 |
 |------|----------------|------------|
 | `aarch64-apple-ios`(iOS 기기) | 빌드와 링크는 되지만 iPhone이나 iPad에서 아직 실행하지 않음 | iOS 시뮬레이터에서 `aarch64-apple-ios-sim` |
 | `aarch64-linux-android`(Android arm64) | Android 시스템 이미지를 둔 qemu-user에서 테스트했고, 기기에서는 아직 안 함 | Android 에뮬레이터에서 `x86_64-linux-android` |
-| `riscv64gc-unknown-linux-gnu`(64비트 RISC-V Linux) | qemu-user에서 테스트했고, RISC-V 하드웨어에서는 아직 안 함 | 없음 |
-| `powerpc64le-unknown-linux-gnu`(IBM Power) | qemu-user에서 테스트했고, POWER 하드웨어에서는 아직 안 함 | 없음 |
-| `s390x-unknown-linux-gnu`(IBM Z, big-endian) | qemu-user에서 테스트했고, IBM Z에서는 아직 안 함 | 없음 |
 | `riscv32imac-unknown-none-elf`(RISC-V 임베디드, 운영체제 없음) | qemu-riscv32에서 테스트했고, 보드에서는 아직 안 함 | 없음 |
 | `x86_64-apple-darwin`(Intel Mac) | Apple Silicon Mac의 Rosetta 2에서 테스트했고, Intel Mac에서는 아직 안 함 | Apple Silicon Mac에서 `aarch64-apple-darwin` |
 

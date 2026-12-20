@@ -196,7 +196,7 @@ INTERIOR_REF는 객체 안에서 시작이 아닌 위치를 가리킵니다.
 
 ## 8.2.10. 직렬화의 엔디언
 
-표는 타깃의 바이트 순서로 적은 `u32` 워드 배열이고, 런타임은 이를 네이티브 워드로 읽습니다. 내장 [플랫폼 타깃](../000-meta/006-platform-targets.md)은 `s390x-unknown-linux-gnu`(진행 중)를 빼면 모두 little-endian입니다. `s390x-unknown-linux-gnu`에서는 워드가 big-endian입니다.
+표는 타깃의 바이트 순서로 적은 `u32` 워드 배열이고, 런타임은 이를 네이티브 워드로 읽습니다. 내장 [플랫폼 타깃](../000-meta/006-platform-targets.md)은 `s390x-unknown-linux-gnu`를 빼면 모두 little-endian입니다. `s390x-unknown-linux-gnu`에서는 워드가 big-endian입니다.
 
 ## 8.2.11. 변경 호환
 

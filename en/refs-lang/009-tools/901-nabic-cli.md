@@ -424,6 +424,8 @@ Progress is shown on stderr with right-aligned verbs. Nothing is printed with `-
 
 A build (`build`, `run`, `test`, `bench`, `doc`) that fails in the front end ends, after the diagnostics, with `error: could not build <name> (<n> error(s), <m> warning(s))`, counted as `check` counts them. `-q` and `--message-format=json` leave it out.
 
+A build for a target tested under qemu only ([0.6.1](../000-meta/006-platform-targets.md#061-supported)) prints one `note:` line saying so, aligned with the status verbs; `-q` leaves it out.
+
 `nabi` prints its own progress the same way: `Added`, `Installed`, `Updated`, `Downloading` and the like ([9.10](910-nabi-frontend.md)).
 
 ### Colour

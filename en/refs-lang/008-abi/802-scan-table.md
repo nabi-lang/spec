@@ -196,7 +196,7 @@ The exact handling is determined by the GC implementation.
 
 ## 8.2.10. Endianness of the serialization
 
-The table is an array of `u32` words in the target's byte order, which the runtime reads as native words. The built-in [platform targets](../000-meta/006-platform-targets.md) are little-endian but `s390x-unknown-linux-gnu` (in progress), where the words are big-endian.
+The table is an array of `u32` words in the target's byte order, which the runtime reads as native words. The built-in [platform targets](../000-meta/006-platform-targets.md) are little-endian but `s390x-unknown-linux-gnu`, where the words are big-endian.
 
 ## 8.2.11. Compatibility of changes
 
