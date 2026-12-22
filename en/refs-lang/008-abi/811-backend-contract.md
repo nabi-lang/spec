@@ -2,9 +2,6 @@
 
 This section collects what a code generator must guarantee so that the objects it writes link with `nabic`'s linker, run on the runtime, and mix with objects other code generators wrote: `nabic`'s own ([8.7](807-code-generation.md)), and a separately installed one (8.11.13). Most of it is defined elsewhere in this chapter; this section names each requirement and links to its definition. Where `nabic`'s code generator does more than the contract asks, the text says so.
 
-> [!NOTE]
-> Draft for 0.2. In 0.1 `nabic`'s own code generator is the only one, and every requirement below is what it does. The process interface of 8.11.13 and the file format it reads ([9.11](../009-tools/911-mir-format.md)) are not implemented: no 0.1 `nabic` runs a separate code generator, and `-C codegen-backend` is an unknown codegen option.
-
 ## 8.11.1. Division of work
 
 A code generator turns the functions of one codegen unit ([9.2.16](../009-tools/902-aot-pipeline.md#codegen-units)) into one relocatable object. `nabic` decides everything that more than one object must agree on, before any code generator runs, and hands the result over with the unit's nabi-mir:
@@ -87,7 +84,7 @@ All targets but `s390x` are little-endian. A GC object is a 16-byte header ([8.1
 
 ## 8.11.6. GC: allocation, roots and barriers
 
-**Allocation.** Every GC object a code generator allocates (`HeapBox`, `HeapAlloc`, `BufAlloc` in nabi-mir) gets the type id the input gives with it: a constant, or in a unit build the `u32` at `_Y<pkg>_gctype.<hash>`. A `HeapBox` of a number, `bool` or `char` no wider than a word allocates nothing: the payload word is the value ([8.2.7](802-scan-table.md#827-any-slots)). Allocation is the TLAB fast path of [8.9.9](809-lowering-control.md#899-gc-alloc-fast--slow-path) or a call to `nabi_gc_alloc_slow(size, align, type_id)`; objects of `LOS_THRESHOLD` (8 KiB) or more, or aligned past 8, always call it. The fast path writes `type_id` and `gc_word` and leaves `gc_flags` zero; the payload is zero. A code generator may always call `nabi_gc_alloc_slow` instead.
+**Allocation.** Every GC object a code generator allocates (`HeapBox`, `HeapAlloc`, `BufAlloc` in nabi-mir) gets the type id of the input's GC type whose ScanTable is that of the allocated payload ([8.2](802-scan-table.md), [9.11.7](../009-tools/911-mir-format.md#9117-gc-types-and-constants)): in a unit build the `u32` at `_Y<pkg>_gctype.<hash>`. A `HeapBox` of a number, `bool` or `char` no wider than a word allocates nothing: the payload word is the value ([8.2.7](802-scan-table.md#827-any-slots)). Allocation is the TLAB fast path of [8.9.9](809-lowering-control.md#899-gc-alloc-fast--slow-path) or a call to `nabi_gc_alloc_slow(size, align, type_id)`; objects of `LOS_THRESHOLD` (8 KiB) or more, or aligned past 8, always call it. The fast path writes `type_id` and `gc_word` and leaves `gc_flags` zero; the payload is zero. A code generator may always call `nabi_gc_alloc_slow` instead.
 
 **Roots.** At every safepoint (8.11.7), every word a GC reference may be in, of every local live across that safepoint, is in memory and registered in a shadow-stack frame linked into `nabi_tls` offset 0 ([7.4.1](../007-runtime/704-barriers-and-roots.md#741-root-tracking-a-shadow-stack-emitted-directly-by-the-compiler), [8.9.12](809-lowering-control.md#8912-shadow-stack-frame)):
 
@@ -186,14 +183,11 @@ A code generator writes one relocatable object in the target's format, which `na
 
 ## 8.11.13. Separately installed code generators
 
-> [!NOTE]
-> Draft for 0.2. Nothing in this subsection is implemented.
-
 A code generator other than `nabic`'s own is a separate executable, a toolchain component installed with `nabi component add <component>`: `codegen-llvm` installs `nabic-codegen-llvm`, which contains its own statically linked copy of a fixed LLVM version. `nabic` itself contains no other code generator and links no external code generator ([9.2.17](../009-tools/902-aot-pipeline.md#9217-separation-of-compiler-and-runtime)).
 
-**Selection.** `-C codegen-backend=<name>` (`native`, the default, or a component's name such as `llvm`), or `codegen_backend: "<name>"` in a profile of `nabi.nabion` ([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)), which the option overrides. The choice applies to every unit the build compiles; prebuilt libraries keep the objects they have, and the shared unit, REPL cells and Jupyter cells are always `native`. A name whose component is not installed is an error that names the command installing it: ``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``. A component compiles for every target `nabic` does, or says which it does not (`E0129`).
+**Selection.** `-C codegen-backend=<name>` (`native`, the default, or a component's name such as `llvm`), or `codegen_backend: "<name>"` in a profile of `nabi.nabion` ([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)), which the option overrides. The choice applies to every codegen unit the build compiles; prebuilt libraries keep the objects they have, and the shared unit, REPL cells and Jupyter cells are always `native`. So are outputs `nabic` compiles as one object: `--emit=obj`, `--emit=asm` and `--emit=listing`, plugins and hot-reload builds; another backend there is an error (`E0132`). The cached objects of the standard library's units are kept per backend. A name whose component is not installed is an error that names the command installing it: ``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``. A component compiles for every target `nabic` does, or says which it does not (`E0129`).
 
-**Kernel components.** A component may compile only some functions: `codegen-mlir` compiles the functions a library marks for it, and the rest of the unit stays with the selected code generator. `nabic` puts such functions into units of their own. How a function is marked is not specified yet.
+**Kernel components.** A component may compile only some functions: `codegen-mlir` compiles the functions a library marks for it, and the rest of the unit stays with the selected code generator. `nabic` puts such functions into units of their own. How a function is marked is not specified yet, and no `nabic` puts a function into a unit of its own for a component.
 
 **Finding it.** `nabic` runs `nabic-codegen-<name>` from its own `bin/` directory (the toolchain's, [9.2.19](../009-tools/902-aot-pipeline.md#9219-installation-layout)); it does not search `PATH`. A component is installed per toolchain and its version is the toolchain's.
 
@@ -205,7 +199,7 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 - `<unit>.nabimir` is the unit's nabi-mir in the format of [9.11](../009-tools/911-mir-format.md). The options of the build are in it; there are no other arguments.
 - `-o` names the object to write. `nabic` reads it only after exit status 0; on any other status it ignores whatever was written.
-- `nabic` runs as many processes at once as it has cores, and keeps the input of a failed unit with `--keep` ([9.1.2](../009-tools/901-nabic-cli.md#nabic-build-aot-build)).
+- `nabic` runs as many processes at once as it has cores, and keeps the inputs, with the objects, in its temporary directory with `--keep` ([9.1.2](../009-tools/901-nabic-cli.md#nabic-build-aot-build)).
 - The working directory is the build's; the environment is `nabic`'s.
 
 **Diagnostics.** The process writes its diagnostics to standard output, one JSON object per line, in the format of `--message-format=json` (schema 1, [9.9.4](../009-tools/909-debug-tools.md#json-format-tool-integration)). Their spans are positions of the input's statements. `nabic` prints them as its own, in the format the build asks for. A construct it cannot compile is an error `E0129` naming it, at the statement that uses it; there is no silent fallback to another code generator. Standard error is passed through unchanged.
@@ -219,7 +213,9 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 | `2` | Usage error, or an input format version the component does not read (it names both versions) |
 | `70` | Internal error of the component |
 
-**Version.** `nabic-codegen-<name> --version` prints `nabic-codegen-<name> <version>` as its first line and a line `mir: <major>.<minor>` naming the input format version it reads; `nabic` refuses a component of another toolchain version with an error that names the command reinstalling it. The identity of the component (its version line and its file's stamp, as for `nabic` in [9.4.4](../009-tools/904-nabihir-bytecode.md#944-header-and-producer)) is part of every unit's key ([9.2.16](../009-tools/902-aot-pipeline.md#codegen-units)), so a changed component recompiles the units it compiled.
+`nabic` reports any status but `0` and `1`, and status `1` without an error printed, as `E0127`, naming the component, the unit and its input file.
+
+**Version.** `nabic-codegen-<name> --version` prints `nabic-codegen-<name> <version>` as its first line and a line `mir: <major>.<minor>` naming the input format version it reads; `nabic` refuses a component of another toolchain version, or one that reads another format version than `nabic` writes, with an error (`E0127`) that names the command reinstalling it. The identity of the component (its version line and its file's stamp, as for `nabic` in [9.4.4](../009-tools/904-nabihir-bytecode.md#944-header-and-producer)) is part of every unit's key ([9.2.16](../009-tools/902-aot-pipeline.md#codegen-units)), so a changed component recompiles the units it compiled.
 
 ## 8.11.14. Verification
 

@@ -2,9 +2,6 @@
 
 이 문서는 코드 생성기가 쓴 오브젝트가 `nabic`의 링커로 링크되고, 런타임 위에서 실행되고, 다른 코드 생성기가 쓴 오브젝트와 섞이려면 코드 생성기가 무엇을 보장해야 하는지 모읍니다. 다른 코드 생성기란 `nabic` 자신의 것([8.7](807-code-generation.md))과 따로 설치하는 것(8.11.13)입니다. 대부분은 이 장의 다른 곳에서 정의합니다. 이 문서는 요구 사항마다 이름을 붙이고 정의로 링크합니다. `nabic`의 코드 생성기가 계약보다 더 하는 곳은 그렇다고 적습니다.
 
-> [!NOTE]
-> 0.2를 위한 초안입니다. 0.1에서는 `nabic` 자신의 코드 생성기가 유일하고, 아래 요구 사항은 모두 그것이 하는 일입니다. 8.11.13의 프로세스 인터페이스와 그것이 읽는 파일 형식([9.11](../009-tools/911-mir-format.md))은 구현되지 않았습니다. 0.1의 `nabic`는 별도 코드 생성기를 실행하지 않고, `-C codegen-backend`는 알 수 없는 codegen 옵션입니다.
-
 ## 8.11.1. 일의 분담
 
 코드 생성기는 codegen unit 하나([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위))의 함수를 재배치 가능한 오브젝트 하나로 만듭니다. 오브젝트 둘 이상이 맞춰야 하는 것은 모두 코드 생성기가 실행되기 전에 `nabic`가 정하고, 그 결과를 unit의 nabi-mir와 함께 넘깁니다.
@@ -87,7 +84,7 @@
 
 ## 8.11.6. GC: 할당, 루트, barrier
 
-**할당.** 코드 생성기가 할당하는 모든 GC 객체(nabi-mir의 `HeapBox`, `HeapAlloc`, `BufAlloc`)는 입력이 함께 준 type id를 받습니다. 상수이거나, unit 빌드에서는 `_Y<pkg>_gctype.<hash>`에 있는 `u32`입니다. word보다 넓지 않은 수, `bool`, `char`의 `HeapBox`는 아무것도 할당하지 않고 payload word가 곧 값입니다([8.2.7](802-scan-table.md#827-any-슬롯)). 할당은 [8.9.9](809-lowering-control.md#899-gc-할당-fast--slow-path)의 TLAB fast path이거나 `nabi_gc_alloc_slow(size, align, type_id)` 호출입니다. `LOS_THRESHOLD`(8 KiB) 이상이거나 8보다 크게 정렬된 객체는 언제나 이 함수를 부릅니다. fast path는 `type_id`와 `gc_word`를 쓰고 `gc_flags`는 0으로 둡니다. payload는 0입니다. 코드 생성기는 언제든 대신 `nabi_gc_alloc_slow`를 불러도 됩니다.
+**할당.** 코드 생성기가 할당하는 모든 GC 객체(nabi-mir의 `HeapBox`, `HeapAlloc`, `BufAlloc`)는 입력의 GC 타입 가운데 ScanTable이 할당한 payload의 것과 같은 GC 타입의 type id를 받습니다([8.2](802-scan-table.md), [9.11.7](../009-tools/911-mir-format.md#9117-gc-타입과-상수)). unit 빌드에서는 `_Y<pkg>_gctype.<hash>`에 있는 `u32`입니다. word보다 넓지 않은 수, `bool`, `char`의 `HeapBox`는 아무것도 할당하지 않고 payload word가 곧 값입니다([8.2.7](802-scan-table.md#827-any-슬롯)). 할당은 [8.9.9](809-lowering-control.md#899-gc-할당-fast--slow-path)의 TLAB fast path이거나 `nabi_gc_alloc_slow(size, align, type_id)` 호출입니다. `LOS_THRESHOLD`(8 KiB) 이상이거나 8보다 크게 정렬된 객체는 언제나 이 함수를 부릅니다. fast path는 `type_id`와 `gc_word`를 쓰고 `gc_flags`는 0으로 둡니다. payload는 0입니다. 코드 생성기는 언제든 대신 `nabi_gc_alloc_slow`를 불러도 됩니다.
 
 **루트.** 모든 safepoint(8.11.7)에서, 그 safepoint를 넘어 살아 있는 모든 지역 변수의 GC 참조가 들어갈 수 있는 모든 word는 메모리에 있고, `nabi_tls` 오프셋 0에 연결된 shadow stack 프레임에 등록되어 있습니다([7.4.1](../007-runtime/704-barriers-and-roots.md#741-루트-추적-컴파일러가-직접-내보내는-shadow-stack), [8.9.12](809-lowering-control.md#8912-shadow-stack-프레임)).
 
@@ -186,14 +183,11 @@ unwind 테이블은 프로그램이 아니라 디버거, 프로파일러, 운영
 
 ## 8.11.13. 따로 설치하는 코드 생성기
 
-> [!NOTE]
-> 0.2를 위한 초안입니다. 이 절의 어떤 것도 구현되지 않았습니다.
-
 `nabic` 자신의 것이 아닌 코드 생성기는 별도 실행 파일이고, `nabi component add <component>`로 설치하는 toolchain 컴포넌트입니다. `codegen-llvm`은 `nabic-codegen-llvm`을 설치하고, 이 실행 파일은 버전이 고정된 LLVM을 정적으로 링크해 자기 안에 둡니다. `nabic` 자신은 다른 코드 생성기를 담지 않고 외부 코드 생성기를 링크하지 않습니다([9.2.17](../009-tools/902-aot-pipeline.md#9217-컴파일러와-런타임의-분리)).
 
-**선택.** `-C codegen-backend=<name>`(기본값 `native`, 또는 `llvm` 같은 컴포넌트 이름), 또는 `nabi.nabion` profile의 `codegen_backend: "<name>"`([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock))입니다. 옵션이 profile보다 우선합니다. 선택은 빌드가 컴파일하는 모든 unit에 적용됩니다. prebuilt 라이브러리는 이미 가진 오브젝트를 그대로 쓰고, 공유 unit과 REPL 셀, Jupyter 셀은 언제나 `native`입니다. 컴포넌트가 설치되지 않은 이름은 설치 명령을 알려 주는 에러입니다: ``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``. 컴포넌트는 `nabic`가 지원하는 모든 타깃을 컴파일하거나, 지원하지 않는 타깃을 알립니다(`E0129`).
+**선택.** `-C codegen-backend=<name>`(기본값 `native`, 또는 `llvm` 같은 컴포넌트 이름), 또는 `nabi.nabion` profile의 `codegen_backend: "<name>"`([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock))입니다. 옵션이 profile보다 우선합니다. 선택은 빌드가 컴파일하는 모든 codegen unit에 적용됩니다. prebuilt 라이브러리는 이미 가진 오브젝트를 그대로 쓰고, 공유 unit과 REPL 셀, Jupyter 셀은 언제나 `native`입니다. `nabic`가 오브젝트 하나로 컴파일하는 출력도 그렇습니다. `--emit=obj`, `--emit=asm`, `--emit=listing`, 플러그인, hot reload 빌드입니다. 여기에 다른 백엔드를 고르면 에러입니다(`E0132`). 표준 라이브러리 unit의 캐시된 오브젝트는 백엔드별로 따로 둡니다. 컴포넌트가 설치되지 않은 이름은 설치 명령을 알려 주는 에러입니다: ``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``. 컴포넌트는 `nabic`가 지원하는 모든 타깃을 컴파일하거나, 지원하지 않는 타깃을 알립니다(`E0129`).
 
-**커널 컴포넌트.** 컴포넌트는 일부 함수만 컴파일할 수도 있습니다. `codegen-mlir`은 라이브러리가 자기에게 표시한 함수를 컴파일하고, unit의 나머지는 선택된 코드 생성기가 맡습니다. `nabic`는 이런 함수를 따로 unit에 둡니다. 함수를 표시하는 방법은 아직 정하지 않았습니다.
+**커널 컴포넌트.** 컴포넌트는 일부 함수만 컴파일할 수도 있습니다. `codegen-mlir`은 라이브러리가 자기에게 표시한 함수를 컴파일하고, unit의 나머지는 선택된 코드 생성기가 맡습니다. `nabic`는 이런 함수를 따로 unit에 둡니다. 함수를 표시하는 방법은 아직 정하지 않았고, 컴포넌트를 위해 함수를 따로 unit에 두는 `nabic`도 아직 없습니다.
 
 **찾기.** `nabic`는 자기 `bin/` 디렉터리(toolchain의 것, [9.2.19](../009-tools/902-aot-pipeline.md#9219-설치-레이아웃))에서 `nabic-codegen-<name>`을 실행합니다. `PATH`는 찾지 않습니다. 컴포넌트는 toolchain마다 설치하고, 버전은 toolchain의 버전과 같습니다.
 
@@ -205,7 +199,7 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 - `<unit>.nabimir`는 [9.11](../009-tools/911-mir-format.md) 형식의 unit nabi-mir입니다. 빌드 옵션도 그 안에 있고, 다른 인자는 없습니다.
 - `-o`는 쓸 오브젝트입니다. `nabic`는 종료 상태가 0일 때만 그것을 읽고, 다른 상태이면 무엇이 쓰였든 무시합니다.
-- `nabic`는 코어 수만큼 프로세스를 동시에 실행하고, `--keep`이면 실패한 unit의 입력을 남깁니다([9.1.2](../009-tools/901-nabic-cli.md#nabic-build-aot-빌드)).
+- `nabic`는 코어 수만큼 프로세스를 동시에 실행하고, `--keep`이면 입력을 오브젝트와 함께 임시 디렉터리에 남깁니다([9.1.2](../009-tools/901-nabic-cli.md#nabic-build-aot-빌드)).
 - 작업 디렉터리는 빌드의 것이고, 환경은 `nabic`의 것입니다.
 
 **진단.** 프로세스는 진단을 표준 출력에 한 줄에 JSON 객체 하나씩, `--message-format=json` 형식(schema 1, [9.9.4](../009-tools/909-debug-tools.md#json-형식도구-통합))으로 씁니다. span은 입력 문장의 위치입니다. `nabic`는 이것을 빌드가 요청한 형식으로 자기 진단처럼 출력합니다. 컴파일할 수 없는 구성은 그것을 쓰는 문장에서 그 이름을 대는 `E0129` 에러입니다. 다른 코드 생성기로 조용히 넘어가는 일은 없습니다. 표준 에러는 그대로 전달합니다.
@@ -219,7 +213,9 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 | `2` | 사용법 에러, 또는 컴포넌트가 읽지 못하는 입력 형식 버전(두 버전을 모두 알립니다) |
 | `70` | 컴포넌트의 내부 에러 |
 
-**버전.** `nabic-codegen-<name> --version`은 첫 줄에 `nabic-codegen-<name> <version>`을, 그리고 읽는 입력 형식 버전을 알리는 `mir: <major>.<minor>` 줄을 출력합니다. `nabic`는 다른 toolchain 버전의 컴포넌트를 거부하고, 다시 설치하는 명령을 알려 주는 에러를 냅니다. 컴포넌트의 정체(버전 줄과 파일의 stamp, [9.4.4](../009-tools/904-nabihir-bytecode.md#944-헤더와-producer)의 `nabic`와 같은 방식)는 모든 unit의 키에 들어갑니다([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위)). 그래서 컴포넌트가 바뀌면 그것이 컴파일한 unit을 다시 컴파일합니다.
+`nabic`는 `0`과 `1`이 아닌 상태, 그리고 에러를 출력하지 않은 상태 `1`을 컴포넌트, unit, 그 입력 파일을 알리는 `E0127`로 보고합니다.
+
+**버전.** `nabic-codegen-<name> --version`은 첫 줄에 `nabic-codegen-<name> <version>`을, 그리고 읽는 입력 형식 버전을 알리는 `mir: <major>.<minor>` 줄을 출력합니다. `nabic`는 다른 toolchain 버전의 컴포넌트나, `nabic`가 쓰는 것과 다른 형식 버전을 읽는 컴포넌트를 거부하고, 다시 설치하는 명령을 알려 주는 에러(`E0127`)를 냅니다. 컴포넌트의 정체(버전 줄과 파일의 stamp, [9.4.4](../009-tools/904-nabihir-bytecode.md#944-헤더와-producer)의 `nabic`와 같은 방식)는 모든 unit의 키에 들어갑니다([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위)). 그래서 컴포넌트가 바뀌면 그것이 컴파일한 unit을 다시 컴파일합니다.
 
 ## 8.11.14. 검증
 
