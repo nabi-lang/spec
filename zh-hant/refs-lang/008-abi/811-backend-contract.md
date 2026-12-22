@@ -2,9 +2,6 @@
 
 本節彙整程式碼產生器必須保證的事項，好讓它寫出的目的檔能與 `nabic` 的連結器連結、在執行環境上執行，並與其他程式碼產生器寫出的目的檔混用：包括 `nabic` 自己的（[8.7](807-code-generation.md)），以及另外安裝的（8.11.13）。其中大部分定義於本章的其他地方；本節為每項要求命名，並連結到其定義。當 `nabic` 的程式碼產生器做的比契約要求的更多時，內文會註明。
 
-> [!NOTE]
-> 0.2 的草案。在 0.1 中，`nabic` 自己的程式碼產生器是唯一的一個，下列每項要求都是它所做的事。8.11.13 的行程介面以及它所讀取的檔案格式（[9.11](../009-tools/911-mir-format.md)）尚未實作：0.1 的 `nabic` 不會執行另外的程式碼產生器，`-C codegen-backend` 是未知的 codegen 選項。
-
 ## 8.11.1. 分工
 
 程式碼產生器把一個 codegen 單元（[9.2.16](../009-tools/902-aot-pipeline.md#codegen-單元)）的函式轉成一個可重定位的目的檔。在任何程式碼產生器執行之前，`nabic` 決定一切需要多個目的檔一致同意的事，並把結果連同該單元的 nabi-mir 交出：
@@ -87,7 +84,7 @@
 
 ## 8.11.6. GC：配置、根與屏障
 
-**配置。** 程式碼產生器所配置的每個 GC 物件（nabi-mir 中的 `HeapBox`、`HeapAlloc`、`BufAlloc`）都取得輸入隨之給出的型別 id：一個常數，或在單元建置中位於 `_Y<pkg>_gctype.<hash>` 的 `u32`。不比字組寬的數字、`bool` 或 `char` 的 `HeapBox` 不配置任何東西：酬載字組就是該值（[8.2.7](802-scan-table.md#827-any-槽位)）。配置是 [8.9.9](809-lowering-control.md#899-gc-配置快速--慢速路徑) 的 TLAB 快速路徑，或對 `nabi_gc_alloc_slow(size, align, type_id)` 的呼叫；`LOS_THRESHOLD`（8 KiB）以上或對齊超過 8 的物件一律呼叫它。快速路徑寫入 `type_id` 與 `gc_word`，並讓 `gc_flags` 保持為零；酬載為零。程式碼產生器一律可以改為呼叫 `nabi_gc_alloc_slow`。
+**配置。** 程式碼產生器所配置的每個 GC 物件（nabi-mir 中的 `HeapBox`、`HeapAlloc`、`BufAlloc`）都取得輸入中其 ScanTable 為所配置酬載之 ScanTable 的那個 GC 型別的型別 id（[8.2](802-scan-table.md)、[9.11.7](../009-tools/911-mir-format.md#9117-gc-型別與常數)）：在單元建置中即位於 `_Y<pkg>_gctype.<hash>` 的 `u32`。不比字組寬的數字、`bool` 或 `char` 的 `HeapBox` 不配置任何東西：酬載字組就是該值（[8.2.7](802-scan-table.md#827-any-槽位)）。配置是 [8.9.9](809-lowering-control.md#899-gc-配置快速--慢速路徑) 的 TLAB 快速路徑，或對 `nabi_gc_alloc_slow(size, align, type_id)` 的呼叫；`LOS_THRESHOLD`（8 KiB）以上或對齊超過 8 的物件一律呼叫它。快速路徑寫入 `type_id` 與 `gc_word`，並讓 `gc_flags` 保持為零；酬載為零。程式碼產生器一律可以改為呼叫 `nabi_gc_alloc_slow`。
 
 **根。** 在每個安全點（8.11.7），每個跨越該安全點仍存活之區域變數中可能存有 GC 參照的每個字組，都位於記憶體中，並註冊在連結到 `nabi_tls` 偏移 0 的影子堆疊框架中（[7.4.1](../007-runtime/704-barriers-and-roots.md#741-根追蹤由編譯器直接發出的影子堆疊)、[8.9.12](809-lowering-control.md#8912-影子堆疊框架)）：
 
@@ -186,14 +183,11 @@ Nabi 程式中沒有任何東西會展開機器堆疊。
 
 ## 8.11.13. 另外安裝的程式碼產生器
 
-> [!NOTE]
-> 0.2 的草案。本小節的內容皆尚未實作。
-
 `nabic` 自己以外的程式碼產生器是另外的執行檔，即以 `nabi component add <component>` 安裝的工具鏈元件：`codegen-llvm` 安裝 `nabic-codegen-llvm`，其中包含它自己以靜態方式連結、固定版本的 LLVM 複本。`nabic` 本身不包含其他程式碼產生器，也不連結任何外部程式碼產生器（[9.2.17](../009-tools/902-aot-pipeline.md#9217-編譯器與執行環境的分離)）。
 
-**選擇。** `-C codegen-backend=<name>`（`native` 是預設值，或元件的名稱，例如 `llvm`），或 `nabi.nabion` 之設定檔中的 `codegen_backend: "<name>"`（[9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)），選項會覆寫它。這個選擇適用於建置所編譯的每個單元；預先建置的函式庫保留其既有的目的檔，而共用單元、REPL 儲存格與 Jupyter 儲存格一律是 `native`。其元件未安裝的名稱是錯誤，錯誤訊息會指出安裝它的指令：``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``。元件為 `nabic` 支援的每個目標編譯，或說明它不支援哪些（`E0129`）。
+**選擇。** `-C codegen-backend=<name>`（`native` 是預設值，或元件的名稱，例如 `llvm`），或 `nabi.nabion` 之設定檔中的 `codegen_backend: "<name>"`（[9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)），選項會覆寫它。這個選擇適用於建置所編譯的每個 codegen 單元；預先建置的函式庫保留其既有的目的檔，而共用單元、REPL 儲存格與 Jupyter 儲存格一律是 `native`。`nabic` 編譯成單一目的檔的輸出也是如此：`--emit=obj`、`--emit=asm` 與 `--emit=listing`、外掛以及熱重載建置；在這些情況下使用其他後端是錯誤（`E0132`）。標準函式庫各單元的快取目的檔依後端分別保存。其元件未安裝的名稱是錯誤，錯誤訊息會指出安裝它的指令：``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``。元件為 `nabic` 支援的每個目標編譯，或說明它不支援哪些（`E0129`）。
 
-**核心函式元件。** 元件可以只編譯部分函式：`codegen-mlir` 編譯函式庫為它標示的函式，而單元的其餘部分仍由所選的程式碼產生器處理。`nabic` 把這類函式放進它們自己的單元。函式如何被標示尚未規定。
+**核心函式元件。** 元件可以只編譯部分函式：`codegen-mlir` 編譯函式庫為它標示的函式，而單元的其餘部分仍由所選的程式碼產生器處理。`nabic` 把這類函式放進它們自己的單元。函式如何被標示尚未規定，也沒有任何 `nabic` 會為元件把函式放進它自己的單元。
 
 **尋找它。** `nabic` 從它自己的 `bin/` 目錄（工具鏈的目錄，[9.2.19](../009-tools/902-aot-pipeline.md#9219-安裝配置)）執行 `nabic-codegen-<name>`；它不搜尋 `PATH`。元件依工具鏈安裝，其版本就是工具鏈的版本。
 
@@ -205,7 +199,7 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 - `<unit>.nabimir` 是該單元以 [9.11](../009-tools/911-mir-format.md) 格式表示的 nabi-mir。建置的選項都在其中；沒有其他引數。
 - `-o` 指名要寫出的目的檔。`nabic` 只在結束狀態為 0 之後才讀取它；在其他任何狀態下，它忽略已寫出的任何內容。
-- `nabic` 同時執行與其核心數一樣多的行程，並以 `--keep` 保留失敗單元的輸入（[9.1.2](../009-tools/901-nabic-cli.md#nabic-buildaot-建置)）。
+- `nabic` 同時執行與其核心數一樣多的行程，並以 `--keep` 把輸入連同目的檔保留在其暫存目錄中（[9.1.2](../009-tools/901-nabic-cli.md#nabic-buildaot-建置)）。
 - 工作目錄是建置的目錄；環境是 `nabic` 的環境。
 
 **診斷。** 行程把其診斷寫到標準輸出，每行一個 JSON 物件，格式與 `--message-format=json` 相同（schema 1，[9.9.4](../009-tools/909-debug-tools.md#json-格式工具整合)）。其範圍是輸入之陳述式的位置。`nabic` 把它們當作自己的診斷，以建置所要求的格式印出。它無法編譯的構造是指出其名稱的錯誤 `E0129`，位於使用它的陳述式；不會默默改用另一個程式碼產生器。標準錯誤原樣傳遞。
@@ -219,7 +213,9 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 | `2` | 用法錯誤，或元件不讀取的輸入格式版本（它會指出兩個版本） |
 | `70` | 元件的內部錯誤 |
 
-**版本。** `nabic-codegen-<name> --version` 在第一行印出 `nabic-codegen-<name> <version>`，並印出一行 `mir: <major>.<minor>` 指出它所讀取的輸入格式版本；`nabic` 拒絕其他工具鏈版本的元件，錯誤訊息會指出重新安裝它的指令。元件的身分（其版本行與其檔案的戳記，與 [9.4.4](../009-tools/904-nabihir-bytecode.md#944-標頭與產生者) 中的 `nabic` 相同）是每個單元之鍵的一部分（[9.2.16](../009-tools/902-aot-pipeline.md#codegen-單元)），因此元件變更時會重新編譯它所編譯過的單元。
+`nabic` 把 `0` 與 `1` 以外的任何狀態，以及未印出錯誤的狀態 `1`，回報為 `E0127`，並指出元件、單元及其輸入檔。
+
+**版本。** `nabic-codegen-<name> --version` 在第一行印出 `nabic-codegen-<name> <version>`，並印出一行 `mir: <major>.<minor>` 指出它所讀取的輸入格式版本；`nabic` 拒絕其他工具鏈版本的元件，或讀取的格式版本與 `nabic` 寫出者不同的元件，錯誤（`E0127`）會指出重新安裝它的指令。元件的身分（其版本行與其檔案的戳記，與 [9.4.4](../009-tools/904-nabihir-bytecode.md#944-標頭與產生者) 中的 `nabic` 相同）是每個單元之鍵的一部分（[9.2.16](../009-tools/902-aot-pipeline.md#codegen-單元)），因此元件變更時會重新編譯它所編譯過的單元。
 
 ## 8.11.14. 驗證
 

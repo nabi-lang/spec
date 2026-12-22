@@ -1,9 +1,8 @@
 # 9.11. nabi-mir 檔案格式
 
-本節定義 `<unit>.nabimir`，即 `nabic` 把一個 codegen 單元最佳化後的 nabi-mir 交給另外安裝之程式碼產生器（[8.11.13](../008-abi/811-backend-contract.md#81113-另外安裝的程式碼產生器)）所用的檔案。它容納程式碼產生器契約（[8.11](../008-abi/811-backend-contract.md)）留給 `nabic` 決定的一切：符號及其連結性、型別配置、GC 型別、安全點資訊以及目標。
+本節定義 `<unit>.nabimir`，即 `nabic` 把一個 codegen 單元最佳化後的 nabi-mir 交給另外安裝之程式碼產生器（[8.11.13](../008-abi/811-backend-contract.md#81113-另外安裝的程式碼產生器)）所用的檔案。它容納程式碼產生器契約（[8.11](../008-abi/811-backend-contract.md)）留給 `nabic` 決定的一切：符號及其連結性、型別配置、GC 型別、安全點資訊以及目標。`nabic` 自己的程式碼產生器從檔案讀回的單元所編譯出的目的檔，與從記憶體中的單元編譯出的逐位元組相同；工具鏈的測試會在每種目的檔格式上檢查這一點。
 
-> [!NOTE]
-> 0.2 的草案。0.1 的 `nabic` 不會寫出或讀取這個格式；下文是一份設計，在某個版本實作它之前都會改變。`--emit=mir` 仍會把 nabi-mir 印成供人閱讀的文字（[9.9.1](909-debug-tools.md#991-中間輸出--emit)）。
+`--emit=mir` 仍會把 nabi-mir 印成供人閱讀的文字（[9.9.1](909-debug-tools.md#991-中間輸出--emit)）。
 
 ## 9.11.1. 二進位，而非文字
 
@@ -19,18 +18,20 @@
 | 記號 | 編碼 |
 |----------|----------|
 | 標頭與區段表中的 `u8`、`u16`、`u32`、`u64` | 固定寬度，小端序 |
+| 其他位置的 `u8` | 一個位元組 |
 | `u` | 無號 LEB128（最多 10 個位元組，值最多 64 位元） |
-| `s` | 有號整數，先經 zigzag 對應（`(v << 1) ^ (v >> 63)`），再以 `u` 表示 |
-| `w` | 128 位元整數：其低 64 位元以 `u` 表示，然後其高 64 位元以 `u` 表示 |
+| `w` | 128 位元整數：其低 64 位元以 `u` 表示，然後其高 64 位元以 `u` 表示（有號值採二補數） |
 | `b` | 一個位元組：`0` 或 `1` |
 | `str` | 字串表（9.11.4）中的 `u` 索引；`0` 是空字串 |
 | `opt<T>` | `b`，為 `1` 時接著 `T` |
 | `list<T>` | `u` 數量，然後是那麼多個 `T` |
+| `(T, U)` | `T`，然後是 `U` |
 | `ty` | 型別表（9.11.6）中的 `u` 索引 |
-| `fn` | 函式表（9.11.9）中的 `u` 索引 |
+| `fn` | `u` 函式 id：函式表（9.11.9）中某筆紀錄的 `id` |
 | `static` | static 表（9.11.8）中的 `u` 索引 |
 | `local`、`block` | 一個 `u`：區域變數或區塊在其函式內的編號 |
-| `pos` | 原始碼位置：`u` 檔案（9.11.4；`0`：無）、`u` 行、`u` 欄（兩者都從 1 起算；`0`：未知） |
+| `scope` | `u` 範圍、`u` 父範圍（`0`：函式自己的） |
+| `pos` | 原始碼位置：`u` 檔案（9.11.4；`0`：無）、`u` 行、`u` 欄（兩者都從 1 起算；`0`：未知）、`u` 起點、`u` 終點（檔案中的位元組偏移） |
 
 位置是 panic 或偵錯資訊指名它的地方：檔案是 `path:line:col` 所顯示的路徑，在 `nabic` 已把展開後程式碼中的位置對應回其來源文字之後。檔案中的值只有在它們是目標記憶體的位元組時（常數位元組陣列，9.11.7）才採用目標的位元組順序；其他每個數字都依上述方式編碼。
 
@@ -48,10 +49,10 @@ section table    sections x 24 bytes
   reserved       u32       0
   offset         u64       from the start of the file
   size           u64
-sections         at their offsets, in any order
+sections         at their offsets
 ```
 
-每種區段最多出現一次。種類如下：
+每種區段最多出現一次；`nabic` 依種類順序寫出它們。種類如下：
 
 | 種類 | 區段 | 內容 |
 |------|---------|---------|
@@ -66,13 +67,13 @@ sections         at their offsets, in any order
 | 9 | functions | 9.11.9 |
 | 10 | debug | 9.11.11 |
 
-讀取者會略過它不認識之種類的區段。區段 1 到 9 存在於每個檔案中；10 只在有 `-g` 時存在。
+讀取者會略過它不認識之種類的區段。區段 1 到 9 存在於每個檔案中；10 只在有 `-g` 時存在。區段以編號參照字串與型別，因此讀取者先讀取字串與型別，再讀取其他區段。
 
 ## 9.11.4. 字串與檔案
 
 **strings**：`u` 數量，然後每個字串以 `u` 長度以及那麼多個 UTF-8 位元組表示。字串 0 是空字串。每個不同的字串只儲存一次。
 
-**files**：`list<str>`，即位置所指名之原始碼檔案的路徑，與 panic 印出它們的方式相同。檔案索引 `i`（從 1 起算）是第 `i` 個項目。
+**files**：`list<str>`，即建置之原始碼檔案的路徑，與 panic 在重新對應（9.11.5）之前印出它們的方式相同。檔案索引 `i`（從 1 起算）是第 `i` 個項目。
 
 ## 9.11.5. 單元與目標
 
@@ -82,21 +83,30 @@ sections         at their offsets, in any order
 |-------|----------|---------|
 | producer | `str` | `nabic <version> (<compiler id>)`，與 NABIHIR 相同（[9.4.4](904-nabihir-bytecode.md#944-標頭與產生者)） |
 | name | `str` | 單元的名稱：其所屬模組（套件根為 `<root>`），或對函式庫實例的分桶而言為 `<module>#k`（[9.2.16](902-aot-pipeline.md#codegen-單元)） |
+| key | `str` | 單元的鍵（[9.2.16](902-aot-pipeline.md#codegen-單元)） |
+| std | `b` | 標準函式庫實例的單元 |
 | opt | `u8` | `0` `-O0`、`1` `-O1`、`2` `-O2`、`3` `-O3`、`4` `-Os`、`5` `-Oz` |
-| flags | `u` | 位元 0：開啟溢位檢查；位元 1：`-g`；位元 2：依程式碼範圍描述變數（`-O0` 以上的 `-g`，wasm32 除外） |
-| source directory | `str` | `files` 中的相對路徑所相對的目錄（偵錯資訊） |
+| flags | `u` | 位元 0：開啟溢位檢查；位元 1：`-g`；位元 2：`-C gc-load-barrier`；位元 3：`-C float-reassoc` |
+| placeholder | `str` | 程式自己的符號在這次建置中所帶的套件雜湊（[8.11.3](../008-abi/811-backend-contract.md#8113-符號與連結性)） |
+| packages | `list<(str, str)>` | 每個被連結之套件的名稱與符號雜湊；程式自己的名稱為空 |
+| digests | `list<(str, str)>` | 每個被連結之套件的名稱與 SHA-256 |
+| library | `opt<str>` | 正在建置的函式庫，當它是函式庫時 |
+| prebuilt | `list<str>` | 以預先建置之目的檔連結的套件 |
+| type offset | `u` | 加到程式自己的 GC 型別 id 上 |
+| C entry | `b` | 程式的進入點是它自己的 C `main` |
+| remap | `list<(str, str)>` | `--remap-path-prefix` 規則，依給定的方式：以第一個開頭的檔案路徑，印出時以第二個取代該部分 |
 
 **target**：以程式碼產生器所讀取之欄位表示的目標（[0.6.5](../000-meta/006-platform-targets.md#065-目標規格)），然後是完整的規格：
 
 | 欄位 | 編碼 |
 |-------|----------|
 | name | `str`（內建名稱或規格檔的主檔名） |
-| arch、os、env、vendor、family | 各為 `str`，與 `cfg` 的命名相同 |
+| arch、os、env、abi、vendor、family | 各為 `str`，與 `cfg` 的命名相同 |
 | endian | `u8`：`0` 小端序、`1` 大端序 |
 | pointer width、`wide_align`、max atomic width | 各為 `u`（位元、位元組、位元） |
 | C ABI | `u8`：`c_abi`（`Aarch64` 0、`X86_64SysV` 1、`X86_64Win` 2、`X86SysV` 3、`X86Win` 4、`ArmHf` 5、`Wasm32` 6、`Riscv64` 7、`Riscv32` 8、`Ppc64` 9、`S390x` 10、`Other` 11） |
 | object format | `u8`：`0` Mach-O、`1` ELF、`2` COFF、`3` wasm |
-| CPU、features | 各為 `str` |
+| CPU、features | 各為 `str`，套用 `-C target-cpu` 與 `-C target-feature` 之後 |
 | C symbol prefix | `str` |
 | stack probes | `u8`：`0` 行內、`1` 呼叫、`2` 無 |
 | threads | `b` |
@@ -104,30 +114,30 @@ sections         at their offsets, in any order
 
 ## 9.11.6. 型別
 
-**structs**：結構紀錄的 `list`，依序從 0 開始編號；型別以這個編號指名結構。
+**structs**：結構紀錄的 `list`，依結構 id 遞增排列；型別以其 id 指名結構。
 
 | 欄位 | 編碼 | 意義 |
 |-------|----------|---------|
-| name | `str` | 供偵錯資訊使用（未命名時為空） |
-| key | `str` | 結構與建置無關的名稱 |
-| packed | `b` | `#[repr(packed)]` |
-| align | `u` | `#[repr(align(N))]`；沒有時為 `0` |
-| field names | `list<str>` | 供偵錯資訊使用 |
+| id | `u` | 結構 id |
+| names | `opt<(str, list<str>)>` | 其名稱與欄位名稱，供偵錯資訊與訊息使用 |
+| key | `opt<str>` | 其與建置無關的名稱，供切片檢視所讀取的結構使用 |
+| repr | `opt<repr>` | 其 `#[repr(..)]`：`b` C、`b` transparent、`b` packed、`u` align（沒有時為 `0`）、`opt<u8>` 列舉標籤基本型別、`u8` C 種類（`0` 一般、`1` `f16`、`2` `bf16`、`3` SIMD 向量、`4` SIMD 遮罩、`5` `__int128`） |
+| union members | `opt<list<ty>>` | 對 `union` 而言：其宣告之欄位的型別 |
+| debug fields | `opt<list<dty>>` | 有 `-g` 時：偵錯工具對每個欄位要顯示什麼（9.11.11） |
 
-**types**：型別紀錄的 `list`。紀錄只參照它之前的型別，因此可以一次讀完整個表；相等的型別只有一筆紀錄。
+**types**：`u` 數量，然後是型別紀錄。紀錄只參照它之前的型別，因此可以一次讀完整個表；相等的型別只有一筆紀錄。
 
 | 標籤（`u8`） | 型別 | 接著 |
 |-----|------|------|
 | 0 | `()` | |
 | 1 | 基本型別 | `u8` 基本型別（見下文） |
-| 2 | 未解析的字組 | |
+| 2 | `any Tr` 值 | （[8.8.9](../008-abi/808-lowering-types.md#889-any-槽位的表示方式) 的 `(u32 tag, payload)` 組合） |
 | 3 | 元組 | `list<ty>` 欄位 |
-| 4 | 結構 | `u` 結構編號、`list<ty>` 欄位 |
-| 5 | `any Tr` 值 | （[8.8.9](../008-abi/808-lowering-types.md#889-any-槽位的表示方式) 的 `(u32 tag, payload)` 組合） |
-| 6 | 陣列 | `ty` 元素、`u` 長度 |
-| 7 | 函式指標 | `list<ty>` 參數、`ty` 結果 |
-| 8 | GC 參照 | |
-| 9 | union | `list<(u32 tag as u, ty)>` 變體、`u` 字組數、`u8` 種類：`0` 和型別的酬載、`1` 一般 |
+| 4 | 結構 | `u` 結構 id、`list<ty>` 欄位 |
+| 5 | 陣列 | `ty` 元素、`u` 長度 |
+| 6 | 函式指標 | `list<ty>` 參數、`ty` 結果 |
+| 7 | GC 參照 | |
+| 8 | union | `list<(u tag, ty)>` 變體、`u` 字組數、`u8` 種類：`0` 和型別的酬載、`1` 一般 |
 
 基本型別：`0` `i8`、`1` `i16`、`2` `i32`、`3` `i64`、`4` `isize`、`5` `u8`、`6` `u16`、`7` `u32`、`8` `u64`、`9` `usize`、`10` `f32`、`11` `f64`、`12` `bool`、`13` `c_char`、`14` `char`、`15` `str`。
 
@@ -138,21 +148,20 @@ sections         at their offsets, in any order
 | size、align | `u`、`u` | 以位元組計 |
 | offsets | `list<u>` | 元組與結構：每個欄位的偏移；其他型別為空 |
 | roots | `list<u>` | 影子堆疊框架為這個型別之區域變數所註冊之字組的偏移，遞增排列（[8.11.6](../008-abi/811-backend-contract.md#8116-gc配置根與屏障)）；型別不容納 GC 參照時為空 |
-| barrier | `b` | 把這個型別存入 GC 物件需要寫入屏障 |
+| GC | `b` | 型別容納 GC 參照：把它存入 GC 物件需要寫入屏障 |
 
 函式值是函式指標與 GC 參照的元組 `(code, env)`；會擲回錯誤之函式的承載結構是元組 `(is_err, payload)`；和型別是種類 0 的元組 `(i32, union)`。型別表沒有其他種類。
 
 ## 9.11.7. GC 型別與常數
 
-**GC types**：單元之 GC 型別的 `list`，每個：
+**GC types**：`u` 第一個 id，然後是程式之 GC 型別的 `list`，每個：
 
 | 欄位 | 編碼 | 意義 |
 |-------|----------|---------|
-| id | `u` | 型別 id，當程式碼可以把它當作常數使用時；否則為 `0` |
-| symbol | `str` | 在單元建置中，容納該 id 的 `_Y<pkg>_gctype.<hash>` 符號（[8.11.3](../008-abi/811-backend-contract.md#8113-符號與連結性)）；否則為空 |
+| symbol | `str` | 在執行時容納該 id 的 `_Y<pkg>_gctype.<hash>` 符號（[8.11.3](../008-abi/811-backend-contract.md#8113-符號與連結性)） |
 | table | `list<u>` | ScanTable 的 `u32` 字組（[8.2.3](../008-abi/802-scan-table.md#823-序列化格式)），僅供讀取：由共用單元發出並註冊它 |
 
-進行配置的 rvalue 以其在這個清單中的索引指名其 GC 型別。
+第 `i` 個型別（從 0 起算）的 id 是第一個 id + `i`。進行配置的 rvalue 不指名 GC 型別：程式碼產生器依 [8.11.6](../008-abi/811-backend-contract.md#8116-gc配置根與屏障) 所述，以酬載型別的 ScanTable 找出它，並從符號載入其 id。
 
 **常數**（`const`），依標籤 `u8`：
 
@@ -172,39 +181,58 @@ sections         at their offsets, in any order
 
 ## 9.11.8. static
 
-**statics**：static 紀錄的 `list`：
+**statics**：程式之 static 的 `list`：
 
 | 欄位 | 編碼 | 意義 |
 |-------|----------|---------|
 | name | `str` | 其項目路徑 |
 | symbol | `str` | 其連結器符號（[8.11.3](../008-abi/811-backend-contract.md#8113-符號與連結性)） |
 | type | `ty` | |
-| flags | `u` | 位元 0：`mut`；位元 1：定義在程式之外（`extern`）；位元 2：經由 `__imp_<symbol>` 取用（DLL 的，Windows）；位元 3：延遲（[8.11.10](../008-abi/811-backend-contract.md#81110-static)）；位元 4：定義在這個程式自己的目的檔中（否則在格式有 GOT 時經由 GOT） |
-| init | `opt<const>` | 初始值，僅供讀取：由共用單元定義儲存空間 |
+| flags | `u` | 位元 0：`mut`；位元 1：定義在程式之外（`extern`）；位元 2：經由 `__imp_<symbol>` 取用（DLL 的，Windows）；位元 3：C 物件（`nabi cc`）；位元 4：執行緒區域的 C 物件；位元 5：在其檔案之外可見的 C 物件 |
+| init | `const` | 初始值，僅供讀取：由共用單元定義儲存空間 |
+| lazy | `opt<str>` | 延遲 static（[8.11.10](../008-abi/811-backend-contract.md#81110-static)）：其初始化函式的符號 |
+| position | `pos` | 宣告 |
 
 ## 9.11.9. 函式
 
-**functions**：函式紀錄的 `list`。單元所定義的函式有主體；單元所呼叫或取得其位址的其他任何函式都是宣告（沒有區塊）。
+**functions**：函式紀錄的 `list`：單元自己的函式，然後是它們所呼叫或取得其位址的其他每個函式。自己的函式有主體；其他任何函式都是宣告。
 
 | 欄位 | 編碼 | 意義 |
 |-------|----------|---------|
+| id | `u` | `fn` 所參照的函式 id |
 | name | `str` | nabi-mir 名稱 |
-| path | `str` | 項目路徑（泛型實例的：其泛型的路徑） |
-| symbol | `str` | 主體的符號 |
-| C entry | `str` | `extern "C"` 定義：C 進入點的符號；否則為空 |
-| thunk | `str` | 當單元取得函式的位址且它接受 `nabi_tls` 時，函式值 thunk 的符號（`<symbol>.v`）；否則為空 |
-| define | `u8` | `0` 宣告、`1` 區域、`2` 全域、`3` weak 全域 |
+| symbol | `str` | 其連結器符號 |
+| defined | `b` | 單元定義它：接著是主體 |
 | flags | `u` | 見下文 |
+| linkage | `u8` | `0` 定義在這次建置中、`1` `extern`（C 或 `extern "nabi"`）、`2` 在預先建置的目的檔中 |
+| role | `u8` | `0` 一般、`1` 使用者的 `main`（由共用單元的 C `main` 呼叫它）、`2` `any` 分派器、`3` `extern "C"` 定義 |
+| inline | `u8` | `0` 自動、`1` `#[inline]`、`2` `#[inline(always)]`、`3` `#[inline(never)]`、`4` `#[cold]` |
 | ABI | `u8`，然後 | `0` Nabi；`1` C：`b` 可變參數、`b` `extern "system"` |
-| C classification | `opt<cabi>` | 供需要它的 C ABI 函式與 `extern "nabi"` 宣告使用（[8.11.4](../008-abi/811-backend-contract.md#8114-呼叫慣例)） |
+| export name | `opt<str>` | `#[export_name]` |
+| link name | `opt<str>` | C 宣告的 `#[link_name]` |
 | wasm import | `opt<(str, str)>` | wasm32 匯入的模組與名稱 |
+| instance | `opt<str>` | 泛型實例經修飾的型別引數 |
+| on panic | `opt<const>` | `#[on_panic(return = v)]`：panic 回傳給 C 的值 |
+| summary | `u` ×6 | 不看主體即可得知之呼叫所做的事：旗標（位元 0 不寫入呼叫者會讀取的記憶體、位元 1 永不到達安全點、位元 2 冷）、其值只在結果中繼續存活的參數、結果可能是的參數，以及交還的參數（`u` 欄位 + 1、`u` 參數、`u` 改變的欄位）；程式碼產生器可以忽略它 |
+| SIMD | `opt<simd>` | `core::simd` 的通道運算：`u8` `0` 二元或 `1` 一元，接著 `u8` 運算子；否則 `2` min、`3` max、`4` abs、`5` select、`6` load、`7` store、`8` splat、`9` sum、`10` any、`11` all、`12` count |
 | position | `pos` | 宣告 |
 | parameters | `list<local>` | |
 | parameter types、result | `list<ty>`、`ty` | |
-| locals | `list<(local, str name, ty)>` | 每個區域變數，包括參數；偵錯資訊省略者名稱為空 |
+| strips | `list<block>` | 最佳化器將其迴圈限制為一次只執行少數幾次迭代的迴圈標頭 |
+
+已定義的函式接著有：
+
+| 欄位 | 編碼 | 意義 |
+|-------|----------|---------|
+| locals | `list<(local, opt<str>, ty)>` | 每個區域變數，包括參數，偵錯資訊會顯示者附上其名稱 |
 | pins | `list<local>` | 在其 `StorageDead` 之前保持註冊的區域變數 |
 | blocks | `list<block record>` | 第一個是進入區塊 |
-| debug | `opt<debug record>` | 9.11.11；有 `-g` 時存在 |
+| bindings | `list` | 指派被最佳化器移除的具名區域變數：`local`、`opt<operand>` 在它們可見之處所容納的值、`list<opt<operand>>` 就地建立之結構的欄位、`u` 行、`scope` |
+| inlined | `list` | 被內嵌的主體：`scope`、`str` 被呼叫者路徑、`pos` 宣告、`pos` 呼叫、`list<local>` 其參數的複本 |
+| results | `list<(local, u line, scope)>` | 被內嵌之主體的結果所指派到的區域變數 |
+| local types | `list<(local, dty)>` | 僅在有 `-g` 時：對於只憑型別無法得知的具名區域變數，偵錯工具要顯示什麼（9.11.11） |
+
+沒有 `-g` 時，bindings、被內嵌的主體與 results 也存在：panic 的回溯會依據它們指名被內嵌的框架。
 
 函式旗標：
 
@@ -214,16 +242,14 @@ sections         at their offsets, in any order
 | 1 | 永不到達安全點：沒有框架、沒有輪詢，對它的呼叫不是安全點（[8.11.7](../008-abi/811-backend-contract.md#8117-安全點與輪詢)） |
 | 2 | 可重入：在其第一個安全點之前輪詢 |
 | 3 | 以直接的 Nabi 呼叫以外的方式進入：在進入處輪詢 |
-| 4 | `#[track_caller]`：最後一個參數是呼叫者的位置（`str`） |
-| 5 | `#[no_safepoint]` 執行環境宣告 |
-| 6 | `#[cold]` |
-| 7 | `#[inline(never)]` |
-| 8 | 使用者的 `main`（由共用單元的 C `main` 呼叫它） |
-| 9 | `any` 分派器 |
+| 4 | 定義在一個單元中並由另一個單元使用：全域符號 |
+| 5 | 由多個單元以其自己的符號共用的私有複本 |
+| 6 | `#[track_caller]`：最後一個參數是呼叫者的位置（`str`） |
+| 7 | `#[no_safepoint]` 執行環境宣告 |
+| 8 | `#[errno]`：在呼叫回傳之後儲存 errno（在 Windows 上還有 `GetLastError`） |
+| 9 | `#[leaf]`：該 C 呼叫既不阻塞也不回呼，因此執行緒不會為它停駐 |
 
-C 分類 `cabi`：`u8` 結果（`0` 直接、`1` 強制轉換，接著一個 `ctype`；`2` 經由 `sret`）、引數的 `list`（`0` 直接、`1` 強制轉換，接著一個 `ctype`；`2` 以參照，接著 `b` byval）、`b` 可變參數、`b` `str` 作為 `(ptr, len)` 組合、`b` stdcall。`ctype` 是 `u8` `0` 純量，接著 `cscalar`；`1` `u` 數量與 `cscalar`（連續的暫存器）；`2` `list<cscalar>`（欄位自然對齊的結構）；`3` `list<(u offset, cscalar)>`。`cscalar` 是 `u8` `0` 整數，接著 `u` 位元數；`1` `f32`；`2` `f64`；`3` 一個暫存器中的兩個 `f32`；`4` 指標。
-
-**區塊紀錄**：`block` 編號、`list<local>` 參數、`u` 旗標（位元 0：一個被輪詢的回邊離開這個區塊，因此在其終結指令之前會執行輪詢）、`list<statement>`、終結指令。
+**區塊紀錄**：`block` 編號、`list<local>` 參數、`list<block>` 從這個區塊跳躍時要在該處輪詢的迴圈標頭（需要輪詢的回邊，[8.11.7](../008-abi/811-backend-contract.md#8117-安全點與輪詢)）、`list<statement>`、終結指令。
 
 **運算元**：`u8` `0` 接著 `const`，或 `1` 接著 `local`。
 
@@ -235,7 +261,7 @@ C 分類 `cabi`：`u8` 結果（`0` 直接、`1` 強制轉換，接著一個 `ct
 | 1 | 陣列元素寫入 | `local` 陣列、`u` 位元組偏移、運算元索引、運算元值、`ty` 元素、`u` 長度 |
 | 2 | storage dead | `local` |
 | 3 | 緩衝區元素存入 | 運算元緩衝區、運算元索引、運算元值、`ty` 元素 |
-| 4 | 位置 | `pos`、`u` 範圍、`u` 父範圍 |
+| 4 | 位置 | `pos`、`scope` |
 | 5 | 原始存入 | 運算元位址、運算元值、`ty`、`b` volatile |
 | 6 | 堆積欄位存入 | 運算元物件、`ty` 酬載（元組）、`u` 欄位、運算元值 |
 | 7 | static 存入 | `static`、運算元值、`ty` |
@@ -257,8 +283,8 @@ C 分類 `cabi`：`u8` 結果（`0` 直接、`1` 強制轉換，接著一個 `ct
 | 10 | 陣列元素讀取 | `local` 陣列、`u` 位元組偏移、運算元索引、`ty` 元素、`u` 長度 |
 | 11 | 函式位址 | `fn`、`ty` |
 | 12 | static 讀取 | `static`、`ty` |
-| 13 | 裝箱 | 運算元、`ty`、`u` GC 型別 + 1（`0`：值就是酬載字組，不配置任何東西） |
-| 14 | 緩衝區配置 | `ty` 元素、運算元長度、`u` GC 型別 |
+| 13 | 裝箱 | 運算元、`ty` |
+| 14 | 緩衝區配置 | `ty` 元素、運算元長度 |
 | 15 | 原始載入 | 運算元位址、`ty`、`b` volatile |
 | 16 | 區域變數位址 | `local` |
 | 17 | static 位址 | `static` |
@@ -266,15 +292,15 @@ C 分類 `cabi`：`u8` 結果（`0` 直接、`1` 強制轉換，接著一個 `ct
 | 19 | 緩衝區元素讀取 | 運算元緩衝區、運算元索引、`ty` 元素 |
 | 20 | 緩衝區原子操作 | `u8` 運算、運算元緩衝區、運算元索引、`list<operand>`、`ty` 元素、`u8` 順序、`u8` 失敗時順序 |
 | 21 | box 讀取 | 運算元、`ty` |
-| 22 | 堆積配置 | `ty` 酬載、`u` GC 型別 |
+| 22 | 堆積配置 | `ty` 酬載 |
 | 23 | 堆積欄位讀取 | 運算元物件、`ty` 酬載、`u` 欄位 |
-| 24 | 間接呼叫 | 運算元被呼叫者、`list<operand>`、`list<ty>` 參數、`ty` 結果、與函式紀錄相同的 ABI、`opt<cabi>` |
+| 24 | 間接呼叫 | 運算元被呼叫者、`list<operand>`、`list<ty>` 參數、`ty` 結果、與函式紀錄相同的 ABI |
 
-運算子（`u8`）：`0` `+`、`1` `-`、`2` `*`、`3` `/`、`4` `%`、`6` 取負、`7` `!`、`8` `&`、`9` `|`、`10` `^`、`11` `<<`、`12` `>>`、`13` `==`、`14` `!=`、`15` `<`、`16` `<=`、`17` `>`、`18` `>=`、`19` `&&`、`20` `||`、`21` 邏輯非、`22` 平方根、`23` 回繞 `+`、`24` 回繞 `-`、`25` 回繞 `*`、`26` 1 的個數、`27` 前導零、`28` 尾隨零、`29` 位元組交換。`5` 保留（向下取整的 `%%`，它絕不會到達程式碼產生器）。比較的結果型別就是其目的地的型別。
+運算子（`u8`）：`0` `+`、`1` `-`、`2` `*`、`3` `/`、`4` `%`、`6` 取負、`7` `!`、`8` `&`、`9` `|`、`10` `^`、`11` `<<`、`12` `>>`、`13` `==`、`14` `!=`、`15` `<`、`16` `<=`、`17` `>`、`18` `>=`、`19` `&&`、`20` `||`、`21` 邏輯非、`22` 平方根、`23` 回繞 `+`、`24` 回繞 `-`、`25` 回繞 `*`、`26` 1 的個數、`27` 前導零、`28` 尾隨零、`29` 位元組交換、`30` 向左旋轉。`5` 保留（向下取整的 `%%`，它絕不會到達程式碼產生器）。比較的結果型別就是其目的地的型別。
 
 原子運算：`0` 載入、`1` 存入、`2` 比較交換（引數：預期值、新值）、`3` 交換、`4` 加、`5` 減、`6` and、`7` or、`8` xor。順序：`0` relaxed、`1` acquire、`2` release、`3` acq_rel、`4` seq_cst。
 
-**終結指令**，依標籤 `u8`：`0` 跳躍（`block`、為其參數提供的 `list<operand>` 引數）、`1` 分支（運算元條件、為真時的 `block` 與 `list<operand>`、為假時的 `block` 與 `list<operand>`）、`2` 回傳（`opt<operand>`）、`3` unreachable。
+**終結指令**，依標籤 `u8`：`0` 跳躍（`block`、為其參數提供的 `list<operand>` 引數）、`1` 分支（運算元條件、為真時的 `block` 與 `list<operand>`、為假時的 `block` 與 `list<operand>`）、`2` 回傳（`opt<operand>`）、`3` unreachable。協程在單元寫出之前就已降低；沒有任何暫停點會到達檔案。
 
 ## 9.11.10. 意義
 
@@ -282,24 +308,17 @@ C 分類 `cabi`：`u8` 結果（`0` 直接、`1` 強制轉換，接著一個 `ct
 
 ## 9.11.11. 偵錯資訊
 
-函式的偵錯紀錄（有 `-g` 時）：
+debug 區段（有 `-g` 時）容納 `list<(u tag, str name, dty)>`，即依標籤排列、存放在 `any` 值中的型別。欄位的偵錯型別位於結構紀錄（9.11.6）中，區域變數的型別位於函式紀錄（9.11.9）中。
 
-| 欄位 | 編碼 | 意義 |
-|-------|----------|---------|
-| local types | `list<(local, dty)>` | 對於只憑型別無法得知的具名區域變數，偵錯工具要顯示什麼 |
-| bindings | `list` | 指派被最佳化器移除的具名區域變數：`local`、`opt<operand>` 在它們可見之處所容納的值、`list<opt<operand>>` 就地建立之結構的欄位、`u` 行、`u` 範圍、`u` 父範圍 |
-| inlined | `list` | 被內嵌的主體：`u` 範圍、`u` 父範圍、`str` 被呼叫者路徑、`pos` 宣告、`pos` 呼叫、`list<local>` 其參數的複本 |
-| results | `list` | 被內嵌之主體的結果所指派到的區域變數：`local`、`u` 行、`u` 範圍、`u` 父範圍 |
-
-debug 區段容納 `list<(u struct, list<dty>)>`，即依結構排列的欄位偵錯型別，以及 `list<(u tag, str name, dty)>`，即依標籤排列、存放在 `any` 值中的型別。`dty` 是 `u8` `0` 接著 `ty`（依型別所示）；`1` 和型別：`str` 名稱、`ty`、`list<(u tag, str name, dty)>`；`2` GC 緩衝區：`str` 名稱、`dty` 元素；`3` `any`；`4` 裝箱的值：`str` 名稱、`dty`；`5` 被擷取之變數的儲存格：`dty`；`6` 函式值：`str` 名稱、`ty`、`dty` 環境。
+`dty` 是 `u8` `0` 接著 `ty`（依型別所示）；`1` 和型別：`str` 名稱、`ty`、`list<(u tag, str name, dty)>`；`2` GC 緩衝區：`str` 名稱、`dty` 元素；`3` `any`；`4` 裝箱的值：`str` 名稱、`dty`；`5` 被擷取之變數的儲存格：`dty`；`6` 函式值：`str` 名稱、`ty`、`dty` 環境。
 
 ## 9.11.12. 版本與相容性
 
-標頭中的 `major` 與 `minor` 是格式的版本。
+標頭中的 `major` 與 `minor` 是格式的版本；本節描述 `0.1`。
 
 - 讀取者接受其 `major` 是它能讀取的檔案。在同一個 `major` 內，較高的 `minor` 只會新增區段種類，較舊的讀取者會略過它們；既有區段的編碼，因而每個陳述式、rvalue、型別與常數標籤，都不會改變。
 - 對既有區段的任何改變都是新的 `major`：新的陳述式、rvalue 或型別種類、新的欄位、改變的意義。讀取者會拒絕它無法讀取的 `major`，並指出兩個版本（[8.11.13](../008-abi/811-backend-contract.md#81113-另外安裝的程式碼產生器) 的結束狀態 2）。
-- 當 `major` 是 `0` 時（本草案），讀取者只接受它建置時所針對的確切 `major.minor`。
+- 當 `major` 是 `0` 時，讀取者只接受它建置時所針對的確切 `major.minor`。
 - 元件的版本就是其工具鏈的版本（[8.11.13](../008-abi/811-backend-contract.md#81113-另外安裝的程式碼產生器)），因此工具鏈的 `nabic` 與其元件一律一致；版本規則對在工具鏈之外建置的元件才有意義。
 
-寫出是確定性的：相同的單元產生相同的位元組。字串、型別與函式依寫出者第一次遇到它們的順序編號，依 nabi-mir 順序走訪單元的函式；對應表依鍵排序寫出。
+寫出是確定性的：相同的單元產生相同的位元組。字串與型別依寫出者第一次遇到它們的順序編號，依 unit、target、statics、functions、structs、GC types、debug、files 的順序走訪各區段。
