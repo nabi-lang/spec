@@ -12,7 +12,7 @@ A package without dependencies builds by file conventions alone, without a manif
 | `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`   | Dependencies (9.10.4)                   |
 | `search`, `publish`, `yank`, `owner`, `login`, `logout`           | Registry packages (9.10.4a)             |
 | `env`                                                             | Environments (9.10.5)                   |
-| `component`                                                       | Optional parts: the official packages, for builds without a network (9.10.4a) |
+| `component`                                                       | Optional parts: the official packages, for builds without a network, and the LLVM code generator (9.10.4a) |
 | `toolchain`, `cache`                                              | Toolchain and its build cache (9.10.6)  |
 | `install`, `uninstall`                                            | Libraries for the REPL / Jupyter, and executables (9.10.5a) |
 | `build`, `check`, `emit`                                          | Delegated to `nabic` with dependencies attached |
@@ -573,8 +573,9 @@ The roots `std`, `core`, `bare`, `nabi`, `pkg`, `sup`, `crate`, `super`, `self` 
 ```
 nabi component list
 nabi component add packages [--bundle <dir>]
-nabi component update [packages]
-nabi component remove packages
+nabi component add codegen-llvm [--from <file>]
+nabi component update [packages | codegen-llvm]
+nabi component remove packages | codegen-llvm
 ```
 
 `packages` is the registry archive (9.10.4a Index format) of the highest non-yanked version, that this toolchain builds (its `nabi_version` admits this toolchain), of every official package in the default index.
@@ -585,7 +586,16 @@ nabi component remove packages
 - `remove` deletes what the toolchain carries, the recorded archives and the record; with neither, it is an error.
 - `list` shows each component and whether it is added: `added: <n> package(s) with the toolchain`, with `, <m> downloaded` when `add` / `update` downloaded some too.
 
-A version without `archive` is a note and is fetched from git when used. `--offline` is an error for `add` and `update`; another name is an error listing the components.
+A version without `archive` is a note and is fetched from git when used. `--offline` is an error for `add` and `update`; another name is an error listing the components. A bare `update` updates every added component.
+
+`codegen-llvm` is the LLVM code generator, `nabic-codegen-llvm`, that `-C codegen-backend=llvm` runs ([8.11.13](../008-abi/811-backend-contract.md#81113-separately-installed-code-generators)). The toolchain archive does not carry it; it is a release asset of its own (Distribution, 9.10.6), for the toolchain's version and host.
+
+- `add` downloads `<dist>/download/v<version>/nabic-codegen-llvm-<version>-<triple>.tar.xz` (Windows `.zip`) of the running toolchain's version, checks it as `nabi toolchain install` checks a downloaded toolchain, and puts its `bin/` into the toolchain's `bin/` beside `nabic` (`Added component codegen-llvm (<bin>)`). `--from <file>` takes an archive downloaded before, checked as `nabi toolchain install --from` checks one. The component's `--version` must name the toolchain's version and an LLVM. The files it put are recorded in the toolchain's `lib/nabi/components.nabion` (`Components { codegen_llvm: ["bin/nabic-codegen-llvm"] }`); with them recorded, `add` again is a note naming `update`.
+- `update` downloads it again; without it added, it is an error naming `add`.
+- `remove` deletes the recorded files and the record; without it added, it is an error.
+- `list` shows `added: LLVM <version>`, the LLVM its `--version` names.
+
+`--offline` is an error for `add` without `--from` and for `update`. Removing the toolchain removes the component with it.
 
 The component only fills a cache: manifests and the lock still pick the versions. A lock that pins a version neither the toolchain nor the cache holds downloads it when online, and offline is the error above.
 
@@ -865,7 +875,7 @@ Every toolchain installed in one `$NABI_HOME` reads and writes the same files th
 
 ### Distribution
 
-- A release archive is `nabi-<version>-<triple>.tar.gz` (Windows `.zip`), containing the toolchain layout; outside Windows a `nabi-<version>-<triple>.tar.xz` with the same files sits beside it. Each archive has `<archive>.sha256` beside it: the archive's SHA-256 in hex, optionally followed by the file name (sha256sum format).
+- A release archive is `nabi-<version>-<triple>.tar.gz` (Windows `.zip`), containing the toolchain layout; outside Windows a `nabi-<version>-<triple>.tar.xz` with the same files sits beside it. The `codegen-llvm` component of each host is a separate asset, `nabic-codegen-llvm-<version>-<triple>.tar.xz` (Windows `.zip`): one directory holding `bin/nabic-codegen-llvm` and the LLVM license; the toolchain archive contains no LLVM. Each archive has `<archive>.sha256` beside it: the archive's SHA-256 in hex, optionally followed by the file name (sha256sum format).
 - `install.sh`, `install.ps1` and `nabi toolchain install --from <url>` download `<url>.sha256` from the same place and refuse an archive whose SHA-256 differs; a missing `.sha256` is an error. An archive given by path is checked against `<path>.sha256` when that file exists. Signatures are not defined; HTTPS vouches for the origin.
 - `install.sh` (<https://nabi.sh>) installs into `$NABI_HOME` from an archive or from GitHub releases of the `nabi-lang` organization. It downloads the `.tar.xz` where tar can read it (macOS, or `xz` on `PATH`) and the release has one, else the `.tar.gz`. `nabi toolchain install` downloads the `.tar.gz` (on Windows the `.zip`).
 - `install.sh` then sets up the shells, as rustup does. It writes `$NABI_HOME/env` (sh) and `$NABI_HOME/env.fish`, which put `$NABI_HOME/bin` first on `PATH` unless it is there already, and adds the guarded line `[ -f "$HOME/.nabi/env" ] && . "$HOME/.nabi/env"` (for that `$NABI_HOME`) once to each of `~/.profile`, `~/.bashrc`, `~/.bash_profile` and `~/.zshenv` that exists, and to the login shell's file, made if missing (bash: `~/.bashrc`, and `~/.profile` unless `~/.bash_profile` or `~/.bash_login` exists; zsh: `$ZDOTDIR/.zshenv`; other shells: `~/.profile`). Fish gets `~/.config/fish/conf.d/nabi.fish` (under `$XDG_CONFIG_HOME` when set) when it is the login shell or its configuration directory exists. The completion scripts of `nabi` go to `${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions/`, `$NABI_HOME/zsh/` (which `env` adds to zsh's `fpath`) and, for fish, `~/.config/fish/completions/`. It names the files it changed; a new shell picks up the change, and running it again changes nothing. Without `$NABI_HOME` the guarded line does nothing.

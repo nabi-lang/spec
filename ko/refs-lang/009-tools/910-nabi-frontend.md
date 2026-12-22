@@ -12,7 +12,7 @@
 | `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`   | 의존성(9.10.4)                          |
 | `search`, `publish`, `yank`, `owner`, `login`, `logout`           | 레지스트리 패키지(9.10.4a)               |
 | `env`                                                             | 환경(9.10.5)                            |
-| `component`                                                       | 선택 구성 요소: 네트워크 없는 빌드를 위한 공식 패키지(9.10.4a) |
+| `component`                                                       | 선택 구성 요소: 네트워크 없는 빌드를 위한 공식 패키지와 LLVM 코드 생성기(9.10.4a) |
 | `toolchain`, `cache`                                              | toolchain과 그 빌드 캐시(9.10.6)        |
 | `install`, `uninstall`                                            | REPL / Jupyter용 라이브러리와 실행 파일(9.10.5a) |
 | `build`, `check`, `emit`                                          | 의존성을 붙여 `nabic`에 위임            |
@@ -584,8 +584,9 @@ Nabi 프로젝트가 게시하는 패키지는 index에 `official: true`로 표�
 ```
 nabi component list
 nabi component add packages [--bundle <dir>]
-nabi component update [packages]
-nabi component remove packages
+nabi component add codegen-llvm [--from <file>]
+nabi component update [packages | codegen-llvm]
+nabi component remove packages | codegen-llvm
 ```
 
 `packages`는 기본 index에 있는 모든 공식 패키지의, 이 toolchain이 빌드하는(`nabi_version`이 이 toolchain을 허용하는) 철회되지 않은 가장 높은 버전의 레지스트리 아카이브(9.10.4a index 형식)입니다.
@@ -596,7 +597,16 @@ nabi component remove packages
 - `remove`는 toolchain이 싣고 있는 것, 기록한 아카이브, 기록을 지웁니다. 둘 다 없으면 에러입니다.
 - `list`는 구성 요소마다 추가했는지 보여 줍니다: `added: <n> package(s) with the toolchain`, `add` / `update`가 받은 것도 있으면 `, <m> downloaded`가 붙습니다.
 
-`archive`가 없는 버전은 note를 내고, 쓸 때 git에서 가져옵니다. `add`와 `update`에 `--offline`을 주면 에러이고, 그 밖의 이름은 구성 요소 목록을 담은 에러입니다.
+`archive`가 없는 버전은 note를 내고, 쓸 때 git에서 가져옵니다. `add`와 `update`에 `--offline`을 주면 에러이고, 그 밖의 이름은 구성 요소 목록을 담은 에러입니다. 이름 없는 `update`는 추가된 구성 요소를 모두 업데이트합니다.
+
+`codegen-llvm`은 `-C codegen-backend=llvm`이 실행하는 LLVM 코드 생성기 `nabic-codegen-llvm`입니다([8.11.13](../008-abi/811-backend-contract.md#81113-separately-installed-code-generators)). toolchain 아카이브에는 들어 있지 않고, toolchain 버전과 호스트별로 따로 있는 릴리스 자산입니다(배포, 9.10.6).
+
+- `add`는 실행 중인 toolchain 버전의 `<dist>/download/v<version>/nabic-codegen-llvm-<version>-<triple>.tar.xz`(Windows는 `.zip`)를 내려받아 `nabi toolchain install`이 내려받은 toolchain을 검사하는 방식으로 검사하고, 그 `bin/`을 toolchain의 `bin/`, 곧 `nabic` 옆에 넣습니다(`Added component codegen-llvm (<bin>)`). `--from <file>`은 미리 내려받은 아카이브를 받으며, `nabi toolchain install --from`과 같은 방식으로 검사합니다. 구성 요소의 `--version`은 toolchain의 버전과 LLVM을 밝혀야 합니다. 넣은 파일은 toolchain의 `lib/nabi/components.nabion`에 기록합니다(`Components { codegen_llvm: ["bin/nabic-codegen-llvm"] }`). 기록이 있으면 `add`를 다시 하면 `update`를 알려 주는 note입니다.
+- `update`는 다시 내려받습니다. 추가되지 않았으면 `add`를 알려 주는 에러입니다.
+- `remove`는 기록된 파일과 기록을 지웁니다. 추가되지 않았으면 에러입니다.
+- `list`는 `--version`이 밝힌 LLVM을 `added: LLVM <version>`으로 보여 줍니다.
+
+`--from` 없는 `add`와 `update`에 `--offline`을 주면 에러입니다. toolchain을 지우면 구성 요소도 함께 지워집니다.
 
 구성 요소는 캐시만 채웁니다. 버전은 여전히 매니페스트와 lock이 고릅니다. toolchain에도 캐시에도 없는 버전을 lock이 고정하면 온라인에서는 그 버전을 받고, 오프라인에서는 위의 에러입니다.
 
@@ -888,7 +898,7 @@ nabi cache clean                            # 안의 것을 모두 지움
 
 ### 배포
 
-- 릴리스 아카이브는 `nabi-<version>-<triple>.tar.gz`(Windows는 `.zip`)이고, 안은 toolchain 레이아웃입니다. Windows가 아니면 같은 파일을 담은 `nabi-<version>-<triple>.tar.xz`도 옆에 있습니다. 각 아카이브 옆에는 `<archive>.sha256`이 있습니다. 이 파일에는 아카이브의 SHA-256을 hex로 적고, 그 뒤에 파일 이름이 올 수 있습니다(sha256sum 형식).
+- 릴리스 아카이브는 `nabi-<version>-<triple>.tar.gz`(Windows는 `.zip`)이고, 안은 toolchain 레이아웃입니다. Windows가 아니면 같은 파일을 담은 `nabi-<version>-<triple>.tar.xz`도 옆에 있습니다. 각 호스트의 `codegen-llvm` 구성 요소는 따로 있는 자산 `nabic-codegen-llvm-<version>-<triple>.tar.xz`(Windows는 `.zip`)이며, 디렉터리 하나에 `bin/nabic-codegen-llvm`과 LLVM 라이선스를 담습니다. toolchain 아카이브에는 LLVM이 들어 있지 않습니다. 각 아카이브 옆에는 `<archive>.sha256`이 있습니다. 이 파일에는 아카이브의 SHA-256을 hex로 적고, 그 뒤에 파일 이름이 올 수 있습니다(sha256sum 형식).
 - `install.sh`, `install.ps1`, `nabi toolchain install --from <url>`은 같은 곳에서 `<url>.sha256`을 받고, SHA-256이 다른 아카이브는 거부합니다. `.sha256`이 없으면 에러입니다. 경로로 준 아카이브는 `<path>.sha256`이 있을 때 그것과 대조합니다. 서명은 정의하지 않습니다. 출처는 HTTPS가 보증합니다.
 - `install.sh`(<https://nabi.sh>)는 아카이브나 `nabi-lang` 조직의 GitHub release에서 `$NABI_HOME`에 설치합니다. tar가 읽을 수 있고(macOS, 또는 `PATH`에 `xz`) 릴리스에 있으면 `.tar.xz`를, 아니면 `.tar.gz`를 받습니다. `nabi toolchain install`은 `.tar.gz`(Windows에서는 `.zip`)를 받습니다.
 - 이어서 `install.sh`는 rustup처럼 셸을 설정합니다.
