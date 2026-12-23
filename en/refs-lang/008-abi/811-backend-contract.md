@@ -220,3 +220,5 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 ## 8.11.14. Verification
 
 A code generator is checked by the end-to-end tests of [8.7.9](807-code-generation.md#879-verifying-the-translation) with its objects in the program, and with the GC stress settings (`NABIR_GC_STRESS`, `NABIR_GC_EVAC=always`, [9.9.8](../009-tools/909-debug-tools.md#998-memory--gc-tools)), under which every allocation may collect and every full collection moves every object it may. A program that links objects of two code generators, each unit from either, behaves as a program built by one.
+
+`nabi test --cross-check=<name>` ([9.10.1](../009-tools/910-nabi-frontend.md#9101-subcommands-and-global-options)) checks a package's tests this way against the native code generator: each test runs from both builds, and the two runs must end alike and print the same. The toolchain checks a code generator's builds of its end-to-end tests against the native ones the same way, also under the GC stress settings.
