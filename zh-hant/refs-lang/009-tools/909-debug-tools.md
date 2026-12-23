@@ -511,14 +511,14 @@ nabi debug --check              # 印出將要啟動的偵錯工具後結束
 
 ### panic 回溯
 
-`NABI_BACKTRACE=1` 或 `full` 會讓 panic 印出呼叫堆疊（[4.14.13](../004-functions/414-throws.md#41413-panic-與致命錯誤)）。它不需要 `-g`：執行環境從對執行環境之 panic 進入點（`nabi_panic`、`nabi_panic_at`、`nabi_panic_str`、`nabi_try_failed`）的呼叫開始，走訪 nabic 所發出之每個函式都保留的框架指標，並依 Nabi 的連結器寫進每個執行檔的函式表（`.nabi_symbols`、`__TEXT,__nabi_symbols`，或在 Windows 上是 `.rdata` 的一部分）為每個回傳位址命名：每個存活之 Nabi 函式的位址範圍、Nabi 路徑與其行表，依位址排序。執行環境的字組 `nabi_backtrace_symbols` 容納該表相對於它自己的偏移，因此該表不需要重定位。
+`NABI_BACKTRACE=1` 或 `full` 會讓 panic 印出呼叫堆疊（[4.14.13](../004-functions/414-throws.md#41413-panic-與致命錯誤)）。它不需要 `-g`：執行環境從對執行環境之 panic 進入點（`nabi_panic`、`nabi_panic_at`、`nabi_panic_str`、`nabi_try_failed`）的呼叫開始，逐框架走訪程式碼產生器所發出之每個函式都保留的框架指標（在 x86_64 Windows 上則依每個函式的 `.pdata` 展開碼，以 `RtlVirtualUnwind` 走訪：Win64 的框架指標可以指向其框架內的任何位置），並依 Nabi 的連結器寫進每個執行檔的函式表（`.nabi_symbols`、`__TEXT,__nabi_symbols`，或在 Windows 上是 `.rdata` 的一部分）為每個回傳位址命名：每個存活之 Nabi 函式的位址範圍、Nabi 路徑與其行表，依位址排序。執行環境的字組 `nabi_backtrace_symbols` 容納該表相對於它自己的偏移，因此該表不需要重定位。
 
 - 行表為每個框架給出該呼叫的原始碼路徑與行號（`at path:line`），在每個最佳化等級下都有，也不需要 `-g`。nabic 不論除錯資訊為何都會把行表寫進每個目的檔（函式的程式碼偏移以及該處的路徑與行號，只在行號改變處有一列），放在連結器讀取、但不放進映像的區段中（`.nabi_lines`、`__LD,__nabi_lines`、`.nabilin`）；連結器把存活函式的列接到函式表，每個路徑只放一次。這些路徑與 panic 位置顯示的路徑相同，包括 `--remap-path-prefix`（[9.1.2](901-nabic-cli.md#912-核心子指令)）。內嵌進函式之本體的列給出該函式中最外層呼叫的行號，因此框架的位置位於它所命名的函式之中。失敗的執行環境檢查（溢位、除以零）具有該檢查所在的行。
 - 程式碼既不會到達 panic 也不會到達擷取的程式沒有該表，大小不會增加；否則該表依列（每列幾個位元組）與路徑增長。
 - `std::backtrace` 讀取相同的走訪與表（[stdlib 3.15](../../refs-standard-libraries/300-std/315-backtrace.md)）。
 
 - 被內嵌進其呼叫者的函式沒有自己的框架，因此最佳化建置顯示的框架較少。被合併的複本（[9.2](902-aot-pipeline.md)）顯示留下來的那份複本的名稱。
-- 走訪在第一個不是 Nabi 程式碼的框架處停止：C 程式碼與執行環境不保留它能跟隨的框架指標。
+- 走訪在第一個不是 Nabi 程式碼的框架處停止：C 程式碼與執行環境不保留它能跟隨的框架指標，x86_64 Windows 上也在那裡停止。
 - 沒有回溯，只有一行 `note:`：由另一個連結器（`NABI_CC`）連結的程式沒有該表，而在執行環境內部（不是在來自編譯後程式碼的呼叫處）引發的 panic 沒有可以開始的框架。
 - 目標：powerpc64le 以外的每個原生目標。wasm32 程式碼無法讀取自己的呼叫堆疊，而沒有作業系統的目標沒有環境；兩者都不會印出回溯。
 

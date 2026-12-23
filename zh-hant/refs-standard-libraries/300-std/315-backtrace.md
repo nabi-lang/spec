@@ -1,6 +1,6 @@
 # 3.15. `backtrace::`：擷取呼叫堆疊
 
-`std::backtrace` 在程式要求的地方取得目前執行緒上進行中的呼叫：每個框架的函式，以及該呼叫的原始碼路徑與行號。它讀取與 panic 回溯相同的框架指標走訪與函式表（[refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-回溯)），不需要 `-g`。
+`std::backtrace` 在程式要求的地方取得目前執行緒上進行中的呼叫：每個框架的函式，以及該呼叫的原始碼路徑與行號。它讀取與 panic 回溯相同的堆疊走訪與函式表（[refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-回溯)），不需要 `-g`。
 
 ```nabi
 // std::backtrace

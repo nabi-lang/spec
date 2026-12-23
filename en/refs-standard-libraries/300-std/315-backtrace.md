@@ -1,6 +1,6 @@
 # 3.15. `backtrace::` - capturing the call stack
 
-`std::backtrace` takes the calls in progress on the current thread, where the program asks: each frame's function and the source path and line of its call. It reads the same frame-pointer walk and function table as a panic's backtrace ([refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-backtraces)), and needs no `-g`.
+`std::backtrace` takes the calls in progress on the current thread, where the program asks: each frame's function and the source path and line of its call. It reads the same stack walk and function table as a panic's backtrace ([refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-backtraces)), and needs no `-g`.
 
 ```nabi
 // std::backtrace

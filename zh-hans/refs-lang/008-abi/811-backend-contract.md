@@ -160,7 +160,7 @@ Nabi 程序中没有任何东西会展开机器栈。
 
 其他检查（切片、`List`、`unwrap`）在 nabi-mir 中已经是调用。
 
-展开表是为调试器、性能分析器和操作系统准备的，不是为程序准备的。代码生成器为每个函数生成其目标文件格式的展开信息：ELF 上为 `.eh_frame` FDE（armv7：`.ARM.exidx` 条目），Mach-O 上为 compact unwind 或 `__eh_frame`，COFF x86_64 和 arm64 上为 `.pdata` / `.xdata`（i686 没有；通过 `ebp` 遍历帧）。没有 CIE 指定 personality 例程，也不生成 LSDA；在 armv7 上，紧凑的 `.ARM.exidx` 条目隐含 `__aeabi_unwind_cpp_pr0`，运行时以弱符号定义它。`nabic` 的代码生成器在每个函数中都保留帧指针，因此性能分析器无需展开表也能遍历栈。
+展开表是为调试器、性能分析器和操作系统准备的，不是为程序准备的。代码生成器为每个函数生成其目标文件格式的展开信息：ELF 上为 `.eh_frame` FDE（armv7：`.ARM.exidx` 条目），Mach-O 上为 compact unwind 或 `__eh_frame`，COFF x86_64 和 arm64 上为 `.pdata` / `.xdata`（i686 没有；通过 `ebp` 遍历帧）。没有 CIE 指定 personality 例程，也不生成 LSDA；在 armv7 上，紧凑的 `.ARM.exidx` 条目隐含 `__aeabi_unwind_cpp_pr0`，运行时以弱符号定义它。`nabic` 的代码生成器在每个函数中都保留帧指针，因此性能分析器无需展开表也能遍历栈。panic 栈回溯和 `std::backtrace`（[9.9.6](../009-tools/909-debug-tools.md#panic-栈回溯)）沿这些帧指针逐帧遍历，在 `nabic` 针对该目标的序言所放的位置读取调用方保存的帧指针和返回地址；在 x86_64 Windows 上，帧指针可以指向其帧内的任意位置（`UWOP_SET_FPREG` 接受偏移），因此改为依据 `.pdata` / `.xdata` 用 `RtlVirtualUnwind` 遍历，在那里它们必须在每个调用处准确描述每个帧。
 
 ## 8.11.12. 目标文件
 

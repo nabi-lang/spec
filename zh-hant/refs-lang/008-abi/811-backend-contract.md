@@ -160,7 +160,7 @@ Nabi 程式中沒有任何東西會展開機器堆疊。
 
 其他檢查（切片、`List`、`unwrap`）在 nabi-mir 中已經是呼叫。
 
-展開表是給偵錯工具、效能分析工具與作業系統用的，不是給程式用的。程式碼產生器為每個函式發出其目的檔格式的展開資訊：ELF 上的 `.eh_frame` FDE（armv7：`.ARM.exidx` 項目）、Mach-O 上的 compact unwind 或 `__eh_frame`、COFF x86_64 與 arm64 上的 `.pdata` / `.xdata`（i686 沒有；框架經由 `ebp` 走訪）。沒有任何 CIE 指名 personality 常式，也不發出 LSDA；在 armv7 上，精簡的 `.ARM.exidx` 項目隱含 `__aeabi_unwind_cpp_pr0`，由執行環境以弱符號定義。`nabic` 的程式碼產生器在每個函式中都保留框架指標，因此效能分析工具不需要展開表也能走訪堆疊。
+展開表是給偵錯工具、效能分析工具與作業系統用的，不是給程式用的。程式碼產生器為每個函式發出其目的檔格式的展開資訊：ELF 上的 `.eh_frame` FDE（armv7：`.ARM.exidx` 項目）、Mach-O 上的 compact unwind 或 `__eh_frame`、COFF x86_64 與 arm64 上的 `.pdata` / `.xdata`（i686 沒有；框架經由 `ebp` 走訪）。沒有任何 CIE 指名 personality 常式，也不發出 LSDA；在 armv7 上，精簡的 `.ARM.exidx` 項目隱含 `__aeabi_unwind_cpp_pr0`，由執行環境以弱符號定義。`nabic` 的程式碼產生器在每個函式中都保留框架指標，因此效能分析工具不需要展開表也能走訪堆疊。panic 回溯與 `std::backtrace`（[9.9.6](../009-tools/909-debug-tools.md#panic-回溯)）沿這些框架指標逐框架走訪，在 `nabic` 針對該目標的序言所放的位置讀取呼叫者已儲存的框架指標與回傳位址；在 x86_64 Windows 上，框架指標可以指向其框架內的任何位置（`UWOP_SET_FPREG` 接受偏移），因此改依 `.pdata` / `.xdata` 以 `RtlVirtualUnwind` 走訪，在那裡它們必須在每個呼叫處準確描述每個框架。
 
 ## 8.11.12. 目的檔
 
