@@ -47,6 +47,7 @@
 - `--timeout=SECS` 终止运行时间更长的测试，并判定其因超时而失败。默认值为 `NABI_TEST_TIMEOUT`，未设置时为 600；`0` 表示不限时。`NABI_TEST_TIMEOUT` 的值不是整数秒时发出警告并被忽略。
 - `--list` 打印过滤器保留的测试名，每行一个，不运行任何测试（退出码 `0`）；`#[ignore]` 测试后面跟 ` (ignored)`。使用 `--format=json` 时，每个名称改为一条记录：`{"schema":1,"type":"listed","kind":"test","name":"adds"}`，被忽略的测试带 `"ignored":true`。
 - `--coverage` 统计测试运行了包中的哪些行。计数的测试框架由 `nabic` 构建（[覆盖率](901-nabic-cli.md#覆盖率)）；运行结束后，运行器随人类可读的文本打印一份摘要，并把 `lcov.info` 和 `index.html` 写到目标目录的 `coverage/`（`target/debug/coverage/`）中（[覆盖率报告](909-debug-tools.md#覆盖率报告)）。
+- `--cross-check=<backend>` 把测试框架构建两次：一次用 nabic 自己的代码生成器，一次用 `-C codegen-backend=<backend>`（[8.11.13](../008-abi/811-backend-contract.md#81113-单独安装的代码生成器)），第二次构建放在目标目录的 `cross-<backend>/` 下，使两次构建不共享任何单元或缓存；然后从两次构建分别运行每个测试（[8.11.14](../008-abi/811-backend-contract.md#81114-验证)）。只有在两边都通过且两次运行一致时，测试才算通过：两次运行以相同方式结束（通过；以相同的退出状态、信号或原因失败；被忽略；超时），并写出相同的 stdout 和相同的 stderr，两者分开比较。只有两个正确构建本就会不同的地方被排除：可执行文件自身的路径在两边都读作 `<exe>`；两次运行都不设置 `NABI_BACKTRACE`（回溯的帧取决于各代码生成器的内联）；两次都超时的运行不比较输出。两次运行不同的测试报告为 `DIVERGED`，并给出每次运行如何结束以及第一处不同的行，在摘要中计入 `diverged`；此时退出码为 `1`。`--cross-check=native` 没有可比较的对象，是用法错误；与 `-C codegen-backend`、`--list`、`--coverage` 或非 `human` 的 `--format` 同用也是如此；未安装的代码生成器给出与 `-C codegen-backend` 相同的错误。
 
 `--doc` 和 `--no-doc` 传给 `nabic`：只运行文档测试，或完全不运行文档测试（[9.1.2](901-nabic-cli.md#文档测试)）。
 
