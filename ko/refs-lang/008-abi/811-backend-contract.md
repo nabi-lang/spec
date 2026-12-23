@@ -160,7 +160,7 @@ Nabi 프로그램의 어떤 것도 머신 스택을 unwind하지 않습니다.
 
 다른 검사(slice, `List`, `unwrap`)는 이미 nabi-mir 안의 호출입니다.
 
-unwind 테이블은 프로그램이 아니라 디버거, 프로파일러, 운영체제를 위한 것입니다. 코드 생성기는 모든 함수에 오브젝트 형식의 unwind 정보를 내보냅니다. ELF에서는 `.eh_frame` FDE(armv7은 `.ARM.exidx` 항목), Mach-O에서는 compact unwind 또는 `__eh_frame`, COFF x86_64와 arm64에서는 `.pdata` / `.xdata`입니다(i686에는 없고, 프레임은 `ebp`로 따라갑니다). 어떤 CIE도 personality 루틴을 가리키지 않고, LSDA는 내보내지 않습니다. armv7의 compact `.ARM.exidx` 항목은 `__aeabi_unwind_cpp_pr0`를 암묵적으로 가리키고, 런타임이 이것을 weak으로 정의합니다. `nabic`의 코드 생성기는 모든 함수에 프레임 포인터를 두므로 프로파일러는 테이블 없이 스택을 따라갈 수 있습니다.
+unwind 테이블은 프로그램이 아니라 디버거, 프로파일러, 운영체제를 위한 것입니다. 코드 생성기는 모든 함수에 오브젝트 형식의 unwind 정보를 내보냅니다. ELF에서는 `.eh_frame` FDE(armv7은 `.ARM.exidx` 항목), Mach-O에서는 compact unwind 또는 `__eh_frame`, COFF x86_64와 arm64에서는 `.pdata` / `.xdata`입니다(i686에는 없고, 프레임은 `ebp`로 따라갑니다). 어떤 CIE도 personality 루틴을 가리키지 않고, LSDA는 내보내지 않습니다. armv7의 compact `.ARM.exidx` 항목은 `__aeabi_unwind_cpp_pr0`를 암묵적으로 가리키고, 런타임이 이것을 weak으로 정의합니다. `nabic`의 코드 생성기는 모든 함수에 프레임 포인터를 두므로 프로파일러는 테이블 없이 스택을 따라갈 수 있습니다. panic 백트레이스와 `std::backtrace`([9.9.6](../009-tools/909-debug-tools.md#panic-백트레이스))는 이 프레임 포인터를 따라가며, 대상별로 `nabic`의 프롤로그가 두는 자리에서 호출자의 저장된 프레임 포인터와 반환 주소를 읽습니다. x86_64 Windows에서는 프레임 포인터가 프레임 안 어디든 가리킬 수 있으므로(`UWOP_SET_FPREG`는 오프셋을 받습니다) 대신 `.pdata` / `.xdata`로 `RtlVirtualUnwind`를 써서 따라갑니다. 그래서 거기서는 이 정보가 모든 호출 지점에서 모든 프레임을 정확히 기술해야 합니다.
 
 ## 8.11.12. 오브젝트
 

@@ -12,7 +12,7 @@
 | `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`   | 相依套件（9.10.4）                      |
 | `search`、`publish`、`yank`、`owner`、`login`、`logout`           | 登錄庫套件（9.10.4a）                   |
 | `env`                                                             | 環境（9.10.5）                          |
-| `component`                                                       | 選用元件：官方套件，供沒有網路的建置使用（9.10.4a） |
+| `component`                                                       | 選用元件：官方套件，供沒有網路的建置使用，以及 LLVM 程式碼產生器（9.10.4a） |
 | `toolchain`、`cache`                                              | 工具鏈及其建置快取（9.10.6）            |
 | `install`、`uninstall`                                            | 供 REPL / Jupyter 使用的函式庫，以及執行檔（9.10.5a） |
 | `build`、`check`、`emit`                                          | 附上相依套件後委派給 `nabic`            |
@@ -573,8 +573,9 @@ Nabi 專案所發布的套件在索引中標示為 `official: true`（由登錄�
 ```
 nabi component list
 nabi component add packages [--bundle <dir>]
-nabi component update [packages]
-nabi component remove packages
+nabi component add codegen-llvm [--from <file>]
+nabi component update [packages | codegen-llvm]
+nabi component remove packages | codegen-llvm
 ```
 
 `packages` 是預設索引中每個官方套件、這個工具鏈能建置（其 `nabi_version` 接受這個工具鏈）之最高未撤回版本的登錄庫封存檔（9.10.4a 索引格式）。
@@ -585,7 +586,16 @@ nabi component remove packages
 - `remove` 刪除工具鏈所攜帶的東西、記錄的封存檔以及該紀錄；兩者都沒有時，是錯誤。
 - `list` 顯示每個元件以及它是否已新增：`added: <n> package(s) with the toolchain`，當 `add` / `update` 也下載了一些時，加上 `, <m> downloaded`。
 
-沒有 `archive` 的版本是一則附註，在使用時從 git 擷取。對 `add` 與 `update` 使用 `--offline` 是錯誤；其他名稱是錯誤，錯誤訊息會列出各元件。
+沒有 `archive` 的版本是一則附註，在使用時從 git 擷取。對 `add` 與 `update` 使用 `--offline` 是錯誤；其他名稱是錯誤，錯誤訊息會列出各元件。不帶名稱的 `update` 會更新所有已加入的元件。
+
+`codegen-llvm` 是 LLVM 程式碼產生器 `nabic-codegen-llvm`，由 `-C codegen-backend=llvm` 執行（[8.11.13](../008-abi/811-backend-contract.md#81113-separately-installed-code-generators)）。工具鏈封存檔不包含它；它是獨立的發行資產，依工具鏈版本與主機提供（發行，9.10.6）。
+
+- `add` 下載執行中工具鏈版本的 `<dist>/download/v<version>/nabic-codegen-llvm-<version>-<triple>.tar.xz`（Windows 為 `.zip`），依 `nabi toolchain install` 檢查下載之工具鏈的方式檢查它，並把其中的 `bin/` 放進工具鏈的 `bin/`，即 `nabic` 旁邊（`Added component codegen-llvm (<bin>)`）。`--from <file>` 接受事先下載的封存檔，依 `nabi toolchain install --from` 的方式檢查。元件的 `--version` 必須寫明工具鏈的版本與一個 LLVM。放入的檔案記錄在工具鏈的 `lib/nabi/components.nabion` 中（`Components { codegen_llvm: ["bin/nabic-codegen-llvm"] }`）；已有記錄時再次 `add` 是一則附註，指向 `update`。
+- `update` 重新下載它；尚未加入時是錯誤，指向 `add`。
+- `remove` 刪除記錄的檔案與記錄；尚未加入時是錯誤。
+- `list` 顯示 `added: LLVM <version>`，即其 `--version` 寫明的 LLVM。
+
+對不帶 `--from` 的 `add` 與 `update` 使用 `--offline` 是錯誤。移除工具鏈時元件隨之移除。
 
 元件只會填入快取：版本仍由清單與鎖定檔挑選。釘選了工具鏈與快取都沒有之版本的鎖定檔，在線上時會下載它，離線時則是上述錯誤。
 
@@ -865,7 +875,7 @@ nabi cache clean                            # remove everything in it
 
 ### 發行
 
-- 發行版封存檔是 `nabi-<version>-<triple>.tar.gz`（Windows 為 `.zip`），內含工具鏈配置；在 Windows 以外，旁邊還有一個檔案相同的 `nabi-<version>-<triple>.tar.xz`。每個封存檔旁邊都有 `<archive>.sha256`：以十六進位表示的封存檔 SHA-256，後面可以接著檔案名稱（sha256sum 格式）。
+- 發行版封存檔是 `nabi-<version>-<triple>.tar.gz`（Windows 為 `.zip`），內含工具鏈配置；在 Windows 以外，旁邊還有一個檔案相同的 `nabi-<version>-<triple>.tar.xz`。每個主機的 `codegen-llvm` 元件是獨立的資產 `nabic-codegen-llvm-<version>-<triple>.tar.xz`（Windows 為 `.zip`）：一個目錄，內含 `bin/nabic-codegen-llvm` 與 LLVM 授權；工具鏈封存檔不包含 LLVM。每個封存檔旁邊都有 `<archive>.sha256`：以十六進位表示的封存檔 SHA-256，後面可以接著檔案名稱（sha256sum 格式）。
 - `install.sh`、`install.ps1` 與 `nabi toolchain install --from <url>` 從同一個地方下載 `<url>.sha256`，並拒絕 SHA-256 不同的封存檔；缺少 `.sha256` 是錯誤。以路徑給出的封存檔，在 `<path>.sha256` 存在時會對照它檢查。未定義簽章；由 HTTPS 擔保來源。
 - `install.sh`（<https://nabi.sh>）從封存檔或從 `nabi-lang` 組織的 GitHub releases 安裝到 `$NABI_HOME`。在 tar 能讀取 `.tar.xz` 之處（macOS，或 `PATH` 上有 `xz`）且發行版有它時，它下載 `.tar.xz`，否則下載 `.tar.gz`。`nabi toolchain install` 下載 `.tar.gz`（在 Windows 上是 `.zip`）。
 - 接著 `install.sh` 與 rustup 一樣設定 shell。它寫出 `$NABI_HOME/env`（sh）與 `$NABI_HOME/env.fish`，它們會把 `$NABI_HOME/bin` 放在 `PATH` 的最前面（若尚未在那裡），並把帶有防護的一行 `[ -f "$HOME/.nabi/env" ] && . "$HOME/.nabi/env"`（針對該 `$NABI_HOME`）加到已存在的 `~/.profile`、`~/.bashrc`、`~/.bash_profile` 與 `~/.zshenv` 中各一次，也加到登入 shell 的檔案中，缺少時會建立（bash：`~/.bashrc`，以及除非 `~/.bash_profile` 或 `~/.bash_login` 存在，否則還有 `~/.profile`；zsh：`$ZDOTDIR/.zshenv`；其他 shell：`~/.profile`）。當 fish 是登入 shell 或其設定目錄存在時，會得到 `~/.config/fish/conf.d/nabi.fish`（設定了 `$XDG_CONFIG_HOME` 時位於其下）。`nabi` 的補全指令碼放到 `${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions/`、`$NABI_HOME/zsh/`（`env` 會把它加到 zsh 的 `fpath`），以及對 fish 而言的 `~/.config/fish/completions/`。它會指出它所改變的檔案；新的 shell 會套用這些改變，再次執行它不會改變任何東西。沒有 `$NABI_HOME` 時，帶有防護的那一行不會做任何事。

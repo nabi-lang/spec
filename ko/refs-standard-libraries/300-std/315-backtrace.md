@@ -1,6 +1,6 @@
 # 3.15. `backtrace::` - 호출 스택 캡처
 
-`std::backtrace`는 프로그램이 요청한 자리에서 현재 스레드에서 진행 중인 호출을 가져옵니다. 프레임마다 함수와, 그 호출의 소스 경로와 줄이 들어 있습니다. panic 백트레이스와 같은 프레임 포인터 걷기와 함수 표를 읽으며([refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-백트레이스)), `-g`는 필요 없습니다.
+`std::backtrace`는 프로그램이 요청한 자리에서 현재 스레드에서 진행 중인 호출을 가져옵니다. 프레임마다 함수와, 그 호출의 소스 경로와 줄이 들어 있습니다. panic 백트레이스와 같은 스택 걷기와 함수 표를 읽으며([refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-백트레이스)), `-g`는 필요 없습니다.
 
 ```nabi
 // std::backtrace

@@ -1,6 +1,6 @@
 # 3.15. `backtrace::`：捕获调用栈
 
-`std::backtrace` 在程序请求的地方取得当前线程上正在进行的调用：每个帧的函数，以及该调用的源路径和行号。它读取与 panic 栈回溯相同的帧指针遍历和函数表（[refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-栈回溯)），不需要 `-g`。
+`std::backtrace` 在程序请求的地方取得当前线程上正在进行的调用：每个帧的函数，以及该调用的源路径和行号。它读取与 panic 栈回溯相同的栈遍历和函数表（[refs-lang 9.9.6](../../refs-lang/009-tools/909-debug-tools.md#panic-栈回溯)），不需要 `-g`。
 
 ```nabi
 // std::backtrace
