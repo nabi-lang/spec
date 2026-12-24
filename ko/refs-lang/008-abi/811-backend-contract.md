@@ -187,6 +187,8 @@ unwind 테이블은 프로그램이 아니라 디버거, 프로파일러, 운영
 
 **선택.** `-C codegen-backend=<name>`(기본값 `native`, 또는 `llvm` 같은 컴포넌트 이름), 또는 `nabi.nabion` profile의 `codegen_backend: "<name>"`([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock))입니다. 옵션이 profile보다 우선합니다. 선택은 빌드가 컴파일하는 모든 codegen unit에 적용됩니다. prebuilt 라이브러리는 이미 가진 오브젝트를 그대로 쓰고, 공유 unit과 REPL 셀, Jupyter 셀은 언제나 `native`입니다. `nabic`가 오브젝트 하나로 컴파일하는 출력도 그렇습니다. `--emit=obj`, `--emit=asm`, `--emit=listing`, 플러그인, hot reload 빌드입니다. 여기에 다른 백엔드를 고르면 에러입니다(`E0132`). 표준 라이브러리 unit의 캐시된 오브젝트는 백엔드별로 따로 둡니다. 컴포넌트가 설치되지 않은 이름은 설치 명령을 알려 주는 에러입니다: ``codegen backend `llvm` is not installed; run `nabi component add codegen-llvm` ``. 컴포넌트는 `nabic`가 지원하는 모든 타깃을 컴파일하거나, 지원하지 않는 타깃을 알립니다(`E0129`).
 
+**섞기.** `-C codegen-backend-mix=<name>`은 테스트를 돕는 옵션입니다. 컴포넌트 `<name>`이 빌드의 codegen unit 가운데 절반쯤을 컴파일하고 `native`가 나머지를 컴파일합니다. 그래서 한 프로그램이 두 코드 생성기의 오브젝트를 함께 링크하고, 호출, 인자 전달, 언와인딩, 백트레이스, GC 루트, static, thread-local이 둘 사이를 오갑니다([8.11.14](#81114-검증)). 어느 unit을 컴포넌트에 줄지는 unit 키([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위))의 해시 한 비트로 정합니다. 그래서 같은 빌드는 언제나 같은 unit을 고르고, 프로그램마다 루트와 표준 라이브러리 unit이 어느 쪽으로든 갈 수 있습니다. 키에는 컴포넌트 이름과 섞기 여부가 들어가지만 컴포넌트의 정체는 들어가지 않으므로, 컴포넌트를 다시 빌드해도 같은 unit을 받습니다. 위에서 언제나 `native`인 것은 그대로 `native`이고, 이 옵션은 profile의 `codegen_backend`보다 우선합니다. 섞은 빌드의 unit은 섞지 않은 빌드와 키가 달라서 서로의 오브젝트를 다시 쓰지 않습니다. `-C codegen-backend-mix=native`, 그리고 `native`가 아닌 이름의 `-C codegen-backend=<name>`과 함께 쓴 이 옵션은 사용법 에러입니다(`E0132`).
+
 **커널 컴포넌트.** 컴포넌트는 일부 함수만 컴파일할 수도 있습니다. `codegen-mlir`은 라이브러리가 자기에게 표시한 함수를 컴파일하고, unit의 나머지는 선택된 코드 생성기가 맡습니다. `nabic`는 이런 함수를 따로 unit에 둡니다. 함수를 표시하는 방법은 아직 정하지 않았고, 컴포넌트를 위해 함수를 따로 unit에 두는 `nabic`도 아직 없습니다.
 
 **찾기.** `nabic`는 자기 `bin/` 디렉터리(toolchain의 것, [9.2.19](../009-tools/902-aot-pipeline.md#9219-설치-레이아웃))에서 `nabic-codegen-<name>`을 실행합니다. `PATH`는 찾지 않습니다. 컴포넌트는 toolchain마다 설치하고, 버전은 toolchain의 버전과 같습니다.
@@ -215,10 +217,10 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 `nabic`는 `0`과 `1`이 아닌 상태, 그리고 에러를 출력하지 않은 상태 `1`을 컴포넌트, unit, 그 입력 파일을 알리는 `E0127`로 보고합니다.
 
-**버전.** `nabic-codegen-<name> --version`은 첫 줄에 `nabic-codegen-<name> <version>`을, 그리고 읽는 입력 형식 버전을 알리는 `mir: <major>.<minor>` 줄을 출력합니다. `nabic`는 다른 toolchain 버전의 컴포넌트나, `nabic`가 쓰는 것과 다른 형식 버전을 읽는 컴포넌트를 거부하고, 다시 설치하는 명령을 알려 주는 에러(`E0127`)를 냅니다. 컴포넌트의 정체(버전 줄과 파일의 stamp, [9.4.4](../009-tools/904-nabihir-bytecode.md#944-헤더와-producer)의 `nabic`와 같은 방식)는 모든 unit의 키에 들어갑니다([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위)). 그래서 컴포넌트가 바뀌면 그것이 컴파일한 unit을 다시 컴파일합니다.
+**버전.** `nabic-codegen-<name> --version`은 첫 줄에 `nabic-codegen-<name> <version>`을, 그리고 읽는 입력 형식 버전을 알리는 `mir: <major>.<minor>` 줄을 출력합니다. `nabic`는 다른 toolchain 버전의 컴포넌트나, `nabic`가 쓰는 것과 다른 형식 버전을 읽는 컴포넌트를 거부하고, 다시 설치하는 명령을 알려 주는 에러(`E0127`)를 냅니다. 컴포넌트의 정체(버전 줄과 파일의 stamp, [9.4.4](../009-tools/904-nabihir-bytecode.md#944-헤더와-producer)의 `nabic`와 같은 방식)는 그것이 컴파일하는 모든 unit의 키에 들어갑니다([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위)). 그래서 컴포넌트가 바뀌면 그것이 컴파일한 unit을 다시 컴파일합니다.
 
 ## 8.11.14. 검증
 
 코드 생성기는 [8.7.9](807-code-generation.md#879-변환-검증)의 end-to-end 테스트로, 그 오브젝트를 프로그램에 넣고 GC 스트레스 설정(`NABIR_GC_STRESS`, `NABIR_GC_EVAC=always`, [9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구))과 함께 검증합니다. 이 설정에서는 모든 할당이 수집할 수 있고, 모든 전체 수집이 옮길 수 있는 객체를 모두 옮깁니다. 두 코드 생성기의 오브젝트를 링크한 프로그램은, 각 unit을 어느 쪽에서 가져오든 한 코드 생성기로 만든 프로그램처럼 동작합니다.
 
-`nabi test --cross-check=<name>`([9.10.1](../009-tools/910-nabi-frontend.md#9101-서브명령과-전역-옵션))은 패키지의 테스트를 이렇게 네이티브 코드 생성기와 견주어 검증합니다. 각 테스트를 두 빌드에서 모두 실행하고, 두 실행은 같은 방식으로 끝나고 같은 내용을 출력해야 합니다. 툴체인도 코드 생성기가 빌드한 end-to-end 테스트를 같은 방식으로 네이티브 빌드와 견주어 검증하며, GC 스트레스 설정에서도 그렇게 합니다.
+`nabi test --cross-check=<name>`([9.10.1](../009-tools/910-nabi-frontend.md#9101-서브명령과-전역-옵션))은 패키지의 테스트를 이렇게 네이티브 코드 생성기와 견주어 검증합니다. 각 테스트를 두 빌드에서 모두 실행하고, 두 실행은 같은 방식으로 끝나고 같은 내용을 출력해야 합니다. 툴체인도 코드 생성기가 빌드한 end-to-end 테스트를 같은 방식으로 네이티브 빌드와 견주어 검증하며, GC 스트레스 설정에서도 그렇게 합니다. 각 테스트를 섞어서 빌드한 것(`-C codegen-backend-mix=<name>`, [8.11.13](#81113-따로-설치하는-코드-생성기))으로도 다시 그렇게 합니다.
