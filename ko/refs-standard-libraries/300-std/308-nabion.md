@@ -226,7 +226,7 @@ try r.finish();
 - 에러에는 문서 전체 기준의 `line:col`과 경로가 있습니다. 디코드 에러(NABION이지만 `T`가 아님) 뒤에는 다음 항목부터 계속 읽을 수 있습니다.
 - `set_max_value`는 `read` 한 번이 받는 텍스트 크기를 제한합니다. 남이 준 문서를 읽을 때 씁니다. 정하지 않으면 제한이 없습니다.
 - `Writer`는 정규 형식으로 쓰지만, `list`, `dict`, `structure`, `variant`로 연 묶음은 한 줄에 들어가더라도 항목마다 한 줄을 씁니다. 빈 묶음은 `[]`, `{}`, `Name {}`입니다. 이름이 될 수 없는 이름, NABION 표기가 없는 실수, 한도를 넘는 중첩은 에러입니다.
-- 스트림이 `AsyncRead`나 `AsyncWrite`이면, 스트림을 기다리는 메서드에 `_async` 형태가 있습니다. `Reader`에는 `enter_async`, `more_async`, `field_async`, `key_async`, `read_async`, `skip_async`, `leave_async`, `finish_async`, `items_async`(`TryStream`: `try for await row in r.items_async::<Row>()`)가 있고, `Writer`에는 `write_async`, `end_async`, `finish_async`가 있습니다. `Writer`의 다른 메서드는 기다리지 않습니다. `from_reader_async`와 `to_writer_async`는 문서 하나를 통째로 다룹니다. `Reader`의 `_async` 호출이 돌려준 future를 버리면 그 호출은 없었던 것이므로 다시 불러도 됩니다. `skip_async`는 일부를 지나갔을 수 있으며, 거기서는 `skip`이나 `leave`로만 이어 갈 수 있습니다.
+- 스트림이 `AsyncRead`나 `AsyncWrite`이면, 스트림을 기다리는 메서드에 `_async` 형태가 있습니다. `Reader`에는 `enter_async`, `more_async`, `field_async`, `key_async`, `read_async`, `skip_async`, `leave_async`, `finish_async`, `items_async`(`TryStream`: `try for await row in r.items_async::<Row>()`)가 있고, `Writer`에는 `write_async`, `end_async`, `finish_async`가 있습니다. `Writer`의 다른 메서드는 기다리지 않습니다. `from_reader_async`와 `to_writer_async`는 문서 하나를 통째로 다룹니다. 스트림 때문에 실패한 `Reader` 호출은 다시 부를 수 있고, 하던 곳에서 이어 갑니다. 실패한 `skip`은 일부를 지나갔을 수 있으며, 거기서는 `skip`이나 `leave`로만 이어 갈 수 있습니다.
 - `NabionError::io_kind(self) -> IoErrorKind | none`은 스트림이 실패했을 때 그 I/O 에러의 종류이고, 문서가 잘못되었으면 `none`입니다.
 - 순서에 맞지 않는 호출(다음 값이 없는데 `read`, 리스트 안에서 `field`, 열린 것이 없는데 `end`)은 프로그램의 잘못이며 panic입니다.
 

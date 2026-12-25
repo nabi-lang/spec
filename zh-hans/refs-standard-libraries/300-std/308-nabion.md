@@ -226,7 +226,7 @@ try r.finish();
 - 错误带有以整个文档为准的 `line:col` 和路径。发生解码错误（是 NABION，但不是 `T`）之后，可以从下一项继续读取。
 - `set_max_value` 限制一次 `read` 接受的文本大小，用于来自他人的文档。不设置则没有限制。
 - `Writer` 写出规范形式，但用 `list`、`dict`、`structure` 或 `variant` 打开的组即使能放进一行，也是每项一行；空组是 `[]`、`{}` 或 `Name {}`。不能作为名称的名称、没有 NABION 写法的浮点数，以及超过上限的嵌套都是错误。
-- 对于 `AsyncRead` 或 `AsyncWrite` 的流，需要等待流的方法有 `_async` 形式：`Reader` 有 `enter_async`、`more_async`、`field_async`、`key_async`、`read_async`、`skip_async`、`leave_async`、`finish_async` 和 `items_async`（一个 `TryStream`：`try for await row in r.items_async::<Row>()`），`Writer` 有 `write_async`、`end_async` 和 `finish_async`，它的其他方法从不等待。`from_reader_async` 和 `to_writer_async` 整体处理一个文档。如果丢弃 `Reader` 的 `_async` 调用返回的 future，该调用就等于没有发生，可以重新调用；`skip_async` 可能已经跳过了一部分，此时只能用 `skip` 或 `leave` 继续。
+- 对于 `AsyncRead` 或 `AsyncWrite` 的流，需要等待流的方法有 `_async` 形式：`Reader` 有 `enter_async`、`more_async`、`field_async`、`key_async`、`read_async`、`skip_async`、`leave_async`、`finish_async` 和 `items_async`（一个 `TryStream`：`try for await row in r.items_async::<Row>()`），`Writer` 有 `write_async`、`end_async` 和 `finish_async`，它的其他方法从不等待。`from_reader_async` 和 `to_writer_async` 整体处理一个文档。因流而失败的 `Reader` 调用可以重新调用，并从原处继续；失败的 `skip` 可能已经跳过了一部分，此时只能用 `skip` 或 `leave` 继续。
 - `NabionError::io_kind(self) -> IoErrorKind | none` 在流失败时是该 I/O 错误的种类，文档本身有误时是 `none`。
 - 顺序不对的调用（没有下一个值时 `read`、在列表中 `field`、没有打开的组时 `end`）是程序的错误，会 panic。
 
