@@ -25,9 +25,12 @@ NABION is a subset of Nabi expression syntax. The library reads it with its own 
 - Not allowed: bare identifiers, operators (only unary `-` before a number is allowed), method calls, `..`, blocks, f-strings, Set literals (`{1, 2}`; write a Set as a list), `c'..'` literals, generic paths (`List<i32>::..`), and tokens left after the value. All are errors showing `line:col`.
 - NaN and infinity have no NABION notation. `nan` / `inf` in the input are rejected as bare identifiers.
 - NABION floats are `f64`. A float literal past the `f64` range (`1e999`) is an error naming the range: ``float `1e999` is out of range (NABION floats are f64, up to about 1.8e308)``. `nabion::parse` and the toolchain's reader (`nabi.nabion`, `nabi.lock`, `nabi fmt` on a `.nabion` file) follow the same rule.
+- Values nest at most 256 deep, the outermost and the innermost counted. Deeper text is an error (`nesting too deep (limit 256)`), so no document can exhaust the stack.
+- `none`, `true` and `false` are values, never field names: `{ true: 1 }` is a dict, and `P { true: 1 }` is an error.
+- Of several errors in a document, the first is reported.
 
 > [!NOTE]
-> Known limitation: a dict whose first key is `none` (`{ none: 1 }`) is not supported, because the reader takes `none:` as a field name and reads the braces as a struct.
+> Known limitation: the toolchain's reader (`nabi fmt` on a `.nabion` file) does not take a dict whose first key is `none` (`{ none: 1 }`). `std::nabion` reads it.
 
 ```nabion
 // config.nabion
@@ -191,7 +194,7 @@ print(try nabion::to_str(cfg));
 - `Dict` / `Set` are written in insertion order, as they iterate (2.9).
 - `[T; 0]` cannot be read.
 - Tuples are limited to 6 elements.
-- A dict whose first key is `none` cannot be read (3.8.1).
+- The toolchain's reader does not take a dict whose first key is `none` (3.8.1).
 
 ## 3.8.6. Comparison with other formats
 
