@@ -163,6 +163,72 @@ pub fn from_value<T: FromNabion>(v: Value) throws (NabionError) -> T;
 
 The code `@derive` generates for `#[derive(Nabion)]` calls `Fields`, `struct_args`, `variant_of`, `variant_args`, `unknown_variant` and `from_value_at`. They are `pub(pkg)`: names a template writes are checked in the template's module ([refs-lang 6.9.9](../../refs-lang/006-meta-system/609-template-tokens.md#names-in-an-expansion)), so the derive works in any package, and a direct use outside `std` is an error. The reader and writer are private to the standard library.
 
+### Reading and writing a part at a time
+
+`from_str` and `to_str` hold the whole text and value. `Reader` and `Writer` take the memory of a document's largest part: a list of a million rows needs one row's.
+
+```nabi
+pub fn from_reader<T: FromNabion, R: Read>(ref r: R) throws (NabionError) -> T;
+pub fn to_writer<T: ToNabion, W: Write>(ref w: W, x: T) throws (NabionError);
+
+#[non_exhaustive]
+pub enum Group { List, Tuple, Dict, Struct(str | none), Variant(str) }
+
+pub struct Reader<R> { .. }                                   // + Debug; Close if R is
+impl<R: Read> Reader<R> {
+    pub fn new(r: R) -> Reader<R>;
+    pub fn set_max_value(ref self, bytes: usize);
+    pub fn depth(self) -> usize;
+    pub fn position(self) -> (u32, u32);
+    pub fn enter(ref self) throws (NabionError) -> Group;
+    pub fn more(ref self) throws (NabionError) -> bool;
+    pub fn field(ref self) throws (NabionError) -> str | none;
+    pub fn key<K: FromNabion>(ref self) throws (NabionError) -> K | none;
+    pub fn read<T: FromNabion>(ref self) throws (NabionError) -> T;
+    pub fn items<T: FromNabion>(ref self) -> Items<T, R>;     // a TryIterator over T
+    pub fn skip(ref self) throws (NabionError);
+    pub fn leave(ref self) throws (NabionError);
+    pub fn finish(ref self) throws (NabionError);
+    pub fn into_inner(self) -> R;
+}
+
+pub struct Writer<W> { .. }                                   // + Debug; Close if W is
+impl<W: Write> Writer<W> {
+    pub fn new(w: W) -> Writer<W>;
+    pub fn write<T: ToNabion>(ref self, x: T) throws (NabionError);
+    pub fn list(ref self) throws (NabionError);
+    pub fn dict(ref self) throws (NabionError);
+    pub fn structure(ref self, name: str = "") throws (NabionError);
+    pub fn variant(ref self, path: str) throws (NabionError);
+    pub fn field(ref self, name: str) throws (NabionError);
+    pub fn key<K: ToNabion>(ref self, k: K) throws (NabionError);
+    pub fn end(ref self) throws (NabionError);
+    pub fn finish(ref self) throws (NabionError);
+    pub fn into_inner(self) -> W;
+}
+```
+
+```nabi
+using r = nabion::Reader::new(try fs::open("table.nabion"));
+_ = try r.enter();                                 // Table { version: 1, rows: [ .. ] }
+while let name: str = try r.field() {
+    if name != "rows" { continue; }                // passed unread
+    try for row in r.items::<Row>() { add(row); }
+}
+try r.leave();
+try r.finish();
+```
+
+- `Reader` and `Writer` own their stream, read and write it in chunks, and close it with themselves, as `io::BufReader` and `io::BufWriter` do. A `str` is read through `io::Cursor::new(s)`. `from_reader` and `to_writer` borrow the stream and take a document whole.
+- `enter` goes into the group that comes next and says which it is; `E::V(..)`, `E::V { .. }` and `Name(..)` are a `Variant`. `more` goes to the next item of a list or tuple and the next positional value of a variant, `field` to the next field, `key` to the next dict key. Then `read` reads the value whole or `skip` passes it; one left alone is skipped. `leave` passes what is left of the group and goes out of it. `finish` is an error if anything but comments follows.
+- `items` enters the list that comes next, reads each item, and leaves it after the last. It is a scoped view of the reader ([2.23.1](../200-core/223-io.md#2231-read)); a loop that ends early is still in the list.
+- What is skipped is only checked for its brackets, quotes and comments.
+- Errors have the `line:col` and path of the whole document. After a decode error (NABION, but not a `T`) reading goes on with the next item.
+- `set_max_value` limits the text one `read` takes, for documents from others. There is no limit unless it is set.
+- `Writer` writes the canonical form, but a group opened with `list`, `dict`, `structure` or `variant` has a line for each item even when it would fit in one; an empty one is `[]`, `{}` or `Name {}`. A name that is not one, a float without a NABION form and nesting past the limit are errors.
+- `NabionError::io_kind(self) -> IoErrorKind | none` is the kind of the I/O error when the stream failed, and `none` when the document is wrong.
+- A call out of order (`read` with no value next, `field` in a list, `end` with nothing open) is a mistake in the program and panics.
+
 ### `#[derive(Nabion)]`
 
 Implements both `ToNabion` and `FromNabion` for structs and enums (including generic ones).

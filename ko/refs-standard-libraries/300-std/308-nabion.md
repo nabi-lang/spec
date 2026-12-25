@@ -163,6 +163,72 @@ pub fn from_value<T: FromNabion>(v: Value) throws (NabionError) -> T;
 
 `#[derive(Nabion)]`에 대해 `@derive`가 생성하는 코드는 `Fields`, `struct_args`, `variant_of`, `variant_args`, `unknown_variant`, `from_value_at`을 부릅니다. 이들은 `pub(pkg)`입니다. 템플릿이 쓴 이름은 템플릿의 모듈에서 검사하므로([refs-lang 6.9.9](../../refs-lang/006-meta-system/609-template-tokens.md#확장-안의-이름)) derive는 어느 패키지에서나 동작하고, `std` 밖에서 직접 쓰면 에러입니다. 읽기와 쓰기 구현은 표준 라이브러리 밖에서 보이지 않습니다.
 
+### 조금씩 읽고 쓰기
+
+`from_str`과 `to_str`은 텍스트와 값 전체를 메모리에 둡니다. `Reader`와 `Writer`는 문서에서 가장 큰 부분만큼만 메모리를 씁니다. 행이 백만 개인 리스트도 한 행만큼이면 됩니다.
+
+```nabi
+pub fn from_reader<T: FromNabion, R: Read>(ref r: R) throws (NabionError) -> T;
+pub fn to_writer<T: ToNabion, W: Write>(ref w: W, x: T) throws (NabionError);
+
+#[non_exhaustive]
+pub enum Group { List, Tuple, Dict, Struct(str | none), Variant(str) }
+
+pub struct Reader<R> { .. }                                   // + Debug; Close if R is
+impl<R: Read> Reader<R> {
+    pub fn new(r: R) -> Reader<R>;
+    pub fn set_max_value(ref self, bytes: usize);
+    pub fn depth(self) -> usize;
+    pub fn position(self) -> (u32, u32);
+    pub fn enter(ref self) throws (NabionError) -> Group;
+    pub fn more(ref self) throws (NabionError) -> bool;
+    pub fn field(ref self) throws (NabionError) -> str | none;
+    pub fn key<K: FromNabion>(ref self) throws (NabionError) -> K | none;
+    pub fn read<T: FromNabion>(ref self) throws (NabionError) -> T;
+    pub fn items<T: FromNabion>(ref self) -> Items<T, R>;     // a TryIterator over T
+    pub fn skip(ref self) throws (NabionError);
+    pub fn leave(ref self) throws (NabionError);
+    pub fn finish(ref self) throws (NabionError);
+    pub fn into_inner(self) -> R;
+}
+
+pub struct Writer<W> { .. }                                   // + Debug; Close if W is
+impl<W: Write> Writer<W> {
+    pub fn new(w: W) -> Writer<W>;
+    pub fn write<T: ToNabion>(ref self, x: T) throws (NabionError);
+    pub fn list(ref self) throws (NabionError);
+    pub fn dict(ref self) throws (NabionError);
+    pub fn structure(ref self, name: str = "") throws (NabionError);
+    pub fn variant(ref self, path: str) throws (NabionError);
+    pub fn field(ref self, name: str) throws (NabionError);
+    pub fn key<K: ToNabion>(ref self, k: K) throws (NabionError);
+    pub fn end(ref self) throws (NabionError);
+    pub fn finish(ref self) throws (NabionError);
+    pub fn into_inner(self) -> W;
+}
+```
+
+```nabi
+using r = nabion::Reader::new(try fs::open("table.nabion"));
+_ = try r.enter();                                 // Table { version: 1, rows: [ .. ] }
+while let name: str = try r.field() {
+    if name != "rows" { continue; }                // passed unread
+    try for row in r.items::<Row>() { add(row); }
+}
+try r.leave();
+try r.finish();
+```
+
+- `Reader`와 `Writer`는 `io::BufReader`, `io::BufWriter`처럼 스트림을 소유하고, 덩어리로 읽고 쓰며, 자신과 함께 닫습니다. `str`은 `io::Cursor::new(s)`로 읽습니다. `from_reader`와 `to_writer`는 스트림을 빌려 문서 하나를 통째로 다룹니다.
+- `enter`는 다음에 오는 묶음으로 들어가고 그 종류를 알려 줍니다. `E::V(..)`, `E::V { .. }`, `Name(..)`는 `Variant`입니다. `more`는 리스트나 튜플의 다음 항목과 variant의 다음 위치 값으로, `field`는 다음 필드로, `key`는 dict의 다음 키로 갑니다. 그다음 `read`로 값을 통째로 읽거나 `skip`으로 지나갑니다. 그냥 두면 건너뜁니다. `leave`는 묶음의 나머지를 지나 밖으로 나갑니다. `finish`는 뒤에 주석 말고 다른 것이 있으면 에러입니다.
+- `items`는 다음에 오는 리스트에 들어가 항목을 하나씩 읽고, 마지막 항목 뒤에 나옵니다. reader의 범위 있는 뷰이며([2.23.1](../200-core/223-io.md#2231-read)), 일찍 끝난 루프는 아직 리스트 안에 있습니다.
+- 건너뛴 부분은 괄호, 따옴표, 주석만 검사합니다.
+- 에러에는 문서 전체 기준의 `line:col`과 경로가 있습니다. 디코드 에러(NABION이지만 `T`가 아님) 뒤에는 다음 항목부터 계속 읽을 수 있습니다.
+- `set_max_value`는 `read` 한 번이 받는 텍스트 크기를 제한합니다. 남이 준 문서를 읽을 때 씁니다. 정하지 않으면 제한이 없습니다.
+- `Writer`는 정규 형식으로 쓰지만, `list`, `dict`, `structure`, `variant`로 연 묶음은 한 줄에 들어가더라도 항목마다 한 줄을 씁니다. 빈 묶음은 `[]`, `{}`, `Name {}`입니다. 이름이 될 수 없는 이름, NABION 표기가 없는 실수, 한도를 넘는 중첩은 에러입니다.
+- `NabionError::io_kind(self) -> IoErrorKind | none`은 스트림이 실패했을 때 그 I/O 에러의 종류이고, 문서가 잘못되었으면 `none`입니다.
+- 순서에 맞지 않는 호출(다음 값이 없는데 `read`, 리스트 안에서 `field`, 열린 것이 없는데 `end`)은 프로그램의 잘못이며 panic입니다.
+
 ### `#[derive(Nabion)]`
 
 struct와 enum(제네릭 포함)에 `ToNabion`과 `FromNabion`을 함께 구현합니다.
