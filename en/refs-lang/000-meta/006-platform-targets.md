@@ -29,7 +29,7 @@ This group covers the major architectures of Linux, macOS and Windows, including
 | `powerpc64le-unknown-linux-gnu` | IBM Power, little-endian             |
 | `s390x-unknown-linux-gnu`       | IBM Z; big-endian                    |
 
-These three are tested under qemu-user only (see Testing below), not yet on the hardware they are for. A build for one of them (`build`, `run`, `test` or `bench`, of `nabic` or `nabi`) prints one note, `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``, where `<what>` is `64-bit RISC-V Linux`, `64-bit POWER Linux` or `IBM Z Linux`. `-q` leaves it out; `check` and `--print` do not print it.
+`powerpc64le-unknown-linux-gnu` and `s390x-unknown-linux-gnu` are tested under qemu-user only (see Testing below), not yet on the hardware they are for. A build for one of them (`build`, `run`, `test` or `bench`, of `nabic` or `nabi`) prints one note, `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``, where `<what>` is `64-bit POWER Linux` or `IBM Z Linux`. `-q` leaves it out; `check` and `--print` do not print it.
 
 ### WebAssembly
 
@@ -98,11 +98,12 @@ CI builds and tests the supported targets as the table below shows. The levels a
 | `i686-pc-windows-msvc` | | | corpora at `-O0`, `-O2` and `-O2 -g` |
 | `i686-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` |
 | `armv7-unknown-linux-gnueabihf` | | | corpora at `-O0` and `-O2` under qemu-user |
-| `riscv64gc-unknown-linux-gnu`, `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` under qemu-user |
+| `riscv64gc-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` on riscv64 hardware, and under qemu-user |
+| `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` under qemu-user |
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | corpora at `-O0` and `-O2` under wasmtime and node |
 | `x86_64-unknown-freebsd` | | | corpora at `-O2` in a FreeBSD 14 virtual machine |
 
-A change merges only when the merge queue run passes. A failing nightly job opens an issue. The other 64-bit Linux targets are tested only in the nightly run, under qemu-user. The other combinations of target and opt level are run on the maintainers' own test machines before a release, not in CI; `armv7-unknown-linux-gnueabihf` and `armv7-unknown-linux-musleabihf` run there natively, at every level, on an arm64 machine whose CPU also runs 32-bit ARM code (Neoverse N1); `x86_64-linux-android` is tested only there, in the Android emulator, and `aarch64-apple-ios-sim` in the iOS simulator. `wasm32-unknown-unknown` runs its corpora at `-O0` and `-O2` there in Chromium, Firefox and WebKit too, each program in a dedicated Worker of a page. There, too, the WASI targets run on runtimes besides wasmtime, corpora at `-O0` and `-O2`: `wasm32-wasip2` under jco (the component transpiled to JavaScript, on Node.js), `wasm32-wasip1-threads` under WAMR's iwasm and under wasmer. A component's exports are called under jco too, and a case one of these runtimes cannot run (a bug or gap of the runtime) is skipped there.
+A change merges only when the merge queue run passes. A failing nightly job opens an issue. The other 64-bit Linux targets are tested only in the nightly run: `riscv64gc-unknown-linux-gnu` on hardware and under qemu-user, the others under qemu-user. The other combinations of target and opt level are run on the maintainers' own test machines before a release, not in CI; `armv7-unknown-linux-gnueabihf` and `armv7-unknown-linux-musleabihf` run there natively, at every level, on an arm64 machine whose CPU also runs 32-bit ARM code (Neoverse N1); `x86_64-linux-android` is tested only there, in the Android emulator, and `aarch64-apple-ios-sim` in the iOS simulator. `wasm32-unknown-unknown` runs its corpora at `-O0` and `-O2` there in Chromium, Firefox and WebKit too, each program in a dedicated Worker of a page. There, too, the WASI targets run on runtimes besides wasmtime, corpora at `-O0` and `-O2`: `wasm32-wasip2` under jco (the component transpiled to JavaScript, on Node.js), `wasm32-wasip1-threads` under WAMR's iwasm and under wasmer. A component's exports are called under jco too, and a case one of these runtimes cannot run (a bug or gap of the runtime) is skipped there.
 
 ## 0.6.2. In progress
 

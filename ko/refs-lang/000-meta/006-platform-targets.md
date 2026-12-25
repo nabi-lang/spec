@@ -29,7 +29,7 @@ Linux, macOS, Windows의 주요 아키텍처를 모두 다룹니다. 정적 바�
 | `powerpc64le-unknown-linux-gnu` | IBM Power, little-endian             |
 | `s390x-unknown-linux-gnu`       | IBM Z, big-endian                    |
 
-이 세 타깃은 qemu-user에서만 테스트했고(아래 테스트 참고), 대상 하드웨어에서는 아직 테스트하지 않았습니다. 이 가운데 하나로 빌드하면(`nabic`이나 `nabi`의 `build`, `run`, `test`, `bench`) 노트 한 줄 `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``를 출력합니다. `<what>`은 `64-bit RISC-V Linux`, `64-bit POWER Linux`, `IBM Z Linux` 가운데 하나입니다. `-q`에서는 이 줄을 생략하고, `check`와 `--print`는 출력하지 않습니다.
+`powerpc64le-unknown-linux-gnu`와 `s390x-unknown-linux-gnu`는 qemu-user에서만 테스트했고(아래 테스트 참고), 대상 하드웨어에서는 아직 테스트하지 않았습니다. 둘 가운데 하나로 빌드하면(`nabic`이나 `nabi`의 `build`, `run`, `test`, `bench`) 노트 한 줄 `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``를 출력합니다. `<what>`은 `64-bit POWER Linux`나 `IBM Z Linux`입니다. `-q`에서는 이 줄을 생략하고, `check`와 `--print`는 출력하지 않습니다.
 
 ### WebAssembly
 
@@ -98,11 +98,12 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | `i686-pc-windows-msvc` | | | 코퍼스 `-O0`, `-O2`, `-O2 -g` |
 | `i686-unknown-linux-gnu` | | | 코퍼스 `-O0`, `-O2` |
 | `armv7-unknown-linux-gnueabihf` | | | qemu-user에서 코퍼스 `-O0`, `-O2` |
-| `riscv64gc-unknown-linux-gnu`, `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | qemu-user에서 코퍼스 `-O0`, `-O2` |
+| `riscv64gc-unknown-linux-gnu` | | | riscv64 하드웨어와 qemu-user에서 코퍼스 `-O0`, `-O2` |
+| `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | qemu-user에서 코퍼스 `-O0`, `-O2` |
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | wasmtime과 node에서 코퍼스 `-O0`, `-O2` |
 | `x86_64-unknown-freebsd` | | | FreeBSD 14 가상 머신에서 코퍼스 `-O2` |
 
-변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 qemu-user로 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
+변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 테스트합니다. `riscv64gc-unknown-linux-gnu`는 하드웨어와 qemu-user에서, 나머지는 qemu-user에서 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
 
 ## 0.6.2. 진행 중
 
