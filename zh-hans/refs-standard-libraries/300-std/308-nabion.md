@@ -163,6 +163,72 @@ pub fn from_value<T: FromNabion>(v: Value) throws (NabionError) -> T;
 
 `@derive` 为 `#[derive(Nabion)]` 生成的代码调用 `Fields`、`struct_args`、`variant_of`、`variant_args`、`unknown_variant` 和 `from_value_at`。它们是 `pub(pkg)` 的：模板写出的名称在模板所在的模块中检查（[refs-lang 6.9.9](../../refs-lang/006-meta-system/609-template-tokens.md#展开中的名字)），所以 derive 在任何包中都能工作，而在 `std` 之外直接使用它们是错误。读取器和写入器是标准库私有的。
 
+### 分段读写
+
+`from_str` 和 `to_str` 会把整个文本和值放在内存中。`Reader` 和 `Writer` 只占用文档中最大一部分所需的内存：一百万行的列表只需要一行的内存。
+
+```nabi
+pub fn from_reader<T: FromNabion, R: Read>(ref r: R) throws (NabionError) -> T;
+pub fn to_writer<T: ToNabion, W: Write>(ref w: W, x: T) throws (NabionError);
+
+#[non_exhaustive]
+pub enum Group { List, Tuple, Dict, Struct(str | none), Variant(str) }
+
+pub struct Reader<R> { .. }                                   // + Debug; Close if R is
+impl<R: Read> Reader<R> {
+    pub fn new(r: R) -> Reader<R>;
+    pub fn set_max_value(ref self, bytes: usize);
+    pub fn depth(self) -> usize;
+    pub fn position(self) -> (u32, u32);
+    pub fn enter(ref self) throws (NabionError) -> Group;
+    pub fn more(ref self) throws (NabionError) -> bool;
+    pub fn field(ref self) throws (NabionError) -> str | none;
+    pub fn key<K: FromNabion>(ref self) throws (NabionError) -> K | none;
+    pub fn read<T: FromNabion>(ref self) throws (NabionError) -> T;
+    pub fn items<T: FromNabion>(ref self) -> Items<T, R>;     // a TryIterator over T
+    pub fn skip(ref self) throws (NabionError);
+    pub fn leave(ref self) throws (NabionError);
+    pub fn finish(ref self) throws (NabionError);
+    pub fn into_inner(self) -> R;
+}
+
+pub struct Writer<W> { .. }                                   // + Debug; Close if W is
+impl<W: Write> Writer<W> {
+    pub fn new(w: W) -> Writer<W>;
+    pub fn write<T: ToNabion>(ref self, x: T) throws (NabionError);
+    pub fn list(ref self) throws (NabionError);
+    pub fn dict(ref self) throws (NabionError);
+    pub fn structure(ref self, name: str = "") throws (NabionError);
+    pub fn variant(ref self, path: str) throws (NabionError);
+    pub fn field(ref self, name: str) throws (NabionError);
+    pub fn key<K: ToNabion>(ref self, k: K) throws (NabionError);
+    pub fn end(ref self) throws (NabionError);
+    pub fn finish(ref self) throws (NabionError);
+    pub fn into_inner(self) -> W;
+}
+```
+
+```nabi
+using r = nabion::Reader::new(try fs::open("table.nabion"));
+_ = try r.enter();                                 // Table { version: 1, rows: [ .. ] }
+while let name: str = try r.field() {
+    if name != "rows" { continue; }                // passed unread
+    try for row in r.items::<Row>() { add(row); }
+}
+try r.leave();
+try r.finish();
+```
+
+- `Reader` 和 `Writer` 与 `io::BufReader`、`io::BufWriter` 一样拥有自己的流，分块读写，并与自身一起关闭它。`str` 通过 `io::Cursor::new(s)` 读取。`from_reader` 和 `to_writer` 借用流，整体处理一个文档。
+- `enter` 进入接下来的组并说明其种类；`E::V(..)`、`E::V { .. }` 和 `Name(..)` 是 `Variant`。`more` 前进到列表或元组的下一项以及变体的下一个位置值，`field` 前进到下一个字段，`key` 前进到 dict 的下一个键。然后用 `read` 整体读取该值，或用 `skip` 跳过；不处理的值会被跳过。`leave` 跳过组中剩余的部分并离开该组。如果后面除注释外还有内容，`finish` 就是错误。
+- `items` 进入接下来的列表，逐项读取，并在最后一项之后离开。它是 reader 的作用域视图（[2.23.1](../200-core/223-io.md#2231-read)）；提前结束的循环仍在列表之中。
+- 被跳过的部分只检查括号、引号和注释。
+- 错误带有以整个文档为准的 `line:col` 和路径。发生解码错误（是 NABION，但不是 `T`）之后，可以从下一项继续读取。
+- `set_max_value` 限制一次 `read` 接受的文本大小，用于来自他人的文档。不设置则没有限制。
+- `Writer` 写出规范形式，但用 `list`、`dict`、`structure` 或 `variant` 打开的组即使能放进一行，也是每项一行；空组是 `[]`、`{}` 或 `Name {}`。不能作为名称的名称、没有 NABION 写法的浮点数，以及超过上限的嵌套都是错误。
+- `NabionError::io_kind(self) -> IoErrorKind | none` 在流失败时是该 I/O 错误的种类，文档本身有误时是 `none`。
+- 顺序不对的调用（没有下一个值时 `read`、在列表中 `field`、没有打开的组时 `end`）是程序的错误，会 panic。
+
 ### `#[derive(Nabion)]`
 
 为结构体和枚举（包括泛型的）同时实现 `ToNabion` 和 `FromNabion`。
