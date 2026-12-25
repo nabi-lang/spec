@@ -25,9 +25,12 @@ NABION 是 Nabi 表达式语法的一个子集。库用自己针对该子集的�
 - 不允许：裸标识符、运算符（只允许数字前的一元 `-`）、方法调用、`..`、块、f-string、Set 字面量（`{1, 2}`；Set 要写成列表）、`c'..'` 字面量、泛型路径（`List<i32>::..`），以及值之后剩余的词法单元。这些都是错误，错误会显示 `line:col`。
 - NaN 和无穷大没有 NABION 写法。输入中的 `nan` / `inf` 会作为裸标识符被拒绝。
 - NABION 浮点数是 `f64`。超出 `f64` 范围的浮点字面量（`1e999`）是错误，错误会写出范围：``float `1e999` is out of range (NABION floats are f64, up to about 1.8e308)``。`nabion::parse` 和工具链的读取器（`nabi.nabion`、`nabi.lock`、对 `.nabion` 文件运行 `nabi fmt`）遵循同一规则。
+- 值最多嵌套 256 层，最外层和最内层都计入。更深的文本是错误（`nesting too deep (limit 256)`），因此任何文档都不会耗尽栈。
+- `none`、`true` 和 `false` 是值，不是字段名：`{ true: 1 }` 是 dict，`P { true: 1 }` 是错误。
+- 文档中有多个错误时，报告最靠前的一个。
 
 > [!NOTE]
-> 已知限制：不支持第一个键为 `none` 的 dict（`{ none: 1 }`），因为读取器会把 `none:` 当作字段名，把花括号读成结构体。
+> 已知限制：工具链的读取器（对 `.nabion` 文件运行 `nabi fmt`）不接受第一个键为 `none` 的 dict（`{ none: 1 }`）。`std::nabion` 可以读取。
 
 ```nabion
 // config.nabion
@@ -191,7 +194,7 @@ print(try nabion::to_str(cfg));
 - `Dict` / `Set` 按插入顺序写出，与迭代顺序相同（2.9）。
 - 无法读取 `[T; 0]`。
 - 元组最多 6 个元素。
-- 无法读取第一个键为 `none` 的 dict（3.8.1）。
+- 工具链的读取器不接受第一个键为 `none` 的 dict（3.8.1）。
 
 ## 3.8.6. 与其他格式的比较
 

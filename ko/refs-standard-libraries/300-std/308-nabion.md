@@ -25,9 +25,12 @@ NABION은 Nabi 식 문법의 부분집합입니다. 라이브러리는 이 부�
 - 다음은 쓸 수 없습니다. 맨 식별자, 연산자(수 앞의 단항 `-`만 허용), 메서드 호출, `..`, 블록, f-string, Set 리터럴(`{1, 2}`, Set은 리스트로 적음), `c'..'` 리터럴, 제네릭 경로(`List<i32>::..`), 값 뒤에 남은 토큰입니다. 모두 `line:col`을 보여 주는 에러입니다.
 - NaN과 무한대는 NABION 표기가 없습니다. 입력의 `nan` / `inf`는 맨 식별자로 거부됩니다.
 - NABION 실수는 `f64`입니다. `f64` 범위 밖의 실수 리터럴(`1e999`)은 범위를 알려 주는 에러입니다: ``float `1e999` is out of range (NABION floats are f64, up to about 1.8e308)``. `nabion::parse`와 toolchain의 읽기(`nabi.nabion`, `nabi.lock`, `.nabion` 파일에 대한 `nabi fmt`)가 같은 규칙을 따릅니다.
+- 값은 가장 바깥과 가장 안쪽을 포함해 256단계까지 중첩할 수 있습니다. 더 깊은 텍스트는 에러(`nesting too deep (limit 256)`)이므로, 어떤 문서도 스택을 바닥낼 수 없습니다.
+- `none`, `true`, `false`는 값이며 필드 이름이 아닙니다. `{ true: 1 }`은 dict이고 `P { true: 1 }`은 에러입니다.
+- 문서에 에러가 여럿이면 가장 앞의 것을 알려 줍니다.
 
 > [!NOTE]
-> 알려진 한계: 첫 키가 `none`인 dict(`{ none: 1 }`)는 지원하지 않습니다. 읽는 쪽이 `none:`을 필드 이름으로 받아 중괄호를 struct로 읽기 때문입니다.
+> 알려진 한계: toolchain의 읽기(`.nabion` 파일에 대한 `nabi fmt`)는 첫 키가 `none`인 dict(`{ none: 1 }`)를 받지 않습니다. `std::nabion`은 읽습니다.
 
 ```nabion
 // config.nabion
@@ -191,7 +194,7 @@ print(try nabion::to_str(cfg));
 - `Dict` / `Set`은 순회하는 순서대로, 곧 삽입 순서로 씁니다(2.9).
 - `[T; 0]`은 읽을 수 없습니다.
 - 튜플은 원소 6개까지입니다.
-- 첫 키가 `none`인 dict는 읽을 수 없습니다(3.8.1).
+- toolchain의 읽기는 첫 키가 `none`인 dict를 받지 않습니다(3.8.1).
 
 ## 3.8.6. 다른 형식과 비교
 
