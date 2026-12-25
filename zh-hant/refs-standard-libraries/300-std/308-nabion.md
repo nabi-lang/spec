@@ -226,6 +226,7 @@ try r.finish();
 - 錯誤帶有以整份文件為準的 `line:col` 與路徑。發生解碼錯誤（是 NABION，但不是 `T`）之後，可以從下一項繼續讀取。
 - `set_max_value` 限制一次 `read` 接受的文字大小，用於來自他人的文件。不設定則沒有限制。
 - `Writer` 寫出正規形式，但以 `list`、`dict`、`structure` 或 `variant` 開啟的群組即使能放進一行，也是每項一行；空群組是 `[]`、`{}` 或 `Name {}`。不能作為名稱的名稱、沒有 NABION 表示法的浮點數，以及超過上限的巢狀都是錯誤。
+- 對於 `AsyncRead` 或 `AsyncWrite` 的串流，需要等待串流的方法有 `_async` 形式：`Reader` 有 `enter_async`、`more_async`、`field_async`、`key_async`、`read_async`、`skip_async`、`leave_async`、`finish_async` 與 `items_async`（一個 `TryStream`：`try for await row in r.items_async::<Row>()`），`Writer` 有 `write_async`、`end_async` 與 `finish_async`，它的其他方法從不等待。`from_reader_async` 與 `to_writer_async` 整體處理一份文件。如果捨棄 `Reader` 的 `_async` 呼叫回傳的 future，該呼叫就等於沒有發生，可以重新呼叫；`skip_async` 可能已經略過了一部分，此時只能以 `skip` 或 `leave` 繼續。
 - `NabionError::io_kind(self) -> IoErrorKind | none` 在串流失敗時是該 I/O 錯誤的種類，文件本身有誤時是 `none`。
 - 順序不對的呼叫（沒有下一個值時 `read`、在串列中 `field`、沒有開啟的群組時 `end`）是程式的錯誤，會 panic。
 
@@ -242,7 +243,35 @@ try r.finish();
 | 元組變體        | `E::V(a)`              |
 | 具名變體        | `E::V { f: v }`        |
 
-缺少的欄位使用該欄位的 `= default`（3.8.3）。型別上的 `#[nabion(deny_unknown_fields)]` 讓型別沒有的欄位成為錯誤（3.8.3）；`#[nabion(..)]` 不接受其他鍵，拼錯的鍵是列出有效鍵的錯誤。衍生是以元語彙單元 `@Self.name`、`@Self.is_unit` / `is_tuple` / `is_named`、`@field.has_default` / `@field.default`、`@Self.has_derive_key` 建構的（[refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)）。
+缺少的欄位使用該欄位的 `= default`（3.8.3）。`#[nabion(..)]` 接受以下的鍵，以逗號分隔；拼錯的鍵或寫錯位置的鍵是列出有效鍵的錯誤。
+
+| 位置             | 鍵                    | 意義 |
+|------------------|-----------------------|------|
+| 型別、變體、欄位 | `rename = "x"`        | 寫成 `x`，讀取時也以 `x` 取代原本的名稱 |
+| 變體、欄位       | `alias = "x"`         | 也可以讀成 `x`，方便格式更改名稱 |
+| 欄位             | `skip`                | 不寫出，讀取時也不是格式的欄位：其值是 `= default`，或其型別的 `Default` |
+| 欄位             | `omit_none`           | 為 `none` 時不寫入文字 |
+| 型別             | `deny_unknown_fields` | 型別沒有的欄位是錯誤（3.8.3） |
+
+```nabi
+#[derive(Nabion)]
+#[nabion(rename = "Service")]
+struct Config {
+    #[nabion(rename = "maxRetries", alias = "retries")]
+    max_retries: i32 = 3;
+    #[nabion(omit_none)]
+    proxy: str | none;
+    #[nabion(skip)]
+    cache: List<i32>;
+}
+// Service { maxRetries: 3 }
+```
+
+- 錯誤以文字中的名稱指稱欄位或變體。同時以名稱與別名給出的欄位算是給出兩次。
+- 如果 `rename` 不能作為名稱（`"content-type"`），`to_str` 會擲出錯誤：這樣的文字無法讀回。
+- 這些鍵屬於衍生：`to_value_any` 與 `from_value_any` 依據型別的描述，使用其原本的名稱。
+
+衍生是以元語彙單元 `@Self.name`、`@Self.is_unit` / `is_tuple` / `is_named`、`@field.has_default` / `@field.default`、`@Self.derive_key`、`@variant.derive_key` 與 `@derive_attr` 建構的（[refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)）。
 
 ```nabi
 #[derive(Nabion)]

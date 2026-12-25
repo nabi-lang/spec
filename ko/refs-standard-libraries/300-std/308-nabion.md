@@ -226,6 +226,7 @@ try r.finish();
 - 에러에는 문서 전체 기준의 `line:col`과 경로가 있습니다. 디코드 에러(NABION이지만 `T`가 아님) 뒤에는 다음 항목부터 계속 읽을 수 있습니다.
 - `set_max_value`는 `read` 한 번이 받는 텍스트 크기를 제한합니다. 남이 준 문서를 읽을 때 씁니다. 정하지 않으면 제한이 없습니다.
 - `Writer`는 정규 형식으로 쓰지만, `list`, `dict`, `structure`, `variant`로 연 묶음은 한 줄에 들어가더라도 항목마다 한 줄을 씁니다. 빈 묶음은 `[]`, `{}`, `Name {}`입니다. 이름이 될 수 없는 이름, NABION 표기가 없는 실수, 한도를 넘는 중첩은 에러입니다.
+- 스트림이 `AsyncRead`나 `AsyncWrite`이면, 스트림을 기다리는 메서드에 `_async` 형태가 있습니다. `Reader`에는 `enter_async`, `more_async`, `field_async`, `key_async`, `read_async`, `skip_async`, `leave_async`, `finish_async`, `items_async`(`TryStream`: `try for await row in r.items_async::<Row>()`)가 있고, `Writer`에는 `write_async`, `end_async`, `finish_async`가 있습니다. `Writer`의 다른 메서드는 기다리지 않습니다. `from_reader_async`와 `to_writer_async`는 문서 하나를 통째로 다룹니다. `Reader`의 `_async` 호출이 돌려준 future를 버리면 그 호출은 없었던 것이므로 다시 불러도 됩니다. `skip_async`는 일부를 지나갔을 수 있으며, 거기서는 `skip`이나 `leave`로만 이어 갈 수 있습니다.
 - `NabionError::io_kind(self) -> IoErrorKind | none`은 스트림이 실패했을 때 그 I/O 에러의 종류이고, 문서가 잘못되었으면 `none`입니다.
 - 순서에 맞지 않는 호출(다음 값이 없는데 `read`, 리스트 안에서 `field`, 열린 것이 없는데 `end`)은 프로그램의 잘못이며 panic입니다.
 
@@ -242,7 +243,35 @@ struct와 enum(제네릭 포함)에 `ToNabion`과 `FromNabion`을 함께 구현�
 | 튜플 변형            | `E::V(a)`              |
 | 이름 있는 변형       | `E::V { f: v }`        |
 
-필드의 `= default`은 빠진 필드에 쓰입니다(3.8.3). 타입에 `#[nabion(deny_unknown_fields)]`를 붙이면 타입에 없는 필드가 에러입니다(3.8.3). `#[nabion(..)]`은 다른 키를 받지 않으며, 철자가 틀린 키는 유효한 키를 알려 주는 에러입니다. derive는 메타 토큰 `@Self.name`, `@Self.is_unit` / `is_tuple` / `is_named`, `@field.has_default` / `@field.default`, `@Self.has_derive_key`로 구현합니다([refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)).
+필드의 `= default`은 빠진 필드에 쓰입니다(3.8.3). `#[nabion(..)]`은 다음 키를 쉼표로 나누어 받습니다. 철자가 틀리거나 자리가 잘못된 키는 유효한 키를 알려 주는 에러입니다.
+
+| 붙이는 곳        | 키                    | 뜻 |
+|------------------|-----------------------|----|
+| 타입, 변형, 필드 | `rename = "x"`        | `x`로 쓰고, 원래 이름 대신 `x`로 읽습니다 |
+| 변형, 필드       | `alias = "x"`         | `x`로도 읽습니다. 형식의 이름을 바꿀 때 씁니다 |
+| 필드             | `skip`                | 쓰지 않고, 읽을 때도 형식의 필드가 아닙니다. 값은 `= default`이거나 타입의 `Default`입니다 |
+| 필드             | `omit_none`           | `none`이면 텍스트에서 뺍니다 |
+| 타입             | `deny_unknown_fields` | 타입에 없는 필드는 에러입니다(3.8.3) |
+
+```nabi
+#[derive(Nabion)]
+#[nabion(rename = "Service")]
+struct Config {
+    #[nabion(rename = "maxRetries", alias = "retries")]
+    max_retries: i32 = 3;
+    #[nabion(omit_none)]
+    proxy: str | none;
+    #[nabion(skip)]
+    cache: List<i32>;
+}
+// Service { maxRetries: 3 }
+```
+
+- 에러는 필드와 변형을 텍스트에 적힌 이름으로 부릅니다. 이름과 별칭으로 모두 준 필드는 두 번 준 것입니다.
+- 이름이 될 수 없는 `rename`(`"content-type"`)이 있으면 `to_str`이 에러를 던집니다. 다시 읽을 수 없는 텍스트이기 때문입니다.
+- 이 키들은 derive의 것입니다. `to_value_any`와 `from_value_any`는 타입의 설명을 따르므로 원래 이름을 씁니다.
+
+derive는 메타 토큰 `@Self.name`, `@Self.is_unit` / `is_tuple` / `is_named`, `@field.has_default` / `@field.default`, `@Self.derive_key`, `@variant.derive_key`, `@derive_attr`로 구현합니다([refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)).
 
 ```nabi
 #[derive(Nabion)]
