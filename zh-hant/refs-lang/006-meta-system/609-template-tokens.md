@@ -48,6 +48,8 @@ template_token  ::= "@" identifier
 | `@has_derive_attr(a)`、`@derive_attr(a)`                 | 欄位的 derive 屬性（布林值 / 引數）                    | 6.9.6 |
 | `@has_derive_attr(a, k)`、`@derive_attr(a, k)`           | 欄位 `#[a(..)]` 的鍵 `k`（布林值 / 值）                | 6.9.6 |
 | `@Self.has_derive_key(k)`                                | 型別的 `#[attr(..)]` 列出了鍵 `k`（布林值）            | 6.9.6 |
+| `@Self.derive_key(k)`                                    | 該鍵的值                                               | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | 對目前變體自己的 `#[attr(..)]` 的相同操作              | 6.9.6 |
 | `@item`、`@item.name` / `.params` / `.return_type` / `.body` | 所附加的項目及其各部分（僅限屬性）                 | 6.9.7 |
 | `@attribute`                                             | 使用處的屬性引數（僅限屬性）                           | 6.9.7 |
 | `<name token>.as_str()`                                  | 名稱的字串字面值                                       | 6.9.3 |
@@ -359,6 +361,27 @@ struct Opts {
     }
 }
 ```
+
+### `@Self.derive_key(k)`、`@variant.has_derive_key(k)`、`@variant.derive_key(k)`
+
+`@Self.derive_key(k)` 是型別自己的 `#[attr(..)]` 中寫在 `k =` 之後的值，是使用處的語彙單元（單獨的 `k` 為 `true`）。`@variant.has_derive_key(k)` 與 `@variant.derive_key(k)` 在 `@for_variants` 內以相同方式讀取目前變體自己的 `#[attr(..)]`。對沒有 `k` 的對象使用 `derive_key` 是錯誤，錯誤會提示以同名的 `has_derive_key` 加以保護。
+
+```nabi
+#[impl_derive_attribute(Doc, info(about, title))] pub @derive {
+    impl Doc for @Self {
+        fn doc() -> str {
+            let out = "";
+            @apply_if(@Self.has_derive_key(title)) { out += @Self.derive_key(title); }
+            @for_variants {
+                @apply_if(@variant.has_derive_key(about)) { out += @variant.derive_key(about); }
+            }
+            out
+        }
+    }
+}
+```
+
+宣告的鍵只能寫在範本讀取它的位置：以 `@Self.derive_key(k)` 或 `@Self.has_derive_key(k)` 讀取時寫在型別上，以 `@variant` 的語彙單元讀取時寫在變體上，以 `@derive_attr(attr, k)` / `@has_derive_attr(attr, k)` 讀取時寫在欄位上。寫在別處是錯誤（`` `skip` is for a field, not a type ``）。範本沒有在任何地方讀取的鍵可以寫在任意位置。
 
 ## 6.9.7. 屬性專用的記號
 

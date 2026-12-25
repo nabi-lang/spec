@@ -226,6 +226,7 @@ try r.finish();
 - Errors have the `line:col` and path of the whole document. After a decode error (NABION, but not a `T`) reading goes on with the next item.
 - `set_max_value` limits the text one `read` takes, for documents from others. There is no limit unless it is set.
 - `Writer` writes the canonical form, but a group opened with `list`, `dict`, `structure` or `variant` has a line for each item even when it would fit in one; an empty one is `[]`, `{}` or `Name {}`. A name that is not one, a float without a NABION form and nesting past the limit are errors.
+- Over a stream that is `AsyncRead` or `AsyncWrite`, what waits for it has an `_async` form: `enter_async`, `more_async`, `field_async`, `key_async`, `read_async`, `skip_async`, `leave_async`, `finish_async` and `items_async` (a `TryStream`: `try for await row in r.items_async::<Row>()`) of `Reader`, and `write_async`, `end_async` and `finish_async` of `Writer`, whose other methods never wait. `from_reader_async` and `to_writer_async` take a document whole. After a call of `Reader` fails for the stream it may be made again, and goes on from where it was; a failed `skip` may have got part of the way, and only `skip` or `leave` goes on from there.
 - `NabionError::io_kind(self) -> IoErrorKind | none` is the kind of the I/O error when the stream failed, and `none` when the document is wrong.
 - A call out of order (`read` with no value next, `field` in a list, `end` with nothing open) is a mistake in the program and panics.
 
@@ -242,7 +243,35 @@ Implements both `ToNabion` and `FromNabion` for structs and enums (including gen
 | Tuple variant        | `E::V(a)`              |
 | Named variant        | `E::V { f: v }`        |
 
-A field's `= default` is used for missing fields (3.8.3). `#[nabion(deny_unknown_fields)]` on the type makes a field it does not have an error (3.8.3); `#[nabion(..)]` takes no other key, and a misspelled one is an error naming the valid keys. The derive is built with the meta tokens `@Self.name`, `@Self.is_unit` / `is_tuple` / `is_named`, `@field.has_default` / `@field.default`, `@Self.has_derive_key` ([refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)).
+A field's `= default` is used for missing fields (3.8.3). `#[nabion(..)]` takes these keys, separated by commas; a misspelled one, or one in the wrong place, is an error naming the valid keys.
+
+| On                   | Key                   | Meaning |
+|----------------------|-----------------------|---------|
+| type, variant, field | `rename = "x"`        | It is written as `x`, and read as `x` in place of its own name |
+| variant, field       | `alias = "x"`         | It is read as `x` too, so that a format can change a name |
+| field                | `skip`                | It is not written, and not a field of the format when read: it is its `= default`, or its type's `Default` |
+| field                | `omit_none`           | It is left out of the text when it is `none` |
+| type                 | `deny_unknown_fields` | A field the type does not have is an error (3.8.3) |
+
+```nabi
+#[derive(Nabion)]
+#[nabion(rename = "Service")]
+struct Config {
+    #[nabion(rename = "maxRetries", alias = "retries")]
+    max_retries: i32 = 3;
+    #[nabion(omit_none)]
+    proxy: str | none;
+    #[nabion(skip)]
+    cache: List<i32>;
+}
+// Service { maxRetries: 3 }
+```
+
+- Errors name a field or variant as the text does. A field given by its name and its alias is given twice.
+- A `rename` that is not a name (`"content-type"`) makes `to_str` throw: the text would not read back.
+- The keys are the derive's: `to_value_any` and `from_value_any` go by the type's description and use its own names.
+
+The derive is built with the meta tokens `@Self.name`, `@Self.is_unit` / `is_tuple` / `is_named`, `@field.has_default` / `@field.default`, `@Self.derive_key`, `@variant.derive_key` and `@derive_attr` ([refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)).
 
 ```nabi
 #[derive(Nabion)]

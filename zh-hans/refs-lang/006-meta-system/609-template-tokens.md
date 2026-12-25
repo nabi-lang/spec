@@ -48,6 +48,8 @@ template_token  ::= "@" identifier
 | `@has_derive_attr(a)`、`@derive_attr(a)`                 | 字段的 derive 属性（布尔值 / 参数）                    | 6.9.6 |
 | `@has_derive_attr(a, k)`、`@derive_attr(a, k)`           | 字段 `#[a(..)]` 的键 `k`（布尔值 / 值）                | 6.9.6 |
 | `@Self.has_derive_key(k)`                                | 类型的 `#[attr(..)]` 中是否列出了键 `k`（布尔值）      | 6.9.6 |
+| `@Self.derive_key(k)`                                    | 该键的值                                               | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | 对当前变体自身的 `#[attr(..)]` 的相同操作              | 6.9.6 |
 | `@item`、`@item.name` / `.params` / `.return_type` / `.body` | 所附加的项及其各部分（仅用于属性）                 | 6.9.7 |
 | `@attribute`                                             | 使用处的属性参数（仅用于属性）                         | 6.9.7 |
 | `<name token>.as_str()`                                  | 该名字的字符串字面量                                   | 6.9.3 |
@@ -359,6 +361,27 @@ struct Opts {
     }
 }
 ```
+
+### `@Self.derive_key(k)`、`@variant.has_derive_key(k)`、`@variant.derive_key(k)`
+
+`@Self.derive_key(k)` 是类型自身的 `#[attr(..)]` 中写在 `k =` 之后的值，是使用处的词法单元（单独的 `k` 为 `true`）。`@variant.has_derive_key(k)` 和 `@variant.derive_key(k)` 在 `@for_variants` 内以同样的方式读取当前变体自身的 `#[attr(..)]`。对没有 `k` 的对象使用 `derive_key` 是错误，错误会提示用同名的 `has_derive_key` 加以保护。
+
+```nabi
+#[impl_derive_attribute(Doc, info(about, title))] pub @derive {
+    impl Doc for @Self {
+        fn doc() -> str {
+            let out = "";
+            @apply_if(@Self.has_derive_key(title)) { out += @Self.derive_key(title); }
+            @for_variants {
+                @apply_if(@variant.has_derive_key(about)) { out += @variant.derive_key(about); }
+            }
+            out
+        }
+    }
+}
+```
+
+声明的键只能写在模板读取它的位置：用 `@Self.derive_key(k)` 或 `@Self.has_derive_key(k)` 读取时写在类型上，用 `@variant` 的记号读取时写在变体上，用 `@derive_attr(attr, k)` / `@has_derive_attr(attr, k)` 读取时写在字段上。写在别处是错误（`` `skip` is for a field, not a type ``）。模板没有在任何地方读取的键可以写在任意位置。
 
 ## 6.9.7. 仅用于属性的记号
 

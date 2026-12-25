@@ -226,6 +226,7 @@ try r.finish();
 - 错误带有以整个文档为准的 `line:col` 和路径。发生解码错误（是 NABION，但不是 `T`）之后，可以从下一项继续读取。
 - `set_max_value` 限制一次 `read` 接受的文本大小，用于来自他人的文档。不设置则没有限制。
 - `Writer` 写出规范形式，但用 `list`、`dict`、`structure` 或 `variant` 打开的组即使能放进一行，也是每项一行；空组是 `[]`、`{}` 或 `Name {}`。不能作为名称的名称、没有 NABION 写法的浮点数，以及超过上限的嵌套都是错误。
+- 对于 `AsyncRead` 或 `AsyncWrite` 的流，需要等待流的方法有 `_async` 形式：`Reader` 有 `enter_async`、`more_async`、`field_async`、`key_async`、`read_async`、`skip_async`、`leave_async`、`finish_async` 和 `items_async`（一个 `TryStream`：`try for await row in r.items_async::<Row>()`），`Writer` 有 `write_async`、`end_async` 和 `finish_async`，它的其他方法从不等待。`from_reader_async` 和 `to_writer_async` 整体处理一个文档。因流而失败的 `Reader` 调用可以重新调用，并从原处继续；失败的 `skip` 可能已经跳过了一部分，此时只能用 `skip` 或 `leave` 继续。
 - `NabionError::io_kind(self) -> IoErrorKind | none` 在流失败时是该 I/O 错误的种类，文档本身有误时是 `none`。
 - 顺序不对的调用（没有下一个值时 `read`、在列表中 `field`、没有打开的组时 `end`）是程序的错误，会 panic。
 
@@ -242,7 +243,35 @@ try r.finish();
 | 元组变体             | `E::V(a)`              |
 | 具名变体             | `E::V { f: v }`        |
 
-字段的 `= default` 用于缺失的字段（3.8.3）。类型上的 `#[nabion(deny_unknown_fields)]` 使类型中没有的字段成为错误（3.8.3）；`#[nabion(..)]` 不接受其他键，拼错的键是错误，错误会列出有效的键。derive 用元记号 `@Self.name`、`@Self.is_unit` / `is_tuple` / `is_named`、`@field.has_default` / `@field.default`、`@Self.has_derive_key` 构建（[refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)）。
+字段的 `= default` 用于缺失的字段（3.8.3）。`#[nabion(..)]` 接受以下键，用逗号分隔；拼错的键或写错位置的键是错误，错误会列出有效的键。
+
+| 位置             | 键                    | 含义 |
+|------------------|-----------------------|------|
+| 类型、变体、字段 | `rename = "x"`        | 写作 `x`，读取时也用 `x` 代替原来的名称 |
+| 变体、字段       | `alias = "x"`         | 也可以读作 `x`，便于格式更改名称 |
+| 字段             | `skip`                | 不写出，读取时也不是格式的字段：其值是 `= default`，或其类型的 `Default` |
+| 字段             | `omit_none`           | 为 `none` 时不写入文本 |
+| 类型             | `deny_unknown_fields` | 类型中没有的字段是错误（3.8.3） |
+
+```nabi
+#[derive(Nabion)]
+#[nabion(rename = "Service")]
+struct Config {
+    #[nabion(rename = "maxRetries", alias = "retries")]
+    max_retries: i32 = 3;
+    #[nabion(omit_none)]
+    proxy: str | none;
+    #[nabion(skip)]
+    cache: List<i32>;
+}
+// Service { maxRetries: 3 }
+```
+
+- 错误使用文本中的名称来指代字段或变体。同时以名称和别名给出的字段算作给出两次。
+- 如果 `rename` 不能作为名称（`"content-type"`），`to_str` 会抛出错误：这样的文本无法读回。
+- 这些键属于 derive：`to_value_any` 和 `from_value_any` 依据类型的描述，使用其原来的名称。
+
+derive 用元记号 `@Self.name`、`@Self.is_unit` / `is_tuple` / `is_named`、`@field.has_default` / `@field.default`、`@Self.derive_key`、`@variant.derive_key` 和 `@derive_attr` 构建（[refs-lang 6.9](../../refs-lang/006-meta-system/609-template-tokens.md)）。
 
 ```nabi
 #[derive(Nabion)]

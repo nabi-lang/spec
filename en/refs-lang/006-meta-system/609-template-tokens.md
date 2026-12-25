@@ -48,6 +48,8 @@ Every template token starts with the `@` token ([punctuation and operator tokens
 | `@has_derive_attr(a)`, `@derive_attr(a)`                 | The field's derive attribute (boolean / argument)      | 6.9.6 |
 | `@has_derive_attr(a, k)`, `@derive_attr(a, k)`           | Key `k` of the field's `#[a(..)]` (boolean / value)    | 6.9.6 |
 | `@Self.has_derive_key(k)`                                | The type's `#[attr(..)]` lists key `k` (boolean)       | 6.9.6 |
+| `@Self.derive_key(k)`                                    | The value of that key                                  | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | The same for the current variant's own `#[attr(..)]`   | 6.9.6 |
 | `@item`, `@item.name` / `.params` / `.return_type` / `.body` | The item attached to and its parts (attribute only) | 6.9.7 |
 | `@attribute`                                             | The attribute arguments at the use site (attribute only) | 6.9.7 |
 | `<name token>.as_str()`                                  | String literal of the name                             | 6.9.3 |
@@ -359,6 +361,27 @@ Whether the type's own `#[attr(..)]` lists key `k`. `k` must be declared with `#
     }
 }
 ```
+
+### `@Self.derive_key(k)`, `@variant.has_derive_key(k)`, `@variant.derive_key(k)`
+
+`@Self.derive_key(k)` is the value written after `k =` in the type's own `#[attr(..)]`, as a use token (`true` for a bare `k`). `@variant.has_derive_key(k)` and `@variant.derive_key(k)` read the current variant's own `#[attr(..)]` in the same way, inside `@for_variants`. A `derive_key` of something that lacks `k` is an error that says to guard it with the `has_derive_key` of the same name.
+
+```nabi
+#[impl_derive_attribute(Doc, info(about, title))] pub @derive {
+    impl Doc for @Self {
+        fn doc() -> str {
+            let out = "";
+            @apply_if(@Self.has_derive_key(title)) { out += @Self.derive_key(title); }
+            @for_variants {
+                @apply_if(@variant.has_derive_key(about)) { out += @variant.derive_key(about); }
+            }
+            out
+        }
+    }
+}
+```
+
+A declared key goes where the template reads it: on the type if it reads `@Self.derive_key(k)` or `@Self.has_derive_key(k)`, on a variant for the `@variant` ones, on a field for `@derive_attr(attr, k)` / `@has_derive_attr(attr, k)`. Written elsewhere it is an error (`` `skip` is for a field, not a type ``). A key the template reads nowhere goes anywhere.
 
 ## 6.9.7. Attribute-only tokens
 

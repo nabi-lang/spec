@@ -48,6 +48,8 @@ template_token  ::= "@" identifier
 | `@has_derive_attr(a)`, `@derive_attr(a)`                 | 필드의 derive 속성 (부울 / 인자)            | 6.9.6 |
 | `@has_derive_attr(a, k)`, `@derive_attr(a, k)`           | 필드 `#[a(..)]`의 키 `k` (부울 / 값)        | 6.9.6 |
 | `@Self.has_derive_key(k)`                                | 타입의 `#[attr(..)]`에 키 `k`가 있는지 (부울) | 6.9.6 |
+| `@Self.derive_key(k)`                                    | 그 키의 값 | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | 현재 변형 자신의 `#[attr(..)]`에 대해 같은 것 | 6.9.6 |
 | `@item`, `@item.name` / `.params` / `.return_type` / `.body` | 부착 대상 항목과 그 부분 (속성 정의 전용) | 6.9.7 |
 | `@attribute`                                             | 사용처의 속성 인자 (속성 정의 전용)         | 6.9.7 |
 | `<name token>.as_str()`                                   | 이름의 문자열 리터럴                        | 6.9.3 |
@@ -359,6 +361,27 @@ struct Opts {
     }
 }
 ```
+
+### `@Self.derive_key(k)`, `@variant.has_derive_key(k)`, `@variant.derive_key(k)`
+
+`@Self.derive_key(k)`는 타입 자신의 `#[attr(..)]`에서 `k =` 뒤에 적은 값이며, 사용한 쪽의 토큰입니다(값 없는 `k`는 `true`). `@variant.has_derive_key(k)`와 `@variant.derive_key(k)`는 `@for_variants` 안에서 현재 변형 자신의 `#[attr(..)]`을 같은 방식으로 읽습니다. `k`가 없는 곳에 `derive_key`를 쓰면, 같은 이름의 `has_derive_key`로 감싸라고 알려 주는 에러입니다.
+
+```nabi
+#[impl_derive_attribute(Doc, info(about, title))] pub @derive {
+    impl Doc for @Self {
+        fn doc() -> str {
+            let out = "";
+            @apply_if(@Self.has_derive_key(title)) { out += @Self.derive_key(title); }
+            @for_variants {
+                @apply_if(@variant.has_derive_key(about)) { out += @variant.derive_key(about); }
+            }
+            out
+        }
+    }
+}
+```
+
+선언한 키는 템플릿이 읽는 곳에만 쓸 수 있습니다. `@Self.derive_key(k)`나 `@Self.has_derive_key(k)`로 읽으면 타입에, `@variant` 쪽 토큰으로 읽으면 변형에, `@derive_attr(attr, k)` / `@has_derive_attr(attr, k)`로 읽으면 필드에 씁니다. 다른 곳에 쓰면 에러입니다(`` `skip` is for a field, not a type ``). 템플릿이 어디서도 읽지 않는 키는 아무 데나 쓸 수 있습니다.
 
 ## 6.9.7. 속성 전용 토큰
 
