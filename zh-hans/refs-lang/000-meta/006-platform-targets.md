@@ -29,7 +29,7 @@ Nabi 可以从任何主机为下列内置目标，以及具有相同架构和目
 | `powerpc64le-unknown-linux-gnu` | IBM Power，小端                      |
 | `s390x-unknown-linux-gnu`       | IBM Z；大端                          |
 
-这三个目标只在 qemu-user 下测试过（见下文的测试），尚未在其所面向的硬件上测试。为其中之一构建时（`nabic` 或 `nabi` 的 `build`、`run`、`test` 或 `bench`）会输出一条提示 `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``，其中 `<what>` 是 `64-bit RISC-V Linux`、`64-bit POWER Linux` 或 `IBM Z Linux`。`-q` 不输出它；`check` 和 `--print` 也不输出它。
+`powerpc64le-unknown-linux-gnu` 和 `s390x-unknown-linux-gnu` 只在 qemu-user 下测试过（见下文的测试），尚未在其所面向的硬件上测试。为其中之一构建时（`nabic` 或 `nabi` 的 `build`、`run`、`test` 或 `bench`）会输出一条提示 `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``，其中 `<what>` 是 `64-bit POWER Linux` 或 `IBM Z Linux`。`-q` 不输出它；`check` 和 `--print` 也不输出它。
 
 ### WebAssembly
 
@@ -98,11 +98,12 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | `i686-pc-windows-msvc` | | | `-O0`、`-O2` 和 `-O2 -g` 下的测试语料 |
 | `i686-unknown-linux-gnu` | | | `-O0` 和 `-O2` 下的测试语料 |
 | `armv7-unknown-linux-gnueabihf` | | | 在 qemu-user 下，`-O0` 和 `-O2` 下的测试语料 |
-| `riscv64gc-unknown-linux-gnu`、`powerpc64le-unknown-linux-gnu`、`s390x-unknown-linux-gnu` | | | 在 qemu-user 下，`-O0` 和 `-O2` 下的测试语料 |
+| `riscv64gc-unknown-linux-gnu` | | | 在 riscv64 硬件上以及 qemu-user 下，`-O0` 和 `-O2` 下的测试语料 |
+| `powerpc64le-unknown-linux-gnu`、`s390x-unknown-linux-gnu` | | | 在 qemu-user 下，`-O0` 和 `-O2` 下的测试语料 |
 | `wasm32-wasip2`、`wasm32-wasip1-threads`、`wasm32-unknown-unknown` | | | 在 wasmtime 和 node 下，`-O0` 和 `-O2` 下的测试语料 |
 | `x86_64-unknown-freebsd` | | | 在 FreeBSD 14 虚拟机中，`-O2` 下的测试语料 |
 
-只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中于 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
+只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中测试：`riscv64gc-unknown-linux-gnu` 在硬件上和 qemu-user 下测试，其余的在 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
 
 ## 0.6.2. 进行中
 
