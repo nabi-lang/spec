@@ -71,11 +71,10 @@ Linux, macOS, Windows의 주요 아키텍처를 모두 다룹니다. 정적 바�
 
 | 타깃                    | 비고                                      |
 |-------------------------|-------------------------------------------|
+| `aarch64-linux-android` | Android arm64(기기), API 레벨 29 이상 |
 | `x86_64-linux-android`  | Android x86-64(에뮬레이터), API 레벨 29 이상 |
 
-`x86_64-linux-android`는 Android 10(API 레벨 29) 이상용 실행 파일과 공유 라이브러리(`--crate-type=cdylib`, `System.loadLibrary`가 읽는 것)를 빌드합니다. 이것을 앱으로 묶는 일은 Android 빌드가 맡습니다. 가장 낮은 레벨이 29인 까닭은 Android의 C 라이브러리인 bionic이 이 레벨부터 ELF thread-local storage를 실행하고, 런타임이 스레드마다의 상태를 거기에 두기 때문입니다. `ANDROID_PLATFORM=<n>`(또는 NDK의 빌드 도구가 받는 형태인 `android-<n>`)는 더 높은 레벨용으로 빌드합니다. 29보다 낮은 레벨은 에러이고, 에러는 `ANDROID_PLATFORM=29` 이상을 쓰라고 알립니다. 링크는 그 레벨의 C 런타임 오브젝트와 bionic 라이브러리를 Android NDK에서 가져옵니다. NDK는 toolchain에 들어 있지 않습니다. 찾는 순서는 `ANDROID_NDK_HOME`, 그다음 `ANDROID_NDK_ROOT`, 그다음 Android SDK(`ANDROID_HOME`, 그다음 `ANDROID_SDK_ROOT`, 그다음 Android Studio가 두는 곳)에서 가장 새 `ndk/<version>`입니다. NDK가 없으면 에러는 어디를 찾았는지와 `ANDROID_NDK_HOME`을 설정하라는 것을 알립니다. 그 레벨의 라이브러리가 없는 NDK는 에러이고, 에러는 NDK에 있는 레벨을 알립니다. `nabicc`는 bionic 헤더를 같은 NDK에서 가져옵니다([9.13.7](../009-tools/913-c-compiler.md#9137-헤더와-c-라이브러리)). `target_os`는 `"android"`이고 `target_env`는 없습니다. 커널은 Linux이므로 `std`가 `target_os = "linux"` 아래에 둔 것(`std::os::linux`, `open` 플래그 등)은 Android에도 있습니다. 실행 파일은 `/system/bin/linker64`용 PIE입니다. `x86_64-linux-android`는 x86_64 Android ABI인 `x86-64-v2`(SSE4.2, POPCNT)용으로, 그리고 최대 16 KiB 페이지용으로 빌드합니다. 앱의 프로세스는 bionic이 하지 않는 시스템 호출을 하면 프로세스를 끝내는 seccomp 필터 아래에서 실행됩니다. 그래서 런타임은 거기서 자기만의 시스템 호출을 하지 않습니다. `ChildExt::pidfd`는 던지고(`ENOSYS`), `Metadata::created`는 `Unsupported`를 던지며, 파일에서 파일로의 복사는 `sendfile`을 거칩니다. Android 14(API 레벨 34) 전에는 bionic의 `posix_spawn`이 자식의 디렉터리를 바꾸지 못하므로, 거기서 `current_dir`을 준 `Command`는 fork한 뒤 exec합니다.
-
-기기 타깃 `aarch64-linux-android`(Android arm64, API 레벨 29 이상)는 진행 중입니다(0.6.2). `x86_64-linux-android`처럼 빌드하고 위 내용이 그대로 해당하지만, 최대 64 KiB 페이지용으로 빌드한다는 점만 다릅니다.
+이 타깃들은 Android 10(API 레벨 29) 이상용 실행 파일과 공유 라이브러리(`--crate-type=cdylib`, `System.loadLibrary`가 읽는 것)를 빌드합니다. 이것을 앱으로 묶는 일은 Android 빌드가 맡습니다. 가장 낮은 레벨이 29인 까닭은 Android의 C 라이브러리인 bionic이 이 레벨부터 ELF thread-local storage를 실행하고, 런타임이 스레드마다의 상태를 거기에 두기 때문입니다. `ANDROID_PLATFORM=<n>`(또는 NDK의 빌드 도구가 받는 형태인 `android-<n>`)는 더 높은 레벨용으로 빌드합니다. 29보다 낮은 레벨은 에러이고, 에러는 `ANDROID_PLATFORM=29` 이상을 쓰라고 알립니다. 링크는 그 레벨의 C 런타임 오브젝트와 bionic 라이브러리를 Android NDK에서 가져옵니다. NDK는 toolchain에 들어 있지 않습니다. 찾는 순서는 `ANDROID_NDK_HOME`, 그다음 `ANDROID_NDK_ROOT`, 그다음 Android SDK(`ANDROID_HOME`, 그다음 `ANDROID_SDK_ROOT`, 그다음 Android Studio가 두는 곳)에서 가장 새 `ndk/<version>`입니다. NDK가 없으면 에러는 어디를 찾았는지와 `ANDROID_NDK_HOME`을 설정하라는 것을 알립니다. 그 레벨의 라이브러리가 없는 NDK는 에러이고, 에러는 NDK에 있는 레벨을 알립니다. `nabicc`는 bionic 헤더를 같은 NDK에서 가져옵니다([9.13.7](../009-tools/913-c-compiler.md#9137-헤더와-c-라이브러리)). `target_os`는 `"android"`이고 `target_env`는 없습니다. 커널은 Linux이므로 `std`가 `target_os = "linux"` 아래에 둔 것(`std::os::linux`, `open` 플래그 등)은 Android에도 있습니다. 실행 파일은 `/system/bin/linker64`용 PIE입니다. `aarch64-linux-android`는 arm64 Android ABI용으로, 그리고 최대 64 KiB 페이지용으로 빌드합니다. `x86_64-linux-android`는 x86_64 Android ABI인 `x86-64-v2`(SSE4.2, POPCNT)용으로, 그리고 최대 16 KiB 페이지용으로 빌드합니다. 앱의 프로세스는 bionic이 하지 않는 시스템 호출을 하면 프로세스를 끝내는 seccomp 필터 아래에서 실행됩니다. 그래서 런타임은 거기서 자기만의 시스템 호출을 하지 않습니다. `ChildExt::pidfd`는 던지고(`ENOSYS`), `Metadata::created`는 `Unsupported`를 던지며, 파일에서 파일로의 복사는 `sendfile`을 거칩니다. Android 14(API 레벨 34) 전에는 bionic의 `posix_spawn`이 자식의 디렉터리를 바꾸지 못하므로, 거기서 `current_dir`을 준 `Command`는 fork한 뒤 exec합니다.
 
 이 타깃들로 과학, 데이터, Jupyter, 데스크톱 분야 사용자 대부분을 지원합니다.
 
@@ -103,7 +102,7 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | wasmtime과 node에서 코퍼스 `-O0`, `-O2` |
 | `x86_64-unknown-freebsd` | | | FreeBSD 14 가상 머신에서 코퍼스 `-O2` |
 
-변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 테스트합니다. `riscv64gc-unknown-linux-gnu`는 하드웨어와 qemu-user에서, 나머지는 qemu-user에서 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
+변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 테스트합니다. `riscv64gc-unknown-linux-gnu`는 하드웨어와 qemu-user에서, 나머지는 qemu-user에서 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `aarch64-linux-android`는 릴리스 전에만 테스트하며, arm64 휴대폰의 앱 안에서 코퍼스 `-O0`, `-O2`를 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
 
 ## 0.6.2. 진행 중
 
@@ -112,7 +111,6 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | 타깃 | 진행 중인 이유 | 지금 쓸 것 |
 |------|----------------|------------|
 | `aarch64-apple-ios`(iOS 기기) | 빌드와 링크는 되지만 iPhone이나 iPad에서 아직 실행하지 않음 | iOS 시뮬레이터에서 `aarch64-apple-ios-sim` |
-| `aarch64-linux-android`(Android arm64) | Android 시스템 이미지를 둔 qemu-user에서 테스트했고, 기기에서는 아직 안 함 | Android 에뮬레이터에서 `x86_64-linux-android` |
 | `riscv32imac-unknown-none-elf`(RISC-V 임베디드, 운영체제 없음) | qemu-riscv32에서 테스트했고, 보드에서는 아직 안 함 | 없음 |
 | `x86_64-apple-darwin`(Intel Mac) | Apple Silicon Mac의 Rosetta 2에서 테스트했고, Intel Mac에서는 아직 안 함 | Apple Silicon Mac에서 `aarch64-apple-darwin` |
 
@@ -133,7 +131,7 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | 타깃 | 대신 쓸 것 |
 |------|------------|
 | `arm-unknown-linux-gnueabi`(ARMv6, soft float: Raspberry Pi Zero / 1) | 없음 |
-| `armv7-linux-androideabi`(32비트 Android) | 없음. `aarch64-linux-android`는 진행 중(0.6.2) |
+| `armv7-linux-androideabi`(32비트 Android) | 64비트 기기에서 `aarch64-linux-android`(0.6.1) |
 | `thumbv6m-none-eabi`, `thumbv7m-none-eabi`, `thumbv7em-none-eabi`, `thumbv7em-none-eabihf`, `thumbv8m.main-none-eabi`, `thumbv8m.main-none-eabihf`(Cortex-M) | 없음 |
 | `x86_64-apple-ios`(Intel Mac의 iOS 시뮬레이터) | Apple Silicon Mac에서 `aarch64-apple-ios-sim`(0.6.1) |
 
