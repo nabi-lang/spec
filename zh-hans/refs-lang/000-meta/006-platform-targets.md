@@ -71,11 +71,10 @@ Nabi 可以从任何主机为下列内置目标，以及具有相同架构和目
 
 | 目标                    | 说明                                      |
 |-------------------------|-------------------------------------------|
+| `aarch64-linux-android` | Android arm64（设备），API 级别 29 及更高 |
 | `x86_64-linux-android`  | Android x86-64（模拟器），API 级别 29 及更高 |
 
-`x86_64-linux-android` 为 Android 10（API 级别 29）及更高版本构建可执行文件和共享库（`--crate-type=cdylib`，由 `System.loadLibrary` 加载）；把它们打包进应用是 Android 构建的工作。API 级别 29 是最低级别，因为 Android 的 C 库 bionic 从该级别起才能运行 ELF 线程局部存储，而运行时把每个线程的状态保存在其中。`ANDROID_PLATFORM=<n>`（或 NDK 自己的构建工具所接受的 `android-<n>`）为更高的级别构建；低于 29 的级别是错误，错误会提示写 `ANDROID_PLATFORM=29` 或更高。链接从 Android NDK 中取得该级别的 C 运行时目标文件和 bionic 的库，NDK 不属于工具链：`ANDROID_NDK_HOME`，否则 `ANDROID_NDK_ROOT`，否则 Android SDK（`ANDROID_HOME`，否则 `ANDROID_SDK_ROOT`，否则 Android Studio 为其安排的位置）中最新的 `ndk/<version>`。没有 NDK 时，错误会说明查找过的位置，并提示设置 `ANDROID_NDK_HOME`；如果 NDK 中没有该级别的库，错误会列出它拥有的级别。`nabicc` 从同一个 NDK 中取得 bionic 的头文件（[9.13.7](../009-tools/913-c-compiler.md#9137-头文件与-c-库)）。`target_os` 为 `"android"`，没有 `target_env`。内核是 Linux，所以 `std` 在 `target_os = "linux"` 下提供的内容（`std::os::linux`、`open` 标志……）在 Android 上同样存在。可执行文件是面向 `/system/bin/linker64` 的 PIE。`x86_64-linux-android` 为 x86_64 Android ABI `x86-64-v2`（SSE4.2、POPCNT）构建，支持最大 16 KiB 的页面。应用的进程运行在一个 seccomp 过滤器之下，对于 bionic 不会发出的系统调用，该过滤器会杀死进程，所以运行时在那里不发出任何自己的系统调用：`ChildExt::pidfd` 抛出错误（`ENOSYS`），`Metadata::created` 抛出 `Unsupported`，文件到文件的复制通过 `sendfile` 进行。在 Android 14（API 级别 34）之前，bionic 的 `posix_spawn` 无法改变子进程的目录，所以带有 `current_dir` 的 `Command` 会先 fork，再在那里 exec。
-
-设备目标 `aarch64-linux-android`（Android arm64，API 级别 29 及更高）处于进行中状态（0.6.2）。它的构建方式与 `x86_64-linux-android` 相同，上面的文字同样适用于它，只是它支持最大 64 KiB 的页面。
+这些目标为 Android 10（API 级别 29）及更高版本构建可执行文件和共享库（`--crate-type=cdylib`，由 `System.loadLibrary` 加载）；把它们打包进应用是 Android 构建的工作。API 级别 29 是最低级别，因为 Android 的 C 库 bionic 从该级别起才能运行 ELF 线程局部存储，而运行时把每个线程的状态保存在其中。`ANDROID_PLATFORM=<n>`（或 NDK 自己的构建工具所接受的 `android-<n>`）为更高的级别构建；低于 29 的级别是错误，错误会提示写 `ANDROID_PLATFORM=29` 或更高。链接从 Android NDK 中取得该级别的 C 运行时目标文件和 bionic 的库，NDK 不属于工具链：`ANDROID_NDK_HOME`，否则 `ANDROID_NDK_ROOT`，否则 Android SDK（`ANDROID_HOME`，否则 `ANDROID_SDK_ROOT`，否则 Android Studio 为其安排的位置）中最新的 `ndk/<version>`。没有 NDK 时，错误会说明查找过的位置，并提示设置 `ANDROID_NDK_HOME`；如果 NDK 中没有该级别的库，错误会列出它拥有的级别。`nabicc` 从同一个 NDK 中取得 bionic 的头文件（[9.13.7](../009-tools/913-c-compiler.md#9137-头文件与-c-库)）。`target_os` 为 `"android"`，没有 `target_env`。内核是 Linux，所以 `std` 在 `target_os = "linux"` 下提供的内容（`std::os::linux`、`open` 标志……）在 Android 上同样存在。可执行文件是面向 `/system/bin/linker64` 的 PIE。`aarch64-linux-android` 为 arm64 Android ABI 构建，支持最大 64 KiB 的页面；`x86_64-linux-android` 为 x86_64 Android ABI `x86-64-v2`（SSE4.2、POPCNT）构建，支持最大 16 KiB 的页面。应用的进程运行在一个 seccomp 过滤器之下，对于 bionic 不会发出的系统调用，该过滤器会杀死进程，所以运行时在那里不发出任何自己的系统调用：`ChildExt::pidfd` 抛出错误（`ENOSYS`），`Metadata::created` 抛出 `Unsupported`，文件到文件的复制通过 `sendfile` 进行。在 Android 14（API 级别 34）之前，bionic 的 `posix_spawn` 无法改变子进程的目录，所以带有 `current_dir` 的 `Command` 会先 fork，再在那里 exec。
 
 这些目标覆盖了科学、数据、Jupyter 和桌面工作中的大多数用户。
 
@@ -103,7 +102,7 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | `wasm32-wasip2`、`wasm32-wasip1-threads`、`wasm32-unknown-unknown` | | | 在 wasmtime 和 node 下，`-O0` 和 `-O2` 下的测试语料 |
 | `x86_64-unknown-freebsd` | | | 在 FreeBSD 14 虚拟机中，`-O2` 下的测试语料 |
 
-只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中测试：`riscv64gc-unknown-linux-gnu` 在硬件上和 qemu-user 下测试，其余的在 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
+只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中测试：`riscv64gc-unknown-linux-gnu` 在硬件上和 qemu-user 下测试，其余的在 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`aarch64-linux-android` 只在发布之前测试，在 arm64 手机上的应用中运行 `-O0` 和 `-O2` 下的测试语料；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
 
 ## 0.6.2. 进行中
 
@@ -112,7 +111,6 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | 目标 | 处于进行中的原因 | 目前的替代 |
 |--------|-----------------------|---------|
 | `aarch64-apple-ios`（iOS 设备） | 能构建和链接；尚未在 iPhone 或 iPad 上运行 | `aarch64-apple-ios-sim`，在 iOS 模拟器中 |
-| `aarch64-linux-android`（Android arm64） | 已在 qemu-user 下配合 Android 系统映像测试；尚未在设备上测试 | `x86_64-linux-android`，在 Android 模拟器中 |
 | `riscv32imac-unknown-none-elf`（RISC-V 嵌入式，无操作系统） | 已在 qemu-riscv32 下测试；尚未在开发板上测试 | 无 |
 | `x86_64-apple-darwin`（Intel Mac） | 已在 Apple Silicon Mac 的 Rosetta 2 下测试；尚未在 Intel Mac 上测试 | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 
@@ -133,7 +131,7 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | 目标 | 替代 |
 |--------|---------|
 | `arm-unknown-linux-gnueabi`（ARMv6，软浮点：Raspberry Pi Zero / 1） | 无 |
-| `armv7-linux-androideabi`（32 位 Android） | 无；`aarch64-linux-android` 正在进行中（0.6.2） |
+| `armv7-linux-androideabi`（32 位 Android） | `aarch64-linux-android`（0.6.1），用于 64 位设备 |
 | `thumbv6m-none-eabi`、`thumbv7m-none-eabi`、`thumbv7em-none-eabi`、`thumbv7em-none-eabihf`、`thumbv8m.main-none-eabi`、`thumbv8m.main-none-eabihf`（Cortex-M） | 无 |
 | `x86_64-apple-ios`（Intel Mac 上的 iOS 模拟器） | `aarch64-apple-ios-sim`（0.6.1），在 Apple Silicon Mac 上 |
 
