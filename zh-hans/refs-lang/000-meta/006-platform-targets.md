@@ -61,11 +61,12 @@ Nabi 可以从任何主机为下列内置目标，以及具有相同架构和目
 
 | 目标                    | 说明                                      |
 |-------------------------|-------------------------------------------|
+| `aarch64-apple-ios`     | iPhone 和 iPad，iOS 13.4 及更高版本       |
 | `aarch64-apple-ios-sim` | Apple Silicon Mac 上的 iOS 模拟器         |
 
 `aarch64-apple-ios-sim`（Apple Silicon Mac 上的 iOS 模拟器）为 iOS 13.4 及更高版本构建，iOS 13.4 是第一个其加载器能读取 chained fixups 的 iOS 版本，而 chained fixups 正是 Apple 链接器写出的格式：`IPHONEOS_DEPLOYMENT_TARGET`，或 nabi.nabion 中的 `deployment_target: { ios: "16.0" }`（[9.10](../009-tools/910-nabi-frontend.md)），可以提高版本，更低的版本是错误，错误会指出最低版本。链接需要 Xcode 的 iOS SDK：`SDKROOT`，否则使用开发者目录（`DEVELOPER_DIR`，否则为 `xcode-select` 指定的目录）中的 `iPhoneSimulator` SDK；如果都没有，构建会提示安装 Xcode。如果 `SDKROOT` 是其他平台的 SDK（例如对 iOS 目标给出了 macOS SDK，依据其 `SDKSettings.json` 或目录名判断），它会被跳过并附带一条提示，转而使用开发者目录中的 SDK。目标文件和可执行文件会标明其平台（`LC_BUILD_VERSION`：iOS 模拟器），链接器拒绝为其他 Apple 平台构建的目标文件。基准 CPU 是 `apple-m1`。`target_os` 为 `"ios"`，`target_abi` 为 `"sim"`（[6.3.2](../006-meta-system/603-cfg.md)）。可执行文件采用 ad hoc 签名，由模拟器运行：`nabi run`、`nabi test` 和 `nabi bench` 通过该目标的 `simrun.sh` 运行它，`simrun.sh` 在已启动的设备（或 `NABI_SIM_DEVICE` 指定的设备）上运行 `xcrun simctl spawn`，并把每个环境变量以 `SIMCTL_CHILD_<name>` 的形式传递下去，因为 `simctl` 只把这些变量交给程序。应用中的 Nabi 代码是一个由 Xcode 链接的库：`--crate-type=staticlib`（[9.3.3](../009-tools/903-package-archive.md#933-静态库与共享库)）构建一个包含该包、其依赖和运行时的归档文件，Swift 读取其模块映射（`import <name>`）。`--crate-type=plugin` 和 `--hot` 可以在模拟器上使用；REPL 不能在那里运行。维护者在自己的机器上运行模拟器测试语料。
 
-设备目标 `aarch64-apple-ios`（iPhone 和 iPad）处于进行中状态（0.6.2）。下面这段文字只适用于它。它与模拟器一样为 iOS 13.4 及更高版本构建，使用 `iPhoneOS` SDK 链接，并在 `LC_BUILD_VERSION` 中标明 iOS 平台；它的基准 CPU 是 `apple-a7`（与 A9 一样没有 LSE 原子指令），并且不设置 `target_abi`。设备只有在开发者用 Xcode 为其签名后才能运行可执行文件，所以 `nabi run`、`nabi test` 和 `nabi bench` 会报错，错误会指出模拟器目标。在设备上，应用无法启动进程，所以 `Command` 在那里抛出 `Unsupported`，并且没有任何东西会在运行时加载代码：`--crate-type=plugin` 和 `--hot` 是错误。
+下面这段文字只适用于设备目标 `aarch64-apple-ios`（iPhone 和 iPad）。它与模拟器一样为 iOS 13.4 及更高版本构建，使用 `iPhoneOS` SDK 链接，并在 `LC_BUILD_VERSION` 中标明 iOS 平台；它的基准 CPU 是 `apple-a7`（与 A9 一样没有 LSE 原子指令），并且不设置 `target_abi`。设备只有在开发者用 Xcode 为其签名后才能运行可执行文件，所以 `nabi run`、`nabi test` 和 `nabi bench` 会报错，错误会指出模拟器目标。在设备上，应用无法启动进程，所以 `Command` 在那里抛出 `Unsupported`，并且没有任何东西会在运行时加载代码：`--crate-type=plugin` 和 `--hot` 是错误。
 
 ### Android
 
@@ -102,7 +103,7 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 | `wasm32-wasip2`、`wasm32-wasip1-threads`、`wasm32-unknown-unknown` | | | 在 wasmtime 和 node 下，`-O0` 和 `-O2` 下的测试语料 |
 | `x86_64-unknown-freebsd` | | | 在 FreeBSD 14 虚拟机中，`-O2` 下的测试语料 |
 
-只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中测试：`riscv64gc-unknown-linux-gnu` 在硬件上和 qemu-user 下测试，其余的在 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`aarch64-linux-android` 只在发布之前测试，在 arm64 手机上的应用中运行 `-O0` 和 `-O2` 下的测试语料；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
+只有合并队列的运行通过后，变更才会合并。每晚任务失败时会创建一个 issue。其他 64 位 Linux 目标只在每晚运行中测试：`riscv64gc-unknown-linux-gnu` 在硬件上和 qemu-user 下测试，其余的在 qemu-user 下测试。目标与优化级别的其他组合在发布之前由维护者在自己的测试机器上运行，而不在 CI 中运行；`armv7-unknown-linux-gnueabihf` 和 `armv7-unknown-linux-musleabihf` 在那里以原生方式在每个级别上运行，所用的是一台 CPU 也能运行 32 位 ARM 代码的 arm64 机器（Neoverse N1）；`aarch64-linux-android` 只在发布之前测试，在 arm64 手机上的应用中运行 `-O0` 和 `-O2` 下的测试语料，`aarch64-apple-ios` 也以同样的方式在 iPhone 上测试；`x86_64-linux-android` 只在那里于 Android 模拟器中测试，`aarch64-apple-ios-sim` 则在 iOS 模拟器中测试。`wasm32-unknown-unknown` 在那里也会在 Chromium、Firefox 和 WebKit 中以 `-O0` 和 `-O2` 运行其测试语料，每个程序运行在页面中专用的 Worker 里。同样在那里，WASI 目标还会在 wasmtime 之外的运行时上以 `-O0` 和 `-O2` 运行测试语料：`wasm32-wasip2` 在 jco 下运行（组件被转译为 JavaScript，运行在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 和 wasmer 下运行。组件的导出在 jco 下也会被调用，这些运行时之一无法运行的用例（属于运行时的缺陷或空缺）会在该运行时上跳过。
 
 ## 0.6.2. 进行中
 
@@ -110,7 +111,6 @@ CI 按下表所示构建和测试已支持的目标。级别指 `nabic` 的优�
 
 | 目标 | 处于进行中的原因 | 目前的替代 |
 |--------|-----------------------|---------|
-| `aarch64-apple-ios`（iOS 设备） | 能构建和链接；尚未在 iPhone 或 iPad 上运行 | `aarch64-apple-ios-sim`，在 iOS 模拟器中 |
 | `riscv32imac-unknown-none-elf`（RISC-V 嵌入式，无操作系统） | 已在 qemu-riscv32 下测试；尚未在开发板上测试 | 无 |
 | `x86_64-apple-darwin`（Intel Mac） | 已在 Apple Silicon Mac 的 Rosetta 2 下测试；尚未在 Intel Mac 上测试 | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 
