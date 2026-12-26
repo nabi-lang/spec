@@ -96,7 +96,7 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 每個可變引數依序佔一個 8 位元組堆疊槽，與 clang 在 arm64 Apple（DarwinPCS）上的傳法相同：所有可變引數都放在堆疊上，不放在暫存器中。槽的內容由 `VarArg` 給出：整數與 `char` 依 C 的預設引數提升做符號擴充或零擴充，`bool` 為 `0` / `1`，`f32` 提升為 `f64`，`f64` 依其位元模式傳遞（以便 `%f` 讀取），`Id<T>`、`Class`、`Sel` 與 `CPtr<T>` 傳其位址；`CPtr::null()` 傳 nil，用來結束 `arrayWithObjects:`。一次呼叫最多傳 16 個可變引數；更多時在執行期 panic 並給出方法名稱（改為傳 `NSArray`，或分多次傳送）。其他值型別（結構、`str`）沒有實作 `VarArg`：字串請傳 `ns(s)`。
 
-參數 `args: ...T` 是錯誤，錯誤會提示改寫為 `...`；帶 `throws` 的可變引數方法是錯誤，因為其 `NSError **` 會位於 `...` 之後（拿掉 `throws`，在引數中自行傳入 `NSError **`）。在依型別以暫存器傳遞可變引數的 `x86_64-apple-darwin` 上（進行中，[0.6.2](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin)），可變引數方法是錯誤，`ffi::objc::import` 會略去可變引數方法。
+參數 `args: ...T` 是錯誤，錯誤會提示改寫為 `...`；帶 `throws` 的可變引數方法是錯誤，因為其 `NSError **` 會位於 `...` 之後（拿掉 `throws`，在引數中自行傳入 `NSError **`）。在依型別以暫存器傳遞可變引數的 `x86_64-apple-darwin` 上（[0.6.1](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin)），可變引數方法是錯誤，`ffi::objc::import` 會略去可變引數方法。
 
 ## 1.10.5. 所有權：`Id<T>`
 

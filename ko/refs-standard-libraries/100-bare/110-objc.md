@@ -96,7 +96,7 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 가변 인자 하나는 clang이 arm64 Apple(DarwinPCS)에서 넘기는 대로 순서대로 8바이트 스택 슬롯 하나입니다. 가변 인자는 모두 스택으로 가고 레지스터로는 가지 않습니다. 슬롯은 `VarArg`가 정합니다. 정수와 `char`는 C의 기본 인자 승격대로 부호 확장 또는 0 확장하고, `bool`은 `0` / `1`, `f32`는 `f64`로 승격하고 `f64`는 그 비트 그대로(`%f`가 읽도록), `Id<T>`, `Class`, `Sel`, `CPtr<T>`는 주소입니다. `CPtr::null()`은 nil을 넘기며, `arrayWithObjects:`를 끝냅니다. 한 호출은 가변 인자를 16개까지 넘깁니다. 그보다 많으면 실행 중에 메서드 이름과 함께 panic합니다(`NSArray`를 넘기거나 여러 번 보내십시오). 다른 값 타입(struct, `str`)은 `VarArg`를 구현하지 않습니다. 문자열은 `ns(s)`로 넘기십시오.
 
-`args: ...T` 매개변수는 `...`를 쓰라고 알려 주는 오류입니다. `throws`가 붙은 가변 인자 메서드는 `NSError **`가 `...` 뒤에 오게 되므로 오류입니다(`throws`를 빼고 `NSError **`를 인자 사이에 직접 넘기십시오). 가변 인자를 타입에 따라 레지스터로 넘기는 `x86_64-apple-darwin`(진행 중, [0.6.2](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin))에서는 가변 인자 메서드가 오류이고, `ffi::objc::import`는 가변 인자 메서드를 빼고 바인딩합니다.
+`args: ...T` 매개변수는 `...`를 쓰라고 알려 주는 오류입니다. `throws`가 붙은 가변 인자 메서드는 `NSError **`가 `...` 뒤에 오게 되므로 오류입니다(`throws`를 빼고 `NSError **`를 인자 사이에 직접 넘기십시오). 가변 인자를 타입에 따라 레지스터로 넘기는 `x86_64-apple-darwin`([0.6.1](../../refs-lang/000-meta/006-platform-targets.md#x86_64-apple-darwin))에서는 가변 인자 메서드가 오류이고, `ffi::objc::import`는 가변 인자 메서드를 빼고 바인딩합니다.
 
 ## 1.10.5. 소유권: `Id<T>`
 

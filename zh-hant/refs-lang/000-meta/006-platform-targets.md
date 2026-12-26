@@ -14,12 +14,17 @@ Nabi 可以在任何主機上（`--target`，[0.2.4](002-pipeline.md#024-程式�
 |------------------------------|--------------------------------------------|
 | `x86_64-unknown-linux-gnu`   | 主要的 Linux 伺服器 / 桌面                 |
 | `aarch64-apple-darwin`       | macOS Apple Silicon                        |
+| `x86_64-apple-darwin`        | Intel Mac 上的 macOS                       |
 | `aarch64-unknown-linux-gnu`  | ARM 伺服器（AWS Graviton、Raspberry Pi 5 等） |
 | `x86_64-pc-windows-msvc`     | Windows 桌面                               |
 | `aarch64-pc-windows-msvc`    | Windows ARM                                |
 | `x86_64-unknown-linux-musl`  | Alpine / `static` 二進位檔                 |
 | `aarch64-unknown-linux-musl` | 同上，ARM                                  |
 | `x86_64-unknown-freebsd`     | FreeBSD 14                                 |
+
+### `x86_64-apple-darwin`
+
+`x86_64-apple-darwin` 為 Intel Mac 建置，對象是 macOS 10.12 及更新版本（`MACOSX_DEPLOYMENT_TARGET` 可提高版本）。其目的檔是 `x86_64` Mach-O，每個函式都有一個 compact unwind 項目，C 呼叫慣例是 Apple 所用的 System V 慣例（[8.6.3](../008-abi/806-calling-convention.md)）。執行緒區域變數（包括執行環境的 TLS 區塊）是執行緒區域變數描述子，由 dyld 在執行緒首次使用時解析。Nabi 的連結器與 `aarch64-apple-darwin` 相同，以 macOS SDK 的 `libSystem` 連結執行檔，並以 ad hoc 方式簽署；`--crate-type=cdylib` 與 `--crate-type=plugin` 也能連結（[9.3.3](../009-tools/903-package-archive.md#933-靜態與共用函式庫)）。基準 CPU 是 `x86-64`（SSE2，0.6.4）。REPL 不在此目標上執行。工具鏈沒有適用於 Intel Mac 的壓縮檔：請在 Apple Silicon Mac 上建置，Rosetta 2 在那裡也能執行其執行檔。
 
 ### 其他 64 位元 Linux
 
@@ -101,6 +106,7 @@ CI 依下表建置並測試已支援的目標。等級是 `nabic` 的最佳化�
 | `riscv64gc-unknown-linux-gnu` | | | 語料於 `-O0` 與 `-O2`，在 riscv64 硬體上以及 qemu-user 下 |
 | `powerpc64le-unknown-linux-gnu`、`s390x-unknown-linux-gnu` | | | 語料於 `-O0` 與 `-O2`，在 qemu-user 下 |
 | `wasm32-wasip2`、`wasm32-wasip1-threads`、`wasm32-unknown-unknown` | | | 語料於 `-O0` 與 `-O2`，在 wasmtime 與 node 下 |
+| `x86_64-apple-darwin` | | | 語料於 `-O0` 與 `-O2`，在 Intel Mac 上 |
 | `x86_64-unknown-freebsd` | | | 語料於 `-O2`，在 FreeBSD 14 虛擬機器中 |
 
 變更只有在合併佇列的執行通過時才會合併。每夜工作失敗時會開一個 issue。其他 64 位元 Linux 目標只在每夜執行中測試：`riscv64gc-unknown-linux-gnu` 在硬體上與 qemu-user 下測試，其餘的在 qemu-user 下測試。目標與最佳化等級的其他組合，在發行前於維護者自己的測試機器上執行，而不在 CI 中；`armv7-unknown-linux-gnueabihf` 與 `armv7-unknown-linux-musleabihf` 在那裡以每個等級原生執行，所用的 arm64 機器其 CPU 也能執行 32 位元 ARM 程式碼（Neoverse N1）；`aarch64-linux-android` 只在發行前測試，在 arm64 手機上的應用程式中執行語料，於 `-O0` 與 `-O2`，`aarch64-apple-ios` 也以相同方式在 iPhone 上測試；`x86_64-linux-android` 只在那裡於 Android 模擬器中測試，`aarch64-apple-ios-sim` 則在 iOS 模擬器中測試。`wasm32-unknown-unknown` 也在那裡於 Chromium、Firefox 與 WebKit 中以 `-O0` 與 `-O2` 執行語料，每個程式都在頁面的專屬 Worker 中執行。同樣在那裡，WASI 目標也在 wasmtime 以外的執行環境上以 `-O0` 與 `-O2` 執行語料：`wasm32-wasip2` 在 jco 下（元件轉譯成 JavaScript，在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 與 wasmer 下。元件的匯出也在 jco 下被呼叫，而這些執行環境之一無法執行的案例（執行環境的錯誤或缺口）會在那裡被略過。
@@ -112,17 +118,12 @@ CI 依下表建置並測試已支援的目標。等級是 `nabic` 的最佳化�
 | 目標 | 為什麼仍在進行中 | 目前可用 |
 |--------|-----------------------|---------|
 | `riscv32imac-unknown-none-elf`（RISC-V 嵌入式，沒有作業系統） | 已在 qemu-riscv32 下測試；尚未在開發板上測試 | 無 |
-| `x86_64-apple-darwin`（Intel Mac） | 已在 Apple Silicon Mac 的 Rosetta 2 下測試；尚未在 Intel Mac 上測試 | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 
 在測試期間，它們的程式碼留在工具鏈中。維護者在環境中設定 `NABI_IN_PROGRESS_TARGETS=1` 來建置它們，這讓 `--target` 與 `--print target-list` 接受它們。這是測試工具鏈用的開關，不屬於 Nabi：它不做任何承諾，也可能在任何版本中改變或消失。本頁關於這些目標的描述，說的是它們目前建置時的樣子。
 
 ### `riscv32imac-unknown-none-elf`
 
 `riscv32imac-unknown-none-elf` 沒有作業系統。程式與執行環境連結成一個不含 C 函式庫的靜態映像檔，並在一個執行緒上執行：與 `wasm32-wasip2` 相同，`thread::spawn` 會 panic，`thread::Builder::spawn` 擲回 `Unsupported`。檔案、行程、通訊端與 C 函式庫函式都不存在，使用它們的程式無法連結；沒有環境變數（設定環境變數會擲回 `Unsupported`），`random` 則因缺少熵來源而 panic。執行環境提供映像檔的進入點 `_start` 與其堆積；`_start` 和 Linux 行程啟動時一樣從初始堆疊取得引數，設定 TLS 區塊並呼叫 `main`。記憶體、輸出、時間與程式的結束來自四個板子函式：`nabi_bare_morecore(len)`、`nabi_bare_write(fd, ptr, len)`、`nabi_bare_clock_ns(realtime)` 與 `nabi_bare_exit(code)`。執行環境自己對 `_start` 與這些函式的定義是弱符號，並發出 Linux 系統呼叫，`qemu-riscv32` 就是這樣以使用者模式執行映像檔；板子則定義自己的版本，其啟動程式碼設定 `sp` 與 `gp` 並呼叫 `nabir_bare_start(null)`（沒有引數）。浮點運算、64 位元除法與數學函式來自執行環境（compiler_builtins），因此 `exp`、`ln` 等的結果可能與 glibc 的結果在最後一個位元上不同。
-
-### `x86_64-apple-darwin`
-
-`x86_64-apple-darwin` 為 Intel Mac 建置，對象是 macOS 10.12 及更新版本（`MACOSX_DEPLOYMENT_TARGET` 可提高版本）。其目的檔是 `x86_64` Mach-O，每個函式都有一個 compact unwind 項目，C 呼叫慣例是 Apple 所用的 System V 慣例（[8.6.3](../008-abi/806-calling-convention.md)）。執行緒區域變數（包括執行環境的 TLS 區塊）是執行緒區域變數描述子，由 dyld 在執行緒首次使用時解析。Nabi 的連結器與 `aarch64-apple-darwin` 相同，以 macOS SDK 的 `libSystem` 連結執行檔，並以 ad hoc 方式簽署；`--crate-type=cdylib` 與 `--crate-type=plugin` 也能連結（[9.3.3](../009-tools/903-package-archive.md#933-靜態與共用函式庫)）。基準 CPU 是 `x86-64`（SSE2，0.6.4）。REPL 不在此目標上執行。在 Apple Silicon Mac 上，Rosetta 2 執行其執行檔，維護者在那裡以 `-O0` 與 `-O2` 執行其語料；在 Intel Mac 上執行之後，它將移至 0.6.1。
 
 ## 0.6.3. 不支援
 

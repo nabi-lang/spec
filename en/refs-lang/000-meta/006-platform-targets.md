@@ -14,12 +14,17 @@ This group covers the major architectures of Linux, macOS and Windows, including
 |------------------------------|--------------------------------------------|
 | `x86_64-unknown-linux-gnu`   | Primary Linux server / desktop             |
 | `aarch64-apple-darwin`       | macOS Apple Silicon                        |
+| `x86_64-apple-darwin`        | macOS on Intel Macs                        |
 | `aarch64-unknown-linux-gnu`  | ARM servers (AWS Graviton, Raspberry Pi 5, etc.) |
 | `x86_64-pc-windows-msvc`     | Windows desktop                            |
 | `aarch64-pc-windows-msvc`    | Windows ARM                                |
 | `x86_64-unknown-linux-musl`  | Alpine / `static` binary                   |
 | `aarch64-unknown-linux-musl` | Same, ARM                                  |
 | `x86_64-unknown-freebsd`     | FreeBSD 14                                 |
+
+### `x86_64-apple-darwin`
+
+`x86_64-apple-darwin` builds for Intel Macs, macOS 10.12 and later (`MACOSX_DEPLOYMENT_TARGET` raises the version). Its objects are `x86_64` Mach-O, with a compact unwind entry for each function, and the C calling convention is the System V one as Apple uses it ([8.6.3](../008-abi/806-calling-convention.md)). Thread-locals, the runtime's TLS block among them, are thread-local variable descriptors, which dyld resolves on a thread's first use. Nabi's linker links an executable against `libSystem` of the macOS SDK, as for `aarch64-apple-darwin`, and signs it ad hoc; `--crate-type=cdylib` and `--crate-type=plugin` link too ([9.3.3](../009-tools/903-package-archive.md#933-static-and-shared-libraries)). The baseline CPU is `x86-64` (SSE2, 0.6.4). The REPL does not run there. The toolchain has no archive for Intel Macs: build on an Apple Silicon Mac, where Rosetta 2 runs its executables too.
 
 ### Other 64-bit Linux
 
@@ -101,6 +106,7 @@ CI builds and tests the supported targets as the table below shows. The levels a
 | `riscv64gc-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` on riscv64 hardware, and under qemu-user |
 | `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` under qemu-user |
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | corpora at `-O0` and `-O2` under wasmtime and node |
+| `x86_64-apple-darwin` | | | corpora at `-O0` and `-O2` on an Intel Mac |
 | `x86_64-unknown-freebsd` | | | corpora at `-O2` in a FreeBSD 14 virtual machine |
 
 A change merges only when the merge queue run passes. A failing nightly job opens an issue. The other 64-bit Linux targets are tested only in the nightly run: `riscv64gc-unknown-linux-gnu` on hardware and under qemu-user, the others under qemu-user. The other combinations of target and opt level are run on the maintainers' own test machines before a release, not in CI; `armv7-unknown-linux-gnueabihf` and `armv7-unknown-linux-musleabihf` run there natively, at every level, on an arm64 machine whose CPU also runs 32-bit ARM code (Neoverse N1); `aarch64-linux-android` is tested only before a release, its corpora at `-O0` and `-O2` inside an app on arm64 phones, and so is `aarch64-apple-ios`, on an iPhone; `x86_64-linux-android` is tested only there, in the Android emulator, and `aarch64-apple-ios-sim` in the iOS simulator. `wasm32-unknown-unknown` runs its corpora at `-O0` and `-O2` there in Chromium, Firefox and WebKit too, each program in a dedicated Worker of a page. There, too, the WASI targets run on runtimes besides wasmtime, corpora at `-O0` and `-O2`: `wasm32-wasip2` under jco (the component transpiled to JavaScript, on Node.js), `wasm32-wasip1-threads` under WAMR's iwasm and under wasmer. A component's exports are called under jco too, and a case one of these runtimes cannot run (a bug or gap of the runtime) is skipped there.
@@ -112,17 +118,12 @@ The targets below are built in, but not yet tested on the hardware they are for,
 | Target | Why it is in progress | For now |
 |--------|-----------------------|---------|
 | `riscv32imac-unknown-none-elf` (RISC-V embedded, no operating system) | tested under qemu-riscv32; not yet on a board | none |
-| `x86_64-apple-darwin` (Intel Macs) | tested under Rosetta 2 on Apple Silicon Macs; not yet on an Intel Mac | `aarch64-apple-darwin`, on an Apple Silicon Mac |
 
 Their code stays in the toolchain while they are tested. The maintainers build them with `NABI_IN_PROGRESS_TARGETS=1` in the environment, which lets `--target` and `--print target-list` take them. It is a switch for testing the toolchain, not part of Nabi: it promises nothing, and may change or go away in any release. What this page says of these targets describes them as they build now.
 
 ### `riscv32imac-unknown-none-elf`
 
 `riscv32imac-unknown-none-elf` has no operating system. A program links with the runtime and no C library into one static image, and runs on one thread: as on `wasm32-wasip2`, `thread::spawn` panics and `thread::Builder::spawn` throws `Unsupported`. Files, processes, sockets and C library functions are not there, and a program that uses them does not link; there are no environment variables (setting one throws `Unsupported`), and `random` panics for want of an entropy source. The runtime brings the image's entry point `_start` and its heap; `_start` takes the arguments from the initial stack as a Linux process starts, sets up the TLS block and calls `main`. Memory, output, time and the program's end come from four board functions: `nabi_bare_morecore(len)`, `nabi_bare_write(fd, ptr, len)`, `nabi_bare_clock_ns(realtime)` and `nabi_bare_exit(code)`. Its own definitions of `_start` and of these are weak and make Linux system calls, which is how `qemu-riscv32` runs the image in user mode; a board defines its own, and its startup sets up `sp` and `gp` and calls `nabir_bare_start(null)` (no arguments). Floating point, 64-bit division and the math functions come from the runtime (compiler_builtins), so results of `exp`, `ln` and the like may differ from glibc's in the last bit.
-
-### `x86_64-apple-darwin`
-
-`x86_64-apple-darwin` builds for Intel Macs, macOS 10.12 and later (`MACOSX_DEPLOYMENT_TARGET` raises the version). Its objects are `x86_64` Mach-O, with a compact unwind entry for each function, and the C calling convention is the System V one as Apple uses it ([8.6.3](../008-abi/806-calling-convention.md)). Thread-locals, the runtime's TLS block among them, are thread-local variable descriptors, which dyld resolves on a thread's first use. Nabi's linker links an executable against `libSystem` of the macOS SDK, as for `aarch64-apple-darwin`, and signs it ad hoc; `--crate-type=cdylib` and `--crate-type=plugin` link too ([9.3.3](../009-tools/903-package-archive.md#933-static-and-shared-libraries)). The baseline CPU is `x86-64` (SSE2, 0.6.4). The REPL does not run there. On an Apple Silicon Mac, Rosetta 2 runs its executables, and the maintainers run its corpora at `-O0` and `-O2` there; it moves to 0.6.1 once they run on an Intel Mac.
 
 ## 0.6.3. Not supported
 
