@@ -61,11 +61,12 @@ Linux, macOS, Windows의 주요 아키텍처를 모두 다룹니다. 정적 바�
 
 | 타깃                    | 비고                                      |
 |-------------------------|-------------------------------------------|
+| `aarch64-apple-ios`     | iPhone과 iPad, iOS 13.4 이상              |
 | `aarch64-apple-ios-sim` | Apple Silicon Mac의 iOS 시뮬레이터        |
 
 `aarch64-apple-ios-sim`(Apple silicon Mac의 iOS 시뮬레이터)은 iOS 13.4 이상을 대상으로 빌드합니다. 13.4는 Apple 링커가 쓰는 형식인 chained fixup을 로더가 읽는 첫 iOS입니다. `IPHONEOS_DEPLOYMENT_TARGET`이나 nabi.nabion의 `deployment_target: { ios: "16.0" }`([9.10](../009-tools/910-nabi-frontend.md))로 버전을 올릴 수 있고, 더 낮은 버전은 가장 낮은 버전을 알려 주는 오류입니다. 링크에는 Xcode의 iOS SDK가 필요합니다. `SDKROOT`, 없으면 개발자 디렉터리(`DEVELOPER_DIR`, 없으면 `xcode-select`가 가리키는 곳)의 `iPhoneSimulator` SDK를 씁니다. SDK가 없으면 빌드는 Xcode를 설치하라고 알려 줍니다. `SDKROOT`가 다른 플랫폼의 SDK이면(iOS 타깃에 macOS SDK처럼, `SDKSettings.json`이나 디렉터리 이름으로 판단) 노트를 남기고 건너뛰며 개발자 디렉터리의 SDK를 씁니다. 오브젝트와 실행 파일은 자기 플랫폼(`LC_BUILD_VERSION`: iOS 시뮬레이터)을 적고, 링커는 다른 Apple 플랫폼용으로 빌드한 오브젝트를 거부합니다. baseline CPU는 `apple-m1`입니다. `target_os`는 `"ios"`이고 `target_abi`는 `"sim"`입니다([6.3.2](../006-meta-system/603-cfg.md)). 실행 파일은 ad hoc 서명되고, 시뮬레이터는 그대로 실행합니다. `nabi run`, `nabi test`, `nabi bench`는 실행 파일을 타깃의 `simrun.sh`로 실행합니다. 이 스크립트는 부팅된 기기(또는 `NABI_SIM_DEVICE`가 가리키는 기기)에서 `xcrun simctl spawn`을 실행하고, `simctl`이 프로그램에 넘기는 것은 `SIMCTL_CHILD_<name>`뿐이므로 모든 환경 변수를 그 이름으로 넘깁니다. 앱의 Nabi 코드는 Xcode가 링크하는 라이브러리입니다. `--crate-type=staticlib`([9.3.3](../009-tools/903-package-archive.md#933-정적-라이브러리와-공유-라이브러리))은 패키지, 의존성, 런타임을 담은 아카이브 하나를 만들고, Swift는 그 module map을 읽습니다(`import <name>`). `--crate-type=plugin`과 `--hot`은 시뮬레이터에서 동작하고, REPL은 돌지 않습니다. 시뮬레이터 corpus는 관리자가 자기 기계에서 돌립니다.
 
-기기 타깃 `aarch64-apple-ios`(iPhone과 iPad)는 진행 중입니다(0.6.2). 아래 내용은 이 타깃에만 해당합니다. 시뮬레이터처럼 iOS 13.4 이상을 대상으로 빌드하고, `iPhoneOS` SDK로 링크하며, `LC_BUILD_VERSION`에 iOS 플랫폼을 적습니다. baseline CPU는 `apple-a7`(A9처럼 LSE atomic 없음)이고, `target_abi`는 두지 않습니다. 기기는 개발자가 Xcode로 그 기기용 서명을 한 뒤에만 실행 파일을 실행하므로, `nabi run`, `nabi test`, `nabi bench`는 시뮬레이터 타깃을 알려 주는 오류입니다. 기기에서 앱은 프로세스를 시작할 수 없으므로 `Command`는 `Unsupported`를 던지고, 실행 중에 코드를 불러오는 기능도 없습니다. `--crate-type=plugin`과 `--hot`은 오류입니다.
+아래 내용은 기기 타깃 `aarch64-apple-ios`(iPhone과 iPad)에만 해당합니다. 시뮬레이터처럼 iOS 13.4 이상을 대상으로 빌드하고, `iPhoneOS` SDK로 링크하며, `LC_BUILD_VERSION`에 iOS 플랫폼을 적습니다. baseline CPU는 `apple-a7`(A9처럼 LSE atomic 없음)이고, `target_abi`는 두지 않습니다. 기기는 개발자가 Xcode로 그 기기용 서명을 한 뒤에만 실행 파일을 실행하므로, `nabi run`, `nabi test`, `nabi bench`는 시뮬레이터 타깃을 알려 주는 오류입니다. 기기에서 앱은 프로세스를 시작할 수 없으므로 `Command`는 `Unsupported`를 던지고, 실행 중에 코드를 불러오는 기능도 없습니다. `--crate-type=plugin`과 `--hot`은 오류입니다.
 
 ### Android
 
@@ -102,7 +103,7 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 | `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | wasmtime과 node에서 코퍼스 `-O0`, `-O2` |
 | `x86_64-unknown-freebsd` | | | FreeBSD 14 가상 머신에서 코퍼스 `-O2` |
 
-변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 테스트합니다. `riscv64gc-unknown-linux-gnu`는 하드웨어와 qemu-user에서, 나머지는 qemu-user에서 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `aarch64-linux-android`는 릴리스 전에만 테스트하며, arm64 휴대폰의 앱 안에서 코퍼스 `-O0`, `-O2`를 실행합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
+변경은 머지 큐 실행을 통과해야 머지됩니다. 야간 작업이 실패하면 이슈가 열립니다. 그 밖의 64비트 Linux 타깃은 야간 실행에서만 테스트합니다. `riscv64gc-unknown-linux-gnu`는 하드웨어와 qemu-user에서, 나머지는 qemu-user에서 테스트합니다. 그 밖의 타깃과 최적화 레벨 조합은 CI가 아니라 릴리스 전에 메인테이너의 테스트 머신에서 실행합니다. `armv7-unknown-linux-gnueabihf`와 `armv7-unknown-linux-musleabihf`는 거기서 32비트 ARM 코드도 실행하는 CPU(Neoverse N1)의 arm64 머신으로 모든 레벨에서 네이티브로 실행합니다. `aarch64-linux-android`는 릴리스 전에만 테스트하며, arm64 휴대폰의 앱 안에서 코퍼스 `-O0`, `-O2`를 실행합니다. `aarch64-apple-ios`도 같은 방식으로 iPhone에서 테스트합니다. `x86_64-linux-android`는 그 머신의 Android 에뮬레이터에서만, `aarch64-apple-ios-sim`은 iOS 시뮬레이터에서만 테스트합니다. `wasm32-unknown-unknown`은 그 머신에서 Chromium, Firefox, WebKit으로도 코퍼스 `-O0`, `-O2`를 실행합니다. 프로그램마다 페이지의 전용 Worker에서 실행합니다. WASI 타깃도 그 머신에서 wasmtime 말고 다른 런타임으로 코퍼스 `-O0`, `-O2`를 실행합니다. `wasm32-wasip2`는 jco(컴포넌트를 JavaScript로 바꿔 Node.js에서 실행)로, `wasm32-wasip1-threads`는 WAMR의 iwasm과 wasmer로 실행합니다. 컴포넌트의 export 호출은 jco에서도 확인하고, 이 런타임 가운데 하나가 돌리지 못하는 케이스(런타임의 버그나 빈틈)는 그 런타임에서 건너뜁니다.
 
 ## 0.6.2. 진행 중
 
@@ -110,7 +111,6 @@ CI는 지원하는 타깃을 아래 표처럼 빌드하고 테스트합니다. �
 
 | 타깃 | 진행 중인 이유 | 지금 쓸 것 |
 |------|----------------|------------|
-| `aarch64-apple-ios`(iOS 기기) | 빌드와 링크는 되지만 iPhone이나 iPad에서 아직 실행하지 않음 | iOS 시뮬레이터에서 `aarch64-apple-ios-sim` |
 | `riscv32imac-unknown-none-elf`(RISC-V 임베디드, 운영체제 없음) | qemu-riscv32에서 테스트했고, 보드에서는 아직 안 함 | 없음 |
 | `x86_64-apple-darwin`(Intel Mac) | Apple Silicon Mac의 Rosetta 2에서 테스트했고, Intel Mac에서는 아직 안 함 | Apple Silicon Mac에서 `aarch64-apple-darwin` |
 

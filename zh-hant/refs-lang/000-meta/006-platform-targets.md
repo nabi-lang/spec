@@ -61,11 +61,12 @@ Nabi 可以在任何主機上（`--target`，[0.2.4](002-pipeline.md#024-程式�
 
 | 目標                    | 備註                                      |
 |-------------------------|-------------------------------------------|
+| `aarch64-apple-ios`     | iPhone 與 iPad，iOS 13.4 以上版本         |
 | `aarch64-apple-ios-sim` | Apple Silicon Mac 上的 iOS 模擬器         |
 
 `aarch64-apple-ios-sim`（Apple Silicon Mac 上的 iOS 模擬器）為 iOS 13.4 以上版本建置；iOS 13.4 是第一個其載入器能讀取 chained fixups 的 iOS，而 chained fixups 正是 Apple 連結器寫出的格式。`IPHONEOS_DEPLOYMENT_TARGET`，或 nabi.nabion 中的 `deployment_target: { ios: "16.0" }`（[9.10](../009-tools/910-nabi-frontend.md)），可以提高版本；更舊的版本是錯誤，錯誤訊息會指出最舊可用的版本。連結需要 Xcode 的 iOS SDK：`SDKROOT`，否則為開發者目錄（`DEVELOPER_DIR`，否則為 `xcode-select` 指定者）中的 `iPhoneSimulator` SDK；沒有時，建置會提示安裝 Xcode。若 `SDKROOT` 是另一個平台的 SDK（依其 `SDKSettings.json` 或目錄名稱判斷，例如 iOS 目標卻給了 macOS SDK），會附帶提示略過它，改用開發者目錄的 SDK。目的檔與執行檔會標明其平台（`LC_BUILD_VERSION`：iOS 模擬器），連結器會拒絕為其他 Apple 平台建置的目的檔。基準 CPU 是 `apple-m1`。`target_os` 是 `"ios"`，`target_abi` 是 `"sim"`（[6.3.2](../006-meta-system/603-cfg.md)）。執行檔以 ad hoc 方式簽署，由模擬器執行：`nabi run`、`nabi test` 與 `nabi bench` 透過目標的 `simrun.sh` 執行，它在已開機的裝置（或 `NABI_SIM_DEVICE` 指定的裝置）上執行 `xcrun simctl spawn`，並把每個環境變數以 `SIMCTL_CHILD_<name>` 的形式傳下去，這是 `simctl` 唯一會交給程式的變數。應用程式的 Nabi 程式碼是一個由 Xcode 連結的函式庫：`--crate-type=staticlib`（[9.3.3](../009-tools/903-package-archive.md#933-靜態與共用函式庫)）建置一個封存檔，內含套件、其相依套件與執行環境，Swift 則讀取其 module map（`import <name>`）。`--crate-type=plugin` 與 `--hot` 可在模擬器上使用；REPL 不在那裡執行。維護者在自己的機器上執行模擬器的測試語料。
 
-裝置目標 `aarch64-apple-ios`（iPhone 與 iPad）仍在進行中（0.6.2）。以下文字只適用於它。它和模擬器一樣為 iOS 13.4 以上版本建置，以 `iPhoneOS` SDK 連結，並在 `LC_BUILD_VERSION` 中標明 iOS 平台；它的基準 CPU 是 `apple-a7`（沒有 LSE atomics，與 A9 相同），也不設定 `target_abi`。裝置只有在開發者用 Xcode 為它簽署之後才會執行執行檔，因此 `nabi run`、`nabi test` 與 `nabi bench` 是錯誤，錯誤訊息會指出模擬器目標。在裝置上應用程式無法啟動行程，因此 `Command` 在那裡擲回 `Unsupported`，也沒有任何東西會在執行時載入程式碼：`--crate-type=plugin` 與 `--hot` 是錯誤。
+以下文字只適用於裝置目標 `aarch64-apple-ios`（iPhone 與 iPad）。它和模擬器一樣為 iOS 13.4 以上版本建置，以 `iPhoneOS` SDK 連結，並在 `LC_BUILD_VERSION` 中標明 iOS 平台；它的基準 CPU 是 `apple-a7`（沒有 LSE atomics，與 A9 相同），也不設定 `target_abi`。裝置只有在開發者用 Xcode 為它簽署之後才會執行執行檔，因此 `nabi run`、`nabi test` 與 `nabi bench` 是錯誤，錯誤訊息會指出模擬器目標。在裝置上應用程式無法啟動行程，因此 `Command` 在那裡擲回 `Unsupported`，也沒有任何東西會在執行時載入程式碼：`--crate-type=plugin` 與 `--hot` 是錯誤。
 
 ### Android
 
@@ -102,7 +103,7 @@ CI 依下表建置並測試已支援的目標。等級是 `nabic` 的最佳化�
 | `wasm32-wasip2`、`wasm32-wasip1-threads`、`wasm32-unknown-unknown` | | | 語料於 `-O0` 與 `-O2`，在 wasmtime 與 node 下 |
 | `x86_64-unknown-freebsd` | | | 語料於 `-O2`，在 FreeBSD 14 虛擬機器中 |
 
-變更只有在合併佇列的執行通過時才會合併。每夜工作失敗時會開一個 issue。其他 64 位元 Linux 目標只在每夜執行中測試：`riscv64gc-unknown-linux-gnu` 在硬體上與 qemu-user 下測試，其餘的在 qemu-user 下測試。目標與最佳化等級的其他組合，在發行前於維護者自己的測試機器上執行，而不在 CI 中；`armv7-unknown-linux-gnueabihf` 與 `armv7-unknown-linux-musleabihf` 在那裡以每個等級原生執行，所用的 arm64 機器其 CPU 也能執行 32 位元 ARM 程式碼（Neoverse N1）；`aarch64-linux-android` 只在發行前測試，在 arm64 手機上的應用程式中執行語料，於 `-O0` 與 `-O2`；`x86_64-linux-android` 只在那裡於 Android 模擬器中測試，`aarch64-apple-ios-sim` 則在 iOS 模擬器中測試。`wasm32-unknown-unknown` 也在那裡於 Chromium、Firefox 與 WebKit 中以 `-O0` 與 `-O2` 執行語料，每個程式都在頁面的專屬 Worker 中執行。同樣在那裡，WASI 目標也在 wasmtime 以外的執行環境上以 `-O0` 與 `-O2` 執行語料：`wasm32-wasip2` 在 jco 下（元件轉譯成 JavaScript，在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 與 wasmer 下。元件的匯出也在 jco 下被呼叫，而這些執行環境之一無法執行的案例（執行環境的錯誤或缺口）會在那裡被略過。
+變更只有在合併佇列的執行通過時才會合併。每夜工作失敗時會開一個 issue。其他 64 位元 Linux 目標只在每夜執行中測試：`riscv64gc-unknown-linux-gnu` 在硬體上與 qemu-user 下測試，其餘的在 qemu-user 下測試。目標與最佳化等級的其他組合，在發行前於維護者自己的測試機器上執行，而不在 CI 中；`armv7-unknown-linux-gnueabihf` 與 `armv7-unknown-linux-musleabihf` 在那裡以每個等級原生執行，所用的 arm64 機器其 CPU 也能執行 32 位元 ARM 程式碼（Neoverse N1）；`aarch64-linux-android` 只在發行前測試，在 arm64 手機上的應用程式中執行語料，於 `-O0` 與 `-O2`，`aarch64-apple-ios` 也以相同方式在 iPhone 上測試；`x86_64-linux-android` 只在那裡於 Android 模擬器中測試，`aarch64-apple-ios-sim` 則在 iOS 模擬器中測試。`wasm32-unknown-unknown` 也在那裡於 Chromium、Firefox 與 WebKit 中以 `-O0` 與 `-O2` 執行語料，每個程式都在頁面的專屬 Worker 中執行。同樣在那裡，WASI 目標也在 wasmtime 以外的執行環境上以 `-O0` 與 `-O2` 執行語料：`wasm32-wasip2` 在 jco 下（元件轉譯成 JavaScript，在 Node.js 上），`wasm32-wasip1-threads` 在 WAMR 的 iwasm 與 wasmer 下。元件的匯出也在 jco 下被呼叫，而這些執行環境之一無法執行的案例（執行環境的錯誤或缺口）會在那裡被略過。
 
 ## 0.6.2. 進行中
 
@@ -110,7 +111,6 @@ CI 依下表建置並測試已支援的目標。等級是 `nabic` 的最佳化�
 
 | 目標 | 為什麼仍在進行中 | 目前可用 |
 |--------|-----------------------|---------|
-| `aarch64-apple-ios`（iOS 裝置） | 可以建置與連結；尚未在 iPhone 或 iPad 上執行 | `aarch64-apple-ios-sim`，在 iOS 模擬器中 |
 | `riscv32imac-unknown-none-elf`（RISC-V 嵌入式，沒有作業系統） | 已在 qemu-riscv32 下測試；尚未在開發板上測試 | 無 |
 | `x86_64-apple-darwin`（Intel Mac） | 已在 Apple Silicon Mac 的 Rosetta 2 下測試；尚未在 Intel Mac 上測試 | `aarch64-apple-darwin`，在 Apple Silicon Mac 上 |
 
