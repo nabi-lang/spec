@@ -272,3 +272,22 @@ match v {
 type Number = i32 | i64 | f32 | f64;
 type Maybe<T> = T | none;
 ```
+
+## 2.6.10. 모든 항이 가진 메서드 호출
+
+합 타입의 모든 항에 어떤 메서드가 있으면(스코프 안에서 보이면), 합 타입 값에서 그 메서드를 바로 호출할 수 있습니다. 값이 지금 담고 있는 항의 메서드가 실행됩니다.
+
+```nabi
+struct Circle { r: f64; }
+struct Square { side: f64; }
+impl Circle { fn area(self) -> f64 { 3.14 * self.r * self.r } }
+impl Square { fn area(self) -> f64 { self.side * self.side } }
+
+fn show(s: Circle | Square) { println(s.area()); }   // 가지마다 `area`를 부르는 `match`와 같음
+```
+
+- 항들의 메서드가 서로 같아야 합니다. 매개변수 타입과 결과 타입이 같고, `ref self`를 받거나 인자 개수가 정해지지 않은 것이 없어야 합니다. 다르면 에러이며, 메시지가 어디가 다른지 알려 줍니다.
+- 인자가 있으면 제네릭 메서드는 쓸 수 없습니다. 인자가 없으면 제네릭 타입의 메서드도 됩니다(`x: List<i64> | str`일 때 `x.len()`).
+- `none`에는 그런 메서드가 없습니다. `x: Circle | none`은 먼저 좁히거나([2.6.8](#268-좁히기narrowing)) `?.`로 호출합니다.
+- 인자는 메서드를 고르기 전에 한 번만 계산합니다. 기본값은 실제로 호출된 메서드의 것입니다.
+- 합 타입 자체에 대한 `impl`이 먼저이고, 구조적 트레잇(`Clone`, `PartialEq` 등)은 기존 규칙을 따릅니다.

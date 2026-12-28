@@ -13,7 +13,7 @@
 | `SystemTime` | `std::time`  | 挂钟（UTC，可被 NTP 调整）  | 文件 mtime / 向用户显示  |
 | `BootTime`   | `std::time`  | 自启动以来的时间（含挂起）  | 移动 / 笔记本应用        |
 
-`Duration` 的内部表示是 `i64` 纳秒。Rust 采用的 `u128` 被认为过度；`i64` 已经覆盖约 ±292 年，对实际使用绰绰有余。
+`Duration` 的内部表示是 `i64` 纳秒。`i64` 已经覆盖约 ±292 年，对实际使用绰绰有余。
 
 **所有时钟共用一条规则**。任何时钟的两次读数之间的跨度都是精确的有符号 `Duration`：`b` 较晚时 `a.duration_since(b)` 为负，永远不会是错误、`none` 或零。`elapsed()` 在单调时钟上测量，因此挂钟的跳变不会让它变成负数。这是 Go 的规则（`time.Sub`、`time.Since`）。
 
@@ -77,7 +77,7 @@ const UNIX_EPOCH: SystemTime;     // 1970-01-01 00:00:00 UTC
 impl SystemTime {
     const fn from_unix(secs: i64, nanos: u32) -> SystemTime;
     const fn unix_secs(self) -> i64;    // rounded down: negative before the epoch
-    const fn unix_nanos(self) -> i64;   // nabi has no i128; i64 ns covers about ±292 years
+    const fn unix_nanos(self) -> i64;   // i64 ns covers about ±292 years
     const fn subsec_nanos(self) -> u32; // the nanoseconds past unix_secs()
 }
 

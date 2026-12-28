@@ -272,3 +272,22 @@ A long sum type can be given an alias with `type` (`type Num = i32 | f64;`). A c
 type Number = i32 | i64 | f32 | f64;
 type Maybe<T> = T | none;
 ```
+
+## 2.6.10. Calling a method of every term
+
+When every term of a sum has the method in scope, it can be called on the sum value itself. The call runs the method of the term the value holds.
+
+```nabi
+struct Circle { r: f64; }
+struct Square { side: f64; }
+impl Circle { fn area(self) -> f64 { 3.14 * self.r * self.r } }
+impl Square { fn area(self) -> f64 { self.side * self.side } }
+
+fn show(s: Circle | Square) { println(s.area()); }   // the same as a `match` calling `area` in each arm
+```
+
+- The terms' methods must agree: the same parameter types, the same result type, and none takes `ref self` or any number of arguments. If they do not, the call is an error that says where they differ.
+- With arguments, none of the methods may be generic. Without arguments, a method of a generic type counts too (`x.len()` with `x: List<i64> | str`).
+- `none` has no such method: `x: Circle | none` is narrowed first ([2.6.8](#268-narrowing)), or called with `?.`.
+- The arguments are evaluated once, before the method is chosen. Defaults are the called method's own.
+- An `impl` on the sum type itself comes first, and the structural traits (`Clone`, `PartialEq`, ...) keep their own rules.

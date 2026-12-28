@@ -138,7 +138,7 @@ big = big * big;
 // big = 10^42, a larger BigInt, exact
 ```
 
-`int` implements the arithmetic traits ([2.3 ops](203-ops.md)) `Add`, `Sub`, `Mul`, `Div`, `Rem`, `Modulo` and `Neg`. `Div` is integer division (truncating), so
+`int` implements the arithmetic traits ([2.3 ops](203-ops.md)) `Add`, `Sub`, `Mul`, `Div`, `Rem`, `Modulo`, `Neg` and `Pow<u32>` (`**`). `Div` is integer division (truncating), so
 `7 / 2 = 3` and `-7 / 2 = -3`. The bitwise traits `BitAnd`, `BitOr`, `BitXor` and `BitNot` work on two's complement with the sign bit repeated forever (`~x == -x - 1`). The shifts are `Shl<u32>` and `Shr<u32>`: the right side is a `u32`, not `int`; `x << n == x * 2^n` and `x >> n == floor(x / 2^n)` (an arithmetic shift). The comparison traits ([2.5
 cmp](205-cmp.md)) `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` are implemented, as are `Clone`, `Copy`, `Default` (zero), `Zero`, `One`, `Display`, `Debug` and `FromStr`.
 
@@ -279,6 +279,23 @@ pub struct BF16 { bits: u16; }     // bfloat16
 - **Hardware.** `f16` <-> `f32` uses the CPU where it converts: F16C on x86-64 when the target features include `f16c` (`-C target-cpu=x86-64-v3`), `fcvt` on arm64. Elsewhere it is a runtime call, with the same results. `bf16` conversions are a few integer operations, inline.
 - **C.** In an `extern "C"` signature `f16` is C's `_Float16` and `bf16` is `__bf16`, passed in floating-point registers as C passes them ([refs-lang 8.6.3](../../refs-lang/008-abi/806-calling-convention.md#863-struct-arguments--return-small-struct-rule)). Where the target's C has no such type (powerpc64le and wasm32; `__bf16` on s390x; a half result on i686) the signature is an error: pass `h.to_bits()` as a `uint16_t` instead.
 
+### `i128` and `u128` - 128-bit integers
+
+`i128` and `u128` (`core::num::wide`) are standard library additions: two 64-bit words, 16 bytes, for values past `u64` with a fixed size (identifiers, money in small units, products of two `u64`). An integer of any size is `int`.
+
+```nabi
+let id: u128 = 0x0123_4567_89ab_cdef_0123_4567_89ab_cdef;
+let area = (w as i128) * (h as i128);      // w, h: i64; no overflow
+println(f"{id:032x} {area}");
+```
+
+- **Literals.** An unsuffixed integer literal in an `i128` / `u128` slot, or one with the suffix (`7u128`), is that type; one out of range is an error. A `match` pattern takes no 128-bit literal: compare in a guard (`x if x == 0 =>`).
+- **`as`** converts to and from every integer and float primitive, by the rules of the fixed-width integers (sign or zero extension, low bits, rounding once to nearest, saturation from a float). `int` converts with `as` too. `f16` / `bf16` go through `f64`.
+- **Operators** are those of the fixed-width integers, with the same panics on overflow, a zero divisor and a shift of 128 or more. The right side of a shift is the same type; `**` takes a `u32`.
+- **Methods.** `MIN`, `MAX`, `BITS` and the methods of the fixed-width integers: `checked_*`, `wrapping_*`, `saturating_*`, `overflowing_*` (`add`, `sub`, `mul`), `pow`, `div_euclid`, `rem_euclid`, `abs_diff`, bit counts, rotations, `to_le_bytes` / `to_be_bytes` and back, `parse_radix`, `to_str_radix`; on `i128` also `abs`, `checked_abs`, `unsigned_abs`, `signum`; on `u128` `isqrt` and `is_power_of_two`. `from_words(hi, lo)` / `to_words()` give the two words, `cast_signed` / `cast_unsigned` the same bits as the other type.
+- **Traits.** Those of the fixed-width integers, `Num`, `Step` (`for i in 0u128..n`), `Hash` and `Display` with every number format included. `From` every integer it holds, `TryFrom` between it and the others.
+- **C.** Neither has a C type: a signature of `extern "C"` cannot name them.
+
 ### Boolean / character (3 types)
 
 | Type     | Meaning                                                                                |
@@ -294,14 +311,14 @@ The numeric / boolean / character types of this chapter fall into **two groups**
 | Group                                | Members                                                                                               | Registration                                       |
 |--------------------------------------|-------------------------------------------------------------------------------------------------------|----------------------------------------------------|
 | **16 language built-ins**            | `i8`/`i16`/`i32`/`i64`, `u8`/`u16`/`u32`/`u64`, `isize`/`usize`, `f32`/`f64`, `bool`, `char`, `c_char`, `str` | Recognized by the language; no `#[keyword]` needed  |
-| **4 standard library additions**     | `int`, `float`, `f16`, `bf16`                                                                 | Registered with `#[keyword(...)]`                  |
+| **6 standard library additions**     | `int`, `float`, `f16`, `bf16`, `i128`, `u128`                                                 | Registered with `#[keyword(...)]`                  |
 
 Language built-ins are tokens the compiler (lexer/parser) recognizes directly, so the standard library
 does not register them as keywords. This automatically guarantees that users cannot
 redefine these names.
 
-The standard library additions (`int` / `float` / `f16` / `bf16`), in contrast, are registered with `#[keyword(...)]`.
-The `#[keyword]` attribute is attached to the `Int` / `Float` / `F16` / `BF16` definitions in this module ([refs-lang
+The standard library additions (`int` / `float` / `f16` / `bf16` / `i128` / `u128`), in contrast, are registered with `#[keyword(...)]`.
+The `#[keyword]` attribute is attached to the `Int` / `Float` / `F16` / `BF16` / `I128` / `U128` definitions in this module ([refs-lang
 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md) is authoritative).
 
 ### Standard library form of the built-in primitives
@@ -663,7 +680,7 @@ The 16 language built-ins (`i8`..`i64`, `u8`..`u64`, `isize`, `usize`, `f32`, `f
 lang slot for them and no struct is declared for them; the library adds only `impl` blocks
 (2.1.4), so no `#[keyword]` or `#[lang]` is needed.
 
-The 4 types added by the standard library are PascalCase structs registered with `#[keyword(...)]` and bound to their lang slots with `#[lang(...)]`.
+The 6 types added by the standard library are PascalCase structs registered with `#[keyword(...)]` and bound to their lang slots with `#[lang(...)]`.
 
 | primitive | lang slot    | struct name | Registration          |
 |-----------|--------------|-------------|-----------------------|
@@ -671,6 +688,8 @@ The 4 types added by the standard library are PascalCase structs registered with
 | `float`   | `float_type` | `Float`     | `#[keyword("float")]` |
 | `f16`     | `f16_type`   | `F16`       | `#[keyword("f16")]`   |
 | `bf16`    | `bf16_type`  | `BF16`      | `#[keyword("bf16")]`  |
+| `i128`    | `i128_type`  | `I128`      | `#[keyword("i128")]`  |
+| `u128`    | `u128_type`  | `U128`      | `#[keyword("u128")]`  |
 
 `Range<T>` (`a..b`) is defined by [2.7 iter](207-iter.md).
 

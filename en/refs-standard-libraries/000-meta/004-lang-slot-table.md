@@ -46,6 +46,8 @@ Syntax-tied slots:
 | `float_type` | `float` auto-promote type     | `core::num::bigfloat::Float` + `#[keyword("float")]` | 2.1  |
 | `f16_type`   | `f16` storage float (IEEE 754 binary16) | `core::num::half::F16` + `#[keyword("f16")]` | 2.1  |
 | `bf16_type`  | `bf16` storage float (bfloat16) | `core::num::half::BF16` + `#[keyword("bf16")]` | 2.1  |
+| `i128_type`  | `i128`: 128-bit signed integer | `core::num::wide::I128` + `#[keyword("i128")]` | 2.1  |
+| `u128_type`  | `u128`: 128-bit unsigned integer | `core::num::wide::U128` + `#[keyword("u128")]` | 2.1  |
 | `range_type` | `Range<T>` (`a..b`)           | `core::range::Range` + `#[literal( expr ".." expr )]` | 2.7  |
 | `slice_arg_type` | a slice part `a:b:k` of a multi-part index | `core::index::SliceArg` | 2.3  |
 | `rest_axis_type` | `..` beside other parts of an axis index | `core::index::Rest` | 2.3  |
@@ -199,7 +201,7 @@ Where the previous sections listed "which slots exist", this section summarizes 
 | Lowering the `none` literal                        | `none_type`                              |
 | Literal type of `42` (no expected type)            | `i64_type`                               |
 | Literal type of `3.14` (no expected type)          | `f64_type`                               |
-| A number literal whose expected type is `int`, `float`, `f16` or `bf16`, and the `f16` / `bf16` literal suffixes | `int_type`, `float_type`, `f16_type`, `bf16_type` |
+| A number literal whose expected type is `int`, `float`, `f16`, `bf16`, `i128` or `u128`, and the literal suffixes of the last four | `int_type`, `float_type`, `f16_type`, `bf16_type`, `i128_type`, `u128_type` |
 | Literal type of `"hello"`                          | `str_type`                               |
 | Desugaring `for x in xs`                           | `into_iterator_trait`, `iterator_trait`, `try_iterator_trait` |
 | Desugaring `arr[i]`                                | `index_trait`                            |
