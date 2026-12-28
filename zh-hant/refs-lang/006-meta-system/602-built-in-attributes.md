@@ -29,7 +29,7 @@ struct Point { x: i64; y: i64; }
 
 ### 內建可衍生的 trait
 
-只有 `Clone`、`Copy`、`Debug`、`Default`、`PartialEq`、`Eq`、`PartialOrd`、`Ord`、`Hash` 與 `Error` 可以衍生。各 trait 的產生規則與要求定義於 [stdlib 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-可衍生的-trait)。
+只有 `Clone`、`Copy`、`Debug`、`Default`、`PartialEq`、`Eq`、`PartialOrd`、`Ord`、`Hash`、`Error` 與 `Generate`（[std 3.18](../../refs-standard-libraries/300-std/318-test.md)）可以衍生。各 trait 的產生規則與要求定義於 [stdlib 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-可衍生的-trait)。
 
 - `Display` 不能衍生。顯示格式由型別的作者決定，以 `impl Display` 或 `#[display("..")]` 撰寫（[stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-衍生政策摘要)）。
 - `Error` 以其預設的 `source()` 實作 `Error`；`Display` 與 `Debug` 來自它們自己的 derive、屬性或 impl（[stdlib 2.14](../../refs-standard-libraries/200-core/214-error.md#deriveerror)）。
@@ -160,6 +160,18 @@ fn downloads() { }
 - `#[ignore]`（或 `#[ignore = "reason"]`）讓測試不在一般執行中執行；它會被回報為已忽略，並附上理由。`nabi test --ignored` 只執行這類測試，`--include-ignored` 也會執行它們（[9.10.1](../009-tools/910-nabi-frontend.md#9101-子指令與全域選項)）。
 
 在沒有 `#[test]` 的函式上使用其中任一者是錯誤，錯誤訊息會提示加上 `#[test]`；其他任何引數形式都是錯誤，錯誤訊息會顯示這兩種形式。
+
+測試可以以值接受參數。此時 `nabi test` 以為參數型別產生的許多輸入來執行它，這些型別須實作 `std::test::Generate`（[std 3.18](../../refs-standard-libraries/300-std/318-test.md)）與 `Debug`。對於失敗的輸入，它會尋找以同樣方式失敗的更小輸入，並連同能再次產生它的種子一起印出。在這樣的測試上使用 `#[should_panic]` 是錯誤。
+
+```nabi
+#[test]
+fn reversing_twice_changes_nothing(xs: List<i64>) {
+    let ys = xs.clone();
+    ys.reverse();
+    ys.reverse();
+    assert_eq(ys, xs);
+}
+```
 
 `#[bench]` 標示基準測試函式，並與 `#[test]` 一樣隱含 `#[cfg(test)]`。`nabic bench` 收集它們並建置測試框架，`nabi bench` 執行它（[9.1.2](../009-tools/901-nabic-cli.md#nabic-bench基準測試)）。無論其自身與外層模組的可見性為何，基準測試函式都會被執行；`#[bench]` 不會為其他程式碼改變可見性。
 

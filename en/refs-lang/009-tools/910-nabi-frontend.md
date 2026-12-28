@@ -45,6 +45,7 @@ The runner of `nabi test` takes these options (before `--`); `nabic` is not give
 - `--skip <pat>` leaves out the tests `<pat>` matches, with the filter's rules (repeatable).
 - `--ignored` runs only the `#[ignore]` tests; `--include-ignored` runs them along with the rest.
 - `--timeout=SECS` kills a test that runs longer and fails it as timed out. The default is `NABI_TEST_TIMEOUT`, or 600 if that is unset; `0` is no limit. A value of `NABI_TEST_TIMEOUT` that is not whole seconds warns and is ignored.
+- `--runs=N` is the number of inputs for each test that takes parameters ([6.2.5](../006-meta-system/602-built-in-attributes.md#625-test-test-function-marker)), 100 by default. `--seed=N` makes the same inputs again; without it every run makes new ones.
 - `--list` prints the names of the tests the filter keeps, one per line, and runs none (exit code `0`); an `#[ignore]` test is followed by ` (ignored)`. With `--format=json` each name is a record instead: `{"schema":1,"type":"listed","kind":"test","name":"adds"}`, with `"ignored":true` for an ignored one.
 - `--coverage` counts the lines of the package the tests run. `nabic` builds the counting harness ([Coverage](901-nabic-cli.md#coverage)); after the runs the runner prints a summary with the human text and writes `lcov.info` and `index.html` to `coverage/` in the target directory (`target/debug/coverage/`) ([Coverage report](909-debug-tools.md#coverage-report)).
 - `--cross-check=<backend>` builds the harness twice, with nabic's own code generator and with `-C codegen-backend=<backend>` ([8.11.13](../008-abi/811-backend-contract.md#81113-separately-installed-code-generators)), the second under `cross-<backend>/` in the target directory so the two builds share no units or caches, and runs each test from both ([8.11.14](../008-abi/811-backend-contract.md#81114-verification)). A test passes only when it passes in both and the two runs agree: they end alike (passed; failed with the same exit status, signal or reason; ignored; timed out) and write the same stdout and the same stderr, each compared on its own. Only what two correct builds differ in is set aside: the executable's own path reads `<exe>` in both, neither run gets `NABI_BACKTRACE` (its frames follow each code generator's inlining), and the output of two runs that both timed out is not compared. A test whose runs differ is reported `DIVERGED`, with how each run ended and the first line where they differ, and counted as `diverged` in the summary; the exit code is then `1`. `--cross-check=native` compares nothing and is a usage error, as are `-C codegen-backend`, `--list`, `--coverage` and a `--format` other than `human` beside it; a code generator that is not installed is the error `-C codegen-backend` gives.
@@ -920,7 +921,7 @@ The tools are `nabi`'s own subcommands. `nabi` runs them in its own process with
 ### `nabi run`: build and run
 
 ```
-nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
+nabi run [path] [--watch | --hot | --heap-profile] [--bin <name>] [build options] [-- args...]
 ```
 
 `nabi run` builds an executable package as `nabic build` does and runs it at once (an executable of another `--target` through its runner, below); arguments after `--` are passed to the executable unchanged, any bytes ([9.1.1](901-nabic-cli.md#911-general-form)). The options are those of `nabic build`, and `--watch` and `--hot` (below). `--bin <name>` names the package's executable (a package has one, named after the package); another name is an error (``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```). A library package has nothing to run, so it is an error, with `--watch` and `--hot` too. `--watch` with `--hot` is an error (``` `--hot` already watches files; drop `--watch` ```).
@@ -947,6 +948,17 @@ nabi run --watch [path] [build options] [-- args...]
 - Before the first run it prints `Watching`; a change prints a line that says why (`` Restarting a source changed ``, `` Restarting nabi.nabion changed ``) and ends the run: the program gets `SIGTERM` (on Windows it is killed), and is killed if it has not ended within two seconds. A build that is still going is stopped the same way.
 - When the program ends by itself, `nabi run --watch` says so with its exit code (`Exited with 1; ..`) and waits for a change. A failed build waits the same way.
 - The program's standard input is `nabi`'s. Ctrl-C (or `SIGTERM`, `SIGHUP`) ends the program and `nabi run --watch`, which exits with 130.
+
+### `nabi run --heap-profile`: what uses the memory
+
+```
+nabi run --heap-profile [path] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --heap-profile` runs the program and then prints on standard error which types held the memory when there was most of it, what kept them alive and which lines allocated them. The exit code is the program's. The profile stays beside the executable as `<name>.heap`, which `nabi inspect` prints again.
+
+- With `--watch` or `--hot` it is an error (``` `--heap-profile` reports when the program ends; drop `--watch` ```).
+- A `wasm32-unknown-unknown` program has no files to write a profile to, so it is an error that names `bare::gc::heap_profile()`.
 
 ### `nabi run --hot`: run with hot reload
 

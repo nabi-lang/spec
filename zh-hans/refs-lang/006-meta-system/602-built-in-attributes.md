@@ -29,7 +29,7 @@ struct Point { x: i64; y: i64; }
 
 ### 可派生的内置 trait
 
-只有 `Clone`、`Copy`、`Debug`、`Default`、`PartialEq`、`Eq`、`PartialOrd`、`Ord`、`Hash` 和 `Error` 可以派生。每个 trait 的生成规则和要求在[标准库 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-可派生的-trait) 中定义。
+只有 `Clone`、`Copy`、`Debug`、`Default`、`PartialEq`、`Eq`、`PartialOrd`、`Ord`、`Hash`、`Error` 和 `Generate`（[标准库 3.18](../../refs-standard-libraries/300-std/318-test.md)）可以派生。每个 trait 的生成规则和要求在[标准库 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-可派生的-trait) 中定义。
 
 - `Display` 不能派生。显示格式由类型的作者决定，通过 `impl Display` 或 `#[display("..")]` 给出（[标准库 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-派生策略小结)）。
 - `Error` 以默认的 `source()` 实现 `Error`；`Display` 与 `Debug` 来自它们各自的 derive、属性或 impl（[标准库 2.14](../../refs-standard-libraries/200-core/214-error.md#deriveerror)）。
@@ -160,6 +160,18 @@ fn downloads() { }
 - `#[ignore]`（或 `#[ignore = "reason"]`）使测试不参加普通运行；它被报告为已忽略，并附上原因。`nabi test --ignored` 只运行这类测试，`--include-ignored` 也会运行它们（[9.10.1](../009-tools/910-nabi-frontend.md#9101-子命令与全局选项)）。
 
 在没有 `#[test]` 的函数上使用其中任一属性是错误，错误会提示添加 `#[test]`；任何其他实参形式也是错误，错误会列出这两种形式。
+
+测试可以按值接受参数。此时 `nabi test` 用为参数类型生成的许多输入来运行它，这些类型须实现 `std::test::Generate`（[标准库 3.18](../../refs-standard-libraries/300-std/318-test.md)）和 `Debug`。对于失败的输入，它会寻找以同样方式失败的更小输入，并连同能再次生成它的种子一起打印。在这样的测试上使用 `#[should_panic]` 是错误。
+
+```nabi
+#[test]
+fn reversing_twice_changes_nothing(xs: List<i64>) {
+    let ys = xs.clone();
+    ys.reverse();
+    ys.reverse();
+    assert_eq(ys, xs);
+}
+```
 
 `#[bench]` 标记基准测试函数，并且与 `#[test]` 一样隐含 `#[cfg(test)]`。`nabic bench` 收集这些函数并构建测试框架，`nabi bench` 运行它（[9.1.2](../009-tools/901-nabic-cli.md#nabic-bench基准测试)）。无论基准测试函数自身及其外层模块的可见性如何，它都会运行；`#[bench]` 不改变其他代码所见的可见性。
 

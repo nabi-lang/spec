@@ -537,7 +537,7 @@ perf report --stdio | nabi demangle
 
 ### Tracy / Chrome trace（選用）
 
-經由標準函式庫的追蹤介面，可以產生與 `tracy` 或 Chrome 的 `chrome://tracing` 相容的追蹤。具體函式庫的選擇不在本規格的範圍內，由另外的函式庫規格涵蓋。
+標準函式庫不寫出追蹤。函式庫可以寫出 `tracy` 或 Chrome 的 `chrome://tracing` 能讀取的追蹤；選擇哪個函式庫不在本規格的範圍內。
 
 ## 9.9.8. 記憶體 / GC 工具
 
@@ -550,10 +550,11 @@ perf report --stdio | nabi demangle
 | `NABIR_GC_CONCURRENT=auto\|always\|off` | 完整回收的並行標記。`auto` 在老物件達 32 MiB 以上，或設定了暫停目標時適用（[7.5](../007-runtime/705-concurrent-collection.md)） |
 | `NABIR_GC_EVAC=always\|poison` | 測試用。每次完整回收都進行疏散（[7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)），並在每次並行標記之後進行一次並行疏散。`poison` 還讓每次 `NABIR_GC_STRESS` 回收都成為完整回收，並以 `0xa5` 填滿被移動物件在可用行中留下的位元組 |
 | `NABIR_GC_CONCURRENT_EVAC=on\|off` | 以 `-C gc-load-barrier` 建置之程式中的並行疏散（預設 `on`）；`off` 只在 stop-the-world 的完整回收中疏散（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)） |
-| `NABIR_GC_YOUNG=<bytes>`   | 年輕代預算：兩次回收之間確切交出的位元組數（預設：每個配置中的執行緒 8 MiB，介於 32 MiB 到 128 MiB；若老位元組更多，則與老位元組一樣多，最多 128 MiB）（[7.2.8](../007-runtime/702-allocation.md#728-gc-觸發)） |
+| `NABIR_GC_YOUNG=<bytes>`   | 年輕代預算：兩次回收之間確切交出的位元組數（預設：每個配置中的執行緒 8 MiB，介於 32 MiB 到 128 MiB；若老位元組更多，則與老位元組一樣多，最多 512 MiB；大部分物件存活期間則較少）（[7.2.8](../007-runtime/702-allocation.md#728-gc-觸發)） |
 | `NABIR_GC_WORKERS=<n>`     | 在 stop-the-world 暫停中於回收器旁、在並行標記中於標記執行緒旁一起標記，並在疏散後修正參照的輔助執行緒（預設：第一個之外每個上線的 CPU 一個，最多 7 個；`0`：無）（[7.3.3](../007-runtime/703-gc-algorithm.md#733-標記步驟)） |
 | `NABIR_GC_STRESS=N`        | 測試用。每 N 次配置回收一次；一旦自上次完整回收以來已配置了老世代的十六分之一，其中每 8 次就有一次是完整回收 |
 | `NABIR_HEAP_DUMP=on_oom`   | OOM 時，在 stderr 印出總量、依位元組排序的前 32 種型別，以及最大的 32 個大型物件。盡力而為：它不配置任何東西，也不取得任何鎖。格式由執行環境定義 |
+| `NABIR_HEAP_PROFILE=<file>` | 每當存活的堆積比上次寫出時成長五分之一，就把堆積剖析寫到 `<file>`，因此檔案保存的是堆積接近最大時的狀態；`nabi inspect <file>` 會印出它（9.9.14）。以 `--heap-profile` 建置的程式帶有型別名稱。配置位置在 x86_64 與 arm64 上記錄。該檔案屬於一個行程：以 `std::process` 啟動的子行程不會得到此變數，除非以 `Command::env` 設定 |
 | `NABIR_WORKERS=<n>`        | 執行器工作者的數量 N（預設：上線的 CPU 數）（[7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-選項)） |
 | `NABIR_THREAD_PER_CORE=1`  | thread-per-core：任務固定在其工作者上，不竊取（7.6.8） |
 | `NABIR_DYNAMIC_WORKERS=1`  | 閒置的工作者會停駐，並在每個作用中的工作者都忙碌時被取回（[7.7.8](../007-runtime/707-io-and-timer.md#778-工作者數量的動態調整)） |
@@ -787,6 +788,8 @@ Concrete .o files:
 ```
 
 `nabi inspect --dump <file>` 印出 NABIHIR 的版本、產生者、meta 以及所有介面檔案（9.9.2）。
+
+`nabi inspect` 也接受堆積剖析檔，它由 `nabi run --heap-profile`（[9.10](910-nabi-frontend.md)）、以 `NABIR_HEAP_PROFILE=<file>` 啟動的程式（9.9.8）與 `bare::gc::heap_profile()`（[bare 1.6.19](../../refs-standard-libraries/100-bare/106-gc-pin.md#1619-heap_profile什麼在使用堆積)）產生：它印出哪些型別使用記憶體、是什麼讓它們存活，並且除最後一種之外，還印出是哪些行配置了它們。
 
 這讓人一眼看出套件對外公開了什麼。
 

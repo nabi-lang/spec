@@ -537,7 +537,7 @@ perf report --stdio | nabi demangle
 
 ### Tracy / Chrome trace（可选）
 
-通过标准库的追踪接口，可以生成与 `tracy` 或 Chrome 的 `chrome://tracing` 兼容的追踪数据。具体库的选择不在本规范范围之内，由单独的库规范涵盖。
+标准库不写出追踪数据。库可以写出 `tracy` 或 Chrome 的 `chrome://tracing` 能读取的追踪数据；选择哪个库不在本规范范围之内。
 
 ## 9.9.8. 内存 / GC 工具
 
@@ -550,10 +550,11 @@ perf report --stdio | nabi demangle
 | `NABIR_GC_CONCURRENT=auto\|always\|off` | 完整回收的并发标记。`auto` 在老对象达到 32 MiB 或以上，或者设置了停顿目标时生效（[7.5](../007-runtime/705-concurrent-collection.md)） |
 | `NABIR_GC_EVAC=always\|poison` | 用于测试。每次完整回收都进行疏散（[7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)），每次并发标记之后都进行一次并发疏散。`poison` 还让每次 `NABIR_GC_STRESS` 回收都成为完整回收，并用 `0xa5` 填充被移动对象在空闲行中留下的字节 |
 | `NABIR_GC_CONCURRENT_EVAC=on\|off` | 以 `-C gc-load-barrier` 构建的程序中的并发疏散（默认 `on`）；`off` 只在全局停顿的完整回收中疏散（[7.5.5](../007-runtime/705-concurrent-collection.md#755-并发疏散)） |
-| `NABIR_GC_YOUNG=<bytes>`   | 年轻代预算：两次回收之间分配出去的字节数，精确值（默认：每个进行分配的线程 8 MiB，范围 32 MiB 到 128 MiB；如果老年代字节更多，则与老年代字节数相同，最多 128 MiB）（[7.2.8](../007-runtime/702-allocation.md#728-gc-触发)） |
+| `NABIR_GC_YOUNG=<bytes>`   | 年轻代预算：两次回收之间分配出去的字节数，精确值（默认：每个进行分配的线程 8 MiB，范围 32 MiB 到 128 MiB；如果老年代字节更多，则与老年代字节数相同，最多 512 MiB；大部分对象存活期间则更少）（[7.2.8](../007-runtime/702-allocation.md#728-gc-触发)） |
 | `NABIR_GC_WORKERS=<n>`     | 在全局停顿（stop-the-world）期间与回收器一起、在并发标记期间与标记线程一起标记，并在疏散后修正引用的辅助线程数（默认：除第一个之外每个在线 CPU 一个，最多 7 个；`0`：不使用）（[7.3.3](../007-runtime/703-gc-algorithm.md#733-标记过程)） |
 | `NABIR_GC_STRESS=N`        | 用于测试。每 N 次分配回收一次；自上次完整回收以来分配量达到老年代的十六分之一后，其中每第 8 次为完整回收 |
 | `NABIR_HEAP_DUMP=on_oom`   | OOM 时在标准错误上打印总量、按字节数排列的前 32 种类型以及最大的 32 个大对象。尽力而为：它不分配内存，也不获取锁。格式由运行时定义 |
+| `NABIR_HEAP_PROFILE=<file>` | 每当存活的堆比上次写出时增长五分之一，就把堆剖析写到 `<file>`，因此文件保存的是堆接近最大时的状态；`nabi inspect <file>` 打印它（9.9.14）。用 `--heap-profile` 构建的程序带有类型名称。分配位置在 x86_64 和 arm64 上记录。该文件属于一个进程：用 `std::process` 启动的子进程不会得到此变量，除非用 `Command::env` 设置 |
 | `NABIR_WORKERS=<n>`        | 执行器工作线程数 N（默认：在线 CPU 数）（[7.6.8](../007-runtime/706-scheduler.md#768-每核一线程选项)） |
 | `NABIR_THREAD_PER_CORE=1`  | 每核一线程：任务固定在其工作线程上，不进行窃取（7.6.8） |
 | `NABIR_DYNAMIC_WORKERS=1`  | 空闲的工作线程挂起（park），在所有活跃工作线程都繁忙时重新投入使用（[7.7.8](../007-runtime/707-io-and-timer.md#778-动态调整工作线程数)） |
@@ -787,6 +788,8 @@ Concrete .o files:
 ```
 
 `nabi inspect --dump <file>` 打印 NABIHIR 的版本、生成者、元信息以及所有接口文件（9.9.2）。
+
+`nabi inspect` 也接受堆剖析文件，它由 `nabi run --heap-profile`（[9.10](910-nabi-frontend.md)）、以 `NABIR_HEAP_PROFILE=<file>` 启动的程序（9.9.8）和 `bare::gc::heap_profile()`（[bare 1.6.19](../../refs-standard-libraries/100-bare/106-gc-pin.md#1619-heap_profile什么在占用堆)）产生：它打印哪些类型占用内存、是什么使它们存活，并且除最后一种之外，还打印是哪些行分配了它们。
 
 由此可以一目了然地看到包对外暴露了什么。
 

@@ -29,7 +29,7 @@ The arguments of `#[derive(...)]` are trait names separated by commas. For each 
 
 ### Built-in derivable traits
 
-Only `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash` and `Error` can be derived. The generation rules and requirements for each trait are defined in [stdlib 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-derivable-traits).
+Only `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Error` and `Generate` ([std 3.18](../../refs-standard-libraries/300-std/318-test.md)) can be derived. The generation rules and requirements for each trait are defined in [stdlib 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-derivable-traits).
 
 - `Display` cannot be derived. The display format is decided by the type's author, with an `impl Display` or with `#[display("..")]` ([stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-derive-policy-summary)).
 - `Error` implements `Error` with its default `source()`; `Display` and `Debug` come from their own derive, attribute or impl ([stdlib 2.14](../../refs-standard-libraries/200-core/214-error.md#deriveerror)).
@@ -160,6 +160,18 @@ fn downloads() { }
 - `#[ignore]` (or `#[ignore = "reason"]`) keeps the test out of a normal run; it is reported as ignored, with the reason. `nabi test --ignored` runs only such tests, `--include-ignored` runs them too ([9.10.1](../009-tools/910-nabi-frontend.md#9101-subcommands-and-global-options)).
 
 Either one on a function without `#[test]` is an error that says to add `#[test]`; any other argument form is an error that shows the two forms.
+
+A test may take parameters, by value. `nabi test` then runs it on many inputs made for their types, which implement `std::test::Generate` ([std 3.18](../../refs-standard-libraries/300-std/318-test.md)) and `Debug`. For an input that fails it looks for a smaller one that fails the same way, and prints it with the seed that makes it again. `#[should_panic]` on such a test is an error.
+
+```nabi
+#[test]
+fn reversing_twice_changes_nothing(xs: List<i64>) {
+    let ys = xs.clone();
+    ys.reverse();
+    ys.reverse();
+    assert_eq(ys, xs);
+}
+```
 
 `#[bench]` marks a benchmark function and, like `#[test]`, implies `#[cfg(test)]`. `nabic bench` collects them and builds the harness, and `nabi bench` runs it ([9.1.2](../009-tools/901-nabic-cli.md#nabic-bench-benchmarks)). A benchmark function is run whatever its own visibility and that of its enclosing modules; `#[bench]` does not change visibility for other code.
 

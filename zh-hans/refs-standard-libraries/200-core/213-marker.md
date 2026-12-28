@@ -455,6 +455,7 @@ trait Default {
 | `Ord`         | 按字段声明顺序的字典序比较                    | 同时派生/实现了 `Eq`、`PartialOrd`     |
 | `Hash`        | 按声明顺序对每个字段 `hash`；枚举先写入其变体索引（写入内容未规定） | 每个字段都是 `Hash` |
 | `Error`       | 带默认 `source()` 的 `Error`（[2.14.3](214-error.md#deriveerror)） | 已实现或派生 `Display` 和 `Debug` |
+| `Generate`    | 每个字段取其类型的任意值，枚举取任意变体（[3.18](../300-std/318-test.md)） | 每个字段都实现 `Generate` |
 
 - `Display` 不能派生；`#[display("..")]` 根据 f-string 编写它（[2.10.14](210-fmt.md#21014-派生策略小结)）。
 - 派生 `Eq` / `Ord` 而不派生其超 trait 是编译错误。

@@ -66,6 +66,7 @@ fn allocated() -> u64;
 fn thread_allocated() -> u64;
 fn last_pauses() -> List<Pause>;        // 1.6.17
 struct Frame;                           // 1.6.18
+fn heap_profile() -> List<u8>;          // 1.6.19
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -255,6 +256,7 @@ Each item maps to GC runtime calls as follows.
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
 | `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
 | `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
+| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
 | `GcPtr<T>`       | shadow stack frame slot (compiler-emitted) |
 | `as_data_ptr` etc. | depends on each container's layout |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
@@ -541,3 +543,16 @@ loop {
     if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```
+
+## 1.6.19. `heap_profile` - what uses the heap
+
+```nabi
+// bare::gc
+fn heap_profile() -> List<u8>;
+```
+
+It returns the heap as it is now: every live object's type and size, and what refers to it. `nabi inspect` prints the bytes, written to a file ([refs-lang 9.9.14](../../refs-lang/009-tools/909-debug-tools.md#9914-package-inspection)).
+
+- It stops every thread for a full collection and a walk over the heap, so it is for moments when a pause does not matter.
+- The types have names in a program built with `nabi build --heap-profile`.
+- Where the objects were allocated is recorded only in a program started with `NABIR_HEAP_PROFILE=<file>` or by `nabi run --heap-profile`, which also write the profile themselves.

@@ -66,6 +66,7 @@ fn allocated() -> u64;
 fn thread_allocated() -> u64;
 fn last_pauses() -> List<Pause>;        // 1.6.17
 struct Frame;                           // 1.6.18
+fn heap_profile() -> List<u8>;          // 1.6.19
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -255,6 +256,7 @@ impl Pinned<StrBuf> {
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
 | `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
 | `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end`（1.6.18） |
+| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
 | `GcPtr<T>`       | 影子栈帧槽（由编译器生成）     |
 | `as_data_ptr` 等 | 取决于各容器的布局             |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
@@ -541,3 +543,16 @@ loop {
     if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```
+
+## 1.6.19. `heap_profile`：什么在占用堆
+
+```nabi
+// bare::gc
+fn heap_profile() -> List<u8>;
+```
+
+它返回当前的堆：每个存活对象的类型和大小，以及什么引用着它。把这些字节写入文件后，`nabi inspect` 会打印它（[refs-lang 9.9.14](../../refs-lang/009-tools/909-debug-tools.md#9914-包检查)）。
+
+- 它会停下所有线程，执行一次完整回收并遍历整个堆，因此应在停顿无关紧要时调用。
+- 用 `nabi build --heap-profile` 构建的程序带有类型名称。
+- 对象的分配位置只在以 `NABIR_HEAP_PROFILE=<file>` 启动或由 `nabi run --heap-profile` 启动的程序中记录，这两种方式也会自行写出剖析。

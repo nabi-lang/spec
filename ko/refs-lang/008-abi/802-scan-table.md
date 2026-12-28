@@ -58,11 +58,13 @@ Entry array (8 bytes each):
 
 | 필드          | 타입 | 의미                                             |
 |---------------|------|--------------------------------------------------|
-| `version`     | u16  | 포맷 버전 (bit 0 ~ 14, 현재 = 1). bit 15 = 배열 table |
+| `version`     | u16  | 포맷 버전 (bit 0 ~ 13, 현재 = 1). bit 14 = 이름 있음, bit 15 = 배열 table |
 | `total_size`  | u32  | 객체의 총 크기 (16바이트 헤더 + 정렬된 payload, 최소 24, [8.1](801-object-header-abi.md)) |
 | `num_entries` | u16  | 자식 포인터 entry의 개수                         |
 
 `version`의 bit 15가 1이면 **배열 table**입니다. 이때 `total_size`는 원소 stride이고, entry의 `field_offset`은 원소 시작이 기준입니다. entry는 페이로드 전체에 걸쳐 원소마다 되풀이해 적용합니다. 컴파일러는 GC 버퍼의 원소 table을 이 형태로 씁니다.
+
+bit 14가 1이면 entry 뒤에 타입의 이름이 옵니다. 바이트 길이 `u32` 다음에 텍스트가 오고, 4바이트에 맞춰 0으로 채웁니다. 텍스트는 이름, 그다음 참조 워드마다 `\n<offset> <field>`입니다. `--heap-profile` 빌드만 이 bit를 쓰고, 그런 빌드에서는 참조가 없는 버퍼도 `1` 대신 자기 타입 id를 가집니다.
 
 ### 엔트리
 

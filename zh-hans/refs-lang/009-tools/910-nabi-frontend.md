@@ -45,6 +45,7 @@
 - `--skip <pat>` 按过滤器的规则排除 `<pat>` 匹配的测试（可重复）。
 - `--ignored` 只运行 `#[ignore]` 测试；`--include-ignored` 把它们与其余测试一起运行。
 - `--timeout=SECS` 终止运行时间更长的测试，并判定其因超时而失败。默认值为 `NABI_TEST_TIMEOUT`，未设置时为 600；`0` 表示不限时。`NABI_TEST_TIMEOUT` 的值不是整数秒时发出警告并被忽略。
+- `--runs=N` 是每个带参数的测试（[6.2.5](../006-meta-system/602-built-in-attributes.md#625-test-测试函数标记)）的输入数量，默认为 100。`--seed=N` 再次生成相同的输入；不指定时每次运行都生成新的输入。
 - `--list` 打印过滤器保留的测试名，每行一个，不运行任何测试（退出码 `0`）；`#[ignore]` 测试后面跟 ` (ignored)`。使用 `--format=json` 时，每个名称改为一条记录：`{"schema":1,"type":"listed","kind":"test","name":"adds"}`，被忽略的测试带 `"ignored":true`。
 - `--coverage` 统计测试运行了包中的哪些行。计数的测试框架由 `nabic` 构建（[覆盖率](901-nabic-cli.md#覆盖率)）；运行结束后，运行器随人类可读的文本打印一份摘要，并把 `lcov.info` 和 `index.html` 写到目标目录的 `coverage/`（`target/debug/coverage/`）中（[覆盖率报告](909-debug-tools.md#覆盖率报告)）。
 - `--cross-check=<backend>` 把测试框架构建两次：一次用 nabic 自己的代码生成器，一次用 `-C codegen-backend=<backend>`（[8.11.13](../008-abi/811-backend-contract.md#81113-单独安装的代码生成器)），第二次构建放在目标目录的 `cross-<backend>/` 下，使两次构建不共享任何单元或缓存；然后从两次构建分别运行每个测试（[8.11.14](../008-abi/811-backend-contract.md#81114-验证)）。只有在两边都通过且两次运行一致时，测试才算通过：两次运行以相同方式结束（通过；以相同的退出状态、信号或原因失败；被忽略；超时），并写出相同的 stdout 和相同的 stderr，两者分开比较。只有两个正确构建本就会不同的地方被排除：可执行文件自身的路径在两边都读作 `<exe>`；两次运行都不设置 `NABI_BACKTRACE`（回溯的帧取决于各代码生成器的内联）；两次都超时的运行不比较输出。两次运行不同的测试报告为 `DIVERGED`，并给出每次运行如何结束以及第一处不同的行，在摘要中计入 `diverged`；此时退出码为 `1`。`--cross-check=native` 没有可比较的对象，是用法错误；与 `-C codegen-backend`、`--list`、`--coverage` 或非 `human` 的 `--format` 同用也是如此；未安装的代码生成器给出与 `-C codegen-backend` 相同的错误。
@@ -920,7 +921,7 @@ greet();
 ### `nabi run`：构建并运行
 
 ```
-nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
+nabi run [path] [--watch | --hot | --heap-profile] [--bin <name>] [build options] [-- args...]
 ```
 
 `nabi run` 像 `nabic build` 那样构建可执行包，并立即运行它（其他 `--target` 的可执行文件通过其运行器运行，见下文）；`--` 之后的参数原样传给可执行文件，可以是任意字节（[9.1.1](901-nabic-cli.md#911-一般形式)）。选项与 `nabic build` 相同，另有 `--watch` 和 `--hot`（见下文）。`--bin <name>` 指定包的可执行文件（一个包有一个可执行文件，以包名命名）；其他名字是错误（``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```）。库包没有可运行的东西，所以是错误，使用 `--watch` 和 `--hot` 时也一样。`--watch` 与 `--hot` 同时使用是错误（``` `--hot` already watches files; drop `--watch` ```）。
@@ -947,6 +948,17 @@ nabi run --watch [path] [build options] [-- args...]
 - 第一次运行之前它打印 `Watching`；发生变化时打印一行说明原因（`` Restarting a source changed ``、`` Restarting nabi.nabion changed ``），并结束本次运行：程序收到 `SIGTERM`（在 Windows 上被杀死），两秒内未结束则被杀死。仍在进行的构建也以同样方式停止。
 - 程序自行结束时，`nabi run --watch` 报告其退出码（`Exited with 1; ..`）并等待变化。构建失败时同样等待。
 - 程序的标准输入是 `nabi` 的。Ctrl-C（或 `SIGTERM`、`SIGHUP`）结束程序和 `nabi run --watch`，后者以 130 退出。
+
+### `nabi run --heap-profile`：什么在占用内存
+
+```
+nabi run --heap-profile [path] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --heap-profile` 运行程序，然后在标准错误上打印：内存占用最多时哪些类型占着内存、是什么使它们存活，以及是哪些行分配了它们。退出码是程序的退出码。剖析文件以 `<name>.heap` 留在可执行文件旁边，`nabi inspect` 可以再次打印它。
+
+- 与 `--watch` 或 `--hot` 同时使用是错误（``` `--heap-profile` reports when the program ends; drop `--watch` ```）。
+- `wasm32-unknown-unknown` 程序没有可以写入剖析的文件，所以是错误，错误会指出 `bare::gc::heap_profile()`。
 
 ### `nabi run --hot`：带热重载运行
 

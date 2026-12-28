@@ -93,6 +93,7 @@ nabic build [path]
 - `--keep` 保留构建的临时目录（目标文件和其他中间文件），而不是删除它，并在标准错误上给出其名称（`nabic: kept temporaries in <dir>`）。
 - `--cfg <flag>` / `--cfg <key>=<value>` 为[条件编译](../006-meta-system/603-cfg.md)设置一个 cfg 标志。可重复。
 - `--emit=<kind>[,<kind>..]` 把中间输出（`source`、`hir`、`mir`、`obj`、`asm`、`listing`、`expansions`、`c-header`）写到 `target/<profile>/build/<name>.<ext>`（[9.9.1](909-debug-tools.md#991-中间输出--emit)）。可以用逗号分隔一次给出多种；这种情况下不能使用 `-o`。使用 `--emit` 时，不生成可执行文件或归档文件。
+- `--heap-profile` 把类型名称放入可执行文件，供堆剖析使用（[9.9.8](909-debug-tools.md#998-内存--gc-工具)）。
 - `-g` 为 `release` 构建配置的构建添加调试信息：DWARF，或者对于 Windows 目标为 CodeView 和 PDB（[9.9.6](909-debug-tools.md#996-调试器集成gdb--lldb)）。它不改变生成的代码：带 `-g` 的优化构建与不带 `-g` 时机器码相同，其调试信息描述优化后的代码把每个变量保存在哪里（[9.2.10](902-aot-pipeline.md#9210-优化级别)）。`debug` 构建配置的构建总是带有调试信息。
 - `--remap-path-prefix <from>=<to>` 在构建产物中，把目录 `<from>` 下的源文件路径写成在 `<to>` 之下：panic 位置、调试信息和 `.nabihir` 文件。诊断保留真实路径。相对路径按从工作目录出发的绝对路径匹配，前缀按完整的路径分量匹配，其余部分用 `/` 拼接到 `<to>` 上（`<to>` 为空时保持相对路径），多条规则匹配时，最后给出的那条生效。可重复。标准库的源文件总是写在 `/nabi/library` 之下（`/nabi/library/core/src/...`），因此程序在每台机器和每次安装上给出的路径都相同。包的 `release` 构建配置构建还会把包自身的文件写成相对于其目录的路径（`src/main.nabi`），把源代码依赖的文件写成在其名称之下（`json/src/lib.nabi`），因此在两个地方构建同一个包会得到相同的字节；`--remap-path-prefix` 规则排在这些规则之后，并优先生效。
 - `-C <option>` 也可以写作 `--codegen <option>`。

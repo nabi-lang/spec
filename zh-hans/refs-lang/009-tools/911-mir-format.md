@@ -86,7 +86,7 @@ sections         at their offsets
 | key | `str` | 单元的键（[9.2.16](902-aot-pipeline.md#代码生成单元)） |
 | std | `b` | 标准库实例的单元 |
 | opt | `u8` | `0` `-O0`、`1` `-O1`、`2` `-O2`、`3` `-O3`、`4` `-Os`、`5` `-Oz` |
-| flags | `u` | 位 0：开启溢出检查；位 1：`-g`；位 2：`-C gc-load-barrier`；位 3：`-C float-reassoc` |
+| flags | `u` | 位 0：开启溢出检查；位 1：`-g`；位 2：`-C gc-load-barrier`；位 3：`-C float-reassoc`；位 4：`--heap-profile`，GC 类型带有名称 |
 | placeholder | `str` | 本次构建中程序自身符号所带的包哈希（[8.11.3](../008-abi/811-backend-contract.md#8113-符号与链接属性)） |
 | packages | `list<(str, str)>` | 每个被链接的包的名称和符号哈希；程序自身的名称为空 |
 | digests | `list<(str, str)>` | 每个被链接的包的名称和 SHA-256 |
@@ -162,6 +162,8 @@ sections         at their offsets
 | table | `list<u>` | ScanTable 的 `u32` 字（[8.2.3](../008-abi/802-scan-table.md#823-序列化格式)），仅供读取：由共享单元生成并登记 |
 
 第 `i` 个类型（从 0 开始）的 id 为首个 id + `i`。进行分配的右值不指称 GC 类型：代码生成器按 [8.11.6](../008-abi/811-backend-contract.md#8116-gc分配根和屏障) 所述，通过载荷类型的 ScanTable 找到它，并从符号加载其 id。
+
+`list` 之后是在 nabi-mir 中没有名称的类型的名称，供 `--heap-profile` 使用：每个依次为值为 1 的 `b`、`ty` 和作为 `str` 的名称；值为 0 的 `b` 表示结束。不使用 `--heap-profile` 的构建中只有这个 0。
 
 **常量**（`const`），按 `u8` 标签区分：
 
@@ -314,7 +316,7 @@ debug 节（`-g` 时）保存 `list<(u tag, str name, dty)>`，即按标签列�
 
 ## 9.11.12. 版本与兼容性
 
-头部中的 `major` 和 `minor` 是格式的版本；本节描述的是 `0.1`。
+头部中的 `major` 和 `minor` 是格式的版本；本节描述的是 `0.2`。
 
 - 读取方接受其能读取的 `major` 的文件。在同一个 `major` 内，更高的 `minor` 只会增加节的种类，旧的读取方会跳过它们；已有节的编码，因而每个语句、右值、类型和常量的标签，都保持不变。
 - 对已有节的任何改动都是新的 `major`：新的语句、右值或类型种类，新的字段，改变的含义。读取方拒绝它不能读取的 `major`，并指出两个版本（[8.11.13](../008-abi/811-backend-contract.md#81113-单独安装的代码生成器) 的退出状态 2）。

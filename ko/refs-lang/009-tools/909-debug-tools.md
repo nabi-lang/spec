@@ -542,7 +542,7 @@ perf report --stdio | nabi demangle
 
 ### Tracy / Chrome trace(선택)
 
-표준 라이브러리의 tracing 표면으로 `tracy`나 Chrome `chrome://tracing`과 호환되는 트레이스를 출력할 수 있습니다. 구체적인 라이브러리 선택은 이 사양의 범위 밖이고, 별도 라이브러리 사양에서 다룹니다.
+표준 라이브러리는 트레이스를 쓰지 않습니다. `tracy`나 Chrome의 `chrome://tracing`이 읽는 트레이스는 라이브러리가 쓸 수 있습니다. 어떤 라이브러리를 쓸지는 이 사양의 범위 밖입니다.
 
 ## 9.9.8. 메모리 / GC 도구
 
@@ -555,10 +555,11 @@ perf report --stdio | nabi demangle
 | `NABIR_GC_CONCURRENT=auto\|always\|off` | full 수집의 동시 mark. `auto`는 old 객체가 32 MiB 이상이거나 일시 정지 목표가 있을 때([7.5](../007-runtime/705-concurrent-collection.md)) |
 | `NABIR_GC_EVAC=always\|poison` | 테스트용. full 수집마다 evacuation([7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)), 동시 mark 뒤에는 매번 동시 evacuation. `poison`은 `NABIR_GC_STRESS`의 수집을 모두 full로 하고, 옮긴 객체가 빈 line에 남긴 바이트를 `0xa5`로 채움 |
 | `NABIR_GC_CONCURRENT_EVAC=on\|off` | `-C gc-load-barrier`로 빌드한 프로그램의 동시 evacuation(기본 `on`). `off`이면 stop-the-world full 수집에서만 evacuation([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation)) |
-| `NABIR_GC_YOUNG=<bytes>`   | young 예산. 수집 사이에 내주는 바이트를 그대로 정함(기본값: 할당하는 스레드마다 8 MiB, 32 MiB~128 MiB, old 바이트가 더 많으면 그만큼이되 128 MiB까지)([7.2.8](../007-runtime/702-allocation.md#728-gc-트리거)) |
+| `NABIR_GC_YOUNG=<bytes>`   | young 예산. 수집 사이에 내주는 바이트를 그대로 정함(기본값: 할당하는 스레드마다 8 MiB, 32 MiB~128 MiB, old 바이트가 더 많으면 그만큼이되 512 MiB까지, 대부분 살아남는 동안에는 더 적게)([7.2.8](../007-runtime/702-allocation.md#728-gc-트리거)) |
 | `NABIR_GC_WORKERS=<n>`     | stop-the-world 일시 정지에서는 수집기 옆에서, 동시 mark에서는 marker 스레드 옆에서 함께 mark하고 evacuation 뒤 참조를 고치는 도우미 스레드 수(기본값: 첫 CPU를 뺀 온라인 CPU마다 하나, 최대 7. `0`: 없음)([7.3.3](../007-runtime/703-gc-algorithm.md#733-mark의-절차)) |
 | `NABIR_GC_STRESS=N`        | 테스트용. 할당 N번마다 수집. 그 8번째마다, 마지막 full 이후 old 세대의 16분의 1 이상을 할당했으면 full |
 | `NABIR_HEAP_DUMP=on_oom`   | OOM이 나면 합계, 바이트 기준 상위 32개 타입, 가장 큰 큰 객체 32개를 stderr에 출력. 최선 노력이며 할당하지 않고 락을 잡지 않음. 형식은 런타임이 정함 |
+| `NABIR_HEAP_PROFILE=<file>` | 살아 있는 힙이 마지막으로 쓴 때보다 5분의 1 늘 때마다 힙 프로파일을 `<file>`에 씀. 그래서 파일에는 힙이 가장 컸을 무렵의 상태가 남고, `nabi inspect <file>`이 출력함(9.9.14). `--heap-profile`로 빌드한 프로그램에는 타입 이름이 들어 있음. 할당 위치는 x86_64와 arm64에서 기록함. 파일은 한 프로세스의 것이라, `std::process`로 시작한 자식은 `Command::env`로 정하지 않으면 이 변수를 받지 않음 |
 | `NABIR_WORKERS=<n>`        | executor 워커 수 N(기본값은 온라인 CPU 수)([7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-옵션)) |
 | `NABIR_THREAD_PER_CORE=1`  | thread-per-core. task를 자기 워커에 고정하고 훔쳐 가지 않음(7.6.8) |
 | `NABIR_DYNAMIC_WORKERS=1`  | 쉬는 워커는 재우고, 활성 워커가 모두 바쁘면 다시 씀([7.7.8](../007-runtime/707-io-and-timer.md#778-워커-수의-동적-조절)) |
@@ -804,6 +805,8 @@ Concrete .o files:
 ```
 
 `nabi inspect --dump <file>`은 NABIHIR의 버전, producer, 메타와 인터페이스 파일 전체를 출력합니다(9.9.2).
+
+`nabi inspect`는 힙 프로파일도 받습니다. 힙 프로파일은 `nabi run --heap-profile`([9.10](910-nabi-frontend.md)), `NABIR_HEAP_PROFILE=<file>`로 시작한 프로그램(9.9.8), `bare::gc::heap_profile()`([bare 1.6.19](../../refs-standard-libraries/100-bare/106-gc-pin.md#1619-heap_profile-무엇이-힙을-쓰는지))이 만듭니다. 어떤 타입이 메모리를 쓰는지, 무엇이 그것을 살려 두는지 출력하고, 마지막 것을 빼면 어느 줄이 할당했는지도 출력합니다.
 
 패키지가 바깥에 무엇을 노출하는지 한눈에 볼 수 있습니다.
 

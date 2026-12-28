@@ -89,7 +89,7 @@ TLAB은 OS 스레드마다 스레드 로컬로 묶여 있으므로 이 모델이
 slow path는 다음 경우에 수집을 시작합니다. 조건과 minor / full 선택은 [7.3.2](703-gc-algorithm.md#732-sticky-mark-bit-세대-수집)를 따릅니다.
 
 - 새 TLAB이나 block을 내줄 수 없을 때.
-- 지난 수집 뒤의 할당량이 다음 사이클의 예산을 넘었을 때. block은 스레드가 가져갈 때 통째로 셉니다. young 예산은 지난 사이클에 할당한 스레드마다 8 MiB이고, 32 MiB 이상 128 MiB 이하입니다. 힙이 더 크면 old 바이트만큼이되 128 MiB까지입니다. `NABIR_GC_YOUNG`은 그 값을 그대로 정합니다([9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)). 일시 정지 목표가 있으면 목표를 따릅니다([bare 1.6.12](../../refs-standard-libraries/100-bare/106-gc-pin.md#1612-set_pause_goal-일시-정지-목표)).
+- 지난 수집 뒤의 할당량이 다음 사이클의 예산을 넘었을 때. block은 스레드가 가져갈 때 통째로 셉니다. young 예산은 지난 사이클에 할당한 스레드마다 8 MiB이고, 32 MiB 이상 128 MiB 이하입니다. 힙이 더 크면 old 바이트만큼이되 512 MiB까지입니다. young 객체가 대부분 살아남는 동안에는 더 적습니다. 수집이 살아남은 객체를 하나하나 마킹하기 때문입니다. `NABIR_GC_YOUNG`은 그 값을 그대로 정합니다([9.9.8](../009-tools/909-debug-tools.md#998-메모리--gc-도구)). 일시 정지 목표가 있으면 목표를 따릅니다([bare 1.6.12](../../refs-standard-libraries/100-bare/106-gc-pin.md#1612-set_pause_goal-일시-정지-목표)).
 - 힙 상한이 예산을 제한합니다([bare 1.6.14](../../refs-standard-libraries/100-bare/106-gc-pin.md#1614-set_heap_limit-힙-상한)). 수집하지 않는 구간이 열려 있는 동안에는 어떤 할당도 수집하지 않고, 예산을 넘으면 대신 힙을 늘립니다([bare 1.6.13](../../refs-standard-libraries/100-bare/106-gc-pin.md#1613-no_collect-수집하지-않는-구간)).
 
 `nabi_gc_collect`를 호출하면 바로 full 수집을, `nabi_gc_collect_young`을 호출하면 minor 수집을 합니다.

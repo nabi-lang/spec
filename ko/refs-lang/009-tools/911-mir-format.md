@@ -86,7 +86,7 @@ sections         at their offsets
 | key | `str` | unit의 키([9.2.16](902-aot-pipeline.md#코드-생성-단위)) |
 | std | `b` | 표준 라이브러리 인스턴스의 unit |
 | opt | `u8` | `0` `-O0`, `1` `-O1`, `2` `-O2`, `3` `-O3`, `4` `-Os`, `5` `-Oz` |
-| flags | `u` | bit 0: overflow 검사 켬. bit 1: `-g`. bit 2: `-C gc-load-barrier`. bit 3: `-C float-reassoc` |
+| flags | `u` | bit 0: overflow 검사 켬. bit 1: `-g`. bit 2: `-C gc-load-barrier`. bit 3: `-C float-reassoc`. bit 4: `--heap-profile`, GC 타입에 이름이 있음 |
 | placeholder | `str` | 이 빌드에서 프로그램 자신의 심볼이 지니는 패키지 해시([8.11.3](../008-abi/811-backend-contract.md#8113-심볼과-링키지)) |
 | packages | `list<(str, str)>` | 링크하는 패키지마다 이름과 심볼 해시. 프로그램 자신의 것은 빈 이름 |
 | digests | `list<(str, str)>` | 링크하는 패키지마다 이름과 SHA-256 |
@@ -162,6 +162,8 @@ sections         at their offsets
 | table | `list<u>` | ScanTable의 `u32` word([8.2.3](../008-abi/802-scan-table.md#823-직렬화-포맷)). 읽기 전용입니다. 내보내고 등록하는 것은 공유 unit입니다 |
 
 `i`번째 타입(0부터)의 id는 첫 id + `i`입니다. 할당하는 rvalue는 GC 타입을 가리키지 않습니다. 코드 생성기는 [8.11.6](../008-abi/811-backend-contract.md#8116-gc-할당-루트-barrier)대로 payload 타입의 ScanTable로 GC 타입을 찾고, 그 id를 심볼에서 읽습니다.
+
+`list` 뒤에는 nabi-mir에 이름이 없는 타입의 이름이 옵니다. `--heap-profile`을 위한 것입니다. 하나마다 1인 `b`, `ty`, 이름 `str`이고, 0인 `b`로 끝납니다. `--heap-profile` 없는 빌드에는 0만 있습니다.
 
 **상수**(`const`), 태그 `u8`별:
 
@@ -314,7 +316,7 @@ debug 섹션(`-g`일 때)에는 태그별로 `any` 값에 저장되는 타입 `l
 
 ## 9.11.12. 버전과 호환성
 
-헤더의 `major`와 `minor`가 형식의 버전입니다. 이 문서는 `0.1`을 설명합니다.
+헤더의 `major`와 `minor`가 형식의 버전입니다. 이 문서는 `0.2`를 설명합니다.
 
 - 읽는 쪽은 자기가 읽는 `major`의 파일을 받습니다. 한 `major` 안에서 더 높은 `minor`는 섹션 종류만 더하고, 오래된 읽는 쪽은 그것을 건너뜁니다. 기존 섹션의 인코딩, 따라서 모든 문장, rvalue, 타입, 상수 태그는 바뀌지 않습니다.
 - 기존 섹션을 바꾸는 것은 모두 새 `major`입니다. 새 문장, rvalue, 타입 종류, 새 필드, 바뀐 뜻이 그렇습니다. 읽는 쪽은 읽지 못하는 `major`를 두 버전을 모두 알리며 거부합니다([8.11.13](../008-abi/811-backend-contract.md#81113-따로-설치하는-코드-생성기)의 종료 상태 2).

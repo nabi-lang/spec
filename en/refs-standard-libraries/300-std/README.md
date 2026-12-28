@@ -41,6 +41,7 @@ This tier consists of the following modules.
 - [3.15. `backtrace::` - capturing the call stack (`Backtrace::capture`)](315-backtrace.md)
 - [3.16. `notebook::` - display updates and comms under `nabi jupyter` (`show` / `update` / `open`)](316-notebook.md)
 - [3.17. `js::` - the JS host of `wasm32-unknown-unknown`: its functions and `fetch` (`call` / `fetch`)](317-js.md)
+- [3.18. `test::` - values for tests that take parameters (`Generate` / `Gen`)](318-test.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](../100-bare/108-wit.md)). Bindings-internal: public so the generated code can reach it, not meant to be called directly, and not specified here.
 
 ## Argument conventions

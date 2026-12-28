@@ -86,7 +86,7 @@ A reader skips a section of a kind it does not know. Sections 1 through 9 are pr
 | key | `str` | The unit's key ([9.2.16](902-aot-pipeline.md#codegen-units)) |
 | std | `b` | A unit of the standard library's instances |
 | opt | `u8` | `0` `-O0`, `1` `-O1`, `2` `-O2`, `3` `-O3`, `4` `-Os`, `5` `-Oz` |
-| flags | `u` | bit 0: overflow checks on; bit 1: `-g`; bit 2: `-C gc-load-barrier`; bit 3: `-C float-reassoc` |
+| flags | `u` | bit 0: overflow checks on; bit 1: `-g`; bit 2: `-C gc-load-barrier`; bit 3: `-C float-reassoc`; bit 4: `--heap-profile`, GC types are named |
 | placeholder | `str` | The package hash the program's own symbols carry in this build ([8.11.3](../008-abi/811-backend-contract.md#8113-symbols-and-linkage)) |
 | packages | `list<(str, str)>` | Each linked package's name and symbol hash; the program's own is the empty name |
 | digests | `list<(str, str)>` | Each linked package's name and SHA-256 |
@@ -162,6 +162,8 @@ A function value is the tuple `(code, env)` of a function pointer and a GC refer
 | table | `list<u>` | The ScanTable's `u32` words ([8.2.3](../008-abi/802-scan-table.md#823-serialization-format)), for reading only: the shared unit emits and registers it |
 
 The `i`-th type (from 0) has id first id + `i`. An allocating rvalue names no GC type: the code generator finds it by the payload type's ScanTable, as [8.11.6](../008-abi/811-backend-contract.md#8116-gc-allocation-roots-and-barriers) says, and loads its id from the symbol.
+
+After the `list` come the names of types that have none in the nabi-mir, for `--heap-profile`: each a `b` of 1, the `ty` and its name as `str`; a `b` of 0 ends them. In a build without `--heap-profile` there is only the 0.
 
 **Constants** (`const`), by tag `u8`:
 
@@ -314,7 +316,7 @@ A `dty` is `u8` `0` then `ty` (as the type says); `1` sum: `str` name, `ty`, `li
 
 ## 9.11.12. Versions and compatibility
 
-`major` and `minor` in the header are the format's version; this section describes `0.1`.
+`major` and `minor` in the header are the format's version; this section describes `0.2`.
 
 - A reader accepts a file whose `major` it reads. Within one `major`, a higher `minor` only adds section kinds, which an older reader skips; the encoding of an existing section, and so every statement, rvalue, type and constant tag, is unchanged.
 - Any change to an existing section is a new `major`: a new statement, rvalue or type kind, a new field, a changed meaning. A reader rejects a `major` it does not read, naming both versions (exit status 2 of [8.11.13](../008-abi/811-backend-contract.md#81113-separately-installed-code-generators)).

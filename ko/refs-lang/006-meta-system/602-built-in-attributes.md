@@ -29,7 +29,7 @@ struct Point { x: i64; y: i64; }
 
 ### 내장 derive 가능 트레잇
 
-derive할 수 있는 트레잇은 `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Error`뿐입니다. 각 트레잇의 생성 규칙과 요구 조건은 [stdlib 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-derive-가능한-트레잇)에서 정의합니다.
+derive할 수 있는 트레잇은 `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Error`, `Generate`([std 3.18](../../refs-standard-libraries/300-std/318-test.md))뿐입니다. 각 트레잇의 생성 규칙과 요구 조건은 [stdlib 2.13.11](../../refs-standard-libraries/200-core/213-marker.md#21311-derive-가능한-트레잇)에서 정의합니다.
 
 - `Display`는 derive로 구현할 수 없습니다. 표시 형식은 타입 작성자가 `impl Display`나 `#[display("..")]`로 정합니다([stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-derive-정책-요약)).
 - `Error`는 기본 `source()`로 `Error`를 구현합니다. `Display`와 `Debug`는 각자의 derive, 속성, impl에서 옵니다([stdlib 2.14](../../refs-standard-libraries/200-core/214-error.md#deriveerror)).
@@ -160,6 +160,18 @@ fn downloads() { }
 - `#[ignore]`(또는 `#[ignore = "reason"]`)는 테스트를 일반 실행에서 뺍니다. 이유와 함께 ignored로 보고됩니다. `nabi test --ignored`는 이런 테스트만, `--include-ignored`는 이런 테스트까지 실행합니다([9.10.1](../009-tools/910-nabi-frontend.md#9101-서브명령과-전역-옵션)).
 
 `#[test]` 없는 함수에 둘 중 하나를 붙이면 `#[test]`를 붙이라고 알려 주는 에러입니다. 다른 인자 형태는 두 형태를 보여 주는 에러입니다.
+
+테스트는 매개변수를 값으로 받을 수 있습니다. 그러면 `nabi test`는 매개변수 타입에 맞춰 만든 여러 입력으로 테스트를 실행합니다. 그 타입은 `std::test::Generate`([std 3.18](../../refs-standard-libraries/300-std/318-test.md))와 `Debug`를 구현해야 합니다. 실패한 입력이 있으면 같은 방식으로 실패하는 더 작은 입력을 찾아, 그 입력을 다시 만드는 시드와 함께 출력합니다. 이런 테스트에 `#[should_panic]`을 붙이면 에러입니다.
+
+```nabi
+#[test]
+fn reversing_twice_changes_nothing(xs: List<i64>) {
+    let ys = xs.clone();
+    ys.reverse();
+    ys.reverse();
+    assert_eq(ys, xs);
+}
+```
 
 `#[bench]`는 벤치마크 함수를 표시합니다. `#[test]`처럼 `#[cfg(test)]`를 함의합니다. `nabic bench`가 이런 함수를 모아 하네스를 빌드하고, `nabi bench`가 실행합니다([9.1.2](../009-tools/901-nabic-cli.md#nabic-bench-벤치마크)). 벤치마크 함수는 자신과 바깥 모듈의 가시성과 상관없이 실행됩니다. `#[bench]`가 다른 코드에서 보이는 가시성을 바꾸지는 않습니다.
 

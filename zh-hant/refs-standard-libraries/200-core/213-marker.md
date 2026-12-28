@@ -455,6 +455,7 @@ trait Default {
 | `Ord`         | 依欄位宣告順序的字典序比較 | 同時衍生 / 實作 `Eq`、`PartialOrd` |
 | `Hash`        | 依宣告順序對每個欄位 `hash`；列舉先寫入其變體索引（寫入內容未規定） | 每個欄位都是 `Hash` |
 | `Error`       | 帶有預設 `source()` 的 `Error`（[2.14.3](214-error.md#deriveerror)） | 已實作或衍生 `Display` 和 `Debug` |
+| `Generate`    | 每個欄位取其型別的任意值，列舉取任意變體（[3.18](../300-std/318-test.md)） | 每個欄位都實作 `Generate` |
 
 - `Display` 不能衍生；`#[display("..")]` 以 f-string 寫出它（[2.10.14](210-fmt.md#21014-衍生政策摘要)）。
 - 衍生 `Eq` / `Ord` 而沒有其父 trait 是編譯錯誤。

@@ -73,6 +73,7 @@ fn allocated() -> u64;
 fn thread_allocated() -> u64;
 fn last_pauses() -> List<Pause>;        // 1.6.17
 struct Frame;                           // 1.6.18
+fn heap_profile() -> List<u8>;          // 1.6.19
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -270,6 +271,7 @@ impl Pinned<StrBuf> {
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
 | `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
 | `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
+| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
 | `GcPtr<T>`       | shadow stack 프레임 슬롯 (컴파일러가 내보냄) |
 | `as_data_ptr` 등 | 컨테이너별 레이아웃에 따름     |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
@@ -560,3 +562,16 @@ loop {
     if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```
+
+## 1.6.19. `heap_profile`: 무엇이 힙을 쓰는지
+
+```nabi
+// bare::gc
+fn heap_profile() -> List<u8>;
+```
+
+지금의 힙을 돌려줍니다. 살아 있는 모든 객체의 타입과 크기, 그리고 무엇이 그것을 가리키는지가 들어 있습니다. 이 바이트를 파일에 쓰면 `nabi inspect`가 출력합니다([refs-lang 9.9.14](../../refs-lang/009-tools/909-debug-tools.md#9914-패키지-검사)).
+
+- 모든 스레드를 멈추고 full 수집을 한 뒤 힙 전체를 훑으므로, 멈춰도 괜찮은 때에 부릅니다.
+- 타입 이름은 `nabi build --heap-profile`로 빌드한 프로그램에 있습니다.
+- 객체를 할당한 위치는 `NABIR_HEAP_PROFILE=<file>`로 시작했거나 `nabi run --heap-profile`이 시작한 프로그램에서만 기록합니다. 이때는 프로파일도 저절로 써집니다.
