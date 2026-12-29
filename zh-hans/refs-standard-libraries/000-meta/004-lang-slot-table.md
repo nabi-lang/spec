@@ -46,6 +46,8 @@
 | `float_type` | `float` 自动提升类型          | `core::num::bigfloat::Float` + `#[keyword("float")]` | 2.1  |
 | `f16_type`   | `f16` 存储用浮点数（IEEE 754 binary16） | `core::num::half::F16` + `#[keyword("f16")]` | 2.1  |
 | `bf16_type`  | `bf16` 存储用浮点数（bfloat16） | `core::num::half::BF16` + `#[keyword("bf16")]` | 2.1  |
+| `i128_type`  | `i128`: 128 位有符号整数 | `core::num::wide::I128` + `#[keyword("i128")]` | 2.1  |
+| `u128_type`  | `u128`: 128 位无符号整数 | `core::num::wide::U128` + `#[keyword("u128")]` | 2.1  |
 | `range_type` | `Range<T>`（`a..b`）          | `core::range::Range` + `#[literal( expr ".." expr )]` | 2.7  |
 | `slice_arg_type` | 多部分索引中的切片部分 `a:b:k` | `core::index::SliceArg` | 2.3  |
 | `rest_axis_type` | 轴索引中与其他部分并列的 `..` | `core::index::Rest` | 2.3  |
@@ -199,7 +201,7 @@ trait 槽指明把用户编写的语法脱糖为标准库 trait 调用时，编�
 | 降级 `none` 字面量                                 | `none_type`                              |
 | `42` 的字面量类型（无期望类型）                    | `i64_type`                               |
 | `3.14` 的字面量类型（无期望类型）                  | `f64_type`                               |
-| 期望类型为 `int`、`float`、`f16` 或 `bf16` 的数值字面量，以及 `f16` / `bf16` 字面量后缀 | `int_type`、`float_type`、`f16_type`、`bf16_type` |
+| 期望类型为 `int`、`float`、`f16`、`bf16`、`i128` 或 `u128` 的数值字面量，以及后四种类型的字面量后缀 | `int_type`、`float_type`、`f16_type`、`bf16_type`、`i128_type`、`u128_type` |
 | `"hello"` 的字面量类型                             | `str_type`                               |
 | 脱糖 `for x in xs`                                 | `into_iterator_trait`、`iterator_trait`、`try_iterator_trait` |
 | 脱糖 `arr[i]`                                      | `index_trait`                            |

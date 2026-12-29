@@ -13,7 +13,7 @@ The overall picture:
 | `SystemTime` | `std::time`  | Wall clock (UTC, NTP-adjustable) | File mtime / display to users |
 | `BootTime`   | `std::time`  | Time since boot (including suspend) | Mobile / laptop apps |
 
-The internal representation of `Duration` is `i64` ns. The `u128` that Rust adopted was judged excessive; `i64` already covers about ±292 years, which is ample for practical use.
+The internal representation of `Duration` is `i64` ns. `i64` already covers about ±292 years, which is ample for practical use.
 
 **One rule for every clock.** The span between two readings of any clock is the exact signed `Duration`: `a.duration_since(b)` is negative when `b` is later, never an error, `none` or zero. `elapsed()` measures on a monotonic clock, so a step of the wall clock cannot make it negative. This is Go's rule (`time.Sub`, `time.Since`).
 
@@ -77,7 +77,7 @@ const UNIX_EPOCH: SystemTime;     // 1970-01-01 00:00:00 UTC
 impl SystemTime {
     const fn from_unix(secs: i64, nanos: u32) -> SystemTime;
     const fn unix_secs(self) -> i64;    // rounded down: negative before the epoch
-    const fn unix_nanos(self) -> i64;   // nabi has no i128; i64 ns covers about ±292 years
+    const fn unix_nanos(self) -> i64;   // i64 ns covers about ±292 years
     const fn subsec_nanos(self) -> u32; // the nanoseconds past unix_secs()
 }
 

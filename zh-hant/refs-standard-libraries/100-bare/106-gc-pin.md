@@ -66,6 +66,7 @@ fn allocated() -> u64;
 fn thread_allocated() -> u64;
 fn last_pauses() -> List<Pause>;        // 1.6.17
 struct Frame;                           // 1.6.18
+fn heap_profile() -> List<u8>;          // 1.6.19
 
 impl<T> Pinned<T> {
     fn obj(self) -> T;
@@ -255,6 +256,7 @@ impl Pinned<StrBuf> {
 | `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
 | `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
 | `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end`（1.6.18） |
+| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
 | `GcPtr<T>`       | 影子堆疊框架槽位（由編譯器產生） |
 | `as_data_ptr` 等 | 取決於各容器的佈局             |
 | `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
@@ -541,3 +543,16 @@ loop {
     if done.over_budget { log_pause(done.max_pause_ns); }
 }
 ```
+
+## 1.6.19. `heap_profile`：什麼在使用堆積
+
+```nabi
+// bare::gc
+fn heap_profile() -> List<u8>;
+```
+
+它回傳目前的堆積：每個存活物件的型別與大小，以及什麼參考著它。把這些位元組寫入檔案後，`nabi inspect` 會印出它（[refs-lang 9.9.14](../../refs-lang/009-tools/909-debug-tools.md#9914-檢視套件)）。
+
+- 它會停下所有執行緒，執行一次完整回收並走訪整個堆積，因此應在暫停無關緊要時呼叫。
+- 以 `nabi build --heap-profile` 建置的程式帶有型別名稱。
+- 物件的配置位置只在以 `NABIR_HEAP_PROFILE=<file>` 啟動或由 `nabi run --heap-profile` 啟動的程式中記錄，這兩種方式也會自行寫出剖析。

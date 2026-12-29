@@ -118,6 +118,7 @@ Target-dependent area. Explicit import.
 - 3.14. [`terminal::` - terminal size and raw mode (`size` / `raw_mode`)](300-std/314-terminal.md)
 - 3.15. [`backtrace::` - capturing the call stack (`Backtrace::capture`)](300-std/315-backtrace.md)
 - 3.17. [`js::` - the JS host of `wasm32-unknown-unknown` (`call` / `fetch`)](300-std/317-js.md)
+- 3.18. [`test::` - values for tests that take parameters (`Generate` / `Gen`)](300-std/318-test.md)
 - `wit::` - the component model's async ABI that generated WIT bindings call ([1.8](100-bare/108-wit.md)); bindings-internal, not specified here.
 
 ---

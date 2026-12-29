@@ -58,11 +58,13 @@ The header fields are as follows.
 
 | Field         | Type | Meaning                                          |
 |---------------|------|--------------------------------------------------|
-| `version`     | u16  | Format version (bits 0 ~ 14, currently = 1). bit 15 = array table |
+| `version`     | u16  | Format version (bits 0 ~ 13, currently = 1). bit 14 = named, bit 15 = array table |
 | `total_size`  | u32  | Total object size (16-byte header + aligned payload, at least 24, [8.1](801-object-header-abi.md)) |
 | `num_entries` | u16  | Number of child pointer entries                  |
 
 If bit 15 of `version` is 1, the table is an **array table**. In that case `total_size` is the element stride, each entry's `field_offset` is relative to the element start, and the entries are applied repeatedly to every element across the whole payload. The compiler writes element tables for GC buffers in this form.
+
+If bit 14 is 1, the type's name follows the entries: a `u32` length in bytes, then the text, zero-padded to 4 bytes. The text is the name, then `\n<offset> <field>` for each reference word. Only builds with `--heap-profile` set it, and in them buffers without references have type ids of their own instead of `1`.
 
 ### Entry
 

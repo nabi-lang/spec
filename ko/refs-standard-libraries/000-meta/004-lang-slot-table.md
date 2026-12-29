@@ -46,6 +46,8 @@
 | `float_type` | `float` auto-promote 타입 | `core::num::bigfloat::Float` + `#[keyword("float")]` | 2.1  |
 | `f16_type`   | `f16` 저장용 부동소수점 (IEEE 754 binary16) | `core::num::half::F16` + `#[keyword("f16")]` | 2.1  |
 | `bf16_type`  | `bf16` 저장용 부동소수점 (bfloat16) | `core::num::half::BF16` + `#[keyword("bf16")]` | 2.1  |
+| `i128_type`  | `i128`: 128비트 부호 있는 정수 | `core::num::wide::I128` + `#[keyword("i128")]` | 2.1  |
+| `u128_type`  | `u128`: 128비트 부호 없는 정수 | `core::num::wide::U128` + `#[keyword("u128")]` | 2.1  |
 | `range_type` | `Range<T>` (`a..b`)       | `core::range::Range` + `#[literal( expr ".." expr )]`  | 2.7  |
 | `slice_arg_type` | 여러 부분 인덱스의 슬라이스 부분 `a:b:k` | `core::index::SliceArg` | 2.3  |
 | `rest_axis_type` | 축 인덱스에서 다른 부분 옆의 `..` | `core::index::Rest` | 2.3  |
@@ -199,7 +201,7 @@
 | `none` 리터럴 낮추기                         | `none_type`                              |
 | `42` (기대 타입 없음) 리터럴 타입             | `i64_type`                               |
 | `3.14` (기대 타입 없음) 리터럴 타입           | `f64_type`                               |
-| 기대 타입이 `int`, `float`, `f16`, `bf16`인 수 리터럴, `f16` / `bf16` 리터럴 접미사 | `int_type`, `float_type`, `f16_type`, `bf16_type` |
+| 기대 타입이 `int`, `float`, `f16`, `bf16`, `i128`, `u128`인 수 리터럴, 뒤 네 타입의 리터럴 접미사 | `int_type`, `float_type`, `f16_type`, `bf16_type`, `i128_type`, `u128_type` |
 | `"hello"` 리터럴 타입                        | `str_type`                               |
 | `for x in xs` 풀어 쓰기                      | `into_iterator_trait`, `iterator_trait`, `try_iterator_trait` |
 | `arr[i]` 풀어 쓰기                           | `index_trait`                            |

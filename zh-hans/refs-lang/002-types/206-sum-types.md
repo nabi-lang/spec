@@ -272,3 +272,22 @@ match v {
 type Number = i32 | i64 | f32 | f64;
 type Maybe<T> = T | none;
 ```
+
+## 2.6.10. 调用每个项都有的方法
+
+当和类型的每个项在作用域内都有某个方法时，可以直接在和类型的值上调用它。实际运行的是该值当前所持项的方法。
+
+```nabi
+struct Circle { r: f64; }
+struct Square { side: f64; }
+impl Circle { fn area(self) -> f64 { 3.14 * self.r * self.r } }
+impl Square { fn area(self) -> f64 { self.side * self.side } }
+
+fn show(s: Circle | Square) { println(s.area()); }   // 等同于在每个分支中调用 `area` 的 `match`
+```
+
+- 各项的方法必须一致：参数类型相同，结果类型相同，并且都不接受 `ref self` 或不定数量的参数。不一致时调用是错误，诊断会说明差异所在。
+- 有参数时，这些方法都不能是泛型的。没有参数时，泛型类型的方法也可以（`x: List<i64> | str` 时的 `x.len()`）。
+- `none` 没有这样的方法：`x: Circle | none` 要先收窄（[2.6.8](#268-类型收窄)），或用 `?.` 调用。
+- 参数在选择方法之前只求值一次。默认值取自实际调用的方法。
+- 对和类型本身的 `impl` 优先，结构性 trait（`Clone`、`PartialEq` 等）保持自己的规则。

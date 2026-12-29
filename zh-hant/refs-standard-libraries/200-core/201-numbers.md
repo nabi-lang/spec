@@ -121,7 +121,7 @@ big = big * big;
 // big = 10^42, a larger BigInt, exact
 ```
 
-`int` 實作算術 trait（[2.3 ops](203-ops.md)）`Add`、`Sub`、`Mul`、`Div`、`Rem`、`Modulo` 與 `Neg`。`Div` 是整數除法（截斷），因此 `7 / 2 = 3`，`-7 / 2 = -3`。位元 trait `BitAnd`、`BitOr`、`BitXor` 與 `BitNot` 作用於符號位元無限重複的二補數（`~x == -x - 1`）。位移是 `Shl<u32>` 與 `Shr<u32>`：右側是 `u32`，不是 `int`；`x << n == x * 2^n`，`x >> n == floor(x / 2^n)`（算術位移）。比較 trait（[2.5 cmp](205-cmp.md)）`PartialEq`、`Eq`、`PartialOrd`、`Ord` 與 `Hash` 均有實作，`Clone`、`Copy`、`Default`（零）、`Zero`、`One`、`Display`、`Debug` 與 `FromStr` 亦然。
+`int` 實作算術 trait（[2.3 ops](203-ops.md)）`Add`、`Sub`、`Mul`、`Div`、`Rem`、`Modulo`、`Neg` 與 `Pow<u32>`（`**`）。`Div` 是整數除法（截斷），因此 `7 / 2 = 3`，`-7 / 2 = -3`。位元 trait `BitAnd`、`BitOr`、`BitXor` 與 `BitNot` 作用於符號位元無限重複的二補數（`~x == -x - 1`）。位移是 `Shl<u32>` 與 `Shr<u32>`：右側是 `u32`，不是 `int`；`x << n == x * 2^n`，`x >> n == floor(x / 2^n)`（算術位移）。比較 trait（[2.5 cmp](205-cmp.md)）`PartialEq`、`Eq`、`PartialOrd`、`Ord` 與 `Hash` 均有實作，`Clone`、`Copy`、`Default`（零）、`Zero`、`One`、`Display`、`Debug` 與 `FromStr` 亦然。
 
 ### 主要用途
 
@@ -244,6 +244,23 @@ pub struct BF16 { bits: u16; }     // bfloat16
 - **硬體**。`f16` <-> `f32` 在 CPU 支援轉換的地方使用 CPU：x86-64 上當目標特性包含 `f16c` 時使用 F16C（`-C target-cpu=x86-64-v3`），arm64 上使用 `fcvt`。其他地方則是執行環境呼叫，結果相同。`bf16` 的轉換是少數幾個內嵌的整數運算。
 - **C**。在 `extern "C"` 簽章中，`f16` 是 C 的 `_Float16`，`bf16` 是 `__bf16`，以 C 的方式透過浮點數暫存器傳遞（[refs-lang 8.6.3](../../refs-lang/008-abi/806-calling-convention.md#863-struct-引數--回傳小-struct-規則)）。目標的 C 沒有這種型別時（powerpc64le 與 wasm32；s390x 上的 `__bf16`；i686 上的半精度回傳值），該簽章是錯誤：請改以 `uint16_t` 傳遞 `h.to_bits()`。
 
+### `i128` 與 `u128`：128 位元整數
+
+`i128` 與 `u128`（`core::num::wide`）是標準函式庫新增的型別：兩個 64 位元字組，共 16 個位元組，用於超出 `u64` 但大小固定的值（識別碼、以小單位計的金額、兩個 `u64` 的乘積）。任意大小的整數是 `int`。
+
+```nabi
+let id: u128 = 0x0123_4567_89ab_cdef_0123_4567_89ab_cdef;
+let area = (w as i128) * (h as i128);      // w、h: i64；不會溢位
+println(f"{id:032x} {area}");
+```
+
+- **字面值**。位於 `i128` / `u128` 槽位中的無後綴整數字面值，或帶有該後綴的字面值（`7u128`），就是該型別；超出範圍是錯誤。`match` 模式不接受 128 位元字面值：請在守衛中比較（`x if x == 0 =>`）。
+- **`as`** 可與每個整數、浮點數基本型別互轉，規則與固定寬度整數相同（符號擴充或零擴充、取低位元、向最近值捨入一次、從浮點數轉換時飽和）。與 `int` 也可用 `as` 轉換。`f16` / `bf16` 要經過 `f64`。
+- **運算子**與固定寬度整數相同，溢位、除數為零以及移位 128 位元以上時同樣 panic。移位的右側是同一型別；`**` 接受 `u32`。
+- **方法**。`MIN`、`MAX`、`BITS` 以及固定寬度整數的方法：`checked_*`、`wrapping_*`、`saturating_*`、`overflowing_*`（`add`、`sub`、`mul`）、`pow`、`div_euclid`、`rem_euclid`、`abs_diff`、位元計數、循環移位、`to_le_bytes` / `to_be_bytes` 及其反向操作、`parse_radix`、`to_str_radix`；`i128` 另有 `abs`、`checked_abs`、`unsigned_abs`、`signum`；`u128` 另有 `isqrt` 與 `is_power_of_two`。`from_words(hi, lo)` / `to_words()` 給出兩個字組，`cast_signed` / `cast_unsigned` 以另一型別給出相同的位元。
+- **trait**。與固定寬度整數相同，包括 `Num`、`Step`（`for i in 0u128..n`）、`Hash`，以及支援所有數字格式的 `Display`。對其能容納的每種整數有 `From`，與其餘型別之間有 `TryFrom`。
+- **C**。兩者都沒有對應的 C 型別：`extern "C"` 簽章中不能使用。
+
 ### 布林值 / 字元（3 個型別）
 
 | 型別     | 意義                                                                                   |
@@ -259,11 +276,11 @@ pub struct BF16 { bits: u16; }     // bfloat16
 | 群組                                 | 成員                                                                                                  | 註冊方式                                           |
 |--------------------------------------|-------------------------------------------------------------------------------------------------------|----------------------------------------------------|
 | **16 個語言內建**                    | `i8`/`i16`/`i32`/`i64`、`u8`/`u16`/`u32`/`u64`、`isize`/`usize`、`f32`/`f64`、`bool`、`char`、`c_char`、`str` | 由語言辨識；不需要 `#[keyword]`                    |
-| **4 個標準函式庫新增**               | `int`、`float`、`f16`、`bf16`                                                                         | 以 `#[keyword(...)]` 註冊                          |
+| **6 個標準函式庫新增**               | `int`、`float`、`f16`、`bf16`、`i128`、`u128`                                                         | 以 `#[keyword(...)]` 註冊                          |
 
 語言內建是編譯器（詞法分析器／剖析器）直接辨識的語彙單元，因此標準函式庫不將它們註冊為關鍵字。這自動保證使用者無法重新定義這些名稱。
 
-相對地，標準函式庫新增的型別（`int` / `float` / `f16` / `bf16`）以 `#[keyword(...)]` 註冊。`#[keyword]` 屬性附加在本模組中 `Int` / `Float` / `F16` / `BF16` 的定義上（以 [refs-lang 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md) 為準）。
+相對地，標準函式庫新增的型別（`int` / `float` / `f16` / `bf16` / `i128` / `u128`）以 `#[keyword(...)]` 註冊。`#[keyword]` 屬性附加在本模組中 `Int` / `Float` / `F16` / `BF16` / `I128` / `U128` 的定義上（以 [refs-lang 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md) 為準）。
 
 ### 內建基本型別在標準函式庫中的形式
 
@@ -604,6 +621,8 @@ let d = a + u;   // help: convert both sides: `(a as i64) + (u as i64)`
 | `float`   | `float_type` | `Float`     | `#[keyword("float")]` |
 | `f16`     | `f16_type`   | `F16`       | `#[keyword("f16")]`   |
 | `bf16`    | `bf16_type`  | `BF16`      | `#[keyword("bf16")]`  |
+| `i128`    | `i128_type`  | `I128`      | `#[keyword("i128")]`  |
+| `u128`    | `u128_type`  | `U128`      | `#[keyword("u128")]`  |
 
 `Range<T>`（`a..b`）由 [2.7 iter](207-iter.md) 定義。
 

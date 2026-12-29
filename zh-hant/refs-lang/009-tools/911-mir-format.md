@@ -86,7 +86,7 @@ sections         at their offsets
 | key | `str` | 單元的鍵（[9.2.16](902-aot-pipeline.md#codegen-單元)） |
 | std | `b` | 標準函式庫實例的單元 |
 | opt | `u8` | `0` `-O0`、`1` `-O1`、`2` `-O2`、`3` `-O3`、`4` `-Os`、`5` `-Oz` |
-| flags | `u` | 位元 0：開啟溢位檢查；位元 1：`-g`；位元 2：`-C gc-load-barrier`；位元 3：`-C float-reassoc` |
+| flags | `u` | 位元 0：開啟溢位檢查；位元 1：`-g`；位元 2：`-C gc-load-barrier`；位元 3：`-C float-reassoc`；位元 4：`--heap-profile`，GC 型別帶有名稱 |
 | placeholder | `str` | 程式自己的符號在這次建置中所帶的套件雜湊（[8.11.3](../008-abi/811-backend-contract.md#8113-符號與連結性)） |
 | packages | `list<(str, str)>` | 每個被連結之套件的名稱與符號雜湊；程式自己的名稱為空 |
 | digests | `list<(str, str)>` | 每個被連結之套件的名稱與 SHA-256 |
@@ -162,6 +162,8 @@ sections         at their offsets
 | table | `list<u>` | ScanTable 的 `u32` 字組（[8.2.3](../008-abi/802-scan-table.md#823-序列化格式)），僅供讀取：由共用單元發出並註冊它 |
 
 第 `i` 個型別（從 0 起算）的 id 是第一個 id + `i`。進行配置的 rvalue 不指名 GC 型別：程式碼產生器依 [8.11.6](../008-abi/811-backend-contract.md#8116-gc配置根與屏障) 所述，以酬載型別的 ScanTable 找出它，並從符號載入其 id。
+
+`list` 之後是在 nabi-mir 中沒有名稱之型別的名稱，供 `--heap-profile` 使用：每個依序為值為 1 的 `b`、`ty` 與作為 `str` 的名稱；值為 0 的 `b` 表示結束。不使用 `--heap-profile` 的建置中只有這個 0。
 
 **常數**（`const`），依標籤 `u8`：
 
@@ -314,7 +316,7 @@ debug 區段（有 `-g` 時）容納 `list<(u tag, str name, dty)>`，即依標�
 
 ## 9.11.12. 版本與相容性
 
-標頭中的 `major` 與 `minor` 是格式的版本；本節描述 `0.1`。
+標頭中的 `major` 與 `minor` 是格式的版本；本節描述 `0.2`。
 
 - 讀取者接受其 `major` 是它能讀取的檔案。在同一個 `major` 內，較高的 `minor` 只會新增區段種類，較舊的讀取者會略過它們；既有區段的編碼，因而每個陳述式、rvalue、型別與常數標籤，都不會改變。
 - 對既有區段的任何改變都是新的 `major`：新的陳述式、rvalue 或型別種類、新的欄位、改變的意義。讀取者會拒絕它無法讀取的 `major`，並指出兩個版本（[8.11.13](../008-abi/811-backend-contract.md#81113-另外安裝的程式碼產生器) 的結束狀態 2）。

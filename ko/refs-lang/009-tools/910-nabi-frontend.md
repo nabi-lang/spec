@@ -45,6 +45,7 @@
 - `--skip <pat>`은 `<pat>`과 맞는 테스트를 필터와 같은 규칙으로 뺍니다(여러 번 쓸 수 있음).
 - `--ignored`는 `#[ignore]` 테스트만, `--include-ignored`는 나머지와 함께 그 테스트도 실행합니다.
 - `--timeout=SECS`는 그보다 오래 실행되는 테스트를 강제 종료하고 timeout 실패로 보고합니다. 기본값은 `NABI_TEST_TIMEOUT`, 없으면 600입니다. `0`은 제한 없음입니다. 정수 초가 아닌 `NABI_TEST_TIMEOUT` 값은 경고를 내고 무시합니다.
+- `--runs=N`은 매개변수를 받는 테스트([6.2.5](../006-meta-system/602-built-in-attributes.md#625-test-테스트-함수-마커))마다 만드는 입력의 수이고, 기본값은 100입니다. `--seed=N`은 같은 입력을 다시 만듭니다. 없으면 실행할 때마다 새 입력을 만듭니다.
 - `--list`는 필터가 남긴 테스트의 이름을 한 줄에 하나씩 출력하고 아무것도 실행하지 않습니다(종료 코드 `0`). `#[ignore]` 테스트 뒤에는 ` (ignored)`가 붙습니다. `--format=json`이면 이름마다 레코드 하나를 씁니다: `{"schema":1,"type":"listed","kind":"test","name":"adds"}`. ignored 테스트에는 `"ignored":true`가 붙습니다.
 - `--coverage`는 테스트가 실행한 패키지의 줄을 셉니다. 세는 하네스는 `nabic`이 빌드합니다([커버리지](901-nabic-cli.md#커버리지)). 러너는 실행이 끝나면 사람이 읽는 텍스트와 함께 요약을 출력하고, 타깃 디렉터리의 `coverage/`(`target/debug/coverage/`)에 `lcov.info`와 `index.html`을 씁니다([커버리지 보고서](909-debug-tools.md#커버리지-보고서)).
 - `--cross-check=<backend>`는 하네스를 두 번 빌드합니다. 한 번은 nabic 자체 코드 생성기로, 한 번은 `-C codegen-backend=<backend>`로 빌드하며([8.11.13](../008-abi/811-backend-contract.md#81113-따로-설치하는-코드-생성기)), 두 번째 빌드는 타깃 디렉터리의 `cross-<backend>/` 아래에 두어 두 빌드가 unit이나 캐시를 공유하지 않게 합니다. 그런 다음 각 테스트를 두 빌드에서 모두 실행합니다([8.11.14](../008-abi/811-backend-contract.md#81114-검증)). 테스트는 두 빌드에서 모두 통과하고 두 실행이 일치할 때만 통과합니다. 일치한다는 것은 끝난 방식이 같고(통과, 같은 종료 상태·시그널·이유의 실패, 무시, 시간 초과) stdout과 stderr를 각각 따로 비교해 같은 내용을 썼다는 뜻입니다. 올바른 두 빌드가 다를 수 있는 것만 비교에서 뺍니다. 실행 파일 자신의 경로는 양쪽 모두 `<exe>`로 읽고, 어느 실행도 `NABI_BACKTRACE`를 받지 않으며(백트레이스 프레임은 각 코드 생성기의 인라이닝을 따릅니다), 둘 다 시간 초과로 끝난 두 실행의 출력은 비교하지 않습니다. 두 실행이 다른 테스트는 `DIVERGED`로 보고하고, 각 실행이 어떻게 끝났는지와 처음 달라진 줄을 보여 주며, 요약에서 `diverged`로 셉니다. 이때 종료 코드는 `1`입니다. `--cross-check=native`는 비교할 것이 없으므로 사용법 오류이고, `-C codegen-backend`, `--list`, `--coverage`, `human`이 아닌 `--format`을 함께 주는 것도 마찬가지입니다. 설치되지 않은 코드 생성기는 `-C codegen-backend`와 같은 오류를 냅니다.
@@ -962,7 +963,7 @@ greet();
 ### `nabi run`: 빌드 후 실행
 
 ```
-nabi run [path] [--watch | --hot] [--bin <name>] [build options] [-- args...]
+nabi run [path] [--watch | --hot | --heap-profile] [--bin <name>] [build options] [-- args...]
 ```
 
 `nabi run`은 실행 패키지를 `nabic build`처럼 빌드한 뒤 곧바로 실행합니다(다른 `--target`의 실행 파일은 아래의 러너로 실행합니다). `--` 뒤에 적은 인자는 어떤 바이트든 실행 파일에 그대로 전달됩니다([9.1.1](901-nabic-cli.md#911-일반-형태)). 옵션은 `nabic build`와 같고, 여기에 `--watch`와 `--hot`(아래)이 더해집니다. `--bin <name>`은 패키지의 실행 파일을 가리킵니다(패키지에는 패키지 이름을 딴 실행 파일이 하나 있습니다). 다른 이름은 에러입니다(``` `app` has one executable, `app`, not `other`: write `nabi run` (or `--bin app`), or `-p other` for a workspace member ```). 라이브러리 패키지에는 실행할 것이 없으므로 에러이며, `--watch`와 `--hot`에서도 같습니다. `--watch`와 `--hot`을 함께 쓰면 에러입니다(``` `--hot` already watches files; drop `--watch` ```).
@@ -989,6 +990,17 @@ nabi run --watch [path] [build options] [-- args...]
 - 첫 실행 전에 `Watching`을 출력합니다. 변경이 있으면 이유를 말하는 줄(`` Restarting a source changed ``, `` Restarting nabi.nabion changed ``)을 출력하고 실행을 끝냅니다. 프로그램은 `SIGTERM`을 받고(Windows에서는 종료됩니다), 2초 안에 끝나지 않으면 종료됩니다. 아직 진행 중인 빌드도 같은 방식으로 멈춥니다.
 - 프로그램이 스스로 끝나면 `nabi run --watch`는 그 종료 코드를 알리고(`Exited with 1; ..`) 변경을 기다립니다. 빌드가 실패해도 같은 방식으로 기다립니다.
 - 프로그램의 표준 입력은 `nabi`의 것입니다. Ctrl-C(또는 `SIGTERM`, `SIGHUP`)는 프로그램과 `nabi run --watch`를 끝내며, 종료 코드는 130입니다.
+
+### `nabi run --heap-profile`: 무엇이 메모리를 쓰는지
+
+```
+nabi run --heap-profile [path] [--bin <name>] [build options] [-- args...]
+```
+
+`nabi run --heap-profile`은 프로그램을 실행한 뒤 표준 에러에 보고서를 출력합니다. 메모리를 가장 많이 쓴 무렵에 어떤 타입이 메모리를 차지했는지, 무엇이 그것을 살려 두었는지, 어느 줄이 할당했는지 보여 줍니다. 종료 코드는 프로그램의 종료 코드입니다. 프로파일은 실행 파일 옆에 `<name>.heap`으로 남고, `nabi inspect`로 다시 출력할 수 있습니다.
+
+- `--watch`나 `--hot`과 함께 쓰면 에러입니다(``` `--heap-profile` reports when the program ends; drop `--watch` ```).
+- `wasm32-unknown-unknown` 프로그램에는 프로파일을 쓸 파일이 없으므로, `bare::gc::heap_profile()`을 알려 주는 에러입니다.
 
 ### `nabi run --hot`: 핫 리로드로 실행
 

@@ -121,7 +121,7 @@ big = big * big;
 // big = 10^42, a larger BigInt, exact
 ```
 
-`int` 实现了算术 trait（[2.3 ops](203-ops.md)）`Add`、`Sub`、`Mul`、`Div`、`Rem`、`Modulo` 和 `Neg`。`Div` 是整数除法（截断），因此 `7 / 2 = 3`，`-7 / 2 = -3`。位运算 trait `BitAnd`、`BitOr`、`BitXor` 和 `BitNot` 按符号位无限重复的二进制补码运算（`~x == -x - 1`）。移位是 `Shl<u32>` 和 `Shr<u32>`：右侧是 `u32` 而不是 `int`；`x << n == x * 2^n`，`x >> n == floor(x / 2^n)`（算术右移）。比较 trait（[2.5 cmp](205-cmp.md)）`PartialEq`、`Eq`、`PartialOrd`、`Ord` 和 `Hash` 都已实现，`Clone`、`Copy`、`Default`（零）、`Zero`、`One`、`Display`、`Debug` 和 `FromStr` 也是如此。
+`int` 实现了算术 trait（[2.3 ops](203-ops.md)）`Add`、`Sub`、`Mul`、`Div`、`Rem`、`Modulo`、`Neg` 和 `Pow<u32>`（`**`）。`Div` 是整数除法（截断），因此 `7 / 2 = 3`，`-7 / 2 = -3`。位运算 trait `BitAnd`、`BitOr`、`BitXor` 和 `BitNot` 按符号位无限重复的二进制补码运算（`~x == -x - 1`）。移位是 `Shl<u32>` 和 `Shr<u32>`：右侧是 `u32` 而不是 `int`；`x << n == x * 2^n`，`x >> n == floor(x / 2^n)`（算术右移）。比较 trait（[2.5 cmp](205-cmp.md)）`PartialEq`、`Eq`、`PartialOrd`、`Ord` 和 `Hash` 都已实现，`Clone`、`Copy`、`Default`（零）、`Zero`、`One`、`Display`、`Debug` 和 `FromStr` 也是如此。
 
 ### 主要用途
 
@@ -244,6 +244,23 @@ pub struct BF16 { bits: u16; }     // bfloat16
 - **硬件**。`f16` <-> `f32` 在 CPU 支持转换的地方使用 CPU：x86-64 上目标特性包含 `f16c` 时用 F16C（`-C target-cpu=x86-64-v3`），arm64 上用 `fcvt`。其他情况下是运行时调用，结果相同。`bf16` 的转换是内联的几条整数运算。
 - **C**。在 `extern "C"` 签名中，`f16` 是 C 的 `_Float16`，`bf16` 是 `__bf16`，与 C 一样通过浮点寄存器传递（[refs-lang 8.6.3](../../refs-lang/008-abi/806-calling-convention.md#863-struct-实参--返回小-struct-规则)）。目标的 C 没有这种类型时（powerpc64le 和 wasm32；s390x 上的 `__bf16`；i686 上的半精度结果），该签名是错误：请改为把 `h.to_bits()` 作为 `uint16_t` 传递。
 
+### `i128` 和 `u128`：128 位整数
+
+`i128` 和 `u128`（`core::num::wide`）是标准库添加的类型：两个 64 位字，共 16 字节，用于超出 `u64` 但大小固定的值（标识符、以小单位计的金额、两个 `u64` 的乘积）。任意大小的整数是 `int`。
+
+```nabi
+let id: u128 = 0x0123_4567_89ab_cdef_0123_4567_89ab_cdef;
+let area = (w as i128) * (h as i128);      // w、h: i64；不会溢出
+println(f"{id:032x} {area}");
+```
+
+- **字面量**。位于 `i128` / `u128` 位置的无后缀整数字面量，或带该后缀的字面量（`7u128`），就是该类型；超出范围是错误。`match` 模式不接受 128 位字面量：请在守卫中比较（`x if x == 0 =>`）。
+- **`as`** 可以与所有整数和浮点原始类型相互转换，规则与定宽整数相同（符号扩展或零扩展、取低位、向最近值舍入一次、从浮点数转换时饱和）。与 `int` 也可以用 `as` 转换。`f16` / `bf16` 要经过 `f64`。
+- **运算符**与定宽整数相同，溢出、除数为零以及移位 128 位或更多时同样 panic。移位的右侧是同一类型；`**` 接受 `u32`。
+- **方法**。`MIN`、`MAX`、`BITS` 以及定宽整数的方法：`checked_*`、`wrapping_*`、`saturating_*`、`overflowing_*`（`add`、`sub`、`mul`）、`pow`、`div_euclid`、`rem_euclid`、`abs_diff`、位计数、循环移位、`to_le_bytes` / `to_be_bytes` 及其逆操作、`parse_radix`、`to_str_radix`；`i128` 还有 `abs`、`checked_abs`、`unsigned_abs`、`signum`；`u128` 还有 `isqrt` 和 `is_power_of_two`。`from_words(hi, lo)` / `to_words()` 给出两个字，`cast_signed` / `cast_unsigned` 以另一类型给出相同的位。
+- **trait**。与定宽整数相同，包括 `Num`、`Step`（`for i in 0u128..n`）、`Hash`，以及支持所有数字格式的 `Display`。对其能容纳的每种整数有 `From`，与其余类型之间有 `TryFrom`。
+- **C**。两者都没有对应的 C 类型：`extern "C"` 签名中不能使用。
+
 ### 布尔 / 字符（3 种）
 
 | 类型     | 含义                                                                                   |
@@ -259,11 +276,11 @@ pub struct BF16 { bits: u16; }     // bfloat16
 | 组                                   | 成员                                                                                                  | 注册方式                                           |
 |--------------------------------------|-------------------------------------------------------------------------------------------------------|----------------------------------------------------|
 | **16 种语言内置**                    | `i8`/`i16`/`i32`/`i64`、`u8`/`u16`/`u32`/`u64`、`isize`/`usize`、`f32`/`f64`、`bool`、`char`、`c_char`、`str` | 由语言识别；不需要 `#[keyword]`                    |
-| **4 种标准库添加**                   | `int`、`float`、`f16`、`bf16`                                                                 | 用 `#[keyword(...)]` 注册                          |
+| **6 种标准库添加**                   | `int`、`float`、`f16`、`bf16`、`i128`、`u128`                                                 | 用 `#[keyword(...)]` 注册                          |
 
 语言内置类型是编译器（词法分析器 / 解析器）直接识别的词法单元，因此标准库不把它们注册为关键字。这自动保证了用户无法重新定义这些名字。
 
-与之相对，标准库添加的类型（`int` / `float` / `f16` / `bf16`）用 `#[keyword(...)]` 注册。`#[keyword]` 属性附加在本模块的 `Int` / `Float` / `F16` / `BF16` 定义上（以 [refs-lang 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md) 为准）。
+与之相对，标准库添加的类型（`int` / `float` / `f16` / `bf16` / `i128` / `u128`）用 `#[keyword(...)]` 注册。`#[keyword]` 属性附加在本模块的 `Int` / `Float` / `F16` / `BF16` / `I128` / `U128` 定义上（以 [refs-lang 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md) 为准）。
 
 ### 内置原始类型在标准库中的形式
 
@@ -604,6 +621,8 @@ let d = a + u;   // help: convert both sides: `(a as i64) + (u as i64)`
 | `float`   | `float_type` | `Float`     | `#[keyword("float")]` |
 | `f16`     | `f16_type`   | `F16`       | `#[keyword("f16")]`   |
 | `bf16`    | `bf16_type`  | `BF16`      | `#[keyword("bf16")]`  |
+| `i128`    | `i128_type`  | `I128`      | `#[keyword("i128")]`  |
+| `u128`    | `u128_type`  | `U128`      | `#[keyword("u128")]`  |
 
 `Range<T>`（`a..b`）由 [2.7 iter](207-iter.md) 定义。
 

@@ -41,6 +41,7 @@ use std::thread::Builder;
 - [3.15. `backtrace::`：擷取呼叫堆疊（`Backtrace::capture`）](315-backtrace.md)
 - [3.16. `notebook::`：`nabi jupyter` 下的顯示更新與 comm（`show` / `update` / `open`）](316-notebook.md)
 - [3.17. `js::`：`wasm32-unknown-unknown` 的 JS 主機：其函式與 `fetch`（`call` / `fetch`）](317-js.md)
+- [3.18. `test::`：帶參數之測試所用的值（`Generate` / `Gen`）](318-test.md)
 - `wit::`：產生的 WIT 繫結所呼叫的元件模型非同步 ABI（[1.8](../100-bare/108-wit.md)）。屬於繫結內部：設為公開是為了讓產生的程式碼能取用它，並非供直接呼叫，本規格也不加以規定。
 
 ## 引數慣例

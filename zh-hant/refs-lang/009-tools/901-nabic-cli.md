@@ -93,6 +93,7 @@ nabic build [path]
 - `--keep` 保留建置的暫存目錄（目的檔與其他中間檔案）而不移除，並在標準錯誤上指出它（`nabic: kept temporaries in <dir>`）。
 - `--cfg <flag>` / `--cfg <key>=<value>` 為[條件編譯](../006-meta-system/603-cfg.md)設定一個 cfg 旗標。可重複。
 - `--emit=<kind>[,<kind>..]` 把中間輸出（`source`、`hir`、`mir`、`obj`、`asm`、`listing`、`expansions`、`c-header`）寫到 `target/<profile>/build/<name>.<ext>`（[9.9.1](909-debug-tools.md#991-中間輸出--emit)）。可以用逗號分隔一次給出多種；此時不能使用 `-o`。有 `--emit` 時不會產生執行檔或封存檔。
+- `--heap-profile` 把型別名稱放入執行檔，供堆積剖析使用（[9.9.8](909-debug-tools.md#998-記憶體--gc-工具)）。
 - `-g` 為 `release` 設定檔的建置加上偵錯資訊：DWARF，或對 Windows 目標是 CodeView 與 PDB（[9.9.6](909-debug-tools.md#996-偵錯工具整合gdb--lldb)）。它不改變產生的程式碼：帶 `-g` 的最佳化建置與不帶時有相同的機器碼，其偵錯資訊描述最佳化後的程式碼把每個變數放在哪裡（[9.2.10](902-aot-pipeline.md#9210-最佳化等級)）。`debug` 設定檔的建置一律帶有它。
 - `--remap-path-prefix <from>=<to>` 在建置所產生的東西中，把目錄 `<from>` 下的原始碼檔案路徑寫成位於 `<to>` 下：panic 位置、偵錯資訊與 `.nabihir` 檔案。診斷保留真實路徑。相對路徑會以從工作目錄起算的絕對路徑比對，前綴以完整的路徑組成部分比對，其餘部分以 `/` 接到 `<to>` 之後（空的 `<to>` 會讓它保持相對），而當多條規則相符時，最後給出的勝出。可重複。標準函式庫的原始碼一律寫在 `/nabi/library` 下（`/nabi/library/core/src/...`），因此程式在每台機器與每次安裝上都指名相同的路徑。套件的 `release` 設定檔建置也會把套件自己的檔案寫成相對於其目錄（`src/main.nabi`），把原始碼相依套件的檔案寫成位於其名稱之下（`json/src/lib.nabi`），因此在兩個地方建置同一個套件會產生相同的位元組；`--remap-path-prefix` 規則在這些之後套用，並且勝出。
 - `-C <option>` 也可以寫成 `--codegen <option>`。

@@ -89,7 +89,7 @@ TLAB 是 Immix 區塊內一段連續的可用行範圍。補充時，該範圍�
 慢速路徑在下列情況下啟動回收。條件以及在 minor 與 full 之間的選擇遵循 [7.3.2](703-gc-algorithm.md#732-sticky-mark-bit-分代回收)。
 
 - 無法交出新的 TLAB 或區塊時。
-- 自上次回收以來配置的量超過下一個週期的預算時。區塊在執行緒取得時以整塊計算。年輕代預算是上一個週期中每個有配置的執行緒 8 MiB，至少 32 MiB、最多 128 MiB；較大的堆積會得到與老年代一樣多的年輕代位元組，最多 128 MiB。`NABIR_GC_YOUNG` 可以精確設定它（[9.9.8](../009-tools/909-debug-tools.md#998-記憶體--gc-工具)）；有暫停目標時，它跟隨該目標（[bare 1.6.12](../../refs-standard-libraries/100-bare/106-gc-pin.md#1612-set_pause_goal暫停目標)）。
+- 自上次回收以來配置的量超過下一個週期的預算時。區塊在執行緒取得時以整塊計算。年輕代預算是上一個週期中每個有配置的執行緒 8 MiB，至少 32 MiB、最多 128 MiB；較大的堆積會得到與老年代一樣多的年輕代位元組，最多 512 MiB；但在大部分年輕物件存活期間會較少，因為回收要標記每個存活物件。`NABIR_GC_YOUNG` 可以精確設定它（[9.9.8](../009-tools/909-debug-tools.md#998-記憶體--gc-工具)）；有暫停目標時，它跟隨該目標（[bare 1.6.12](../../refs-standard-libraries/100-bare/106-gc-pin.md#1612-set_pause_goal暫停目標)）。
 - 堆積上限會限制預算（[bare 1.6.14](../../refs-standard-libraries/100-bare/106-gc-pin.md#1614-set_heap_limit堆積上限)）。在不回收區域開啟期間，任何配置都不會回收：超過預算時改為擴大堆積（[bare 1.6.13](../../refs-standard-libraries/100-bare/106-gc-pin.md#1613-no_collect不進行回收的區域)）。
 
 `nabi_gc_collect` 明確地執行完整回收，`nabi_gc_collect_young` 執行 minor 回收。

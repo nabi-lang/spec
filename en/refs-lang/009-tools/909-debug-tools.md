@@ -537,7 +537,7 @@ perf report --stdio | nabi demangle
 
 ### Tracy / Chrome trace (optional)
 
-Through the standard library's tracing surface, traces compatible with `tracy` or Chrome's `chrome://tracing` can be produced. The choice of a specific library is outside the scope of this specification and is covered by a separate library spec.
+The standard library writes no traces. A library can write the ones that `tracy` or Chrome's `chrome://tracing` reads; which library is outside the scope of this specification.
 
 ## 9.9.8. Memory / GC tools
 
@@ -550,10 +550,11 @@ The runtime reads the following environment variables.
 | `NABIR_GC_CONCURRENT=auto\|always\|off` | Concurrent marking for full collections. `auto` applies when old objects are 32 MiB or more, or a pause goal is set ([7.5](../007-runtime/705-concurrent-collection.md)) |
 | `NABIR_GC_EVAC=always\|poison` | For testing. Evacuation on every full collection ([7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)), and a concurrent evacuation after every concurrent mark. `poison` also makes every `NABIR_GC_STRESS` collection full, and fills the bytes the moved objects left in free lines with `0xa5` |
 | `NABIR_GC_CONCURRENT_EVAC=on\|off` | Concurrent evacuation in a program built with `-C gc-load-barrier` (default `on`); `off` evacuates in stop-the-world full collections only ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation)) |
-| `NABIR_GC_YOUNG=<bytes>`   | Young budget: bytes handed out between collections, exactly (default: 8 MiB per allocating thread, 32 MiB to 128 MiB; as many as the old bytes up to 128 MiB if more) ([7.2.8](../007-runtime/702-allocation.md#728-gc-trigger)) |
+| `NABIR_GC_YOUNG=<bytes>`   | Young budget: bytes handed out between collections, exactly (default: 8 MiB per allocating thread, 32 MiB to 128 MiB; as many as the old bytes up to 512 MiB if more, fewer while most of them survive) ([7.2.8](../007-runtime/702-allocation.md#728-gc-trigger)) |
 | `NABIR_GC_WORKERS=<n>`     | Helper threads that mark beside the collector in stop-the-world pauses and beside the marker thread in concurrent marks, and fix references after an evacuation (default: one per online CPU beyond the first, at most 7; `0`: none) ([7.3.3](../007-runtime/703-gc-algorithm.md#733-mark-procedure)) |
 | `NABIR_GC_STRESS=N`        | For testing. Collects every N allocations; every 8th of those is full once a sixteenth of the old generation was allocated since the last full one |
 | `NABIR_HEAP_DUMP=on_oom`   | On OOM, prints to stderr the totals, the top 32 types by bytes and the 32 largest large objects. Best effort: it allocates nothing and takes no lock. Format is runtime-defined |
+| `NABIR_HEAP_PROFILE=<file>` | Writes a heap profile to `<file>` each time the live heap has grown by a fifth over the last one written, so the file holds the heap near its largest; `nabi inspect <file>` prints it (9.9.14). The types have names in a program built with `--heap-profile`. Allocation sites are recorded on x86_64 and arm64. The file is one process's: a child started with `std::process` does not get the variable unless `Command::env` sets it |
 | `NABIR_WORKERS=<n>`        | Number of executor workers N (default: the online CPUs) ([7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-option)) |
 | `NABIR_THREAD_PER_CORE=1`  | Thread-per-core: tasks pinned to their worker, no stealing (7.6.8) |
 | `NABIR_DYNAMIC_WORKERS=1`  | Idle workers park and are taken back when every active worker is busy ([7.7.8](../007-runtime/707-io-and-timer.md#778-dynamic-adjustment-of-worker-count)) |
@@ -787,6 +788,8 @@ Concrete .o files:
 ```
 
 `nabi inspect --dump <file>` prints the NABIHIR's version, producer, meta and all interface files (9.9.2).
+
+`nabi inspect` also takes a heap profile, as `nabi run --heap-profile` ([9.10](910-nabi-frontend.md)), a program started with `NABIR_HEAP_PROFILE=<file>` (9.9.8) and `bare::gc::heap_profile()` ([bare 1.6.19](../../refs-standard-libraries/100-bare/106-gc-pin.md#1619-heap_profile---what-uses-the-heap)) make: it prints which types use the memory, what keeps them alive and, except for the last, which lines allocated them.
 
 This gives an at-a-glance view of what the package exposes externally.
 

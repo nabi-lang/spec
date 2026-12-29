@@ -41,6 +41,7 @@ use std::thread::Builder;
 - [3.15. `backtrace::` - 호출 스택 캡처(`Backtrace::capture`)](315-backtrace.md)
 - [3.16. `notebook::` - `nabi jupyter`의 표시 갱신과 comm(`show` / `update` / `open`)](316-notebook.md)
 - [3.17. `js::` - `wasm32-unknown-unknown`의 JS 호스트: 그 함수와 `fetch`(`call` / `fetch`)](317-js.md)
+- [3.18. `test::` - 매개변수를 받는 테스트의 값(`Generate` / `Gen`)](318-test.md)
 - `wit::` - 생성된 WIT 바인딩이 부르는 component model의 async ABI([1.8](../100-bare/108-wit.md)). 바인딩 내부용입니다. 생성된 코드가 닿을 수 있도록 공개했지만 직접 호출하라고 둔 것은 아닙니다. 여기서 정의하지 않습니다.
 
 ## 인자 규약

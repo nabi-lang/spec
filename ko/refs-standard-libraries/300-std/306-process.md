@@ -17,7 +17,7 @@ impl Command {
 
     fn arg(self, arg: str) -> Command;
     fn args<I: IntoIterator<Item = str>>(self, args: I) -> Command;
-    fn env(self, key: str, value: str) -> Command;
+    fn env(self, key: str, value: str) -> Command;     // NABIR_HEAP_PROFILE is not inherited: set it here
     fn envs<I: IntoIterator<Item = (str, str)>>(self, envs: I) -> Command;
     fn env_clear(self) -> Command;
     fn current_dir(self, dir: Path) -> Command;

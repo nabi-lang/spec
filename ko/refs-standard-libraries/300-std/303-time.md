@@ -13,7 +13,7 @@
 | `SystemTime` | `std::time`  | 벽시계 (UTC, NTP 가능)      | 파일 mtime / 사용자 표시 |
 | `BootTime`   | `std::time`  | 부팅 후 시간 (절전 포함)    | 모바일 / 노트북 앱       |
 
-`Duration`의 내부 표현은 `i64` ns입니다. Rust가 채택한 `u128`은 과하다고 판단했습니다. `i64`로도 약 ±292년을 표현할 수 있으므로 실용 범위로는 충분합니다.
+`Duration`의 내부 표현은 `i64` ns입니다. `i64`로도 약 ±292년을 표현할 수 있으므로 실용 범위로는 충분합니다.
 
 **모든 시계에 같은 규칙.** 어느 시계든 두 값 사이의 간격은 부호 있는 정확한 `Duration`입니다. `b`가 더 나중이면 `a.duration_since(b)`는 음수입니다. 에러도, `none`도, 0도 아닙니다. `elapsed()`는 단조 시계로 재므로 벽시계가 바뀌어도 음수가 되지 않습니다. Go의 규칙(`time.Sub`, `time.Since`)과 같습니다.
 
@@ -77,7 +77,7 @@ const UNIX_EPOCH: SystemTime;     // 1970-01-01 00:00:00 UTC
 impl SystemTime {
     const fn from_unix(secs: i64, nanos: u32) -> SystemTime;
     const fn unix_secs(self) -> i64;    // 내림: epoch 이전이면 음수
-    const fn unix_nanos(self) -> i64;   // nabi 에 i128 이 없음. i64 ns 는 약 ±292 년
+    const fn unix_nanos(self) -> i64;   // i64 ns 는 약 ±292 년
     const fn subsec_nanos(self) -> u32; // unix_secs() 뒤의 나노초
 }
 

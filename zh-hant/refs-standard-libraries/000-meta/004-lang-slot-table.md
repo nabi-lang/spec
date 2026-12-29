@@ -46,6 +46,8 @@
 | `float_type` | `float` 自動提升型別          | `core::num::bigfloat::Float` + `#[keyword("float")]` | 2.1  |
 | `f16_type`   | `f16` 儲存用浮點數（IEEE 754 binary16） | `core::num::half::F16` + `#[keyword("f16")]` | 2.1  |
 | `bf16_type`  | `bf16` 儲存用浮點數（bfloat16） | `core::num::half::BF16` + `#[keyword("bf16")]` | 2.1  |
+| `i128_type`  | `i128`: 128 位元有號整數 | `core::num::wide::I128` + `#[keyword("i128")]` | 2.1  |
+| `u128_type`  | `u128`: 128 位元無號整數 | `core::num::wide::U128` + `#[keyword("u128")]` | 2.1  |
 | `range_type` | `Range<T>`（`a..b`）           | `core::range::Range` + `#[literal( expr ".." expr )]` | 2.7  |
 | `slice_arg_type` | 多部分索引中的切片部分 `a:b:k` | `core::index::SliceArg` | 2.3  |
 | `rest_axis_type` | 軸索引中與其他部分並列的 `..` | `core::index::Rest` | 2.3  |
@@ -199,7 +201,7 @@ Trait 槽位指出：使用者撰寫的語法被去語法糖為標準函式庫 t
 | 降階 `none` 字面值                                 | `none_type`                              |
 | `42` 的字面值型別（沒有預期型別）                  | `i64_type`                               |
 | `3.14` 的字面值型別（沒有預期型別）                | `f64_type`                               |
-| 預期型別為 `int`、`float`、`f16` 或 `bf16` 的數字字面值，以及 `f16` / `bf16` 字面值後綴 | `int_type`、`float_type`、`f16_type`、`bf16_type` |
+| 預期型別為 `int`、`float`、`f16`、`bf16`、`i128` 或 `u128` 的數字字面值，以及後四種型別的字面值後綴 | `int_type`、`float_type`、`f16_type`、`bf16_type`、`i128_type`、`u128_type` |
 | `"hello"` 的字面值型別                             | `str_type`                               |
 | 去語法糖 `for x in xs`                                 | `into_iterator_trait`、`iterator_trait`、`try_iterator_trait` |
 | 去語法糖 `arr[i]`                                      | `index_trait`                            |

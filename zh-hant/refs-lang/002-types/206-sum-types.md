@@ -272,3 +272,22 @@ match v {
 type Number = i32 | i64 | f32 | f64;
 type Maybe<T> = T | none;
 ```
+
+## 2.6.10. 呼叫每個項都有的方法
+
+當和型別的每個項在作用域內都有某個方法時，可以直接在和型別的值上呼叫它。實際執行的是該值目前所持項的方法。
+
+```nabi
+struct Circle { r: f64; }
+struct Square { side: f64; }
+impl Circle { fn area(self) -> f64 { 3.14 * self.r * self.r } }
+impl Square { fn area(self) -> f64 { self.side * self.side } }
+
+fn show(s: Circle | Square) { println(s.area()); }   // 等同於在每個分支中呼叫 `area` 的 `match`
+```
+
+- 各項的方法必須一致：參數型別相同，結果型別相同，且都不接受 `ref self` 或不定數量的引數。不一致時呼叫是錯誤，診斷會說明差異所在。
+- 有引數時，這些方法都不能是泛型的。沒有引數時，泛型型別的方法也可以（`x: List<i64> | str` 時的 `x.len()`）。
+- `none` 沒有這樣的方法：`x: Circle | none` 要先收窄（[2.6.8](#268-型別收窄)），或用 `?.` 呼叫。
+- 引數在選擇方法之前只求值一次。預設值取自實際呼叫的方法。
+- 對和型別本身的 `impl` 優先，結構性 trait（`Clone`、`PartialEq` 等）維持自己的規則。

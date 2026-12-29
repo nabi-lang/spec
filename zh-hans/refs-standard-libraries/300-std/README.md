@@ -41,6 +41,7 @@ use std::thread::Builder;
 - [3.15. `backtrace::`：捕获调用栈（`Backtrace::capture`）](315-backtrace.md)
 - [3.16. `notebook::`：`nabi jupyter` 下的显示更新与 comm（`show` / `update` / `open`）](316-notebook.md)
 - [3.17. `js::`：`wasm32-unknown-unknown` 的 JS 宿主：其函数与 `fetch`（`call` / `fetch`）](317-js.md)
+- [3.18. `test::`：带参数的测试所用的值（`Generate` / `Gen`）](318-test.md)
 - `wit::`：生成的 WIT 绑定所调用的组件模型异步 ABI（[1.8](../100-bare/108-wit.md)）。仅供绑定内部使用：它是公开的，以便生成的代码能够访问，但不应直接调用，本规范也不对它作规定。
 
 ## 参数约定
