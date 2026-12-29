@@ -103,6 +103,17 @@ impl Int {
 `int`의 주요 성질은 다음과 같습니다. 메모리에서 작은 값은 small-int 최적화로 64비트 워드 안에 직접 저장하고, 큰 값은 힙의 BigInt 표현으로 자동 승격합니다. 이 과정은 사용자에게 드러나지 않습니다. 표현은 항상 정규형입니다. 값이 i64 범위에 들어가면 small 형태이고 벗어나면 BigInt입니다. 산술 결과가 다시 i64 범위로 돌아오면 small 형태로 돌아갑니다. 같은 값의 표현은 언제나 같습니다. **lang slot**은 `int_type`입니다([0.4 lang slot
 표](../000-meta/004-lang-slot-table.md)). 접미사 없는 정수 리터럴은 기대 타입이 `int`이거나, 리터럴을 묶은 변수의 이후 쓰임이 `int`일 때 `int`가 됩니다([1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)).
 
+### 상수
+
+상수는 크기에 제한이 없는 `int`일 수 있습니다. 연산자, 비교, `parse_radix`와 `FromStr`, 그리고 위의 메서드는 `to_f64`와 바이트 형태를 빼면 모두 `const fn`입니다. fixed primitive와 주고받는 변환도 `f64`로 가는 변환을 빼면 `const fn`입니다. 큰 값을 다루는 일은 평가기의 단계 한도([refs-lang 5.2.4](../../refs-lang/005-modules/502-const.md#524-상수-식과-평가기))에 들어갑니다. 그래서 거대한 시프트나 거듭제곱은 메모리를 다 쓰는 대신 에러가 됩니다.
+
+```nabi
+const SHIFTED: int = 1 << 70;            // 1180591620717411303424
+const GOOGOL: int = 10 ** 100;
+const BITS: u64 = GOOGOL.bit_length();   // 333
+const HUGE: int = 1 << 4_000_000_000;    // error[E0079]: const `HUGE` cannot be evaluated at compile time: evaluation exceeds the step limit (4000000)
+```
+
 ### 산술
 
 `int`끼리 계산하면 결코 한 바퀴 돌거나(wrap) 포화(saturate)하지 않습니다.

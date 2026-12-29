@@ -102,6 +102,17 @@ impl Int {
 
 `int` 的主要性質如下。在記憶體中，小的值經過 small-int 最佳化，直接存放在一個 64 位元字組中，大的值則自動提升為堆積上的 BigInt 表示；這一切對使用者都是透明的。表示法永遠是正規的：在 i64 範圍內的值為小型形式，否則為 BigInt；算術結果回到 i64 範圍時，也會回到小型形式。相等的值有相同的表示。使用的 **lang 槽位**是 `int_type`（[0.4 lang 槽位表](../000-meta/004-lang-slot-table.md)）。沒有後綴的整數字面值在預期型別為 `int`，或繫結它的變數之後的使用為 `int` 時，是 `int`（[1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。
 
+### 常數
+
+常數可以是任意大小的 `int`。運算子、比較、`parse_radix` 與 `FromStr`，以及上面的所有方法都是 `const fn`，只有 `to_f64` 與位元組形式除外。與固定基本型別之間的轉換也是 `const fn`，只有轉換為 `f64` 的除外。對大數值的運算計入求值器的步數限制（[refs-lang 5.2.4](../../refs-lang/005-modules/502-const.md#524-常數運算式與求值器)），因此巨大的位移或冪是錯誤，而不會耗盡記憶體。
+
+```nabi
+const SHIFTED: int = 1 << 70;            // 1180591620717411303424
+const GOOGOL: int = 10 ** 100;
+const BITS: u64 = GOOGOL.bit_length();   // 333
+const HUGE: int = 1 << 4_000_000_000;    // error[E0079]: const `HUGE` cannot be evaluated at compile time: evaluation exceeds the step limit (4000000)
+```
+
 ### 算術
 
 `int` 之間的算術絕不環繞，也不飽和。

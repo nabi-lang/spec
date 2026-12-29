@@ -102,6 +102,17 @@ impl Int {
 
 `int` 的关键性质如下。在内存中，小的值经过小整数优化，直接存放在一个 64 位字中，大的值自动提升为堆上的 BigInt 表示；这一切对用户都是透明的。表示总是规范的：处于 i64 范围内的值是小整数形式，否则是 BigInt；算术结果回到 i64 范围时，也回到小整数形式。相等的值有相同的表示。所用的 **lang 槽**是 `int_type`（[0.4 lang 槽表](../000-meta/004-lang-slot-table.md)）。期望类型为 `int`，或绑定它的变量后面的使用为 `int` 时，无后缀整数字面量是 `int`（[1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-无后缀字面量)）。
 
+### 常量
+
+常量可以是任意大小的 `int`。运算符、比较、`parse_radix` 和 `FromStr`，以及上面的所有方法都是 `const fn`，只有 `to_f64` 和字节形式除外。与定宽原始类型之间的转换也是 `const fn`，只有转换为 `f64` 的除外。对大数值的运算计入求值器的步数限制（[refs-lang 5.2.4](../../refs-lang/005-modules/502-const.md#524-常量表达式与求值器)），因此巨大的移位或幂是错误，而不会耗尽内存。
+
+```nabi
+const SHIFTED: int = 1 << 70;            // 1180591620717411303424
+const GOOGOL: int = 10 ** 100;
+const BITS: u64 = GOOGOL.bit_length();   // 333
+const HUGE: int = 1 << 4_000_000_000;    // error[E0079]: const `HUGE` cannot be evaluated at compile time: evaluation exceeds the step limit (4000000)
+```
+
 ### 算术
 
 `int` 之间的算术从不回绕，也不饱和。

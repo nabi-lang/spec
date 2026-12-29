@@ -82,7 +82,7 @@ Nabi has no `&` operator, so no expression takes the address of a `const`. Raw p
 
 What can be evaluated:
 
-- Values: integers of every width, floating-point, `bool`, `char`, `str`, tuples, `struct`, `enum`, sum types, fixed-size arrays, and heap values such as `List`, `Dict`, `Set`, `Deque` and `StrBuf` (5.2.5).
+- Values: integers of every width, `int` of any size, floating-point, `float`, `bool`, `char`, `str`, tuples, `struct`, `enum`, sum types, fixed-size arrays, and heap values such as `List`, `Dict`, `Set`, `Deque` and `StrBuf` (5.2.5).
 - Expressions: literals, references to other `const`s, const generic parameters, operators, `const fn` calls, and calls of the program's own functions that are not `const fn` (below).
 - Control flow: `if`, `match`, `loop` / `while` / `for`, labeled `break`, `return`, `throw`. Recursion and generic `const fn` are allowed.
 
@@ -118,7 +118,7 @@ The following are compile errors:
 - Integer overflow (including the result of folding an expression made only of literals and constants, `let m: u8 = 2 * 200`), division by zero, `MIN / -1`, shifts by the bit width or more, and out-of-range floating-point → integer conversions. Wrapping arithmetic is only via `wrapping_*`.
   Code that a constant condition rules out never runs and is not checked: in a generic instance with `N = 0`, the `N - 1` of `if N == 0 { 0 } else { a[N - 1] }`, of the rest of a block after `if N == 0 { return ..; }`, and of `N > 0 && a[N - 1] == x` is no error. An overflow in an instance is reported with the call that made the instance and its const arguments.
 - A panic or an uncaught `throw` during evaluation.
-- Exceeding the limit on evaluation steps or call depth. A string costs steps in proportion to its length and a buffer to its number of elements, so the step limit also bounds the memory an evaluation uses. The limits are implementation-defined (nabi: 4,000,000 steps, one more per 16 bytes of a string made and per element of a buffer allocated, depth 128). The error names the calls the evaluation was in and says to compute the value at run time instead, or to make the constant do less work.
+- Exceeding the limit on evaluation steps or call depth. A string costs steps in proportion to its length, a buffer to its number of elements and an `int` operation to the size of its operands, so the step limit also bounds the memory an evaluation uses. The limits are implementation-defined (nabi: 4,000,000 steps, one more per 16 bytes of a string made and per element of a buffer allocated, depth 128). The error names the calls the evaluation was in and says to compute the value at run time instead, or to make the constant do less work.
 - Circular references between `const`s.
 
 ## 5.2.5. `const fn`: functions evaluable at compile time

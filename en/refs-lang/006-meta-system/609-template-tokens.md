@@ -521,7 +521,9 @@ let s = S { temp: "hi" };
 let r = s.foo();                              // no collision with the meta-generated 'temp'
 ```
 
-Names bound by `match` arm patterns and the `S { x }` shorthand are not renamed. Templates do not use names in those positions that could collide with the item. Bindings of `@variant.pattern` are compiler-generated names and do not collide.
+Only a variable is renamed. A field, a member, a method, a named argument or a `fn` parameter with the name of a template local stays as written, and the shorthand `S { x }` means the field `x` with the local `x`. A `let` is in scope from its end, so the `n` on the right of `let n = n + 1;` is the one before it.
+
+A name bound by a `match` arm pattern or a struct pattern is renamed only where a template local of that name is in scope. Templates do not use names in those positions that could collide with the item. Bindings of `@variant.pattern` are compiler-generated names and do not collide.
 
 ### Names in an expansion
 

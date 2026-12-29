@@ -119,6 +119,17 @@ automatically promoted to a heap BigInt representation; all of this is
 transparent to the user. The representation is always canonical: a value within the i64 range is in small form, otherwise it is a BigInt, and when an arithmetic result returns to the i64 range it returns to small form. Equal values have equal representations. The **lang slot** used is `int_type` ([0.4 lang slot
 table](../000-meta/004-lang-slot-table.md)). An unsuffixed integer literal is `int` when the expected type is `int`, or when a later use of the variable it is bound to is ([1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)).
 
+### Constants
+
+A constant may be an `int` of any size. The operators, the comparisons, `parse_radix` and `FromStr`, and every method above are `const fn`, except `to_f64` and the byte forms. So are the conversions from and to the fixed primitives, except those to `f64`. Work on large values counts toward the evaluator's step limit ([refs-lang 5.2.4](../../refs-lang/005-modules/502-const.md#524-constant-expressions-and-the-evaluator)), so a huge shift or power is an error, not an exhausted memory.
+
+```nabi
+const SHIFTED: int = 1 << 70;            // 1180591620717411303424
+const GOOGOL: int = 10 ** 100;
+const BITS: u64 = GOOGOL.bit_length();   // 333
+const HUGE: int = 1 << 4_000_000_000;    // error[E0079]: const `HUGE` cannot be evaluated at compile time: evaluation exceeds the step limit (4000000)
+```
+
 ### Arithmetic
 
 Arithmetic between `int`s never wraps or saturates.
