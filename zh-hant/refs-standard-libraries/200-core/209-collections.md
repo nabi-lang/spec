@@ -77,11 +77,12 @@ impl<const N: usize> [str; N] {
 impl<T, const N: usize> IntoIterator for [T; N] { ... }   // Item = T, over a copy
 ```
 
-`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]` 建立一個固定長度陣列，其第 `i` 個元素是 `f(i)`，依序呼叫；`N` 取自預期型別或型別引數。每個元素都是獨立的值，因此它可以建立 `[v; N]` 無法複製的元素所組成的陣列：未實作 `Clone` 的型別，或只有一個擁有者的資源。
+`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]` 建立一個固定長度陣列，其第 `i` 個元素是 `f(i)`，依序呼叫；`N` 取自預期型別或型別引數。每個元素都是獨立的值，因此它可以建立 `[v; N]` 無法複製的元素所組成的陣列：未實作 `Clone` 的型別，或只有一個擁有者的資源。在常數中，它在編譯期求值。
 
 ```nabi
 let bags = array::from_fn::<Bag, 3>(|i| Bag { xs: [i] });
 let files: [File; 2] = array::from_fn(|i| try! File::open(paths[i]));
+const SQUARES: [i64; 4] = array::from_fn(|i| (i * i) as i64);   // [0, 1, 4, 9]
 ```
 
 ```nabi

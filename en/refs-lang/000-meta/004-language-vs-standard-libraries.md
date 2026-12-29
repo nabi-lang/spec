@@ -76,4 +76,4 @@ The language sets no fixed limits on nesting, chain length, value size or compil
 | Value type size ([2.6.3](../002-types/206-sum-types.md)) | 65536 flattened scalar slots or 4 GiB |
 | `const` evaluation ([5.2.4](../005-modules/502-const.md)) | 4,000,000 steps, call depth 128 |
 
-Exceeding one is a compile error.
+Exceeding one is a compile error. The `const` evaluation limit is one only where a constant is required; a literal handler that passes it is called when the program runs instead ([6.5.8](../006-meta-system/605-literal-magic.md#658-const-compatibility-of-literal-handlers)).

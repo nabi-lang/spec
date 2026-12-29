@@ -208,7 +208,7 @@ A pattern starting with an identifier token (`"m" "["`) is tried before indexing
 const fn list_literal<T>(items: ...T) -> List<T> { ... }
 ```
 
-- A `const fn` handler is evaluated at compile time if all its arguments are constants ([5.2.4](../005-modules/502-const.md#524-constant-expressions-and-the-evaluator)). A panic or `throw` inside it is a compile error at the literal's location. An evaluation past the step or call depth limit ([0.4.4](../000-meta/004-language-vs-standard-libraries.md#044-implementation-limits)) is not: the call is left to run when the program runs (`[List::from_fn(1000000, f)]`).
+- A `const fn` handler is evaluated at compile time if all its arguments are constants ([5.2.4](../005-modules/502-const.md#524-constant-expressions-and-the-evaluator)). A panic or `throw` inside it is a compile error at the literal's location. An evaluation past the step or call depth limit ([0.4.4](../000-meta/004-language-vs-standard-libraries.md#044-implementation-limits)) is not: the call is left to run when the program runs (`[List::from_fn(1000000, f)]`). Nor is one that reaches an operation only the run time can do, such as the `hash` of a set literal's items when it is not a `const fn`.
 - If the result uses the heap (`List` etc.), it is only checked at compile time and constructed at runtime ([5.2.5](../005-modules/502-const.md#525-const-fn-functions-evaluable-at-compile-time)).
 - If any argument is a runtime value, it is an ordinary call.
 - A handler that is not a `const fn` is called at runtime.

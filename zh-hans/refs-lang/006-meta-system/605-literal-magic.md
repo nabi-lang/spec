@@ -208,7 +208,7 @@ let p = (3.14, 2.71)@;        // → coord_literal(3.14, 2.71) → Coord
 const fn list_literal<T>(items: ...T) -> List<T> { ... }
 ```
 
-- 如果所有实参都是常量，`const fn` 处理函数在编译期求值（[5.2.4](../005-modules/502-const.md#524-常量表达式与求值器)）。其中的 panic 或 `throw` 是位于该字面量位置的编译错误。超出步数或调用深度限制（[0.4.4](../000-meta/004-language-vs-standard-libraries.md#044-实现限制)）的求值则不是错误：该调用留到程序运行时执行（`[List::from_fn(1000000, f)]`）。
+- 如果所有实参都是常量，`const fn` 处理函数在编译期求值（[5.2.4](../005-modules/502-const.md#524-常量表达式与求值器)）。其中的 panic 或 `throw` 是位于该字面量位置的编译错误。超出步数或调用深度限制（[0.4.4](../000-meta/004-language-vs-standard-libraries.md#044-实现限制)）的求值则不是错误：该调用留到程序运行时执行（`[List::from_fn(1000000, f)]`）。求值遇到只能在运行时进行的操作时也是如此，例如集合字面量的元素类型的 `hash` 不是 `const fn`。
 - 如果结果使用堆（`List` 等），则只在编译期检查，在运行时构造（[5.2.5](../005-modules/502-const.md#525-const-fn可在编译期求值的函数)）。
 - 如果任一实参是运行时值，则是普通调用。
 - 不是 `const fn` 的处理函数在运行时调用。

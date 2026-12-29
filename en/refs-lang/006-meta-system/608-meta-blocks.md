@@ -249,7 +249,7 @@ A meta block carrying `#[impl_derive(TraitName)]` registers a derive named `Trai
 
 A meta name belongs to the package whose meta block registers it. In that package it is written bare (`#[derive(MyHash)]`, `#[x]`, `x!(..)`) or with `pkg::`. Another package writes the defining package's name before it, the same root as that package's paths: `#[derive(dep::MyHash)]`, `#[dep::x]`, `dep::x!(..)`. The qualifier is the package alone; meta blocks are not items of the name space and have no module path.
 
-A module-level `use dep::x!;` imports the macro `x!`, so the file calls it as `x!(..)`. It imports no item, and it cannot be renamed (`as`) or re-exported (`pub use`). A `use` of an item named like a derive, usually its trait (`use dep::MyHash;`), also imports the derive, and `use dep::*;` imports every meta name of `dep`.
+A module-level `use dep::x!;` imports the macro `x!`, so the file calls it as `x!(..)`. It imports no item, and it cannot be renamed (`as`) or re-exported (`pub use`). `use dep::Name;` imports the `pub` derive or attribute `Name` of `dep`, together with the item of that name if there is one (a derive's trait usually has its name: `use dep::MyHash;`). Without such an item it imports the meta name alone, which cannot be renamed or re-exported either. `use dep::*;` imports every meta name of `dep`.
 
 ```nabi
 // package json
@@ -392,7 +392,7 @@ A template may call other macros; their calls expand in turn. A macro may not ca
 
 A macro keeps the guarantees of every meta definition ([6.8.9](#689-no-token-stream-manipulation)), with the specifics a call site adds:
 
-- **Hygiene** is automatic: a name the template binds (a `let` or a `for` loop's variable) is fresh and cannot capture or be captured by the call site, and a name passed in through a metavariable resolves at the call site. Any other name the template writes, such as a type in an `impl Tr for E` header or an imported `Complex`, refers to the item where the macro is defined.
+- **Hygiene** is automatic: a name the template binds (a `let`, a `for` loop's variable or a closure's parameter) is fresh and cannot capture or be captured by the call site, and a name passed in through a metavariable resolves at the call site. Any other name the template writes, such as a type in an `impl Tr for E` header or an imported `Complex`, refers to the item where the macro is defined.
 - **Spans**: every expanded token carries the span of the call, so a diagnostic points at the call with the expansion shown as a note.
 - **Resolution**: the expansion is parsed as ordinary code and synthesized names are indexed, so hover, go-to-definition and find-references reach the items a macro generates.
 - **Expansion on request**: the language server can expand a call in place ([9.9.13](../009-tools/909-debug-tools.md)).

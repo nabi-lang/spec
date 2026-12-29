@@ -297,11 +297,12 @@ Every lint is in one of six groups by the kind of code it finds, and the group s
 | `needless_format`        | 0.1.14  | `f"{s}"` whose one hole, with no format spec and no text around it, is a `str`: it copies `s`; write `s` |
 | `needless_return`        | 0.1.14  | `return x;` as the last statement of a function or method body (not a generator); end the body with `x` (allow: a final `return` is a common way to write a body) |
 | `too_many_params`        | 0.1.14  | A function or inherent method with more than 7 parameters without a default (`self` not counted); group them in a struct, or give the rarely changed ones a default. A trait's methods are not checked (allow) |
+| `unknown_cfg`            | 0.2.18  | A `cfg` test that never holds: a `target_*` key or value no target has, or a flag or key one slip away from a known one ([6.3.2](603-cfg.md#tests-that-never-hold)) |
 
 | Group               | Includes                                                                                     |
 |---------------------|----------------------------------------------------------------------------------------------|
 | `correctness`       | deny: `nan_comparison`, `self_assignment` |
-| `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating` |
+| `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating`, `unknown_cfg` |
 | `complexity`        | warn: `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `bool_comparison`, `redundant_cast`, `needless_bool`, `identity_op` |
 | `perf`              | warn: `redundant_clone`, `needless_format` |
 | `style`             | warn: `while_true`, `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`, `unused_doc_comments`, `plain_module_doc` |
@@ -313,7 +314,7 @@ Every lint is in one of six groups by the kind of code it finds, and the group s
 
 `warnings` takes rustc's meaning: denying it (`"warnings": "deny"` in `lints`, `-D warnings` or `#![deny(warnings)]`) turns every warning into an error, including the lints and deprecations a later release adds. A build that must keep building across releases pins its toolchain (`toolchain` in `nabi.nabion`, [9.10.6](../009-tools/910-nabi-frontend.md)). Each lint's Since column is informational.
 
-Some warnings come from the compiler itself rather than from a lint pass, and still belong to a lint: a confusable identifier is `confusable_idents`, an invisible character in a string or comment is `hidden_chars`, and a misplaced doc comment is `unused_doc_comments`. Their level is set by the lint's name, as for any other lint.
+Some warnings come from the compiler itself rather than from a lint pass, and still belong to a lint: a confusable identifier is `confusable_idents`, an invisible character in a string or comment is `hidden_chars`, a `cfg` test that never holds is `unknown_cfg`, and a misplaced doc comment is `unused_doc_comments`. Their level is set by the lint's name, as for any other lint.
 
 Each lint diagnostic says where its level came from: `` `#[warn(unused_variables)]` on by default ``, `` `-D unused` on the command line ``, `` `"unused_variables": "deny"` in `lints` of nabi.nabion `` for a level from the manifest, or a label on the attribute that set it. An unknown lint or group name is a warning that names the closest known one and points to `nabi lint --list`. A removed lint (most became errors) named in an attribute, `-A` / `-W` / `-D` or `lints` is accepted and does nothing; it is not reported, even under `-D warnings`.
 

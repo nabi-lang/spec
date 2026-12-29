@@ -100,13 +100,23 @@ match x {
 }
 ```
 
-The rules are as follows. Covering every member of a closed sum type (`A | B`) is exhaustive. For an `enum`, covering every variant is exhaustive. `bool` is exhaustive when both `true` and `false` are covered. A list, slice or array is exhaustive when slice patterns cover every length (3.11.1). Literal and range patterns of integers, `char`, strings, and floating-point numbers are treated as open sets. Even if ranges cover every value of the type (`0..=255` for all of `u8`), this is not considered exhaustive, so a catch-all arm such as a wildcard (`_`) or identifier pattern (`x`) is required. The non-exhaustiveness error lists the missing values (`` `false` not covered ``) and offers to add arms for them.
+The rules are as follows. Covering every member of a closed sum type (`A | B`) is exhaustive. For an `enum`, covering every variant is exhaustive. `bool` is exhaustive when both `true` and `false` are covered. A list, slice or array is exhaustive when slice patterns cover every length (3.11.1). Literal and range patterns of fixed-width integers (`i128` and `u128` included), `char`, strings, and floating-point numbers are treated as open sets. Even if ranges cover every value of the type (`0..=255` or `0..` for all of `u8`), this is not considered exhaustive, so a catch-all arm such as a wildcard (`_`) or identifier pattern (`x`) is required. The non-exhaustiveness error lists the missing values (`` `false` not covered ``) and offers to add arms for them.
+
+An `int` has no first and no last value. Literals and ranges that leave no gap, the lowest range open below and the highest open above, therefore cover every `int` and are exhaustive.
+
+```nabi
+match n {           // n: int
+    ..0 => -1,
+    0 => 0,
+    1.. => 1,       // no gap: exhaustive
+}
+```
 
 A match on the dynamic slot of an [`any` slot](../002-types/202-any-slot.md) always requires a catch-all arm, because the compiler cannot know which type will arrive.
 
 ## 3.12.6. Unreachable arms
 
-An arm that can never be reached in matching order is a compile error (not a warning). Literal / range patterns of integers and `char` are compared as intervals, so a range already covered by the intervals of earlier arms is also unreachable (`3..=5` after `0..=9`). Ranges do not establish exhaustiveness (3.12.5).
+An arm that can never be reached in matching order is a compile error (not a warning). Literal / range patterns of integers and `char` are compared as intervals, so a range already covered by the intervals of earlier arms is also unreachable (`3..=5` after `0..=9`). The bounds may have any size on an `int`. Except on an `int`, ranges do not establish exhaustiveness (3.12.5).
 
 ```nabi
 match v {

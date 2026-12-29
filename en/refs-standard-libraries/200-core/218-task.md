@@ -91,7 +91,7 @@ Neither waits for the losers' cleanups: they return once cancellation is request
 `spawn_blocking(f)` runs `f` on an OS thread of the blocking pool rather than on an executor worker, and returns a `Task<T>` that completes with its result, the same handle `spawn` returns (2.18.2). It is used to wait inside a task on blocking syscalls that cannot be awaited by readiness (regular file I/O, etc., [stdlib 3.1.4a](../300-std/301-fs.md#314a-asynchronous-file-io-_async)).
 
 - `f` starts **immediately on the call**, not at the first poll (if the pool is full, it is queued first).
-- There is one blocking pool per process. It adds threads as needed (up to a limit) and ends threads that stay idle for a while. Jobs are processed in arrival order (FIFO). The limit is 512 threads; once reached, jobs queue up. A thread idle for 10 seconds ends. Each job is handed to one idle thread.
+- There is one blocking pool per process. It adds threads as needed (up to a limit) and ends threads that stay idle for a while. Jobs are processed in arrival order (FIFO). The limit is 512 threads (64 on 32-bit targets, whose address space holds fewer stacks); once reached, jobs queue up. A thread idle for 10 seconds ends. Each job is handed to one idle thread.
 - `f` has no cancellation point. `cancel()` before a pool thread takes the job means `f` never runs, and `join` throws `CancellationError`; once `f` runs it finishes, and `await` / `join` return its result.
 - If the `await`ing task is cancelled, it leaves its `await` as for any `Task`; the blocking task is not cancelled, and its result stays in the handle.
 

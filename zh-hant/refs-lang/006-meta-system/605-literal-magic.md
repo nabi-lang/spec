@@ -208,7 +208,7 @@ let p = (3.14, 2.71)@;        // → coord_literal(3.14, 2.71) → Coord
 const fn list_literal<T>(items: ...T) -> List<T> { ... }
 ```
 
-- 若 `const fn` 處理器的所有引數都是常數，它會在編譯期求值（[5.2.4](../005-modules/502-const.md#524-常數運算式與求值器)）。其中的 panic 或 `throw` 是在該字面值位置的編譯錯誤。超過步數或呼叫深度限制（[0.4.4](../000-meta/004-language-vs-standard-libraries.md#044-實作限制)）的求值則不是錯誤：該呼叫留到程式執行時才執行（`[List::from_fn(1000000, f)]`）。
+- 若 `const fn` 處理器的所有引數都是常數，它會在編譯期求值（[5.2.4](../005-modules/502-const.md#524-常數運算式與求值器)）。其中的 panic 或 `throw` 是在該字面值位置的編譯錯誤。超過步數或呼叫深度限制（[0.4.4](../000-meta/004-language-vs-standard-libraries.md#044-實作限制)）的求值則不是錯誤：該呼叫留到程式執行時才執行（`[List::from_fn(1000000, f)]`）。求值遇到只能在執行時進行的操作時也是如此，例如集合字面值的元素型別的 `hash` 不是 `const fn`。
 - 若結果使用堆積（`List` 等），它只在編譯期檢查，在執行時建構（[5.2.5](../005-modules/502-const.md#525-const-fn能在編譯期求值的函式)）。
 - 若任何引數是執行時的值，它就是一般的呼叫。
 - 不是 `const fn` 的處理器在執行時被呼叫。

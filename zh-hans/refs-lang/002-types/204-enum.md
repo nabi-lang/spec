@@ -73,6 +73,20 @@ enum Event {
 
 每个变体都有形如具名 `struct` 的字段。字段以 `;` 结尾，与 [`struct`](203-struct.md) 一致。
 
+具名变体可以没有字段。无论作为值还是作为模式，书写时都保留花括号；不带花括号的 `Msg::Quit` 是错误（E0047），诊断会写出带花括号的形式。
+
+```nabi
+enum Msg {
+    Move { x: i32; y: i32; },
+    Quit { },
+}
+let m = Msg::Quit { };
+match m {
+    Msg::Move { x, .. } => x,
+    Msg::Quit { } => 0,
+}
+```
+
 ### 值变体：显式整数值
 
 最后，值变体直接为变体指定一个整数值。

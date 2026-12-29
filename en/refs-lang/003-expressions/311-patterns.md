@@ -32,6 +32,8 @@ struct_fields   ::= field_pattern ("," field_pattern)* ("," ".." | ",")?
 field_pattern   ::= identifier (":" pattern)?
 enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","? ")")?   // ".." at most once
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
+                  | literal_pattern ".."
+                  | (".." | "..=") literal_pattern
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -50,7 +52,7 @@ none
 'A'
 ```
 
-Every literal form from [numeric literals](../001-lexical/106-numeric-literals.md) to [boolean and sentinel literals](../001-lexical/109-other-literals.md) may appear in pattern position; matching uses equality comparison (`==`). So a float literal pattern `0.0` also matches `-0.0`, and no literal matches a NaN: test it in a guard (`x if x.is_nan() =>`). On a sum scrutinee, a literal or range pattern matches the member type it fits (`1` matches the `i32` member of `i32 | str`).
+Every literal form from [numeric literals](../001-lexical/106-numeric-literals.md) to [boolean and sentinel literals](../001-lexical/109-other-literals.md) may appear in pattern position; matching uses equality comparison (`==`). So a float literal pattern `0.0` also matches `-0.0`, and no literal matches a NaN: test it in a guard (`x if x.is_nan() =>`). On an `int`, an integer literal may have any size; on a fixed-width integer, `i128` and `u128` included, one outside the type's range is a compile error. On a sum scrutinee, a literal or range pattern matches the member type it fits (`1` matches the `i32` member of `i32 | str`).
 
 ### Identifier patterns (bindings)
 
@@ -188,10 +190,21 @@ If the scrutinee is a sum type or `any`, a bare type name (`f64 =>`, `i32 | str 
 ```nabi
 1..5
 1..=5
+1..
+..5
+..=5
 'a'..='z'
 ```
 
-The tokens of [range expressions](307-range-expressions.md) are used as is in pattern position, and the pattern matches if the value lies within the range. They can be used with integers and `char` (`'a'..='z'`).
+The tokens of [range expressions](307-range-expressions.md) are used as is in pattern position, and the pattern matches if the value lies within the range. A range may be open at one end: `lo..` matches `lo` and everything above it, `..hi` everything below `hi`, and `..=hi` also `hi`. Range patterns can be used with every integer type, `int`, `i128` and `u128` included, and with `char` (`'a'..='z'`). In a tuple or slice pattern, `..5` is a range, while `..` and `..name` are the rest.
+
+```nabi
+match n {                                  // n: int
+    ..0 => "negative",
+    0..1_000_000_000_000_000_000_000 => "small",
+    1_000_000_000_000_000_000_000.. => "large",
+}
+```
 
 ### Or-Patterns
 

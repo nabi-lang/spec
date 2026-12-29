@@ -77,11 +77,12 @@ impl<const N: usize> [str; N] {
 impl<T, const N: usize> IntoIterator for [T; N] { ... }   // Item = T, 복사본 위에서
 ```
 
-`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]`은 원소 `i`가 `f(i)`인 고정 배열을 만들며, `f`는 순서대로 부릅니다. `N`은 기대 타입이나 타입 인자에서 옵니다. 원소마다 따로 만든 값이므로 `[v; N]`이 복사할 수 없는 원소, 곧 `Clone`이 아닌 타입이나 소유자가 하나인 자원으로도 배열을 만들 수 있습니다.
+`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]`은 원소 `i`가 `f(i)`인 고정 배열을 만들며, `f`는 순서대로 부릅니다. `N`은 기대 타입이나 타입 인자에서 옵니다. 원소마다 따로 만든 값이므로 `[v; N]`이 복사할 수 없는 원소, 곧 `Clone`이 아닌 타입이나 소유자가 하나인 자원으로도 배열을 만들 수 있습니다. 상수에서는 컴파일 시점에 평가합니다.
 
 ```nabi
 let bags = array::from_fn::<Bag, 3>(|i| Bag { xs: [i] });
 let files: [File; 2] = array::from_fn(|i| try! File::open(paths[i]));
+const SQUARES: [i64; 4] = array::from_fn(|i| (i * i) as i64);   // [0, 1, 4, 9]
 ```
 
 ```nabi

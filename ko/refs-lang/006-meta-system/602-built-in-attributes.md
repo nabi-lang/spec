@@ -297,11 +297,12 @@ fn strict_zone() { ... }
 | `needless_format`        | 0.1.14  | 구멍 하나뿐이고 형식 지정도, 앞뒤 글자도 없는 `f"{s}"`에서 구멍이 `str`: `s`를 복사할 뿐이므로 `s`라고 씀 |
 | `needless_return`        | 0.1.14  | 함수나 메서드 본문(제너레이터 제외)의 마지막 문장인 `return x;`. 본문을 `x`로 끝냄. 끝에 `return`을 쓰는 것도 흔한 방식이므로 기본은 allow |
 | `too_many_params`        | 0.1.14  | 기본값 없는 매개변수가 7개보다 많은 함수나 고유 impl의 메서드(`self`는 세지 않음). 구조체로 묶거나, 잘 바꾸지 않는 것에 기본값을 줌. 트레잇의 메서드는 검사하지 않음 (allow) |
+| `unknown_cfg`            | 0.2.18  | 성립할 수 없는 `cfg` 검사: 어떤 타깃에도 없는 `target_*` 키나 값, 알려진 이름을 잘못 적은 듯한 플래그나 키 ([6.3.2](603-cfg.md#성립할-수-없는-검사)) |
 
 | 그룹                | 포함                                                                                         |
 |---------------------|----------------------------------------------------------------------------------------------|
 | `correctness`       | deny: `nan_comparison`, `self_assignment` |
-| `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating` |
+| `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating`, `unknown_cfg` |
 | `complexity`        | warn: `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `bool_comparison`, `redundant_cast`, `needless_bool`, `identity_op` |
 | `perf`              | warn: `redundant_clone`, `needless_format` |
 | `style`             | warn: `while_true`, `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`, `unused_doc_comments`, `plain_module_doc` |
@@ -313,7 +314,7 @@ fn strict_zone() { ... }
 
 `warnings`는 rustc와 같은 뜻입니다. 이 그룹을 deny하면(`lints`의 `"warnings": "deny"`, `-D warnings`, `#![deny(warnings)]`) 모든 경고가 에러가 되고, 이후 릴리스가 추가하는 린트와 사용 자제도 마찬가지입니다. 릴리스가 바뀌어도 계속 빌드되어야 하는 프로젝트는 toolchain을 고정합니다(`nabi.nabion`의 `toolchain`, [9.10.6](../009-tools/910-nabi-frontend.md)). 린트마다 적힌 릴리스 열은 참고용입니다.
 
-어떤 경고는 린트 단계가 아니라 컴파일러가 직접 내지만, 그래도 린트에 속합니다. 닮은 식별자는 `confusable_idents`, 문자열이나 주석 안의 보이지 않는 문자는 `hidden_chars`, 잘못 놓인 문서 주석은 `unused_doc_comments`입니다. 이 경고의 수준도 다른 린트처럼 린트 이름으로 정합니다.
+어떤 경고는 린트 단계가 아니라 컴파일러가 직접 내지만, 그래도 린트에 속합니다. 닮은 식별자는 `confusable_idents`, 문자열이나 주석 안의 보이지 않는 문자는 `hidden_chars`, 성립할 수 없는 `cfg` 검사는 `unknown_cfg`, 잘못 놓인 문서 주석은 `unused_doc_comments`입니다. 이 경고의 수준도 다른 린트처럼 린트 이름으로 정합니다.
 
 린트 진단은 수준이 어디서 왔는지 알려 줍니다. `` `#[warn(unused_variables)]` on by default ``, `` `-D unused` on the command line ``, 매니페스트에서 온 수준이면 `` `"unused_variables": "deny"` in `lints` of nabi.nabion ``, 속성이 정했으면 그 속성에 붙은 레이블입니다. 모르는 린트나 그룹 이름은 경고이며, 가장 가까운 이름을 알려 주고 `nabi lint --list`를 가리킵니다. 제거된 린트(대부분 에러가 됨)의 이름은 속성, `-A` / `-W` / `-D`, `lints` 어디에 써도 받아들여지고 아무 일도 하지 않습니다. `-D warnings`에서도 보고하지 않습니다.
 

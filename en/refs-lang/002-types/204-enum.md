@@ -73,6 +73,20 @@ enum Event {
 
 Each variant has fields shaped like a named `struct`. Fields end with `;`, consistent with [`struct`](203-struct.md).
 
+A named variant may have no fields. It keeps its braces wherever it is written, as a value and as a pattern; `Msg::Quit` without them is an error (E0047) that says to write them.
+
+```nabi
+enum Msg {
+    Move { x: i32; y: i32; },
+    Quit { },
+}
+let m = Msg::Quit { };
+match m {
+    Msg::Move { x, .. } => x,
+    Msg::Quit { } => 0,
+}
+```
+
 ### Value variant: explicit integer value
 
 Finally, a value variant assigns an integer value directly to the variant.
