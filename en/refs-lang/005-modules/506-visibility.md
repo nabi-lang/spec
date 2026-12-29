@@ -172,7 +172,7 @@ Payload fields of variants also have no per-field visibility; they follow the `e
 
 ## 5.6.10. Visibility of `impl` methods
 
-Methods of an inherent `impl` ([`impl`](../002-types/209-impl.md)) are module-private by default; to expose them, mark them `pub` explicitly.
+Methods of an inherent `impl` ([`impl`](../002-types/209-impl.md)) are module-private by default; to expose them, mark them `pub` explicitly. Its associated constants follow the same rule.
 
 ```nabi
 impl Account {
@@ -181,7 +181,7 @@ impl Account {
 }
 ```
 
-Methods of a trait `impl` follow the visibility of the trait and cannot be marked separately.
+Methods and associated constants of a trait `impl` follow the visibility of the trait and cannot be marked separately.
 
 ## 5.6.11. Visibility of `use`
 

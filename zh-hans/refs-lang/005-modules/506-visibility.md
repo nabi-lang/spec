@@ -172,7 +172,7 @@ pub enum Bad {
 
 ## 5.6.10. `impl` 方法的可见性
 
-固有 `impl`（[`impl`](../002-types/209-impl.md)）的方法默认是模块私有的；要暴露它们，显式标记为 `pub`。
+固有 `impl`（[`impl`](../002-types/209-impl.md)）的方法默认是模块私有的；要暴露它们，显式标记为 `pub`。其关联常量遵循同样的规则。
 
 ```nabi
 impl Account {
@@ -181,7 +181,7 @@ impl Account {
 }
 ```
 
-trait `impl` 的方法遵循 trait 的可见性，不能单独标记。
+trait `impl` 的方法和关联常量遵循 trait 的可见性，不能单独标记。
 
 ## 5.6.11. `use` 的可见性
 
