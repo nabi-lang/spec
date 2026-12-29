@@ -290,13 +290,14 @@ The methods mean:
 
 ### Step impl matrix
 
-The standard library implements `Step` only for integer primitives and `char`.
+The standard library implements `Step` for every integer type and `char`.
 
 | Type                 | impl     | Notes                                                |
 |----------------------|----------|------------------------------------------------------|
 | `i8`..`i64`, `isize` | **yes**  | `forward_checked` returns `none` on overflow         |
 | `u8`..`u64`, `usize` | **yes**  | `backward_checked` returns `none` on underflow       |
-| `int`                | **no**   | no standard library impl                             |
+| `i128`, `u128`       | **yes**  | as above                                             |
+| `int`                | **yes**  | never past an end; `steps_between` returns `none` past `usize::MAX` |
 | `char`               | **yes**  | steps by codepoint, skipping surrogates (`0xD800..=0xDFFF`) |
 | `bool`               | **no**   | no standard library impl                             |
 | `f32`, `f64`         | **no**   | `Range<f64>` is not an iterator: ambiguous step     |

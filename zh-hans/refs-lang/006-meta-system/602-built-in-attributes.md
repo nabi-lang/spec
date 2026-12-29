@@ -297,11 +297,12 @@ fn strict_zone() { ... }
 | `needless_format`        | 0.1.14  | 只有一个 `{s}`、没有格式说明符、前后没有文字的 `f"{s}"`，且 `s` 是 `str`：只是复制 `s`，写 `s` |
 | `needless_return`        | 0.1.14  | 函数或方法体（生成器除外）的最后一条语句是 `return x;`：以 `x` 结束函数体；末尾写 `return` 也是常见写法（allow） |
 | `too_many_params`        | 0.1.14  | 没有默认值的参数超过 7 个的函数或固有 impl 的方法（不计 `self`）；把它们放进结构体，或给很少改变的参数默认值。trait 的方法不检查（allow） |
+| `unknown_cfg`            | 0.2.18  | 永不成立的 `cfg` 检测：任何目标都没有的 `target_*` 键或值，或像是把已知名称写错的标志或键（[6.3.2](603-cfg.md#永不成立的检测)） |
 
 | 组                  | 包含                                                                                         |
 |---------------------|----------------------------------------------------------------------------------------------|
 | `correctness`       | deny: `nan_comparison`、`self_assignment` |
-| `suspicious`        | warn: `unreachable_code`、`unused_must_use`、`unused_result`、`ignored_error`、`closed_type_switch`、`deprecated`、`deprecated_safe`、`confusable_idents`、`hidden_chars`、`missing_f_prefix`、`literal_spread_mismatch`、`assoc_type_shadowing`、`borrowed_ref_call`、`resize_while_iterating` |
+| `suspicious`        | warn: `unreachable_code`、`unused_must_use`、`unused_result`、`ignored_error`、`closed_type_switch`、`deprecated`、`deprecated_safe`、`confusable_idents`、`hidden_chars`、`missing_f_prefix`、`literal_spread_mismatch`、`assoc_type_shadowing`、`borrowed_ref_call`、`resize_while_iterating`、`unknown_cfg` |
 | `complexity`        | warn: `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`bool_comparison`、`redundant_cast`、`needless_bool`、`identity_op` |
 | `perf`              | warn: `redundant_clone`、`needless_format` |
 | `style`             | warn: `while_true`、`non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use`、`unused_doc_comments`、`plain_module_doc` |
@@ -313,7 +314,7 @@ fn strict_zone() { ... }
 
 `warnings` 采用 rustc 的含义：对它使用 deny（`lints` 中的 `"warnings": "deny"`、`-D warnings` 或 `#![deny(warnings)]`）会把每个警告都变成错误，包括后续版本加入的 lint 和弃用。必须跨版本持续构建的项目应当固定其工具链（`nabi.nabion` 中的 `toolchain`，[9.10.6](../009-tools/910-nabi-frontend.md)）。各 lint 的“起始版本”一列只是资料性的。
 
-有些警告来自编译器本身而不是 lint 阶段，但仍属于某个 lint：易混淆的标识符属于 `confusable_idents`，字符串或注释中的不可见字符属于 `hidden_chars`，位置不当的文档注释属于 `unused_doc_comments`。它们的级别与其他 lint 一样，通过 lint 名设置。
+有些警告来自编译器本身而不是 lint 阶段，但仍属于某个 lint：易混淆的标识符属于 `confusable_idents`，字符串或注释中的不可见字符属于 `hidden_chars`，永不成立的 `cfg` 检测属于 `unknown_cfg`，位置不当的文档注释属于 `unused_doc_comments`。它们的级别与其他 lint 一样，通过 lint 名设置。
 
 每条 lint 诊断都会说明其级别从何而来：`` `#[warn(unused_variables)]` on by default ``、`` `-D unused` on the command line ``，级别来自清单时为 `` `"unused_variables": "deny"` in `lints` of nabi.nabion ``，或者用一个标签指向设置该级别的属性。未知的 lint 名或组名会产生警告，警告给出最接近的已知名称，并指向 `nabi lint --list`。在属性、`-A` / `-W` / `-D` 或 `lints` 中写出的已移除 lint（大多已变成错误）会被接受但不起作用；即使在 `-D warnings` 下也不会报告。
 

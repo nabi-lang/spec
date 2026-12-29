@@ -8,7 +8,7 @@ int / float    (auto-promote, arbitrary precision, opt-in)
 fixed primitive (i8..i64, u8..u64, isize, usize, f32, f64; hardware-friendly, default)
 ```
 
-The two worlds **coexist**. An unsuffixed literal follows the expected type; if there is no expected type it is `i64` / `f64` ([refs-lang 1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)). `int` / `float` are used only where the type is written out.
+The two worlds **coexist**. An unsuffixed literal follows the expected type; if there is no expected type it is `i64` / `f64` ([refs-lang 1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)). `int` / `float` are never the default: a literal is one only where its slot, or a later use of the variable it is bound to, has that type.
 
 ## 2.1.1. Two worlds of numbers - why they are separate
 
@@ -29,7 +29,7 @@ large arrays, hot loops), and their overflow policy is explicit (see [2.3 overfl
 
 ### Which one is the default
 
-An unsuffixed literal (`42`, `3.14`) is **`i64` / `f64`** when nothing fixes its type (a `let`-bound literal takes its type from later uses, [1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)). The auto-promote world is used only where `int` / `float` is written out.
+An unsuffixed literal (`42`, `3.14`) is **`i64` / `f64`** when nothing fixes its type (a `let`-bound literal takes its type from later uses, [1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)). The auto-promote world is entered only through a value that is an `int` / `float` already: with `n: int`, `let i = 0; while i < n { i += 1; }` counts in `int`.
 
 ```nabi
 let total: int = 0;               // int (auto-promote), explicit
@@ -117,7 +117,7 @@ The key properties of `int` are as follows. In memory, small
 values go through the small-int optimization and are stored directly in a 64-bit word, while large values are
 automatically promoted to a heap BigInt representation; all of this is
 transparent to the user. The representation is always canonical: a value within the i64 range is in small form, otherwise it is a BigInt, and when an arithmetic result returns to the i64 range it returns to small form. Equal values have equal representations. The **lang slot** used is `int_type` ([0.4 lang slot
-table](../000-meta/004-lang-slot-table.md)). An unsuffixed integer literal is `int` only when the expected type is `int`.
+table](../000-meta/004-lang-slot-table.md)). An unsuffixed integer literal is `int` when the expected type is `int`, or when a later use of the variable it is bound to is ([1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)).
 
 ### Arithmetic
 
@@ -141,6 +141,8 @@ big = big * big;
 `int` implements the arithmetic traits ([2.3 ops](203-ops.md)) `Add`, `Sub`, `Mul`, `Div`, `Rem`, `Modulo`, `Neg` and `Pow<u32>` (`**`). `Div` is integer division (truncating), so
 `7 / 2 = 3` and `-7 / 2 = -3`. The bitwise traits `BitAnd`, `BitOr`, `BitXor` and `BitNot` work on two's complement with the sign bit repeated forever (`~x == -x - 1`). The shifts are `Shl<u32>` and `Shr<u32>`: the right side is a `u32`, not `int`; `x << n == x * 2^n` and `x >> n == floor(x / 2^n)` (an arithmetic shift). The comparison traits ([2.5
 cmp](205-cmp.md)) `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash` are implemented, as are `Clone`, `Copy`, `Default` (zero), `Zero`, `One`, `Display`, `Debug` and `FromStr`.
+
+`int` implements `Step` ([2.7.3](207-iter.md#273-step---the-one-step-abstraction)), so its ranges are iterators of any length: `for i in 0..n`, `0..=n`, `(0..n).rev()`, `(0..n).step_by(k)`, and `n..` without an end.
 
 ### Main uses
 
@@ -204,7 +206,7 @@ See [2.5 cmp](205-cmp.md) for the full hierarchy.
 
 ### lang slot
 
-The compiler finds the `float` type through `float_type` ([0.4 lang slot table](../000-meta/004-lang-slot-table.md)). An unsuffixed floating-point literal is `float` only when the expected type is `float`.
+The compiler finds the `float` type through `float_type` ([0.4 lang slot table](../000-meta/004-lang-slot-table.md)). An unsuffixed floating-point literal is `float` when the expected type is `float`, or when a later use of the variable it is bound to is ([1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-unsuffixed-literals)).
 
 ## 2.1.4. Fixed-width primitives
 
@@ -289,7 +291,7 @@ let area = (w as i128) * (h as i128);      // w, h: i64; no overflow
 println(f"{id:032x} {area}");
 ```
 
-- **Literals.** An unsuffixed integer literal in an `i128` / `u128` slot, or one with the suffix (`7u128`), is that type; one out of range is an error. A `match` pattern takes no 128-bit literal: compare in a guard (`x if x == 0 =>`).
+- **Literals.** An unsuffixed integer literal in an `i128` / `u128` slot, or one with the suffix (`7u128`), is that type; one out of range is an error. A pattern takes literals and ranges of them as of the fixed-width integers (`0`, `-1..=1`, `2u128..`, [3.11](../../refs-lang/003-expressions/311-patterns.md)), and ranges never make a `match` exhaustive.
 - **`as`** converts to and from every integer and float primitive, by the rules of the fixed-width integers (sign or zero extension, low bits, rounding once to nearest, saturation from a float). `int` converts with `as` too. `f16` / `bf16` go through `f64`.
 - **Operators** are those of the fixed-width integers, with the same panics on overflow, a zero divisor and a shift of 128 or more. The right side of a shift is the same type; `**` takes a `u32`.
 - **Methods.** `MIN`, `MAX`, `BITS` and the methods of the fixed-width integers: `checked_*`, `wrapping_*`, `saturating_*`, `overflowing_*` (`add`, `sub`, `mul`), `pow`, `div_euclid`, `rem_euclid`, `abs_diff`, bit counts, rotations, `to_le_bytes` / `to_be_bytes` and back, `parse_radix`, `to_str_radix`; on `i128` also `abs`, `checked_abs`, `unsigned_abs`, `signum`; on `u128` `isqrt` and `is_power_of_two`. `from_words(hi, lo)` / `to_words()` give the two words, `cast_signed` / `cast_unsigned` the same bits as the other type.

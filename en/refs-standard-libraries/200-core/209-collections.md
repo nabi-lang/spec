@@ -77,11 +77,12 @@ impl<const N: usize> [str; N] {
 impl<T, const N: usize> IntoIterator for [T; N] { ... }   // Item = T, over a copy
 ```
 
-`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]` makes a fixed array whose element `i` is `f(i)`, called in order; `N` comes from the expected type or the type arguments. Each element is its own value, so it builds an array of elements `[v; N]` cannot copy: a type that is not `Clone`, or a resource with one owner.
+`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]` makes a fixed array whose element `i` is `f(i)`, called in order; `N` comes from the expected type or the type arguments. Each element is its own value, so it builds an array of elements `[v; N]` cannot copy: a type that is not `Clone`, or a resource with one owner. In a constant it is evaluated at compile time.
 
 ```nabi
 let bags = array::from_fn::<Bag, 3>(|i| Bag { xs: [i] });
 let files: [File; 2] = array::from_fn(|i| try! File::open(paths[i]));
+const SQUARES: [i64; 4] = array::from_fn(|i| (i * i) as i64);   // [0, 1, 4, 9]
 ```
 
 ```nabi

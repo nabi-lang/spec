@@ -7,7 +7,7 @@ int / float    (auto-promote, arbitrary precision, opt-in)
 fixed primitive (i8..i64, u8..u64, isize, usize, f32, f64; hardware-friendly, default)
 ```
 
-兩個世界**並存**。沒有後綴的字面值依循預期型別；沒有預期型別時為 `i64` / `f64`（[refs-lang 1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。`int` / `float` 只用在明確寫出型別的地方。
+兩個世界**並存**。沒有後綴的字面值依循預期型別；沒有預期型別時為 `i64` / `f64`（[refs-lang 1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。`int` / `float` 從不是預設型別：只有字面值所在的位置，或繫結它的變數之後的使用，具有該型別時，字面值才是該型別。
 
 ## 2.1.1. 數字的兩個世界：為什麼分開
 
@@ -21,7 +21,7 @@ fixed primitive (i8..i64, u8..u64, isize, usize, f32, f64; hardware-friendly, de
 
 ### 哪一個是預設
 
-沒有後綴的字面值（`42`、`3.14`）在沒有任何東西決定其型別時為 **`i64` / `f64`**（以 `let` 繫結的字面值從之後的使用取得型別，[1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。只有明確寫出 `int` / `float` 的地方才使用自動提升的世界。
+沒有後綴的字面值（`42`、`3.14`）在沒有任何東西決定其型別時為 **`i64` / `f64`**（以 `let` 繫結的字面值從之後的使用取得型別，[1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。只有透過已經是 `int` / `float` 的值才會進入自動提升的世界：在 `n: int` 時，`let i = 0; while i < n { i += 1; }` 以 `int` 計數。
 
 ```nabi
 let total: int = 0;               // int (auto-promote), explicit
@@ -100,7 +100,7 @@ impl Int {
 
 `Int` 定義在 `core::num::bigint::Int`（`Float` 在 `core::num::bigfloat::Float`）。`#[keyword("int")]` 將識別字 `int` 註冊為型別關鍵字，此註冊適用於所有套件。因此使用者程式碼將型別寫成小寫的 `int`，而不是 PascalCase 的 `Int`（以 [refs-lang 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md) 為準）。編譯器透過 `#[lang("int_type")]` 找到 `int` 型別。
 
-`int` 的主要性質如下。在記憶體中，小的值經過 small-int 最佳化，直接存放在一個 64 位元字組中，大的值則自動提升為堆積上的 BigInt 表示；這一切對使用者都是透明的。表示法永遠是正規的：在 i64 範圍內的值為小型形式，否則為 BigInt；算術結果回到 i64 範圍時，也會回到小型形式。相等的值有相同的表示。使用的 **lang 槽位**是 `int_type`（[0.4 lang 槽位表](../000-meta/004-lang-slot-table.md)）。沒有後綴的整數字面值只有在預期型別為 `int` 時才是 `int`。
+`int` 的主要性質如下。在記憶體中，小的值經過 small-int 最佳化，直接存放在一個 64 位元字組中，大的值則自動提升為堆積上的 BigInt 表示；這一切對使用者都是透明的。表示法永遠是正規的：在 i64 範圍內的值為小型形式，否則為 BigInt；算術結果回到 i64 範圍時，也會回到小型形式。相等的值有相同的表示。使用的 **lang 槽位**是 `int_type`（[0.4 lang 槽位表](../000-meta/004-lang-slot-table.md)）。沒有後綴的整數字面值在預期型別為 `int`，或繫結它的變數之後的使用為 `int` 時，是 `int`（[1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。
 
 ### 算術
 
@@ -122,6 +122,8 @@ big = big * big;
 ```
 
 `int` 實作算術 trait（[2.3 ops](203-ops.md)）`Add`、`Sub`、`Mul`、`Div`、`Rem`、`Modulo`、`Neg` 與 `Pow<u32>`（`**`）。`Div` 是整數除法（截斷），因此 `7 / 2 = 3`，`-7 / 2 = -3`。位元 trait `BitAnd`、`BitOr`、`BitXor` 與 `BitNot` 作用於符號位元無限重複的二補數（`~x == -x - 1`）。位移是 `Shl<u32>` 與 `Shr<u32>`：右側是 `u32`，不是 `int`；`x << n == x * 2^n`，`x >> n == floor(x / 2^n)`（算術位移）。比較 trait（[2.5 cmp](205-cmp.md)）`PartialEq`、`Eq`、`PartialOrd`、`Ord` 與 `Hash` 均有實作，`Clone`、`Copy`、`Default`（零）、`Zero`、`One`、`Display`、`Debug` 與 `FromStr` 亦然。
+
+`int` 實作了 `Step`（[2.7.3](207-iter.md#273-step單步抽象)），因此它的範圍是任意長度的迭代器：`for i in 0..n`、`0..=n`、`(0..n).rev()`、`(0..n).step_by(k)`，以及沒有終點的 `n..`。
 
 ### 主要用途
 
@@ -170,7 +172,7 @@ impl Float {
 
 ### lang 槽位
 
-編譯器透過 `float_type` 找到 `float` 型別（[0.4 lang 槽位表](../000-meta/004-lang-slot-table.md)）。沒有後綴的浮點數字面值只有在預期型別為 `float` 時才是 `float`。
+編譯器透過 `float_type` 找到 `float` 型別（[0.4 lang 槽位表](../000-meta/004-lang-slot-table.md)）。沒有後綴的浮點數字面值在預期型別為 `float`，或繫結它的變數之後的使用為 `float` 時，是 `float`（[1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-無後綴的字面值)）。
 
 ## 2.1.4. 固定寬度基本型別
 
@@ -254,7 +256,7 @@ let area = (w as i128) * (h as i128);      // w、h: i64；不會溢位
 println(f"{id:032x} {area}");
 ```
 
-- **字面值**。位於 `i128` / `u128` 槽位中的無後綴整數字面值，或帶有該後綴的字面值（`7u128`），就是該型別；超出範圍是錯誤。`match` 模式不接受 128 位元字面值：請在守衛中比較（`x if x == 0 =>`）。
+- **字面值**。位於 `i128` / `u128` 槽位中的無後綴整數字面值，或帶有該後綴的字面值（`7u128`），就是該型別；超出範圍是錯誤。模式與固定寬度整數一樣接受字面值與範圍（`0`、`-1..=1`、`2u128..`，[3.11](../../refs-lang/003-expressions/311-patterns.md)），範圍不會使 `match` 窮盡。
 - **`as`** 可與每個整數、浮點數基本型別互轉，規則與固定寬度整數相同（符號擴充或零擴充、取低位元、向最近值捨入一次、從浮點數轉換時飽和）。與 `int` 也可用 `as` 轉換。`f16` / `bf16` 要經過 `f64`。
 - **運算子**與固定寬度整數相同，溢位、除數為零以及移位 128 位元以上時同樣 panic。移位的右側是同一型別；`**` 接受 `u32`。
 - **方法**。`MIN`、`MAX`、`BITS` 以及固定寬度整數的方法：`checked_*`、`wrapping_*`、`saturating_*`、`overflowing_*`（`add`、`sub`、`mul`）、`pow`、`div_euclid`、`rem_euclid`、`abs_diff`、位元計數、循環移位、`to_le_bytes` / `to_be_bytes` 及其反向操作、`parse_radix`、`to_str_radix`；`i128` 另有 `abs`、`checked_abs`、`unsigned_abs`、`signum`；`u128` 另有 `isqrt` 與 `is_power_of_two`。`from_words(hi, lo)` / `to_words()` 給出兩個字組，`cast_signed` / `cast_unsigned` 以另一型別給出相同的位元。

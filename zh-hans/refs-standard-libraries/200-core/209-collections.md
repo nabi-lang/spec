@@ -77,11 +77,12 @@ impl<const N: usize> [str; N] {
 impl<T, const N: usize> IntoIterator for [T; N] { ... }   // Item = T, over a copy
 ```
 
-`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]` 创建一个定长数组，其元素 `i` 为 `f(i)`，按顺序调用；`N` 来自期望类型或类型实参。每个元素都是独立的值，因此它可以构造 `[v; N]` 无法复制的元素组成的数组：不是 `Clone` 的类型，或者只有一个所有者的资源。
+`array::from_fn::<T, N>(f: fn(usize) -> T) -> [T; N]` 创建一个定长数组，其元素 `i` 为 `f(i)`，按顺序调用；`N` 来自期望类型或类型实参。每个元素都是独立的值，因此它可以构造 `[v; N]` 无法复制的元素组成的数组：不是 `Clone` 的类型，或者只有一个所有者的资源。在常量中，它在编译期求值。
 
 ```nabi
 let bags = array::from_fn::<Bag, 3>(|i| Bag { xs: [i] });
 let files: [File; 2] = array::from_fn(|i| try! File::open(paths[i]));
+const SQUARES: [i64; 4] = array::from_fn(|i| (i * i) as i64);   // [0, 1, 4, 9]
 ```
 
 ```nabi

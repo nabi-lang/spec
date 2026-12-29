@@ -32,6 +32,8 @@ struct_fields   ::= field_pattern ("," field_pattern)* ("," ".." | ",")?
 field_pattern   ::= identifier (":" pattern)?
 enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","? ")")?   // ".." at most once
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
+                  | literal_pattern ".."
+                  | (".." | "..=") literal_pattern
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -50,7 +52,7 @@ none
 'A'
 ```
 
-從[數值字面值](../001-lexical/106-numeric-literals.md)到[布林值與哨兵值字面值](../001-lexical/109-other-literals.md)的每一種字面值形式都可以出現在模式位置；比對使用相等比較（`==`）。因此浮點數字面值模式 `0.0` 也會比對 `-0.0`，而沒有任何字面值能比對 NaN：請在守衛中測試它（`x if x.is_nan() =>`）。在和型別的受檢值上，字面值或範圍模式比對它所適合的成員型別（`1` 比對 `i32 | str` 的 `i32` 成員）。
+從[數值字面值](../001-lexical/106-numeric-literals.md)到[布林值與哨兵值字面值](../001-lexical/109-other-literals.md)的每一種字面值形式都可以出現在模式位置；比對使用相等比較（`==`）。因此浮點數字面值模式 `0.0` 也會比對 `-0.0`，而沒有任何字面值能比對 NaN：請在守衛中測試它（`x if x.is_nan() =>`）。比對 `int` 時，整數字面值可以是任意大小；比對固定寬度整數（包括 `i128` 與 `u128`）時，超出型別範圍的字面值是編譯錯誤。在和型別的受檢值上，字面值或範圍模式比對它所適合的成員型別（`1` 比對 `i32 | str` 的 `i32` 成員）。
 
 ### 識別字模式（繫結）
 
@@ -188,10 +190,21 @@ bool
 ```nabi
 1..5
 1..=5
+1..
+..5
+..=5
 'a'..='z'
 ```
 
-[範圍運算式](307-range-expressions.md)的語彙單元原樣用在模式位置，若值位於範圍之內，模式就比對成功。它們可以用於整數與 `char`（`'a'..='z'`）。
+[範圍運算式](307-range-expressions.md)的語彙單元原樣用在模式位置，若值位於範圍之內，模式就比對成功。範圍的一端可以不寫：`lo..` 比對 `lo` 及其以上的所有值，`..hi` 比對小於 `hi` 的所有值，`..=hi` 還包含 `hi`。範圍模式可以用於每種整數型別（包括 `int`、`i128` 與 `u128`）與 `char`（`'a'..='z'`）。在元組模式或切片模式中，`..5` 是範圍，而 `..` 與 `..name` 是其餘部分。
+
+```nabi
+match n {                                  // n: int
+    ..0 => "negative",
+    0..1_000_000_000_000_000_000_000 => "small",
+    1_000_000_000_000_000_000_000.. => "large",
+}
+```
 
 ### 或模式
 

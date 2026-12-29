@@ -223,7 +223,7 @@ Package {
 - `default_run` 指名 `nabi run` 所執行的執行檔；一個套件最多有一個執行檔（`src/main.nabi`，以套件命名），因此它就是那個名稱。
 - `deployment_target` 是套件的程式能執行的最舊 macOS，以數字表示（`"13.0"`；其他形式是會顯示它的錯誤）；省略時為 `11.0`。紀錄形式 `{ macos: "13.0", ios: "16.0" }` 也給出最舊的 iOS（省略時為 `13.4`；更舊的是錯誤），每個欄位都是選用的。`nabi` 把它們以 `MACOSX_DEPLOYMENT_TARGET` 與 `IPHONEOS_DEPLOYMENT_TARGET` 傳給 `nabic`，除非其中之一已經設定，此時以已設定的為準。比它更新的 Objective-C API 只在 `objc::available` 之下呼叫（[std 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-可用性與部署目標)）。
 - `vendor` 指名 `nabi vendor` 將 git 相依套件與登錄庫相依套件複製到的目錄，相對於清單所在的目錄；由 `nabi vendor` 寫入，以 `/` 作為分隔符號（[`nabi vendor`](#nabi-vendor相依套件副本)）。有了它，建置會依 `nabi.lock` 的釘選從副本取得這些套件，不再為它們取得索引、git 儲存庫或封存檔。缺少 `<dir>/vendor.nabion` 是錯誤（`` nabi.nabion says `vendor: "vendor"`, but vendor/vendor.nabion is missing: run `nabi vendor` ``）。只有正在建置的套件會讀取它：`nabi update`、工作區成員與指令碼會忽略它。
-- `nabi` 不認識的欄位是帶有 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，有接近的欄位時附上建議），清單在沒有它的情況下被讀取；`nabi publish` 會把它依寫出的樣子放在 `meta` 中送出（9.10.4a），讓較新的登錄庫可以使用它。
+- `nabi` 不認識的欄位是帶有 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，名稱與某個欄位接近，或是它的另一種說法時，指出該欄位：`dependencies` 指出 `deps`，`dev_dependencies` 指出 `dev_deps`，`desc` 指出 `description`，`doc` 與 `docs` 指出 `documentation`），清單在沒有它的情況下被讀取；`nabi publish` 會把它依寫出的樣子放在 `meta` 中送出（9.10.4a），讓較新的登錄庫可以使用它。
 - 錯誤：未知的 `Dep` 種類 / 具名引數、重複、違反 9.10.4c 規則的 `features`、違反規則的套件名稱、不是 NABION 的語法、單一 `Package { .. }` 以外的任何東西、結尾多餘的語彙單元。診斷以 `file:line:col` 與插入符號顯示位置。
 
 | 相依套件來源 | 形式                                                         | 在 `nabi.lock` 中釘選 |

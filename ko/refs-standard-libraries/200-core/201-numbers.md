@@ -7,7 +7,7 @@ int / float    (auto-promote, 무한 정밀도, opt-in)
 fixed primitive (i8..i64, u8..u64, isize, usize, f32, f64; 하드웨어 친화적, 기본)
 ```
 
-두 세계는 **공존**합니다. 접미사 없는 리터럴은 기대 타입을 따르고, 기대 타입이 없으면 `i64` / `f64`가 됩니다([refs-lang 1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)). `int` / `float`는 타입을 적은 자리에서만 쓰입니다.
+두 세계는 **공존**합니다. 접미사 없는 리터럴은 기대 타입을 따르고, 기대 타입이 없으면 `i64` / `f64`가 됩니다([refs-lang 1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)). `int` / `float`는 기본 타입이 되지 않습니다. 리터럴이 놓인 자리나 리터럴을 묶은 변수의 이후 쓰임이 그 타입일 때만 리터럴이 그 타입이 됩니다.
 
 ## 2.1.1. 두 세계의 숫자: 분리하는 이유
 
@@ -21,7 +21,7 @@ fixed primitive (i8..i64, u8..u64, isize, usize, f32, f64; 하드웨어 친화�
 
 ### 기본으로 쓰는 쪽
 
-접미사 없는 리터럴(`42`, `3.14`)은 타입을 정하는 것이 없으면 **`i64` / `f64`가** 됩니다(`let`이 묶은 리터럴은 이후 쓰임에서 타입을 받음, [1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)). auto-promote 세계는 `int` / `float`를 적은 자리에서만 쓰입니다.
+접미사 없는 리터럴(`42`, `3.14`)은 타입을 정하는 것이 없으면 **`i64` / `f64`가** 됩니다(`let`이 묶은 리터럴은 이후 쓰임에서 타입을 받음, [1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)). auto-promote 세계에는 이미 `int` / `float`인 값을 통해서만 들어갑니다. `n: int`일 때 `let i = 0; while i < n { i += 1; }`는 `int`로 셉니다.
 
 ```nabi
 let total: int = 0;               // int (auto-promote), 명시
@@ -101,7 +101,7 @@ impl Int {
 `Int`는 `core::num::bigint::Int`에, `Float`는 `core::num::bigfloat::Float`에 정의합니다. `#[keyword("int")]`가 식별자 `int`를 타입 키워드로 등록하고, 이 등록은 모든 패키지에 적용됩니다. 그래서 사용자 코드에서는 PascalCase `Int`가 아니라 소문자 `int`로 타입을 적습니다. 권위 있는 정의는 [refs-lang 6.6](../../refs-lang/006-meta-system/606-keyword-magic.md)에 있습니다. 컴파일러는 `#[lang("int_type")]`로 `int` 타입을 찾습니다.
 
 `int`의 주요 성질은 다음과 같습니다. 메모리에서 작은 값은 small-int 최적화로 64비트 워드 안에 직접 저장하고, 큰 값은 힙의 BigInt 표현으로 자동 승격합니다. 이 과정은 사용자에게 드러나지 않습니다. 표현은 항상 정규형입니다. 값이 i64 범위에 들어가면 small 형태이고 벗어나면 BigInt입니다. 산술 결과가 다시 i64 범위로 돌아오면 small 형태로 돌아갑니다. 같은 값의 표현은 언제나 같습니다. **lang slot**은 `int_type`입니다([0.4 lang slot
-표](../000-meta/004-lang-slot-table.md)). 접미사 없는 정수 리터럴은 기대 타입이 `int`일 때만 `int`가 됩니다.
+표](../000-meta/004-lang-slot-table.md)). 접미사 없는 정수 리터럴은 기대 타입이 `int`이거나, 리터럴을 묶은 변수의 이후 쓰임이 `int`일 때 `int`가 됩니다([1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)).
 
 ### 산술
 
@@ -124,6 +124,8 @@ big = big * big;
 
 `int`는 산술 트레잇([2.3 ops](203-ops.md)) `Add`, `Sub`, `Mul`, `Div`, `Rem`, `Modulo`, `Neg`, `Pow<u32>`(`**`)를 구현합니다. `Div`는 소수점 아래를 버리는 정수 나눗셈이므로 `7 / 2 = 3`, `-7 / 2 = -3`입니다. 비트 트레잇 `BitAnd`, `BitOr`, `BitXor`, `BitNot`은 부호 비트가 끝없이 반복되는 2의 보수로 동작합니다(`~x == -x - 1`). 시프트는 `Shl<u32>`와 `Shr<u32>`입니다. 오른쪽은 `int`가 아니라 `u32`이고, `x << n == x * 2^n`, `x >> n == floor(x / 2^n)`(산술 시프트)입니다. 비교 트레잇([2.5
 cmp](205-cmp.md)) `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`를 구현하고, `Clone`, `Copy`, `Default`(0), `Zero`, `One`, `Display`, `Debug`, `FromStr`도 구현합니다.
+
+`int`는 `Step`([2.7.3](207-iter.md#273-step-한-칸-진행-추상화))도 구현하므로 `int` 범위는 길이에 제한이 없는 반복자입니다. `for i in 0..n`, `0..=n`, `(0..n).rev()`, `(0..n).step_by(k)`를 쓸 수 있고, `n..`에는 끝이 없습니다.
 
 ### 주요 사용처
 
@@ -172,7 +174,7 @@ impl Float {
 
 ### lang slot
 
-컴파일러는 `float_type`([0.4 lang slot 표](../000-meta/004-lang-slot-table.md))으로 `float` 타입을 찾습니다. 접미사 없는 실수 리터럴은 기대 타입이 `float`일 때만 `float`가 됩니다.
+컴파일러는 `float_type`([0.4 lang slot 표](../000-meta/004-lang-slot-table.md))으로 `float` 타입을 찾습니다. 접미사 없는 실수 리터럴은 기대 타입이 `float`이거나, 리터럴을 묶은 변수의 이후 쓰임이 `float`일 때 `float`가 됩니다([1.6.3](../../refs-lang/001-lexical/106-numeric-literals.md#163-접미사-없는-리터럴)).
 
 ## 2.1.4. 고정 폭 원시 타입
 
@@ -256,7 +258,7 @@ let area = (w as i128) * (h as i128);      // w, h: i64; 오버플로 없음
 println(f"{id:032x} {area}");
 ```
 
-- **리터럴.** `i128` / `u128` 자리에 놓인 접미사 없는 정수 리터럴과 접미사가 붙은 리터럴(`7u128`)은 그 타입입니다. 범위를 벗어나면 에러입니다. `match` 패턴에는 128비트 리터럴을 쓸 수 없으니 가드에서 비교합니다(`x if x == 0 =>`).
+- **리터럴.** `i128` / `u128` 자리에 놓인 접미사 없는 정수 리터럴과 접미사가 붙은 리터럴(`7u128`)은 그 타입입니다. 범위를 벗어나면 에러입니다. 패턴에는 고정 폭 정수처럼 리터럴과 범위를 쓸 수 있고(`0`, `-1..=1`, `2u128..`, [3.11](../../refs-lang/003-expressions/311-patterns.md)), 범위만으로 `match`가 완전해지지는 않습니다.
 - **`as`는** 모든 정수 / 부동소수 원시 타입과 서로 변환하며, 규칙은 고정 폭 정수와 같습니다(부호 확장이나 0 확장, 하위 비트, 가장 가까운 값으로 한 번 반올림, 부동소수에서 올 때는 포화). `int`와도 `as`로 변환합니다. `f16` / `bf16`은 `f64`를 거칩니다.
 - **연산자는** 고정 폭 정수와 같고, 오버플로, 0으로 나누기, 128 이상의 시프트에서 똑같이 패닉합니다. 시프트의 오른쪽은 같은 타입이고 `**`는 `u32`를 받습니다.
 - **메서드.** `MIN`, `MAX`, `BITS`와 고정 폭 정수의 메서드입니다. `checked_*`, `wrapping_*`, `saturating_*`, `overflowing_*`(`add`, `sub`, `mul`), `pow`, `div_euclid`, `rem_euclid`, `abs_diff`, 비트 세기, 회전, `to_le_bytes` / `to_be_bytes`와 그 반대, `parse_radix`, `to_str_radix`가 있습니다. `i128`에는 `abs`, `checked_abs`, `unsigned_abs`, `signum`이, `u128`에는 `isqrt`와 `is_power_of_two`가 더 있습니다. `from_words(hi, lo)` / `to_words()`는 두 워드를, `cast_signed` / `cast_unsigned`는 같은 비트를 다른 쪽 타입으로 줍니다.

@@ -223,7 +223,7 @@ Package {
 - `default_run` 指定 `nabi run` 运行的可执行文件；一个包最多有一个可执行文件（`src/main.nabi`，以包名命名），因此就是这个名称。
 - `deployment_target` 是包中程序可运行的最旧 macOS，以数字表示（`"13.0"`；其他形式是错误，错误消息会给出正确形式）；省略时为 `11.0`。记录形式 `{ macos: "13.0", ios: "16.0" }` 同时给出最旧的 iOS（省略时为 `13.4`；更旧的版本是错误），每个字段都是可选的。`nabi` 把它们作为 `MACOSX_DEPLOYMENT_TARGET` 和 `IPHONEOS_DEPLOYMENT_TARGET` 传给 `nabic`，除非其中某个已经设置，这时已设置的值优先。比它更新的 Objective-C API 只在 `objc::available` 下调用（[标准库 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-可用性与部署目标)）。
 - `vendor` 指定 `nabi vendor` 把 git 依赖和注册表依赖复制到的目录，相对于清单所在目录；由 `nabi vendor` 写入，以 `/` 作分隔符（[`nabi vendor`](#nabi-vendor依赖副本)）。有了它，构建按 `nabi.lock` 的固定从副本中取这些包，不再为它们获取索引、git 仓库或归档。缺少 `<dir>/vendor.nabion` 是错误（`` nabi.nabion says `vendor: "vendor"`, but vendor/vendor.nabion is missing: run `nabi vendor` ``）。只有正在构建的包读取它：`nabi update`、工作区成员和脚本会忽略它。
-- `nabi` 不认识的字段是带 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，存在相近字段时附带建议），读取清单时忽略该字段；`nabi publish` 把它原样放在 `meta` 中发送（9.10.4a），以便更新的注册表可以使用它。
+- `nabi` 不认识的字段是带 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，名称与某个字段相近，或是它的另一种说法时，指出该字段：`dependencies` 指出 `deps`，`dev_dependencies` 指出 `dev_deps`，`desc` 指出 `description`，`doc` 和 `docs` 指出 `documentation`），读取清单时忽略该字段；`nabi publish` 把它原样放在 `meta` 中发送（9.10.4a），以便更新的注册表可以使用它。
 - 错误：未知的 `Dep` 种类 / 具名参数、重复项、违反 9.10.4c 规则的 `features`、违反规则的包名、不是 NABION 的语法、单个 `Package { .. }` 以外的任何内容、尾随的词法单元。诊断以 `file:line:col` 和插入符号显示位置。
 
 | 依赖来源          | 形式                                                         | 是否在 `nabi.lock` 中固定 |

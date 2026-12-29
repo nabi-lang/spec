@@ -32,6 +32,8 @@ struct_fields   ::= field_pattern ("," field_pattern)* ("," ".." | ",")?
 field_pattern   ::= identifier (":" pattern)?
 enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","? ")")?   // ".." at most once
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
+                  | literal_pattern ".."
+                  | (".." | "..=") literal_pattern
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -50,7 +52,7 @@ none
 'A'
 ```
 
-从[数字字面量](../001-lexical/106-numeric-literals.md)到[布尔和哨兵字面量](../001-lexical/109-other-literals.md)，每一种字面量形式都可以出现在模式位置；匹配使用相等比较（`==`）。因此浮点字面量模式 `0.0` 也匹配 `-0.0`，并且没有字面量能匹配 NaN：应在守卫中检测它（`x if x.is_nan() =>`）。当被匹配值是和类型时，字面量模式或区间模式匹配它所适合的成员类型（`1` 匹配 `i32 | str` 中的 `i32` 成员）。
+从[数字字面量](../001-lexical/106-numeric-literals.md)到[布尔和哨兵字面量](../001-lexical/109-other-literals.md)，每一种字面量形式都可以出现在模式位置；匹配使用相等比较（`==`）。因此浮点字面量模式 `0.0` 也匹配 `-0.0`，并且没有字面量能匹配 NaN：应在守卫中检测它（`x if x.is_nan() =>`）。匹配 `int` 时，整数字面量可以是任意大小；匹配定宽整数（包括 `i128` 和 `u128`）时，超出类型范围的字面量是编译错误。当被匹配值是和类型时，字面量模式或区间模式匹配它所适合的成员类型（`1` 匹配 `i32 | str` 中的 `i32` 成员）。
 
 ### 标识符模式（绑定）
 
@@ -188,10 +190,21 @@ bool
 ```nabi
 1..5
 1..=5
+1..
+..5
+..=5
 'a'..='z'
 ```
 
-[区间表达式](307-range-expressions.md)的词法单元原样用于模式位置，值落在区间内时模式匹配。可用于整数和 `char`（`'a'..='z'`）。
+[区间表达式](307-range-expressions.md)的词法单元原样用于模式位置，值落在区间内时模式匹配。区间的一端可以不写：`lo..` 匹配 `lo` 及其以上的所有值，`..hi` 匹配小于 `hi` 的所有值，`..=hi` 还包括 `hi`。区间模式可用于每种整数类型（包括 `int`、`i128` 和 `u128`）和 `char`（`'a'..='z'`）。在元组模式或切片模式中，`..5` 是区间，而 `..` 和 `..name` 是剩余部分。
+
+```nabi
+match n {                                  // n: int
+    ..0 => "negative",
+    0..1_000_000_000_000_000_000_000 => "small",
+    1_000_000_000_000_000_000_000.. => "large",
+}
+```
 
 ### 或模式
 

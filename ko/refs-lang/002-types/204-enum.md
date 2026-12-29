@@ -73,6 +73,20 @@ enum Event {
 
 각 변형의 필드는 named `struct`의 필드와 모양이 같습니다. 필드는 `;`로 끝나고, 이 점도 [`struct`](203-struct.md)와 같습니다.
 
+named 변형에는 필드가 없어도 됩니다. 이때도 값과 패턴 어디서나 중괄호를 붙여 씁니다. 중괄호 없는 `Msg::Quit`은 에러(E0047)이고, 메시지가 중괄호를 붙인 형태를 알려 줍니다.
+
+```nabi
+enum Msg {
+    Move { x: i32; y: i32; },
+    Quit { },
+}
+let m = Msg::Quit { };
+match m {
+    Msg::Move { x, .. } => x,
+    Msg::Quit { } => 0,
+}
+```
+
 ### value variant: 명시적 정수 값
 
 value 변형은 변형에 정수 값을 직접 붙입니다.
