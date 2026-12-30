@@ -152,7 +152,7 @@ trait Drop {
 - 遍历容器时（`for x in list`）看到的元素或从容器读出的元素仍归容器所有。
 - 容器交出的值（`pop`、`remove`）、从通道收到的值（`recv`、`for x in rx`）以及任务或线程的结果，归取走它的一方所有。`insert` 返回的旧值不被跟踪：它往往正是刚放回去的那个值。
 - 没有名字的值（`make().use()`、`use(make())`、被丢弃的 `list.pop();`）归创建它的语句所有，在该语句结束处释放。没有立即被 await 的 `async fn` 调用的实参除外：请给这样的值起一个名字。
-- 交给 `task::spawn`、`task::spawn_blocking` 或 `thread::spawn` 的闭包或 `async` 块会拿走它捕获的值，包括外层函数的形参：任务或线程用完后释放它们。`f` 只借用 `x` 的 `task::spawn(f(x))` 不会拿走 `x`（lint `spawn_borrows`）：请写成 `task::spawn(async { await f(x) })`。
+- 交给 `task::spawn`、`task::spawn_blocking` 或 `thread::spawn` 的闭包或 `async` 块会拿走它捕获的值，包括外层函数的形参：任务或线程用完后释放它们。必须关闭的类型的形参只是借出：仍由其所有者关闭。`f` 只借用 `x` 的 `task::spawn(f(x))` 不会拿走 `x`（lint `spawn_borrows`）：请写成 `task::spawn(async { await f(x) })`。
 - `clone()`（对 `File` 是 `try_clone()`）生成一个拥有自己所有者的独立值。
 - 流适配器（`r.lines()`、`r.take(n)`、`l.incoming()`）是流的作用域内视图，不是第二个所有者：它留在所有者的作用域中（E0139，[2.23.1](223-io.md#2231-read)）；`into_` 形式（`r.into_lines()`）则会拿走流。
 - 只有通过 `marker::replace(ref s.f, v)` 或 `marker::take(ref s.f)` 才能把一部分从结构体中移出，它们会在原处留下一个新值。

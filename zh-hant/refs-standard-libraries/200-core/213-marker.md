@@ -152,7 +152,7 @@ trait Drop {
 - 迭代容器時看到的元素（`for x in list`）或從容器讀出的元素，仍然屬於該容器。
 - 容器交出的值（`pop`、`remove`）、從通道收到的值（`recv`、`for x in rx`），以及任務或執行緒的結果，屬於取走它的一方。`insert` 回傳的舊值不會被追蹤：它往往正是剛放回去的那個值。
 - 沒有名稱的值（`make().use()`、`use(make())`、被捨棄的 `list.pop();`）屬於建立它的陳述式，並在該陳述式結束時釋放。沒有立即被 await 的 `async fn` 呼叫的引數除外：請為這樣的值取一個名稱。
-- 交給 `task::spawn`、`task::spawn_blocking` 或 `thread::spawn` 的閉包或 `async` 區塊會取走它捕捉的值，包括外層函式的參數：任務或執行緒用完後釋放它們。`f` 只借用 `x` 的 `task::spawn(f(x))` 不會取走 `x`（lint `spawn_borrows`）：請寫成 `task::spawn(async { await f(x) })`。
+- 交給 `task::spawn`、`task::spawn_blocking` 或 `thread::spawn` 的閉包或 `async` 區塊會取走它捕捉的值，包括外層函式的參數：任務或執行緒用完後釋放它們。必須關閉之型別的參數只是借出：仍由其擁有者關閉。`f` 只借用 `x` 的 `task::spawn(f(x))` 不會取走 `x`（lint `spawn_borrows`）：請寫成 `task::spawn(async { await f(x) })`。
 - `clone()`（`File` 用 `try_clone()`）會建立一個有自己擁有者的獨立值。
 - 串流配接器（`r.lines()`、`r.take(n)`、`l.incoming()`）是串流的有作用域檢視，不是第二個擁有者：它停留在擁有者的作用域內（E0139，[2.23.1](223-io.md#2231-read)）；`into_` 形式（`r.into_lines()`）則會取走串流。
 - 只有透過 `marker::replace(ref s.f, v)` 或 `marker::take(ref s.f)`，才能把一部分從結構中移出，它們會在原位留下新的值。
