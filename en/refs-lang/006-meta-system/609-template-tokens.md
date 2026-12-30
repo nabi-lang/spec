@@ -533,7 +533,7 @@ A path from the definition is resolved and its access checked as if it were writ
 
 Code the compiler writes (built-in derives, `#[literal]` handler calls) is seen from the module of what it names: a handler is called as if from its own module, so it may have any visibility.
 
-Generated items are placed in the use site's module and the names they declare are visible there. A field, method or associated const the template declares without `pub` is private to that module, and the templates of the module that declares it may use it too. Template locals are renamed (Hygiene above).
+Generated items are placed in the use site's module and the names they declare are visible there. A `use` the template writes beside them starts from the defining module too, and imports into the use site's module: the template and that module both see the name. A field, method or associated const the template declares without `pub` is private to that module, and the templates of the module that declares it may use it too. Template locals are renamed (Hygiene above).
 
 `@use_site(path)` makes a template path resolve at the use site, for a name the user is expected to define. Its argument must be a path.
 
