@@ -32,10 +32,10 @@ fn parse_1kb(b: bench::Bench) {
 
 ## 2.26.2. 다른 언어와 비교
 
-| 언어     | 항목                                   |
-|----------|----------------------------------------|
-| Rust     | `std::hint::black_box`                 |
-| Go       | 없음. 결과를 패키지 수준 변수에 저장함 |
-| Zig      | `std.mem.doNotOptimizeAway`            |
-| C++      | `benchmark::DoNotOptimize` (Google Benchmark) |
-| Nabi     | `hint::black_box`                      |
+| 언어 | 항목                                          |
+| ---- | --------------------------------------------- |
+| Rust | `std::hint::black_box`                        |
+| Go   | 없음. 결과를 패키지 수준 변수에 저장함        |
+| Zig  | `std.mem.doNotOptimizeAway`                   |
+| C++  | `benchmark::DoNotOptimize` (Google Benchmark) |
+| Nabi | `hint::black_box`                             |

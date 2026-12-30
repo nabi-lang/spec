@@ -8,15 +8,15 @@
 
 niche가 있는 `T | none`은 크기가 `T`와 같습니다([refs-lang 2.7.2](../../refs-lang/002-types/207-niche-optimization.md#272-자동-niche)). `none`은 그 niche 값으로 표현합니다. 실제 비트는 구현이 정합니다.
 
-| 타입                     | `T \| none` 크기 | `none`의 niche 값 |
-|--------------------------|-----------------|--------------------|
-| `i32 \| none`             | 8 B (태그)      | 없음               |
-| `NonZero<i32> \| none`    | 4 B             | 0                  |
-| `f64 \| none`             | 16 B (태그)     | 없음               |
-| `NonNan<f64> \| none`     | 8 B             | NaN                |
-| `Finite<f64> \| none`     | 8 B             | NaN, ±∞            |
-| `Positive<i32> \| none`   | 4 B             | 음수               |
-| `Positive<u32> \| none`   | 8 B (태그)      | 없음               |
+| 타입                    | `T \| none` 크기 | `none`의 niche 값 |
+| ----------------------- | ---------------- | ----------------- |
+| `i32 \| none`           | 8 B (태그)       | 없음              |
+| `NonZero<i32> \| none`  | 4 B              | 0                 |
+| `f64 \| none`           | 16 B (태그)      | 없음              |
+| `NonNan<f64> \| none`   | 8 B              | NaN               |
+| `Finite<f64> \| none`   | 8 B              | NaN, ±∞           |
+| `Positive<i32> \| none` | 4 B              | 음수              |
+| `Positive<u32> \| none` | 8 B (태그)       | 없음              |
 
 `NonZero`처럼 niche 값이 0이면 페이로드 비트가 바뀌지 않습니다. 그래서 `NonZero<T> | none`은 0이 `none`인 정수로 C ABI를 건넙니다.
 
@@ -38,11 +38,11 @@ impl<T: NicheInt> NonZero<T> {
 
 정수 타입만 받습니다. 부동소수 타입에는 `NonNan` / `Finite`를 씁니다.
 
-| 연산                        | 결과                                              |
-|-----------------------------|---------------------------------------------------|
-| `NonZero<T> * NonZero<T>`   | `NonZero<T>`. 곱이 넘쳐 0으로 돌아오면 panic이 일어남(`NonZero::mul: the product wrapped to zero; use `checked_mul` on the values`, `#[track_caller]`) |
-| `NonZero<T> + - / NonZero<T>` | `T`                                             |
-| `T / NonZero<T>`            | `T`. 0으로 나누기가 없음                         |
+| 연산                          | 결과                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NonZero<T> * NonZero<T>`     | `NonZero<T>`. 곱이 넘쳐 0으로 돌아오면 panic이 일어남(`NonZero::mul: the product wrapped to zero; use `checked_mul` on the values`, `#[track_caller]`) |
+| `NonZero<T> + - / NonZero<T>` | `T`                                                                                                                                                    |
+| `T / NonZero<T>`              | `T`. 0으로 나누기가 없음                                                                                                                               |
 
 `TryFrom<T>`는 0이면 `ZeroError`를 던집니다. `ZeroError`는 이 모듈에 정의한 unit struct(`core::num::niche::ZeroError`)이고 `Error`를 구현합니다([2.14.4](214-error.md#2144-내장-에러-타입)). `From<NonZero<T>> for T`는 손실 없이 변환합니다.
 
@@ -125,18 +125,18 @@ let nz: NonZero<i32> = unsafe { NonZero::new_unchecked(n) };
 
 ## 2.2.8. 정의 요약
 
-| 타입          | 바운드       | `#[niche]`                                 |
-|---------------|--------------|--------------------------------------------|
-| `NonZero<T>`  | `NicheInt`   | `0`                                        |
-| `Positive<T>` | `NicheInt`   | `T::MIN..=-1`                              |
-| `NonNan<F>`   | `NicheFloat` | `F::NAN`                                   |
-| `Finite<F>`   | `NicheFloat` | `F::NAN, F::INFINITY, F::NEG_INFINITY`     |
+| 타입          | 바운드       | `#[niche]`                             |
+| ------------- | ------------ | -------------------------------------- |
+| `NonZero<T>`  | `NicheInt`   | `0`                                    |
+| `Positive<T>` | `NicheInt`   | `T::MIN..=-1`                          |
+| `NonNan<F>`   | `NicheFloat` | `F::NAN`                               |
+| `Finite<F>`   | `NicheFloat` | `F::NAN, F::INFINITY, F::NEG_INFINITY` |
 
 ## 2.2.9. 다른 언어와 비교
 
-| 측면         | Rust                          | Nabi                                   |
-|--------------|-------------------------------|---------------------------------------|
-| `NonZero<T>` | `NonZero<T>` (정수)           | `NonZero<T: NicheInt>`                |
-| `NonNan` / `Finite` | 없음 (외부 크레이트)   | 내장                                  |
-| 자동 niche   | `Option<Box<T>>` = `Box<T>`   | `T \| none`                            |
-| 사용자 niche | 불안정 속성                    | `#[niche(..)]`                         |
+| 측면                | Rust                        | Nabi                   |
+| ------------------- | --------------------------- | ---------------------- |
+| `NonZero<T>`        | `NonZero<T>` (정수)         | `NonZero<T: NicheInt>` |
+| `NonNan` / `Finite` | 없음 (외부 크레이트)        | 내장                   |
+| 자동 niche          | `Option<Box<T>>` = `Box<T>` | `T \| none`            |
+| 사용자 niche        | 불안정 속성                 | `#[niche(..)]`         |

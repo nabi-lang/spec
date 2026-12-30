@@ -32,13 +32,13 @@ nabi jupyter --connection-file <path>        # 의존성을 해소함. --feature
 
 ### 소켓 채널
 
-| 채널        | 용도                                                       |
-|-------------|------------------------------------------------------------|
-| `shell`     | 요청(execute, kernel_info, complete, is_complete 등)       |
+| 채널        | 용도                                                        |
+| ----------- | ----------------------------------------------------------- |
+| `shell`     | 요청(execute, kernel_info, complete, is_complete 등)        |
 | `iopub`     | 출력과 상태 브로드캐스트(status, stream, execute_result 등) |
-| `stdin`     | stdin을 읽는 셀의 `input_request` / `input_reply` (9.8.1) |
-| `control`   | interrupt, shutdown                                        |
-| `heartbeat` | 받은 것을 그대로 돌려보냄(echo)                            |
+| `stdin`     | stdin을 읽는 셀의 `input_request` / `input_reply` (9.8.1)   |
+| `control`   | interrupt, shutdown                                         |
+| `heartbeat` | 받은 것을 그대로 돌려보냄(echo)                             |
 
 ### 메시지 형식
 
@@ -59,20 +59,20 @@ nabi jupyter --connection-file <path>        # 의존성을 해소함. --feature
 
 ### 지원하는 메시지
 
-| 요청                   | 응답                                                                                   |
-|------------------------|----------------------------------------------------------------------------------------|
-| `kernel_info_request`  | `language_info`의 name `nabi`, mimetype `text/x-nabi`, file_extension `.nabi`, codemirror_mode와 pygments_lexer `rust`(프런트엔드가 Nabi를 알기 전까지 쓰는 하이라이팅), 문서(`https://docs.nabi-lang.org/latest/`)와 이 REPL 장으로 가는 `help_links`, REPL의 toolchain 줄인 `banner`([9.7.8](907-jit-cells.md#줄-편집)), `protocol_version` `"5.3"` |
-| `execute_request`      | 아래 "실행" 참고                                                                       |
-| `is_complete_request`  | REPL의 이어 쓰기 규칙으로 `complete` / `incomplete` 판정, `indent`는 아직 열린 괄호마다 공백 네 칸 |
-| `complete_request`     | REPL의 자동 완성 후보(9.8.5)                                                          |
-| `inspect_request`      | 커서 위 이름의 `text/plain` 도움말과 `found: true`(9.8.6), 없으면 `false`          |
-| `history_request`      | 이 커널이 실행한 셀                                                                    |
-| `comm_info_request`    | 세션이 열고 아직 닫지 않은 comm, `{ <comm_id>: { target_name } }` 꼴. `target_name`이 있으면 그 target의 것만 |
-| `comm_open`            | shell에서, 응답 없음. 커널에는 comm target이 없으므로 곧바로 iopub `comm_close`        |
-| `comm_msg`             | shell에서, 응답 없음. 세션의 comm에서 `recv`할 수 있게 쌓아 둠("comm" 참고)          |
-| `comm_close`           | shell에서, 응답 없음. 세션의 comm을 닫고, 아직 받지 않은 메시지는 버림                 |
-| `shutdown_request`     | shell이나 control에서. 응답 후 종료                                                  |
-| `interrupt_request`    | control에서(9.8.4)                                                                    |
+| 요청                  | 응답                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kernel_info_request` | `language_info`의 name `nabi`, mimetype `text/x-nabi`, file_extension `.nabi`, codemirror_mode와 pygments_lexer `rust`(프런트엔드가 Nabi를 알기 전까지 쓰는 하이라이팅), 문서(`https://docs.nabi-lang.org/latest/`)와 이 REPL 장으로 가는 `help_links`, REPL의 toolchain 줄인 `banner`([9.7.8](907-jit-cells.md#줄-편집)), `protocol_version` `"5.3"` |
+| `execute_request`     | 아래 "실행" 참고                                                                                                                                                                                                                                                                                                                                      |
+| `is_complete_request` | REPL의 이어 쓰기 규칙으로 `complete` / `incomplete` 판정, `indent`는 아직 열린 괄호마다 공백 네 칸                                                                                                                                                                                                                                                    |
+| `complete_request`    | REPL의 자동 완성 후보(9.8.5)                                                                                                                                                                                                                                                                                                                          |
+| `inspect_request`     | 커서 위 이름의 `text/plain` 도움말과 `found: true`(9.8.6), 없으면 `false`                                                                                                                                                                                                                                                                             |
+| `history_request`     | 이 커널이 실행한 셀                                                                                                                                                                                                                                                                                                                                   |
+| `comm_info_request`   | 세션이 열고 아직 닫지 않은 comm, `{ <comm_id>: { target_name } }` 꼴. `target_name`이 있으면 그 target의 것만                                                                                                                                                                                                                                         |
+| `comm_open`           | shell에서, 응답 없음. 커널에는 comm target이 없으므로 곧바로 iopub `comm_close`                                                                                                                                                                                                                                                                       |
+| `comm_msg`            | shell에서, 응답 없음. 세션의 comm에서 `recv`할 수 있게 쌓아 둠("comm" 참고)                                                                                                                                                                                                                                                                           |
+| `comm_close`          | shell에서, 응답 없음. 세션의 comm을 닫고, 아직 받지 않은 메시지는 버림                                                                                                                                                                                                                                                                                |
+| `shutdown_request`    | shell이나 control에서. 응답 후 종료                                                                                                                                                                                                                                                                                                                   |
+| `interrupt_request`   | control에서(9.8.4)                                                                                                                                                                                                                                                                                                                                    |
 
 ### 실행
 
@@ -149,12 +149,12 @@ REPL에서 작성한 코드는 그대로 Jupyter 셀로 옮길 수 있고, 반�
 
 다만 두 표면에는 다음과 같은 차이가 있습니다.
 
-| 측면        | REPL          | Jupyter               |
-|-------------|---------------|-----------------------|
-| 입력        | 한 줄 / 한 식 | 한 셀(여러 줄)        |
-| 출력        | 텍스트만(`display(x)`는 `text/plain`을 출력) | 텍스트와 `RichDisplay`의 MIME 타입 |
-| stdin       | 터미널, 파이프면 빈 입력 | `allow_stdin`이면 `input_request` |
-| 상태 보존   | 종료 시 폐기  | 노트북 파일에 셀 보존 |
+| 측면      | REPL                                         | Jupyter                            |
+| --------- | -------------------------------------------- | ---------------------------------- |
+| 입력      | 한 줄 / 한 식                                | 한 셀(여러 줄)                     |
+| 출력      | 텍스트만(`display(x)`는 `text/plain`을 출력) | 텍스트와 `RichDisplay`의 MIME 타입 |
+| stdin     | 터미널, 파이프면 빈 입력                     | `allow_stdin`이면 `input_request`  |
+| 상태 보존 | 종료 시 폐기                                 | 노트북 파일에 셀 보존              |
 
 ## 9.8.8. 보안 / 격리
 

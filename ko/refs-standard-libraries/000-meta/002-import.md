@@ -14,11 +14,11 @@ prelude에는 enum 변형이 없습니다. 맨 변형 이름은 그 자리가 �
 
 ## 0.2.1. 핵심 설계 결정
 
-| 모델                                 | 채택 언어              | Nabi 채택  |
-|--------------------------------------|------------------------|-----------|
-| 명시 use만                           | C / C++                | (verbose) |
-| core 라이브러리의 모든 공개 이름     | Swift, Python builtins | 거부      |
-| **짧게 고른 prelude 모듈**           | Rust, Gleam, Elm       | **채택**  |
+| 모델                             | 채택 언어              | Nabi 채택 |
+| -------------------------------- | ---------------------- | --------- |
+| 명시 use만                       | C / C++                | (verbose) |
+| core 라이브러리의 모든 공개 이름 | Swift, Python builtins | 거부      |
+| **짧게 고른 prelude 모듈**       | Rust, Gleam, Elm       | **채택**  |
 
 ### 목록을 고르는 이유
 
@@ -47,26 +47,26 @@ use foo::**;             // recursive glob (foo + 하위 모듈 모두)
 
 **타입 (37).**
 
-| 분류 | 이름 |
-|---|---|
-| 컬렉션 | `List` `Dict` `Set` `Deque` `BinaryHeap` `Slice` `SliceMut` `StrBuf` `FrozenList` `FrozenDict` `FrozenSet` |
-| 수와 범위 | `Range` `RangeInclusive` `Int` `Float` |
-| 일반 | `Result` `Ordering` `Duration` `Instant` |
-| 동기화와 채널 | `Mutex` `RwLock` `Atomic` `Cell` `Sender` `Receiver` `Task` |
-| 포매팅 | `Formatter` `FmtError` |
-| core 에러 | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
+| 분류          | 이름                                                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 컬렉션        | `List` `Dict` `Set` `Deque` `BinaryHeap` `Slice` `SliceMut` `StrBuf` `FrozenList` `FrozenDict` `FrozenSet`                                |
+| 수와 범위     | `Range` `RangeInclusive` `Int` `Float`                                                                                                    |
+| 일반          | `Result` `Ordering` `Duration` `Instant`                                                                                                  |
+| 동기화와 채널 | `Mutex` `RwLock` `Atomic` `Cell` `Sender` `Receiver` `Task`                                                                               |
+| 포매팅        | `Formatter` `FmtError`                                                                                                                    |
+| core 에러     | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
 
 **트레잇 (31).**
 
-| 분류 | 이름 |
-|---|---|
-| 마커 | `Clone` `Copy` `Drop` `Default` `Send` `Sync` |
-| 비교 | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash` |
-| 포매팅과 에러 | `Debug` `Display` `RichDisplay` `Error` |
-| 반복과 비동기 | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture` |
-| 입출력 | `Read` `Write` `AsyncRead` `AsyncWrite` |
-| 변환 | `From` `Into` `TryFrom` `TryInto` `FromStr` |
-| 리플렉션 | `Inspect` (derive 포함, [refs-lang 6.8.11](../../refs-lang/006-meta-system/608-meta-blocks.md)) |
+| 분류          | 이름                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| 마커          | `Clone` `Copy` `Drop` `Default` `Send` `Sync`                                                   |
+| 비교          | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash`                                                      |
+| 포매팅과 에러 | `Debug` `Display` `RichDisplay` `Error`                                                         |
+| 반복과 비동기 | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture`                    |
+| 입출력        | `Read` `Write` `AsyncRead` `AsyncWrite`                                                         |
+| 변환          | `From` `Into` `TryFrom` `TryInto` `FromStr`                                                     |
+| 리플렉션      | `Inspect` (derive 포함, [refs-lang 6.8.11](../../refs-lang/006-meta-system/608-meta-blocks.md)) |
 
 연산자 트레잇은 prelude에 없습니다. `ops::Add`로 쓰거나 `use core::ops::Add;`로 가져옵니다. 연산자 자체는 이름이 필요 없으므로 어디서나 동작합니다([refs-lang 6.7.8](../../refs-lang/006-meta-system/607-operator-magic.md#678-매핑의-가시성)). 모든 `core` 트레잇의 메서드도 마찬가지입니다([refs-lang 3.5](../../refs-lang/003-expressions/305-member-access-and-method-call.md)).
 
@@ -129,11 +129,11 @@ use std::time::SystemTime;
 
 이 정책은 [0.1 3계층 모델](001-tier-model.md)의 다음 표와 맞물립니다.
 
-| tier        | 묵시 import            | 이유                   |
-|-------------|------------------------|------------------------|
-| `core` | ✓ prelude (0.2.3)      | 모든 target / 안전     |
-| `bare` | ✗                      | 위험 시그널, 명시 강제 |
-| `std`  | ✗                      | target-dep, 명시 강제  |
+| tier   | 묵시 import       | 이유                   |
+| ------ | ----------------- | ---------------------- |
+| `core` | ✓ prelude (0.2.3) | 모든 target / 안전     |
+| `bare` | ✗                 | 위험 시그널, 명시 강제 |
+| `std`  | ✗                 | target-dep, 명시 강제  |
 
 이렇게 하면 코드가 어떤 영역을 쓰는지 파일 맨 위만 봐도 알 수 있습니다.
 
@@ -171,10 +171,10 @@ Mutex::new(0);
 
 ## 0.2.8. 다른 언어와의 비교
 
-| 언어     | 묵시 스코프                                     | 변형                                       |
-|----------|-------------------------------------------------|--------------------------------------------|
-| Rust     | `std::prelude::rust_20xx`, 명시 목록            | `Some` `None` `Ok` `Err`만                 |
-| Go       | universe block: 내장 함수와 타입 20여 개        | 한정 이름 (`time.Second`)                  |
-| Swift    | `Swift`의 모든 공개 선언                        | 문맥 타입으로 정하는 `.less`               |
-| Kotlin   | 기본 패키지 import                              | 문맥 기반 해석 (2.2)                       |
-| **Nabi**  | `core::prelude`, 명시 목록 (0.2.3)         | 기대 타입으로 정하는 맨 이름 (모든 enum)   |
+| 언어     | 묵시 스코프                              | 변형                                     |
+| -------- | ---------------------------------------- | ---------------------------------------- |
+| Rust     | `std::prelude::rust_20xx`, 명시 목록     | `Some` `None` `Ok` `Err`만               |
+| Go       | universe block: 내장 함수와 타입 20여 개 | 한정 이름 (`time.Second`)                |
+| Swift    | `Swift`의 모든 공개 선언                 | 문맥 타입으로 정하는 `.less`             |
+| Kotlin   | 기본 패키지 import                       | 문맥 기반 해석 (2.2)                     |
+| **Nabi** | `core::prelude`, 명시 목록 (0.2.3)       | 기대 타입으로 정하는 맨 이름 (모든 enum) |

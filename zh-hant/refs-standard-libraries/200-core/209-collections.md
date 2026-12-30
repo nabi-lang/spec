@@ -4,15 +4,15 @@
 
 本章定義下列集合型別的權威簽章，以及 `Deque<T>` 和 `BinaryHeap<T>`。
 
-| 集合型別            | 字面值語法                 | 意義                            |
-|---------------------|----------------------------|---------------------------------|
-| `List<T>`           | `[1, 2, 3]`                | 動態陣列（插入順序） |
-| `Dict<K, V, S>`     | `{"a": 1, "b": 2}`         | 雜湊對應（插入順序） |
-| `Set<T, S>`         | `{1, 2, 3}`                | 雜湊集合（插入順序）      |
-| `Tuple<...>`        | `(1, "a", true)`           | 固定長度、異質        |
-| `Slice<T>`          | `xs[1:3]`                  | 容器的零複製檢視   |
-| `SliceMut<T>`       | 預期型別為 `SliceMut` 時的 `xs[1:3]` | 串列的可寫入檢視 |
-| `FrozenList<T>`、`FrozenDict<K, V, S>`、`FrozenSet<T, S>` | `xs.freeze()` | 唯讀，可在執行緒之間共用 |
+| 集合型別                                                  | 字面值語法                           | 意義                     |
+| --------------------------------------------------------- | ------------------------------------ | ------------------------ |
+| `List<T>`                                                 | `[1, 2, 3]`                          | 動態陣列（插入順序）     |
+| `Dict<K, V, S>`                                           | `{"a": 1, "b": 2}`                   | 雜湊對應（插入順序）     |
+| `Set<T, S>`                                               | `{1, 2, 3}`                          | 雜湊集合（插入順序）     |
+| `Tuple<...>`                                              | `(1, "a", true)`                     | 固定長度、異質           |
+| `Slice<T>`                                                | `xs[1:3]`                            | 容器的零複製檢視         |
+| `SliceMut<T>`                                             | 預期型別為 `SliceMut` 時的 `xs[1:3]` | 串列的可寫入檢視         |
+| `FrozenList<T>`、`FrozenDict<K, V, S>`、`FrozenSet<T, S>` | `xs.freeze()`                        | 唯讀，可在執行緒之間共用 |
 
 ## 2.9.1. 字面值語法：`#[literal(query)]` 繫結
 
@@ -230,22 +230,22 @@ let (a, b) = zs.split_at(1);                 //→ views of [1] and [2, 4]
 
 ### trait 實作
 
-| trait                 | 條件                | 意義                            |
-|-----------------------|---------------------|---------------------------------|
-| `IntoIterator`        | 一律                | `for x in xs`                   |
-| `FromIterator<T>`     | 一律                | `(0..5).collect::<List<i32>>()` |
-| `Index<usize>`        | 一律                | `xs[i]`                         |
-| `IndexSet<usize, T>`  | 一律                | `xs[i] = v`                    |
-| `AddAssign<T>`        | 一律                | `xs += x` 推入 `x`            |
-| `AddAssign<List<T>>`  | 一律                | `xs += ys` 附加 `ys` 的每個元素 |
-| `Sliceable<Range<usize>>` | 一律            | `xs[1:3]`                       |
-| `Display`             | **否**              | **建議自行輸出**   |
-| `Debug`               | `T: Debug`          | `f"{xs:?}"` → `[1, 2, 3]`       |
-| `Default`             | 一律                | `List::new()`                   |
-| `Clone`               | `T: Clone`          | 深層複製                       |
-| `PartialEq`           | `T: PartialEq`      | 逐元素                    |
-| `PartialOrd`          | `T: PartialOrd`     | 字典序；前綴排在前面 |
-| `Eq`/`Ord`/`Hash`     | T 實作相同的 trait 時 | 字典序             |
+| trait                     | 條件                  | 意義                            |
+| ------------------------- | --------------------- | ------------------------------- |
+| `IntoIterator`            | 一律                  | `for x in xs`                   |
+| `FromIterator<T>`         | 一律                  | `(0..5).collect::<List<i32>>()` |
+| `Index<usize>`            | 一律                  | `xs[i]`                         |
+| `IndexSet<usize, T>`      | 一律                  | `xs[i] = v`                     |
+| `AddAssign<T>`            | 一律                  | `xs += x` 推入 `x`              |
+| `AddAssign<List<T>>`      | 一律                  | `xs += ys` 附加 `ys` 的每個元素 |
+| `Sliceable<Range<usize>>` | 一律                  | `xs[1:3]`                       |
+| `Display`                 | **否**                | **建議自行輸出**                |
+| `Debug`                   | `T: Debug`            | `f"{xs:?}"` → `[1, 2, 3]`       |
+| `Default`                 | 一律                  | `List::new()`                   |
+| `Clone`                   | `T: Clone`            | 深層複製                        |
+| `PartialEq`               | `T: PartialEq`        | 逐元素                          |
+| `PartialOrd`              | `T: PartialOrd`       | 字典序；前綴排在前面            |
+| `Eq`/`Ord`/`Hash`         | T 實作相同的 trait 時 | 字典序                          |
 
 ### 比較 / 雜湊 / Debug：共同規則
 
@@ -585,17 +585,17 @@ let (n, s, b) = t;
 
 ### trait 實作
 
-| trait        | 條件                          |
-|--------------|-------------------------------|
-| `Clone`      | 每個成分皆為 `Clone`       |
-| `Copy`       | 每個成分皆為 `Copy`        |
-| `Default`    | 每個成分皆為 `Default`     |
-| `Debug`      | 每個成分皆為 `Debug`       |
-| `PartialEq`  | 每個成分皆為 `PartialEq`   |
-| `Eq`         | 每個成分皆為 `Eq`          |
-| `PartialOrd` | 每個成分皆為 `PartialOrd`  |
-| `Ord`        | 每個成分皆為 `Ord`         |
-| `Hash`       | 每個成分皆為 `Hash`        |
+| trait        | 條件                      |
+| ------------ | ------------------------- |
+| `Clone`      | 每個成分皆為 `Clone`      |
+| `Copy`       | 每個成分皆為 `Copy`       |
+| `Default`    | 每個成分皆為 `Default`    |
+| `Debug`      | 每個成分皆為 `Debug`      |
+| `PartialEq`  | 每個成分皆為 `PartialEq`  |
+| `Eq`         | 每個成分皆為 `Eq`         |
+| `PartialOrd` | 每個成分皆為 `PartialOrd` |
+| `Ord`        | 每個成分皆為 `Ord`        |
+| `Hash`       | 每個成分皆為 `Hash`       |
 
 表中的 trait 由 `core::tuple` 為 1 到 12 個元素的元組提供（[2.29](229-tuple.md)）。`PartialOrd` / `Ord` 採字典序（從第一個元素開始，由第一個不同的元素決定），因此可以直接對元組使用 `<` / `<=` / `>` / `>=`（`(1, "b") < (1, "c")`）。
 
@@ -623,11 +623,11 @@ struct Slice<T> {
 
 它是 `xs[1:3]` / `xs[::2]` / `xs[1:]` 等運算式的結果（[2.3.4 `Sliceable`](203-ops.md#234-索引-trait)）。檢視不複製元素；它指向原物件的 GC 緩衝區，只要檢視存活，該緩衝區就保持存活。
 
-| 來源       | 檢視看到的內容                                                                  |
-|------------|---------------------------------------------------------------------------------|
+| 來源       | 檢視看到的內容                                                           |
+| ---------- | ------------------------------------------------------------------------ |
 | `List<T>`  | 串列目前的緩衝區。元素的寫入可見；串列擴充並搬移緩衝區之後的變更則不可見 |
-| `Slice<T>` | 同一個緩衝區（檢視的檢視）                                              |
-| `[T; N]`   | 陣列的副本（陣列是值）                                         |
+| `Slice<T>` | 同一個緩衝區（檢視的檢視）                                               |
+| `[T; N]`   | 陣列的副本（陣列是值）                                                   |
 
 ### 核心方法
 
@@ -736,11 +736,11 @@ struct SliceMut<T> {
 
 `SliceMut<T>` 是可寫入其所檢視串列的連續檢視，類似 Rust 的 `&mut [T]`。填入或重新排列串列某一部分的函式接收它（`fn zero(buf: SliceMut<u8>)`）。它在預期型別為 `SliceMut<T>` 的地方建立（引數、有型別標註的 `let`、回傳值），也由 `split_at_mut` 和 `chunks_mut` 建立。它在 prelude 中。
 
-| 該處寫的是                      | 檢視                                                                     |
-|---------------------------------|--------------------------------------------------------------------------|
-| `xs`（`List<T>`）               | 整個串列（[refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-依上下文的自動轉換)） |
+| 該處寫的是                      | 檢視                                                                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xs`（`List<T>`）               | 整個串列（[refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-依上下文的自動轉換)）                                  |
 | `xs[a:b]`、`xs[a..b]`、`xs[..]` | 串列的該範圍，邊界和 `Slice` 一樣被夾限（[refs-lang 3.6.2](../../refs-lang/003-expressions/306-indexing-and-slicing.md#362-切片arrstartend)） |
-| `s[a:b]`（`SliceMut<T>`）       | 該檢視的可寫入檢視                                              |
+| `s[a:b]`（`SliceMut<T>`）       | 該檢視的可寫入檢視                                                                                                                            |
 
 在其他任何地方，`xs[a:b]` 仍是唯讀的 `Slice<T>`。有步長的範圍（`xs[a:b:k]`）永遠不是 `SliceMut`：它不連續。
 
@@ -888,19 +888,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 [2.3 ops](203-ops.md) 的 trait 定義容器上 `[]`、`[i] = v` 和 `[a:b]` 的意義。
 
-| 容器         | `Index<I>`                     | `IndexSet<I, V>`          | `Sliceable<R>`                          |
-|--------------|--------------------------------|---------------------------|-----------------------------------------|
-| `List<T>`    | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `Dict<K, V>` | `Index<K>` → V                 | `IndexSet<K, V>` | **無**                                |
-| `Set<T>`     | **無**                       | **無**                  | **無**                                |
-| `Tuple<...>` | **編譯器直接處理**（`.0`/.1）  | **編譯器直接處理**       | **無**                                |
-| `[T; N]`     | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>`（複製） |
-| `Slice<T>`   | `Index<usize>` → T             | **無**（唯讀檢視） | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `SliceMut<T>` | `Index<usize>` → T            | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `SliceMut<T>` |
-| `FrozenList<T>` | `Index<usize>` → T          | **無**（唯讀）      | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `FrozenDict<K, V>` | `Index<K>` → V           | **無**（唯讀）      | **無**                                |
-| `str`        | **無**（拒絕直接存取位元組） | **無**          | `Sliceable<Range<usize>>` → `str`（複製，檢查 UTF-8 邊界） |
-| `Array<T, N>` | 軸元組（2.9.14）→ `T` 或檢視 | 軸元組，`V` = `T` 或檢視形狀的 `Array` | 透過 `Index<SliceArg>`（refs-lang 3.6.3） |
+| 容器               | `Index<I>`                    | `IndexSet<I, V>`                       | `Sliceable<R>`                                             |
+| ------------------ | ----------------------------- | -------------------------------------- | ---------------------------------------------------------- |
+| `List<T>`          | `Index<usize>` → T            | `IndexSet<usize, T>`                   | `Sliceable<Range<usize>>` → `Slice<T>`                     |
+| `Dict<K, V>`       | `Index<K>` → V                | `IndexSet<K, V>`                       | **無**                                                     |
+| `Set<T>`           | **無**                        | **無**                                 | **無**                                                     |
+| `Tuple<...>`       | **編譯器直接處理**（`.0`/.1） | **編譯器直接處理**                     | **無**                                                     |
+| `[T; N]`           | `Index<usize>` → T            | `IndexSet<usize, T>`                   | `Sliceable<Range<usize>>` → `Slice<T>`（複製）             |
+| `Slice<T>`         | `Index<usize>` → T            | **無**（唯讀檢視）                     | `Sliceable<Range<usize>>` → `Slice<T>`                     |
+| `SliceMut<T>`      | `Index<usize>` → T            | `IndexSet<usize, T>`                   | `Sliceable<Range<usize>>` → `SliceMut<T>`                  |
+| `FrozenList<T>`    | `Index<usize>` → T            | **無**（唯讀）                         | `Sliceable<Range<usize>>` → `Slice<T>`                     |
+| `FrozenDict<K, V>` | `Index<K>` → V                | **無**（唯讀）                         | **無**                                                     |
+| `str`              | **無**（拒絕直接存取位元組）  | **無**                                 | `Sliceable<Range<usize>>` → `str`（複製，檢查 UTF-8 邊界） |
+| `Array<T, N>`      | 軸元組（2.9.14）→ `T` 或檢視  | 軸元組，`V` = `T` 或檢視形狀的 `Array` | 透過 `Index<SliceArg>`（refs-lang 3.6.3）                  |
 
 為了 UTF-8 多位元組字元的安全，刻意不提供 `str` 上的 `s[10]`。逐字元存取請用 `s.chars()`，擷取請用 `s[10..15]`（作為切片，會驗證多位元組邊界）。
 
@@ -908,19 +908,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 所有容器都實作 `IntoIterator`。
 
-| 容器                | `Item`              | 順序                              |
-|---------------------|---------------------|-----------------------------------|
-| `List<T>`           | `T`                 | 第一個 → 最後一個                 |
-| `Dict<K, V>`        | `(K, V)`            | 插入順序                          |
-| `Set<T>`            | `T`                 | 插入順序                          |
-| `Deque<T>`          | `T`                 | 前端 → 尾端                       |
-| `BinaryHeap<T>`     | `T`                 | **無序**（不是彈出順序）     |
-| `Tuple<T...>`       | **未實作**          | （異質，沒有 Iterator 意義）  |
-| `Slice<T>`          | `T`                 | 檢視順序（套用步幅）       |
-| `SliceMut<T>`       | `T`                 | 檢視順序                          |
-| `FrozenList<T>`     | `T`                 | 第一個 → 最後一個                 |
-| `FrozenDict<K, V>`  | `(K, V)`            | 插入順序                          |
-| `FrozenSet<T>`      | `T`                 | 插入順序                          |
+| 容器               | `Item`     | 順序                         |
+| ------------------ | ---------- | ---------------------------- |
+| `List<T>`          | `T`        | 第一個 → 最後一個            |
+| `Dict<K, V>`       | `(K, V)`   | 插入順序                     |
+| `Set<T>`           | `T`        | 插入順序                     |
+| `Deque<T>`         | `T`        | 前端 → 尾端                  |
+| `BinaryHeap<T>`    | `T`        | **無序**（不是彈出順序）     |
+| `Tuple<T...>`      | **未實作** | （異質，沒有 Iterator 意義） |
+| `Slice<T>`         | `T`        | 檢視順序（套用步幅）         |
+| `SliceMut<T>`      | `T`        | 檢視順序                     |
+| `FrozenList<T>`    | `T`        | 第一個 → 最後一個            |
+| `FrozenDict<K, V>` | `(K, V)`   | 插入順序                     |
+| `FrozenSet<T>`     | `T`        | 插入順序                     |
 
 `FromIterator<T>` 決定 `collect::<C>()` 建立哪一種容器。
 
@@ -932,33 +932,33 @@ let d: Dict<str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
 
 ## 2.9.10. 模組對應
 
-| 容器          | 模組                                     | 內部結構                            |
-|---------------|------------------------------------------|-------------------------------------|
-| `List<T>`     | `core::collections::list`            | 參考 Rust 的 `Vec`              |
-| `Dict<K, V, S>` | `core::collections::dict`          | 緊湊項目 + 線性探測    |
-| `Set<T, S>`   | `core::collections::set`             | 建構在 `Dict<T, bool, S>` 之上        |
-| `Deque<T>`    | `core::collections::deque`           | 環形緩衝區                         |
-| `BinaryHeap<T>` | `core::collections::heap`          | 建構在 `List` 上的隱式二元樹    |
-| `SortedDict<K, V>` / `SortedSet<T>` | `core::collections::sorted` | B 樹，節點存放於扁平串列 |
-| `Tuple`       | **編譯器內建** + `core::tuple` 的實作 | 由編譯器建立，沒有字面值處理函式 |
-| `Slice<T>`    | `core::collections::slice`           | 結構 ptr + len + stride           |
-| `SliceMut<T>` | `core::collections::slice`           | 緩衝區 + start + len，串列 + 版本號 |
-| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen` | 被凍結集合的儲存空間 |
+| 容器                                                        | 模組                                  | 內部結構                            |
+| ----------------------------------------------------------- | ------------------------------------- | ----------------------------------- |
+| `List<T>`                                                   | `core::collections::list`             | 參考 Rust 的 `Vec`                  |
+| `Dict<K, V, S>`                                             | `core::collections::dict`             | 緊湊項目 + 線性探測                 |
+| `Set<T, S>`                                                 | `core::collections::set`              | 建構在 `Dict<T, bool, S>` 之上      |
+| `Deque<T>`                                                  | `core::collections::deque`            | 環形緩衝區                          |
+| `BinaryHeap<T>`                                             | `core::collections::heap`             | 建構在 `List` 上的隱式二元樹        |
+| `SortedDict<K, V>` / `SortedSet<T>`                         | `core::collections::sorted`           | B 樹，節點存放於扁平串列            |
+| `Tuple`                                                     | **編譯器內建** + `core::tuple` 的實作 | 由編譯器建立，沒有字面值處理函式    |
+| `Slice<T>`                                                  | `core::collections::slice`            | 結構 ptr + len + stride             |
+| `SliceMut<T>`                                               | `core::collections::slice`            | 緩衝區 + start + len，串列 + 版本號 |
+| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen`           | 被凍結集合的儲存空間                |
 
 ## 2.9.11. 與其他語言的比較
 
-| 面向            | Rust                 | Python                     | Nabi                                    |
-|-----------------|----------------------|----------------------------|----------------------------------------|
-| 動態陣列        | `Vec<T>`             | `list`                     | `List<T>`                              |
-| 雜湊對應        | `HashMap<K, V>`      | `dict`（插入順序） | `Dict<K, V>`（插入順序）       |
-| 雜湊集合        | `HashSet<T>`         | `set`                      | `Set<T>`（插入順序）           |
-| 固定異質        | `(T1, T2)` 元組     | `tuple`                    | `Tuple<T1, T2>`                        |
-| 檢視            | `&[T]` / `&str`      | **slice 物件**           | `Slice<T>`                             |
-| 可寫入檢視      | `&mut [T]`           | **無**（切片指派） | `SliceMut<T>`                         |
-| 唯讀、可在執行緒之間共用 | `Arc<[T]>`、`&'static` | `tuple`、`frozenset` | `FrozenList<T>`、`FrozenDict<K, V>`、`FrozenSet<T>`（`freeze`） |
-| 字面值          | `vec![...]`（巨集）  | `[...]` `{...}` `(...)`    | `[...]` `{...}` `(...)`（`#[literal]`） |
-| 保持插入順序的對應 | `IndexMap`（crate） | **預設的 dict**       | **預設的 `Dict`**                     |
-| 有序對應 / 集合 | `BTreeMap` / `BTreeSet` | 無（`sortedcontainers` 套件） | `SortedDict` / `SortedSet`，獨立的型別；`Dict` 不是 |
+| 面向                     | Rust                    | Python                        | Nabi                                                            |
+| ------------------------ | ----------------------- | ----------------------------- | --------------------------------------------------------------- |
+| 動態陣列                 | `Vec<T>`                | `list`                        | `List<T>`                                                       |
+| 雜湊對應                 | `HashMap<K, V>`         | `dict`（插入順序）            | `Dict<K, V>`（插入順序）                                        |
+| 雜湊集合                 | `HashSet<T>`            | `set`                         | `Set<T>`（插入順序）                                            |
+| 固定異質                 | `(T1, T2)` 元組         | `tuple`                       | `Tuple<T1, T2>`                                                 |
+| 檢視                     | `&[T]` / `&str`         | **slice 物件**                | `Slice<T>`                                                      |
+| 可寫入檢視               | `&mut [T]`              | **無**（切片指派）            | `SliceMut<T>`                                                   |
+| 唯讀、可在執行緒之間共用 | `Arc<[T]>`、`&'static`  | `tuple`、`frozenset`          | `FrozenList<T>`、`FrozenDict<K, V>`、`FrozenSet<T>`（`freeze`） |
+| 字面值                   | `vec![...]`（巨集）     | `[...]` `{...}` `(...)`       | `[...]` `{...}` `(...)`（`#[literal]`）                         |
+| 保持插入順序的對應       | `IndexMap`（crate）     | **預設的 dict**               | **預設的 `Dict`**                                               |
+| 有序對應 / 集合          | `BTreeMap` / `BTreeSet` | 無（`sortedcontainers` 套件） | `SortedDict` / `SortedSet`，獨立的型別；`Dict` 不是             |
 
 Nabi 最主要的差異如下。第一，`List`、`Dict`、`Set`、`Tuple` 和 `Slice` 具有一級的字面值語法，因此不使用 `vec![]` 之類的巨集。第二，`Dict` / `Set` 和 Python 3.7+ 的 `dict` 一樣依插入順序迭代，因此不需要另外保持插入順序的型別。不過插入順序不是鍵的順序：範圍查詢、下限 / 上限查詢以及依鍵順序迭代需要有序對應，而 `Dict` 不是；那是另外的 `SortedDict` / `SortedSet`（[2.9.5c](#295c-sorteddictk-v--sortedsett有序對應與集合)）。第三，`Slice<T>` 是帶有步幅的檢視，因此即使是 `xs[::2]` 這樣的運算式也是零複製。
 
@@ -1030,14 +1030,14 @@ let e: Array<f64, 2> = [[]];               // shape [1, 0]
 
 **建構**。
 
-| 項目 | 意義 |
-|------|---------|
-| `Array::full(shape, v)` | 每個元素皆為 `v` |
-| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One` |
-| `Array::from_fn(shape, f)` | 索引 `idx` 處的元素為 `f(idx)`，`idx: [usize; N]` |
-| `Array::from_list(xs, shape)` | 串列的元素依列優先順序排列（複製）；數量不一致時觸發 panic |
-| `Array::view_list(xs, shape)` | 同上，但不複製而共用串列的緩衝區：只要串列保有該緩衝區，透過任一方的寫入都會反映在另一方（推入超過容量會把串列搬到新的緩衝區，與 `xs[a:b]` 相同） |
-| `From<List<T>> for Array<T, 1>` | `Array::from(xs)` |
+| 項目                                         | 意義                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Array::full(shape, v)`                      | 每個元素皆為 `v`                                                                                                                                  |
+| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One`                                                                                                                              |
+| `Array::from_fn(shape, f)`                   | 索引 `idx` 處的元素為 `f(idx)`，`idx: [usize; N]`                                                                                                 |
+| `Array::from_list(xs, shape)`                | 串列的元素依列優先順序排列（複製）；數量不一致時觸發 panic                                                                                        |
+| `Array::view_list(xs, shape)`                | 同上，但不複製而共用串列的緩衝區：只要串列保有該緩衝區，透過任一方的寫入都會反映在另一方（推入超過容量會把串列搬到新的緩衝區，與 `xs[a:b]` 相同） |
+| `From<List<T>> for Array<T, 1>`              | `Array::from(xs)`                                                                                                                                 |
 
 **形狀與檢視**。`shape() -> [usize; N]`、`strides() -> [isize; N]`（以元素為單位）、`ndim()`、`len()`（元素數）、`is_empty()`、`is_contiguous()`。下列操作回傳相同元素的檢視，不複製：`t()`（軸反轉）、`permute(axes)`、`broadcast_to(shape)`（長度為 1 的軸以步幅 0 重複）、`reshape(shape)`（連續時為檢視，否則為連續副本的檢視；數量不一致時觸發 panic），以及所有基本索引（見下文）。`copy()` 建立擁有自己緩衝區的連續陣列；`clone()` 另外也複製元素。
 
@@ -1053,35 +1053,35 @@ m[0, :] = row;   // an array stretches to the view's shape
 m[m .< 0.0] = 0.0;
 ```
 
-| 方法 | 意義 |
-|--------|---------|
-| `get(idx: [usize; N]) -> T \| none` | 該元素，超出某軸時為 `none` |
-| `at(idx)` / `set(idx, v)` | 該元素；超出某軸時觸發 panic |
-| `fill(v)` | 每個元素（檢視也可以） |
-| `assign(src)` | 複製 `src` 進來，延展為此形狀 |
-| `masked(mask)`、`fill_masked(mask, v)`、`assign_masked(mask, vals)` | `a[mask]` 和 `a[mask] = v` 所呼叫的方法 |
-| `iter()`、`IntoIterator` | 依列優先順序的元素 |
-| `to_list()`、`map(f)`、`cast::<U>()` | 依列優先順序的串列；由 `f(x)` 組成的新陣列；每個元素無損轉換（`U: From<T>`，即 NumPy 的 `astype`；有損轉換請用帶 `as` 的 `map`） |
-| `as_list() -> List<T> \| none` | 當元素從陣列起點開始連續時（新建立的陣列、`view_list` 建立的陣列），以共用此陣列緩衝區、不複製的串列提供元素；否則為 `none`（`to_list()` 會複製）。串列第一次推入時會搬到自己的緩衝區 |
-| `unsafe fn as_ptr() -> ConstPtr<T>` | 第一個元素；8 KiB 起在可達期間保持穩定（較小者請固定：`Array` 是 `Pinnable`，[stdlib 1.6](../100-bare/106-gc-pin.md)） |
+| 方法                                                                | 意義                                                                                                                                                                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get(idx: [usize; N]) -> T \| none`                                 | 該元素，超出某軸時為 `none`                                                                                                                                                           |
+| `at(idx)` / `set(idx, v)`                                           | 該元素；超出某軸時觸發 panic                                                                                                                                                          |
+| `fill(v)`                                                           | 每個元素（檢視也可以）                                                                                                                                                                |
+| `assign(src)`                                                       | 複製 `src` 進來，延展為此形狀                                                                                                                                                         |
+| `masked(mask)`、`fill_masked(mask, v)`、`assign_masked(mask, vals)` | `a[mask]` 和 `a[mask] = v` 所呼叫的方法                                                                                                                                               |
+| `iter()`、`IntoIterator`                                            | 依列優先順序的元素                                                                                                                                                                    |
+| `to_list()`、`map(f)`、`cast::<U>()`                                | 依列優先順序的串列；由 `f(x)` 組成的新陣列；每個元素無損轉換（`U: From<T>`，即 NumPy 的 `astype`；有損轉換請用帶 `as` 的 `map`）                                                      |
+| `as_list() -> List<T> \| none`                                      | 當元素從陣列起點開始連續時（新建立的陣列、`view_list` 建立的陣列），以共用此陣列緩衝區、不複製的串列提供元素；否則為 `none`（`to_list()` 會複製）。串列第一次推入時會搬到自己的緩衝區 |
+| `unsafe fn as_ptr() -> ConstPtr<T>`                                 | 第一個元素；8 KiB 起在可達期間保持穩定（較小者請固定：`Array` 是 `Pinnable`，[stdlib 1.6](../100-bare/106-gc-pin.md)）                                                                |
 
 **歸約**。每種歸約都有對整個陣列、依列優先順序走訪元素的形式，以及 `_along(axis)` 形式；後者沿 `axis` 歸約每條線道並去掉該軸：`[2, 3]` 矩陣的 `m.sum_along(0)` 是由各行總和組成的 `[3]` 向量（NumPy 的 `m.sum(axis=0)`）。超過秩的軸會觸發 panic（`sum_along: axis 2 is past the last axis of a rank-2 array; pass an axis in 0..2`）。檢視（轉置、跳步、反轉）依其元素的讀取順序歸約。
 
-| 方法 | 約束 | 整個陣列 | 意義 |
-|--------|-------|-------------|---------|
-| `sum()`、`sum_along(k)` | `T: Add + Zero` | `T`（空時為 `0`） | 成對求和：每 128 個為一段，以八個累加器加總，再兩半相加，因此浮點數總和的誤差隨 `log2 n` 增長 |
-| `prod()`、`prod_along(k)` | `T: Mul + One` | `T`（空時為 `1`） | 依序 |
-| `cumsum()`、`cumprod()` | 同 `sum` / `prod` | `Array<T, 1>` | 依列優先順序的累積和 / 累積積 |
-| `cumsum_along(k)`、`cumprod_along(k)` | | `Array<T, N>` | 沿每條線道累積，形狀相同 |
-| `min()`、`max()` | `T: PartialEq + PartialOrd` | `T \| none`（空時為 `none`） | 任何位置有 NaN 都得到 NaN |
-| `argmin()`、`argmax()` | | `usize \| none` | 第一個最小 / 最大值，或第一個 NaN 的列優先位置；`unravel(i)` 提供各軸的索引 |
-| `nanmin()`、`nanmax()`、`nanargmin()`、`nanargmax()` | | `T \| none` / `usize \| none` | 同上，但只考慮不是 NaN 的元素 |
-| `min_along(k)`、`max_along(k)`、`nanmin_along(k)`、`nanmax_along(k)` | | `Array<T, N - 1>` | 每條線道；長度為 0 的軸觸發 panic |
-| `argmin_along(k)`、`argmax_along(k)` | | `Array<usize, N - 1>` | 沿該軸的位置 |
-| `mean()`、`mean_along(k)` | `T: FloatingPoint` | `T`（空時為 NaN） | 成對求和除以數量，再加上一次加入平均殘差的走訪 |
-| `var(ddof = 0)`、`std(ddof = 0)`、`var_along(k, ddof)`、`std_along(k, ddof)` | | `T` | 修正的兩次走訪演算法（Chan、Golub 與 LeVeque），除以 `n - ddof`；`n <= ddof` 時為 NaN |
-| `nansum()`、`nanmean()`、`nansum_along(k)`、`nanmean_along(k)` | | `T` | 只考慮不是 NaN 的元素（沒有這種元素時，`nansum` 為 0，`nanmean` 為 NaN） |
-| `any()`、`all()`、`count()` 及其 `_along(k)` | `Array<bool, N>` | `bool` / `usize` | 空陣列的 `any` 為 `false`，`all` 為 `true`；`count` 是 `true` 的數量 |
+| 方法                                                                         | 約束                        | 整個陣列                      | 意義                                                                                          |
+| ---------------------------------------------------------------------------- | --------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `sum()`、`sum_along(k)`                                                      | `T: Add + Zero`             | `T`（空時為 `0`）             | 成對求和：每 128 個為一段，以八個累加器加總，再兩半相加，因此浮點數總和的誤差隨 `log2 n` 增長 |
+| `prod()`、`prod_along(k)`                                                    | `T: Mul + One`              | `T`（空時為 `1`）             | 依序                                                                                          |
+| `cumsum()`、`cumprod()`                                                      | 同 `sum` / `prod`           | `Array<T, 1>`                 | 依列優先順序的累積和 / 累積積                                                                 |
+| `cumsum_along(k)`、`cumprod_along(k)`                                        |                             | `Array<T, N>`                 | 沿每條線道累積，形狀相同                                                                      |
+| `min()`、`max()`                                                             | `T: PartialEq + PartialOrd` | `T \| none`（空時為 `none`）  | 任何位置有 NaN 都得到 NaN                                                                     |
+| `argmin()`、`argmax()`                                                       |                             | `usize \| none`               | 第一個最小 / 最大值，或第一個 NaN 的列優先位置；`unravel(i)` 提供各軸的索引                   |
+| `nanmin()`、`nanmax()`、`nanargmin()`、`nanargmax()`                         |                             | `T \| none` / `usize \| none` | 同上，但只考慮不是 NaN 的元素                                                                 |
+| `min_along(k)`、`max_along(k)`、`nanmin_along(k)`、`nanmax_along(k)`         |                             | `Array<T, N - 1>`             | 每條線道；長度為 0 的軸觸發 panic                                                             |
+| `argmin_along(k)`、`argmax_along(k)`                                         |                             | `Array<usize, N - 1>`         | 沿該軸的位置                                                                                  |
+| `mean()`、`mean_along(k)`                                                    | `T: FloatingPoint`          | `T`（空時為 NaN）             | 成對求和除以數量，再加上一次加入平均殘差的走訪                                                |
+| `var(ddof = 0)`、`std(ddof = 0)`、`var_along(k, ddof)`、`std_along(k, ddof)` |                             | `T`                           | 修正的兩次走訪演算法（Chan、Golub 與 LeVeque），除以 `n - ddof`；`n <= ddof` 時為 NaN         |
+| `nansum()`、`nanmean()`、`nansum_along(k)`、`nanmean_along(k)`               |                             | `T`                           | 只考慮不是 NaN 的元素（沒有這種元素時，`nansum` 為 0，`nanmean` 為 NaN）                      |
+| `any()`、`all()`、`count()` 及其 `_along(k)`                                 | `Array<bool, N>`            | `bool` / `usize`              | 空陣列的 `any` 為 `false`，`all` 為 `true`；`count` 是 `true` 的數量                          |
 
 NaN 是任何不等於自身的元素，因此 NaN 規則適用於所有 `PartialEq` 元素型別，且對整數沒有任何成本。搭配點比較時，布林歸約可以測試條件：`(a .> 0.0).any()`、`(a .< lo).count_along(1)`。
 

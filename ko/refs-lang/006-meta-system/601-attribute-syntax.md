@@ -93,20 +93,20 @@ mod m {
 
 속성은 다음 항목에 붙일 수 있습니다.
 
-| 항목                        | 예                                      |
-|-----------------------------|-----------------------------------------|
-| 함수 / 메서드               | `#[inline] fn f() { ... }`              |
-| `struct` / `enum` / `union` | `#[derive(PartialEq, Eq)] struct S { ... }` (`union`에 derive를 붙이면 에러) |
-| `trait` / `impl`            | `#[deprecated] trait T { ... }`         |
-| `const` / `static`          | `#[deprecated] const X: i32 = 0;`       |
-| 모듈                        | `#[cfg(test)] mod tests { ... }`        |
-| 항목 안의 필드 / 변형 (튜플 변형의 필드 포함) | `struct S { #[deprecated] x: i32; }`, `enum E { V(#[cfg(x)] i32) }` |
-| 트레잇 메서드 / 연관 항목   | `#[infix("+")] fn add(...);`            |
-| `use` / `extern`            | `#[link("m")] extern "C" { ... }`       |
-| 문 (`#[cfg]`만)            | `#[cfg(test)] my_test_call();`          |
-| match 가지 (`#[cfg]`만)     | `#[cfg(debug_assertions)] Op::Trace => trace(),` |
-| struct 리터럴 필드 (`#[cfg]`만) | `S { #[cfg(x)] extra: 1, .. }`      |
-| 함수 매개변수 (`#[cfg]`만) | `fn f(#[cfg(x)] extra: i32) { ... }`    |
+| 항목                                          | 예                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
+| 함수 / 메서드                                 | `#[inline] fn f() { ... }`                                                   |
+| `struct` / `enum` / `union`                   | `#[derive(PartialEq, Eq)] struct S { ... }` (`union`에 derive를 붙이면 에러) |
+| `trait` / `impl`                              | `#[deprecated] trait T { ... }`                                              |
+| `const` / `static`                            | `#[deprecated] const X: i32 = 0;`                                            |
+| 모듈                                          | `#[cfg(test)] mod tests { ... }`                                             |
+| 항목 안의 필드 / 변형 (튜플 변형의 필드 포함) | `struct S { #[deprecated] x: i32; }`, `enum E { V(#[cfg(x)] i32) }`          |
+| 트레잇 메서드 / 연관 항목                     | `#[infix("+")] fn add(...);`                                                 |
+| `use` / `extern`                              | `#[link("m")] extern "C" { ... }`                                            |
+| 문 (`#[cfg]`만)                               | `#[cfg(test)] my_test_call();`                                               |
+| match 가지 (`#[cfg]`만)                       | `#[cfg(debug_assertions)] Op::Trace => trace(),`                             |
+| struct 리터럴 필드 (`#[cfg]`만)               | `S { #[cfg(x)] extra: 1, .. }`                                               |
+| 함수 매개변수 (`#[cfg]`만)                    | `fn f(#[cfg(x)] extra: i32) { ... }`                                         |
 
 각 위치에서 어떤 속성이 의미가 있는지는 그 속성의 정의가 정합니다. 예를 들어 `#[derive]`는 타입에만, `#[inline]`은 함수에만 적용됩니다.
 

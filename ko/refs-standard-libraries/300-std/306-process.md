@@ -193,12 +193,12 @@ let status = try await child.wait_async();
 
 표준 라이브러리는 builder 패턴 위에 몇 가지 현대적인 보강을 더합니다. 각 기능의 의미와 효과는 다음과 같습니다.
 
-| 기능                    | 의미                          | 효과                    |
-|-------------------------|-------------------------------|-------------------------|
-| `posix_spawn` 빠른 경로 | fork+exec 대신 syscall        | 큰 프로세스에서도 빨리 띄움 |
-| `pidfd` (Linux 5.3+)    | pid 대신 fd로 추적           | 경쟁 없는 신호          |
-| `CLOEXEC` 기본값        | 모든 fd가 자동 close-on-exec | fd 누수 방지            |
-| `kill_on_drop`          | 소유자가 해제할 때 kill       | 프로세스 누수 방지      |
+| 기능                    | 의미                         | 효과                        |
+| ----------------------- | ---------------------------- | --------------------------- |
+| `posix_spawn` 빠른 경로 | fork+exec 대신 syscall       | 큰 프로세스에서도 빨리 띄움 |
+| `pidfd` (Linux 5.3+)    | pid 대신 fd로 추적           | 경쟁 없는 신호              |
+| `CLOEXEC` 기본값        | 모든 fd가 자동 close-on-exec | fd 누수 방지                |
+| `kill_on_drop`          | 소유자가 해제할 때 kill      | 프로세스 누수 방지          |
 
 이 결정은 모두 fd 누수, 프로세스 누수, 신호 경쟁을 줄이는 쪽을 향합니다.
 
@@ -282,15 +282,15 @@ Windows의 `process_group`은 `0`만 받습니다(다른 값이면 spawn이 `Uns
 
 플랫폼별 지원 범위는 다음과 같습니다.
 
-| 항목             | linux      | macos | windows         | wasi |
-|------------------|------------|-------|-----------------|------|
-| `Command::spawn` | ✓          | ✓     | ✓               | ✗    |
-| `posix_spawn`    | ✓          | ✓     | (CreateProcess) | ✗    |
-| `pidfd`          | linux 5.3+ (`os::linux`) | ✗ | ✗         | ✗    |
-| `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
-| `process_group`  | ✓          | ✓     | `0`만 (job 객체) | ✗ |
-| `pty`            | ✓          | ✓     | 10 1809+ (의사 콘솔) | ✗ |
-| 신호 핸들러      | ✓          | ✓     | (제한적)        | ✗    |
-| `process::id()`  | ✓          | ✓     | ✓               | panic (wasm32) |
+| 항목             | linux                    | macos | windows              | wasi           |
+| ---------------- | ------------------------ | ----- | -------------------- | -------------- |
+| `Command::spawn` | ✓                        | ✓     | ✓                    | ✗              |
+| `posix_spawn`    | ✓                        | ✓     | (CreateProcess)      | ✗              |
+| `pidfd`          | linux 5.3+ (`os::linux`) | ✗     | ✗                    | ✗              |
+| `kill_on_drop`   | ✓                        | ✓     | ✓                    | ✗              |
+| `process_group`  | ✓                        | ✓     | `0`만 (job 객체)     | ✗              |
+| `pty`            | ✓                        | ✓     | 10 1809+ (의사 콘솔) | ✗              |
+| 신호 핸들러      | ✓                        | ✓     | (제한적)             | ✗              |
+| `process::id()`  | ✓                        | ✓     | ✓                    | panic (wasm32) |
 
 wasm32 타깃에서 ✗로 표시한 항목은 실행 중에 `IoErrorKind::Unsupported`로 실패합니다.

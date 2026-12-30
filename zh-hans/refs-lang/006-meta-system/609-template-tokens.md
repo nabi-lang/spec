@@ -24,37 +24,37 @@ template_token  ::= "@" identifier
 
 ### 记号列表
 
-| 记号                                                     | 值                                                     | 节      |
-|----------------------------------------------------------|--------------------------------------------------------|---------|
-| `@Self`                                                  | 目标类型（`Name<T, ..>`）                              | 6.9.2 |
-| `@Self.name`                                             | 不带类型实参的目标类型名                               | 6.9.2 |
-| `@Self.is_unit` / `.is_tuple` / `.is_named`              | 结构体的形状（布尔值）                                 | 6.9.2 |
-| `@Self.field_count`、`@Self.variant_count`               | 结构体 / 联合体的字段数、`enum` 的变体数（整数字面量） | 6.9.2 |
-| `@if_struct` / `@if_enum` / `@if_union { .. }`           | 仅当目标种类匹配时才生成的主体                         | 6.9.2 |
-| `@for_fields { .. }`                                     | 对每个字段生成的主体                                   | 6.9.3 |
-| `@field`、`@field.name`、`@field.type`                   | 当前字段（访问 / 名字 / 类型）                         | 6.9.3 |
-| `@field.is_pub`、`@field.has_attr(x)`                    | 布尔值                                                 | 6.9.3 |
-| `@field.has_default`、`@field.default`                   | 字段是否带有 `= expr`（布尔值）/ 该表达式              | 6.9.3 |
-| `@field.index`、`@field.binding`                         | 字段的位置（整数字面量）/ 表示其值的局部名字           | 6.9.3 |
-| `@Self.pattern`                                          | 由 `@field.binding` 局部变量构造的结构体               | 6.9.3 |
-| `@for_variants { .. }`                                   | 对每个 `enum` 变体生成的主体                           | 6.9.4 |
-| `@variant.name`、`@variant.pattern`                      | 当前变体（名字 / 匹配模式）                            | 6.9.4 |
-| `@variant.index`                                         | 当前变体的位置（整数字面量）                           | 6.9.4 |
-| `@variant.is_unit` / `.is_tuple` / `.is_named`           | 布尔值                                                 | 6.9.4 |
-| `@for_variant_fields { .. }`                             | 对当前变体的每个字段生成的主体                         | 6.9.4 |
-| `@apply_if(cond) { .. }`                                 | 仅当 `cond` 为真时才生成的主体                         | 6.9.5 |
-| `@accept(kind, ..)`                                      | 限制目标种类（仅用于属性）                             | 6.9.5 |
-| `@where_all(Trait)`                                      | 为每个类型参数生成 `T: Trait`                          | 6.9.5 |
-| `@has_derive_attr(a)`、`@derive_attr(a)`                 | 字段的 derive 属性（布尔值 / 参数）                    | 6.9.6 |
-| `@has_derive_attr(a, k)`、`@derive_attr(a, k)`           | 字段 `#[a(..)]` 的键 `k`（布尔值 / 值）                | 6.9.6 |
-| `@Self.has_derive_key(k)`                                | 类型的 `#[attr(..)]` 中是否列出了键 `k`（布尔值）      | 6.9.6 |
-| `@Self.derive_key(k)`                                    | 该键的值                                               | 6.9.6 |
-| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | 对当前变体自身的 `#[attr(..)]` 的相同操作              | 6.9.6 |
-| `@item`、`@item.name` / `.params` / `.return_type` / `.body` | 所附加的项及其各部分（仅用于属性）                 | 6.9.7 |
-| `@attribute`                                             | 使用处的属性参数（仅用于属性）                         | 6.9.7 |
-| `<name token>.as_str()`                                  | 该名字的字符串字面量                                   | 6.9.3 |
-| `@use_site(path)`                                        | 在使用元块的位置查找的 `path`                          | 6.9.9 |
-| `@concat(a, @Self.name, ..)`                             | 由名字、索引记号和字符串连接而成的一个标识符           | 6.9.8 |
+| 记号                                                         | 值                                                     | 节    |
+| ------------------------------------------------------------ | ------------------------------------------------------ | ----- |
+| `@Self`                                                      | 目标类型（`Name<T, ..>`）                              | 6.9.2 |
+| `@Self.name`                                                 | 不带类型实参的目标类型名                               | 6.9.2 |
+| `@Self.is_unit` / `.is_tuple` / `.is_named`                  | 结构体的形状（布尔值）                                 | 6.9.2 |
+| `@Self.field_count`、`@Self.variant_count`                   | 结构体 / 联合体的字段数、`enum` 的变体数（整数字面量） | 6.9.2 |
+| `@if_struct` / `@if_enum` / `@if_union { .. }`               | 仅当目标种类匹配时才生成的主体                         | 6.9.2 |
+| `@for_fields { .. }`                                         | 对每个字段生成的主体                                   | 6.9.3 |
+| `@field`、`@field.name`、`@field.type`                       | 当前字段（访问 / 名字 / 类型）                         | 6.9.3 |
+| `@field.is_pub`、`@field.has_attr(x)`                        | 布尔值                                                 | 6.9.3 |
+| `@field.has_default`、`@field.default`                       | 字段是否带有 `= expr`（布尔值）/ 该表达式              | 6.9.3 |
+| `@field.index`、`@field.binding`                             | 字段的位置（整数字面量）/ 表示其值的局部名字           | 6.9.3 |
+| `@Self.pattern`                                              | 由 `@field.binding` 局部变量构造的结构体               | 6.9.3 |
+| `@for_variants { .. }`                                       | 对每个 `enum` 变体生成的主体                           | 6.9.4 |
+| `@variant.name`、`@variant.pattern`                          | 当前变体（名字 / 匹配模式）                            | 6.9.4 |
+| `@variant.index`                                             | 当前变体的位置（整数字面量）                           | 6.9.4 |
+| `@variant.is_unit` / `.is_tuple` / `.is_named`               | 布尔值                                                 | 6.9.4 |
+| `@for_variant_fields { .. }`                                 | 对当前变体的每个字段生成的主体                         | 6.9.4 |
+| `@apply_if(cond) { .. }`                                     | 仅当 `cond` 为真时才生成的主体                         | 6.9.5 |
+| `@accept(kind, ..)`                                          | 限制目标种类（仅用于属性）                             | 6.9.5 |
+| `@where_all(Trait)`                                          | 为每个类型参数生成 `T: Trait`                          | 6.9.5 |
+| `@has_derive_attr(a)`、`@derive_attr(a)`                     | 字段的 derive 属性（布尔值 / 参数）                    | 6.9.6 |
+| `@has_derive_attr(a, k)`、`@derive_attr(a, k)`               | 字段 `#[a(..)]` 的键 `k`（布尔值 / 值）                | 6.9.6 |
+| `@Self.has_derive_key(k)`                                    | 类型的 `#[attr(..)]` 中是否列出了键 `k`（布尔值）      | 6.9.6 |
+| `@Self.derive_key(k)`                                        | 该键的值                                               | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`       | 对当前变体自身的 `#[attr(..)]` 的相同操作              | 6.9.6 |
+| `@item`、`@item.name` / `.params` / `.return_type` / `.body` | 所附加的项及其各部分（仅用于属性）                     | 6.9.7 |
+| `@attribute`                                                 | 使用处的属性参数（仅用于属性）                         | 6.9.7 |
+| `<name token>.as_str()`                                      | 该名字的字符串字面量                                   | 6.9.3 |
+| `@use_site(path)`                                            | 在使用元块的位置查找的 `path`                          | 6.9.9 |
+| `@concat(a, @Self.name, ..)`                                 | 由名字、索引记号和字符串连接而成的一个标识符           | 6.9.8 |
 
 不在列表中的 `@name` 是错误。`@where_for_fields` 是保留名，使用它也是错误。
 
@@ -273,14 +273,14 @@ let made: @Self = @Self.pattern;
 
 可用的种类：
 
-| 种类     | 含义                    |
-|----------|-------------------------|
-| `struct` | `struct` 项             |
-| `enum`   | `enum` 项               |
-| `union`  | `union` 项              |
-| `fn`     | 函数或方法              |
-| `impl`   | `impl` 块               |
-| `trait`  | `trait` 项              |
+| 种类     | 含义        |
+| -------- | ----------- |
+| `struct` | `struct` 项 |
+| `enum`   | `enum` 项   |
+| `union`  | `union` 项  |
+| `fn`     | 函数或方法  |
+| `impl`   | `impl` 块   |
+| `trait`  | `trait` 项  |
 
 用逗号或 `|` 分隔多个种类时，匹配其中任意一个即被允许。如果目标不是允许的种类，就在使用处产生编译错误。
 
@@ -445,13 +445,13 @@ fn run() { ... }
 
 上述记号绑定的是定义所附加的类型或项。宏（[6.8.12](608-meta-blocks.md#6812-宏形式)）则通过匹配器绑定调用方的词法单元，并使用以下记号；`@for` 也只用于宏：在 `@attribute` 或 `@derive` 块中使用它是错误（它们用 `@for_fields` / `@for_variants` 重复）。`@concat` 在三种形式中都可以使用。反过来，形状记号（`@apply_if` 及其所检测的 `@Self` / `@field` / `@variant` 记号）在宏中是错误：宏没有可供检测的类型形状。
 
-| 记号                                   | 在匹配器 / 模板中                                              | 节      |
-|----------------------------------------|----------------------------------------------------------------|---------|
-| `@name: <fragment>`                    | 匹配器：捕获一个片段（`expr`、`stmt`、`block`、`ty`、`pat`、`path`、`ident`、`literal`、`item`、`tt`） | 6.9.8 |
-| `@name`                                | 模板：捕获到的片段，或 `@for` 中的当前元素                     | 6.9.8 |
-| `@rep[sep = ",", trailing] { .. }`     | 匹配器：重复的子模式，带可选的分隔符和可选的末尾分隔符         | 6.9.8 |
-| `@for @name { .. }`                    | 模板：对捕获序列的每个元素输出一次主体（多个序列同步迭代）     | 6.9.3 |
-| `@concat(a, @name, ..)`                | 模板：把名字词法单元 / 字符串字面量连接成一个会被编入索引的标识符（也可用于 `@derive` / `@attribute`） | 6.9.8 |
+| 记号                               | 在匹配器 / 模板中                                                                                      | 节    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ | ----- |
+| `@name: <fragment>`                | 匹配器：捕获一个片段（`expr`、`stmt`、`block`、`ty`、`pat`、`path`、`ident`、`literal`、`item`、`tt`） | 6.9.8 |
+| `@name`                            | 模板：捕获到的片段，或 `@for` 中的当前元素                                                             | 6.9.8 |
+| `@rep[sep = ",", trailing] { .. }` | 匹配器：重复的子模式，带可选的分隔符和可选的末尾分隔符                                                 | 6.9.8 |
+| `@for @name { .. }`                | 模板：对捕获序列的每个元素输出一次主体（多个序列同步迭代）                                             | 6.9.3 |
+| `@concat(a, @name, ..)`            | 模板：把名字词法单元 / 字符串字面量连接成一个会被编入索引的标识符（也可用于 `@derive` / `@attribute`） | 6.9.8 |
 
 ### `@name: <fragment>` 片段捕获
 

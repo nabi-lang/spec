@@ -32,23 +32,23 @@ extern "C" {
 
 지원하는 ABI는 다음과 같습니다.
 
-| ABI        | 의미                                                                       |
-|------------|----------------------------------------------------------------------------|
-| `"C"`      | 플랫폼 C ABI. 심볼 이름과 무관하게 항상 같습니다.                          |
-| `"system"` | OS 시스템 콜 ABI. 일부 플랫폼에서 `"C"`와 다릅니다(예: Win32 `stdcall`).   |
-| `"nabi"`    | 런타임(`nabir`)의 ABI. 아래 참고.                                            |
+| ABI        | 의미                                                                                                                                                                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"C"`      | 플랫폼 C ABI. 심볼 이름과 무관하게 항상 같습니다.                                                                                                                                                                                                                                             |
+| `"system"` | OS 시스템 콜 ABI. 일부 플랫폼에서 `"C"`와 다릅니다(예: Win32 `stdcall`).                                                                                                                                                                                                                      |
+| `"nabi"`   | 런타임(`nabir`)의 ABI. 아래 참고.                                                                                                                                                                                                                                                             |
 | `"objc"`   | Objective-C 클래스와 그 메서드. Apple 타깃 전용([stdlib 1.10](../../refs-standard-libraries/100-bare/110-objc.md)). `ffi::objc::import { "AppKit/AppKit.h" }`가 SDK 헤더에서 이 블록을 씁니다([stdlib 1.10.12](../../refs-standard-libraries/100-bare/110-objc.md#11012-헤더-ffiobjcimport)). |
 
 `"system"`과 `"C"`가 일치하는 타깃(32비트 x86 Windows를 뺀 지원하는 모든 타깃)에서는 `"system"`이 `"C"`입니다. 32비트 x86 Windows에서는 stdcall입니다([5.9.10](#5910-extern-fn-정의외부에-노출)).
 
 `extern "nabi"`은 toolchain이 선언하는 런타임 함수의 ABI입니다. 그 선언은 toolchain 패키지의 비공개 항목입니다. 대부분은 `core::rt`에 있고, `bare`는 자기가 쓰는 것을 따로 선언합니다. `extern "nabi"` 블록의 `#[no_safepoint]`는 그 함수가 할당도 블로킹도 하지 않는다고 선언합니다. 그래서 그 호출은 safepoint가 아닙니다. 이 속성은 toolchain 내부용이며, `extern "C"` 블록에 쓰면 에러입니다.
 
-| 값                          | `extern "nabi"`의 전달                    |
-|-----------------------------|------------------------------------------|
-| `str`                       | `(ptr, len)` 두 word                     |
-| `fn` 값                     | `{code, env}` ([8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn-함수-값의-c-abi-형태)) |
-| `extern "C" fn(..)` 매개변수 | env 없는 C 함수 포인터                   |
-| 그 밖                       | 값 그대로(C ABI와 같음)                  |
+| 값                           | `extern "nabi"`의 전달                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `str`                        | `(ptr, len)` 두 word                                                                        |
+| `fn` 값                      | `{code, env}` ([8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn-함수-값의-c-abi-형태)) |
+| `extern "C" fn(..)` 매개변수 | env 없는 C 함수 포인터                                                                      |
+| 그 밖                        | 값 그대로(C ABI와 같음)                                                                     |
 
 > [!NOTE]
 > `"Rust"` 같은 다른 언어의 ABI는 대개 안정적이지 않으므로 `extern`의 대상이 아닙니다. 다른 언어와는 양쪽이 합의한 안정적인 ABI(보통 `"C"`)로만 연동할 수 있습니다.
@@ -124,19 +124,19 @@ let home = match unsafe { getenv("HOME") } {
 
 `extern "C"`와 `extern "system"` 블록, `extern "C" fn` 정의의 매개변수, 결과, `static`에 그 밖의 타입이 있으면 에러입니다. 검사는 해석이 끝난 타입에서 하므로 별칭(`type S = str;`), 제네릭 인스턴스, 필드, 배열 원소도 꿰뚫어 봅니다. 에러마다 대신 쓸 것을 알려 줍니다.
 
-| 타입 | 이유 | 대신 쓸 것 |
-|------|------|-----------|
+| 타입                                                          | 이유                                                | 대신 쓸 것                                                                                                                          |
+| ------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | GC 타입(`List`, `Dict`, 클로저, `any`, 이런 것을 담은 struct) | C가 쥐고 있는 동안 수집기가 옮기거나 해제할 수 있음 | 기본 타입, `CPtr<T>`와 길이, 또는 그런 것으로 된 struct. `List<T>`는 `gc::pin`으로 고정하고 `p.as_data_ptr()`와 `xs.len()`으로 넘김 |
-| 결과의 `str`, `extern "C" fn` 정의의 `str` | 바이트가 C의 것임(위), C는 `char*`를 넘김 | `ConstPtr<c_char> \| none`, `CStr::from_ptr`로 복사 |
-| `char` | C에는 4바이트 문자가 없음 | `u32`와 `char::from_u32` |
-| 튜플 | C에는 튜플이 없음 | `struct` |
-| 일반 enum | 레이아웃이 컴파일러의 것임 | `#[repr(i32)]`, 또는 프로그램이 매치하는 `i32` |
-| 데이터가 있는 enum | C에는 태그 붙은 enum이 없음 | 태그와 `union`으로 된 struct |
-| 배열 매개변수나 결과 | C는 배열을 포인터로 넘김 | `ConstPtr<T>`(`addr_of(xs)`), 또는 struct에 담은 배열 |
-| 그 밖의 합 타입(`i32 \| none`) | null 포인터만 C 형태가 있음 | `ConstPtr<T> \| none`, 또는 값과 플래그 |
-| 선언의 매개변수가 아닌 자리의 nabi `fn` 값 | 함수와 캡처로 이루어짐 | 이름 붙은 `extern "C" fn`으로 만든 `extern "C" fn(..)` |
-| `Mask<T, N>` | C 타입이 없음 | 정수 `Simd`(`mask.select(Simd::splat(1), Simd::splat(0))`) |
-| `Simd`를 담고 값으로 넘기는 struct | 집합체 안의 C 벡터는 넘기지 않음 | struct를 가리키는 포인터 |
+| 결과의 `str`, `extern "C" fn` 정의의 `str`                    | 바이트가 C의 것임(위), C는 `char*`를 넘김           | `ConstPtr<c_char> \| none`, `CStr::from_ptr`로 복사                                                                                 |
+| `char`                                                        | C에는 4바이트 문자가 없음                           | `u32`와 `char::from_u32`                                                                                                            |
+| 튜플                                                          | C에는 튜플이 없음                                   | `struct`                                                                                                                            |
+| 일반 enum                                                     | 레이아웃이 컴파일러의 것임                          | `#[repr(i32)]`, 또는 프로그램이 매치하는 `i32`                                                                                      |
+| 데이터가 있는 enum                                            | C에는 태그 붙은 enum이 없음                         | 태그와 `union`으로 된 struct                                                                                                        |
+| 배열 매개변수나 결과                                          | C는 배열을 포인터로 넘김                            | `ConstPtr<T>`(`addr_of(xs)`), 또는 struct에 담은 배열                                                                               |
+| 그 밖의 합 타입(`i32 \| none`)                                | null 포인터만 C 형태가 있음                         | `ConstPtr<T> \| none`, 또는 값과 플래그                                                                                             |
+| 선언의 매개변수가 아닌 자리의 nabi `fn` 값                    | 함수와 캡처로 이루어짐                              | 이름 붙은 `extern "C" fn`으로 만든 `extern "C" fn(..)`                                                                              |
+| `Mask<T, N>`                                                  | C 타입이 없음                                       | 정수 `Simd`(`mask.select(Simd::splat(1), Simd::splat(0))`)                                                                          |
+| `Simd`를 담고 값으로 넘기는 struct                            | 집합체 안의 C 벡터는 넘기지 않음                    | struct를 가리키는 포인터                                                                                                            |
 
 메시지는 매개변수와 타입을 밝힙니다: `` parameter `xs` of extern function `f` has type `List<i64>`, which C cannot hold: the collector may move or free it ``. `List<T>`이면 help가 쓸 호출을 그대로 보여 줍니다: `` help: C takes a list as a pointer and a length: declare `ptr: ConstPtr<i64>, len: usize`, and pass `p.as_data_ptr()` and `xs.len()` from `let p = gc::pin(xs);` (`bare::gc`) ``. 타깃의 C에 `_Float16`, `__bf16`, 또는 그 크기의 벡터가 없으면 그 타깃의 코드 생성 단계에서 같은 꼴의 도움말과 함께 에러가 납니다. 컴파일러가 볼 수 없는 것은 검사하지 못합니다. C 쪽이 같은 함수를 같은 타입으로 선언하는지는 프로그램이 보장해야 합니다. 타입별 호출 규약은 [호출 규약](../008-abi/806-calling-convention.md)에서 정의합니다.
 
@@ -305,12 +305,12 @@ panic과 함수 사이의 프레임은 건너뜁니다. 그 프레임의 `Drop`�
 
 잘못 쓰면 모두 쓸 것을 알려 주는 에러입니다.
 
-| 경우 | 메시지 |
-|------|--------|
+| 경우                        | 메시지                                                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 숫자, `bool`, `0`이 아닌 값 | `` `#[on_panic]` on `count`: only a number, a `bool` or `0` (a null pointer) can be returned; write `#[on_panic(return = -1)]` with a value of the result type `` |
-| 결과 없는 함수에 값 | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone `` |
-| 결과 있는 함수에 값 없음 | `` `#[on_panic]` on `half`: a function with a result needs the value it returns `` |
-| `extern "C"`가 아닌 함수 | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` `` |
+| 결과 없는 함수에 값         | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone ``                                                                                |
+| 결과 있는 함수에 값 없음    | `` `#[on_panic]` on `half`: a function with a result needs the value it returns ``                                                                                |
+| `extern "C"`가 아닌 함수    | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` ``                                                            |
 
 외부 함수 호출과 외부 노출, 두 메커니즘이 함께 FFI의 양방향을 이룹니다.
 

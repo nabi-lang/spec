@@ -27,12 +27,12 @@ oct_digit   ::= [0-7]
 
 The supported radixes and their notation are as follows.
 
-| Radix       | Prefix         | Allowed digits            | Example        |
-|-------------|----------------|---------------------------|----------------|
-| Decimal     | none           | `0`-`9`                   | `42`, `1024`   |
-| Hexadecimal | `0x` or `0X`   | `0`-`9`, `a`-`f`, `A`-`F` | `0xFF`, `0X1a` |
-| Binary      | `0b` or `0B`   | `0`, `1`                  | `0b1010`       |
-| Octal       | `0o` or `0O`   | `0`-`7`                   | `0o755`        |
+| Radix       | Prefix       | Allowed digits            | Example        |
+| ----------- | ------------ | ------------------------- | -------------- |
+| Decimal     | none         | `0`-`9`                   | `42`, `1024`   |
+| Hexadecimal | `0x` or `0X` | `0`-`9`, `a`-`f`, `A`-`F` | `0xFF`, `0X1a` |
+| Binary      | `0b` or `0B` | `0`, `1`                  | `0b1010`       |
+| Octal       | `0o` or `0O` | `0`-`7`                   | `0o755`        |
 
 Non-decimal radixes are used only for integer literals; floating-point literals allow decimal notation only.
 
@@ -73,14 +73,14 @@ The exponent part (`exponent`) consists of `e` or `E`, an optional sign (`+` or 
 
 The form `digit+ '.'` (`1.`) is tokenized as floating-point only when no identifier starts after the point. The cases are as follows.
 
-| Input                                       | Tokenization                                            |
-|---------------------------------------------|---------------------------------------------------------|
-| `1.5`                                       | One floating-point token `1.5`                          |
-| `1.` (followed by end/whitespace/punctuation) | One floating-point token `1.`                         |
-| `1.foo`                                     | Three tokens: integer `1`, `.`, identifier `foo`        |
-| `1 .foo`                                    | Same (whitespace does not affect the token split)       |
-| `1..2`                                      | Three tokens: integer `1`, `..`, integer `2` (`..` is the longer match) |
-| `1.+2`                                      | Three tokens: floating-point `1.`, `+`, integer `2`     |
+| Input                                         | Tokenization                                                            |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| `1.5`                                         | One floating-point token `1.5`                                          |
+| `1.` (followed by end/whitespace/punctuation) | One floating-point token `1.`                                           |
+| `1.foo`                                       | Three tokens: integer `1`, `.`, identifier `foo`                        |
+| `1 .foo`                                      | Same (whitespace does not affect the token split)                       |
+| `1..2`                                        | Three tokens: integer `1`, `..`, integer `2` (`..` is the longer match) |
+| `1.+2`                                        | Three tokens: floating-point `1.`, `+`, integer `2`                     |
 
 In one line: if, in the middle of a number, the first character after `.` is `XID_Start` or another `.`, that `.` is not part of a floating-point literal; otherwise (punctuation, operator character, end of input) it is absorbed into the floating-point literal.
 
@@ -192,17 +192,17 @@ let m: u8 = 2 * 200;     // ERROR: 400 is out of u8 range
 
 The following inputs are errors immediately at the lexical stage.
 
-| Input   | Reason for rejection             |
-|---------|----------------------------------|
-| `0x`    | No digits after hex prefix       |
-| `0b`    | No digits after binary prefix    |
-| `0o`    | No digits after octal prefix     |
-| `1__0`  | Consecutive `_`                  |
-| `1_`    | Ends with `_`                    |
+| Input   | Reason for rejection               |
+| ------- | ---------------------------------- |
+| `0x`    | No digits after hex prefix         |
+| `0b`    | No digits after binary prefix      |
+| `0o`    | No digits after octal prefix       |
+| `1__0`  | Consecutive `_`                    |
+| `1_`    | Ends with `_`                      |
 | `0x_FF` | `_` immediately after radix prefix |
-| `1e`    | No digits in exponent            |
-| `0b12`  | Digit `2` outside base 2         |
-| `0o8`   | Digit `8` outside base 8         |
+| `1e`    | No digits in exponent              |
+| `0b12`  | Digit `2` outside base 2           |
+| `0o8`   | Digit `8` outside base 8           |
 
 Each error points at the characters at fault (the stray digit, the extra `_`, the bare `e`) and says what to write.
 

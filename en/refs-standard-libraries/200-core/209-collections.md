@@ -4,15 +4,15 @@ The `core::collections` module provides general-purpose containers. Every collec
 
 This chapter defines the authoritative signatures of the following collections, with `Deque<T>` and `BinaryHeap<T>`.
 
-| Collection          | Literal syntax             | Meaning                         |
-|---------------------|----------------------------|---------------------------------|
-| `List<T>`           | `[1, 2, 3]`                | Dynamic array (insertion order) |
-| `Dict<K, V, S>`     | `{"a": 1, "b": 2}`         | Hash map (insertion order) |
-| `Set<T, S>`         | `{1, 2, 3}`                | Hash set (insertion order)      |
-| `Tuple<...>`        | `(1, "a", true)`           | Fixed-size heterogeneous        |
-| `Slice<T>`          | `xs[1:3]`                  | Zero-copy view of a container   |
-| `SliceMut<T>`       | `xs[1:3]` where a `SliceMut` is expected | Writable view of a list |
-| `FrozenList<T>`, `FrozenDict<K, V, S>`, `FrozenSet<T, S>` | `xs.freeze()` | Read-only, shared between threads |
+| Collection                                                | Literal syntax                           | Meaning                           |
+| --------------------------------------------------------- | ---------------------------------------- | --------------------------------- |
+| `List<T>`                                                 | `[1, 2, 3]`                              | Dynamic array (insertion order)   |
+| `Dict<K, V, S>`                                           | `{"a": 1, "b": 2}`                       | Hash map (insertion order)        |
+| `Set<T, S>`                                               | `{1, 2, 3}`                              | Hash set (insertion order)        |
+| `Tuple<...>`                                              | `(1, "a", true)`                         | Fixed-size heterogeneous          |
+| `Slice<T>`                                                | `xs[1:3]`                                | Zero-copy view of a container     |
+| `SliceMut<T>`                                             | `xs[1:3]` where a `SliceMut` is expected | Writable view of a list           |
+| `FrozenList<T>`, `FrozenDict<K, V, S>`, `FrozenSet<T, S>` | `xs.freeze()`                            | Read-only, shared between threads |
 
 ## 2.9.1. Literal syntax - `#[literal(query)]` binding
 
@@ -230,22 +230,22 @@ let (a, b) = zs.split_at(1);                 //→ views of [1] and [2, 4]
 
 ### Trait implementations
 
-| Trait                 | Condition           | Meaning                         |
-|-----------------------|---------------------|---------------------------------|
-| `IntoIterator`        | Always              | `for x in xs`                   |
-| `FromIterator<T>`     | Always              | `(0..5).collect::<List<i32>>()` |
-| `Index<usize>`        | Always              | `xs[i]`                         |
-| `IndexSet<usize, T>`  | Always              | `xs[i] = v`                    |
-| `AddAssign<T>`        | Always              | `xs += x` pushes `x`            |
-| `AddAssign<List<T>>`  | Always              | `xs += ys` appends every element of `ys` |
-| `Sliceable<Range<usize>>` | Always          | `xs[1:3]`                       |
-| `Display`             | **No**              | **Manual output recommended**   |
-| `Debug`               | `T: Debug`          | `f"{xs:?}"` → `[1, 2, 3]`       |
-| `Default`             | Always              | `List::new()`                   |
-| `Clone`               | `T: Clone`          | Deep copy                       |
-| `PartialEq`           | `T: PartialEq`      | element-wise                    |
-| `PartialOrd`          | `T: PartialOrd`     | lexicographic; a prefix sorts first |
-| `Eq`/`Ord`/`Hash`     | When T has the same trait | lexicographic             |
+| Trait                     | Condition                 | Meaning                                  |
+| ------------------------- | ------------------------- | ---------------------------------------- |
+| `IntoIterator`            | Always                    | `for x in xs`                            |
+| `FromIterator<T>`         | Always                    | `(0..5).collect::<List<i32>>()`          |
+| `Index<usize>`            | Always                    | `xs[i]`                                  |
+| `IndexSet<usize, T>`      | Always                    | `xs[i] = v`                              |
+| `AddAssign<T>`            | Always                    | `xs += x` pushes `x`                     |
+| `AddAssign<List<T>>`      | Always                    | `xs += ys` appends every element of `ys` |
+| `Sliceable<Range<usize>>` | Always                    | `xs[1:3]`                                |
+| `Display`                 | **No**                    | **Manual output recommended**            |
+| `Debug`                   | `T: Debug`                | `f"{xs:?}"` → `[1, 2, 3]`                |
+| `Default`                 | Always                    | `List::new()`                            |
+| `Clone`                   | `T: Clone`                | Deep copy                                |
+| `PartialEq`               | `T: PartialEq`            | element-wise                             |
+| `PartialOrd`              | `T: PartialOrd`           | lexicographic; a prefix sorts first      |
+| `Eq`/`Ord`/`Hash`         | When T has the same trait | lexicographic                            |
 
 ### Comparison / hashing / Debug - common rules
 
@@ -585,17 +585,17 @@ let (n, s, b) = t;
 
 ### Trait implementations
 
-| Trait        | Condition                     |
-|--------------|-------------------------------|
-| `Clone`      | Every component `Clone`       |
-| `Copy`       | Every component `Copy`        |
-| `Default`    | Every component `Default`     |
-| `Debug`      | Every component `Debug`       |
-| `PartialEq`  | Every component `PartialEq`   |
-| `Eq`         | Every component `Eq`          |
-| `PartialOrd` | Every component `PartialOrd`  |
-| `Ord`        | Every component `Ord`         |
-| `Hash`       | Every component `Hash`        |
+| Trait        | Condition                    |
+| ------------ | ---------------------------- |
+| `Clone`      | Every component `Clone`      |
+| `Copy`       | Every component `Copy`       |
+| `Default`    | Every component `Default`    |
+| `Debug`      | Every component `Debug`      |
+| `PartialEq`  | Every component `PartialEq`  |
+| `Eq`         | Every component `Eq`         |
+| `PartialOrd` | Every component `PartialOrd` |
+| `Ord`        | Every component `Ord`        |
+| `Hash`       | Every component `Hash`       |
 
 The traits in the table are provided by `core::tuple` for tuples of 1 to 12 elements ([2.29](229-tuple.md)). `PartialOrd` / `Ord` are lexicographic (from the first element; the first differing element decides), so `<` / `<=` / `>` / `>=` can be used on tuples directly (`(1, "b") < (1, "c")`).
 
@@ -623,11 +623,11 @@ struct Slice<T> {
 
 It is the result of expressions such as `xs[1:3]` / `xs[::2]` / `xs[1:]` ([2.3.4 `Sliceable`](203-ops.md#234-indexing-traits)). A view does not copy elements; it points into the original's GC buffer, and that buffer stays alive while the view is alive.
 
-| Source     | What the view sees                                                              |
-|------------|---------------------------------------------------------------------------------|
+| Source     | What the view sees                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
 | `List<T>`  | The list's current buffer. Element writes are visible; changes after the list grows and moves its buffer are not |
-| `Slice<T>` | The same buffer (a view of a view)                                              |
-| `[T; N]`   | A copy of the array (arrays are values)                                         |
+| `Slice<T>` | The same buffer (a view of a view)                                                                               |
+| `[T; N]`   | A copy of the array (arrays are values)                                                                          |
 
 ### Core methods
 
@@ -736,11 +736,11 @@ struct SliceMut<T> {
 
 `SliceMut<T>` is a contiguous view that writes the list it views, like Rust's `&mut [T]`. A function that fills or reorders part of a list takes one (`fn zero(buf: SliceMut<u8>)`). It is made where a `SliceMut<T>` is expected (an argument, an annotated `let`, a return value) and by `split_at_mut` and `chunks_mut`. It is in the prelude.
 
-| Written there                   | The view                                                                 |
-|---------------------------------|--------------------------------------------------------------------------|
-| `xs` (a `List<T>`)              | The whole list ([refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-context-based-automatic-conversion)) |
+| Written there                   | The view                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `xs` (a `List<T>`)              | The whole list ([refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-context-based-automatic-conversion))                                  |
 | `xs[a:b]`, `xs[a..b]`, `xs[..]` | That range of the list, the bounds clamped as for `Slice` ([refs-lang 3.6.2](../../refs-lang/003-expressions/306-indexing-and-slicing.md#362-slicing-arrstartend)) |
-| `s[a:b]` (a `SliceMut<T>`)      | A writable view of the view                                              |
+| `s[a:b]` (a `SliceMut<T>`)      | A writable view of the view                                                                                                                                        |
 
 Anywhere else `xs[a:b]` is still a read-only `Slice<T>`. A stepped range (`xs[a:b:k]`) is never a `SliceMut`: it is not contiguous.
 
@@ -888,19 +888,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 The traits of [2.3 ops](203-ops.md) define the meaning of `[]`, `[i] = v` and `[a:b]` on containers.
 
-| Container    | `Index<I>`                     | `IndexSet<I, V>`          | `Sliceable<R>`                          |
-|--------------|--------------------------------|---------------------------|-----------------------------------------|
-| `List<T>`    | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `Dict<K, V>` | `Index<K>` → V                 | `IndexSet<K, V>` | **none**                                |
-| `Set<T>`     | **none**                       | **none**                  | **none**                                |
-| `Tuple<...>` | **compiler-direct** (`.0`/.1)  | **compiler-direct**       | **none**                                |
-| `[T; N]`     | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>` (copy) |
-| `Slice<T>`   | `Index<usize>` → T             | **none** (read-only view) | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `SliceMut<T>` | `Index<usize>` → T            | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `SliceMut<T>` |
-| `FrozenList<T>` | `Index<usize>` → T          | **none** (read-only)      | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `FrozenDict<K, V>` | `Index<K>` → V           | **none** (read-only)      | **none**                                |
-| `str`        | **none** (direct byte access rejected) | **none**          | `Sliceable<Range<usize>>` → `str` (copy, UTF-8 boundary check) |
-| `Array<T, N>` | axis tuples (2.9.14) → `T` or a view | axis tuples, `V` = `T` or a view-shaped `Array` | through `Index<SliceArg>` (refs-lang 3.6.3) |
+| Container          | `Index<I>`                             | `IndexSet<I, V>`                                | `Sliceable<R>`                                                 |
+| ------------------ | -------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------- |
+| `List<T>`          | `Index<usize>` → T                     | `IndexSet<usize, T>`                            | `Sliceable<Range<usize>>` → `Slice<T>`                         |
+| `Dict<K, V>`       | `Index<K>` → V                         | `IndexSet<K, V>`                                | **none**                                                       |
+| `Set<T>`           | **none**                               | **none**                                        | **none**                                                       |
+| `Tuple<...>`       | **compiler-direct** (`.0`/.1)          | **compiler-direct**                             | **none**                                                       |
+| `[T; N]`           | `Index<usize>` → T                     | `IndexSet<usize, T>`                            | `Sliceable<Range<usize>>` → `Slice<T>` (copy)                  |
+| `Slice<T>`         | `Index<usize>` → T                     | **none** (read-only view)                       | `Sliceable<Range<usize>>` → `Slice<T>`                         |
+| `SliceMut<T>`      | `Index<usize>` → T                     | `IndexSet<usize, T>`                            | `Sliceable<Range<usize>>` → `SliceMut<T>`                      |
+| `FrozenList<T>`    | `Index<usize>` → T                     | **none** (read-only)                            | `Sliceable<Range<usize>>` → `Slice<T>`                         |
+| `FrozenDict<K, V>` | `Index<K>` → V                         | **none** (read-only)                            | **none**                                                       |
+| `str`              | **none** (direct byte access rejected) | **none**                                        | `Sliceable<Range<usize>>` → `str` (copy, UTF-8 boundary check) |
+| `Array<T, N>`      | axis tuples (2.9.14) → `T` or a view   | axis tuples, `V` = `T` or a view-shaped `Array` | through `Index<SliceArg>` (refs-lang 3.6.3)                    |
 
 `s[10]` on a `str` is deliberately not provided, for the safety of UTF-8 multibyte characters. Use `s.chars()` for character-wise access and `s[10..15]` for extraction (as a slice, multibyte boundaries are validated).
 
@@ -908,19 +908,19 @@ The traits of [2.3 ops](203-ops.md) define the meaning of `[]`, `[i] = v` and `[
 
 Every container implements `IntoIterator`.
 
-| Container           | `Item`              | Order                             |
-|---------------------|---------------------|-----------------------------------|
-| `List<T>`           | `T`                 | first → last                      |
-| `Dict<K, V>`        | `(K, V)`            | insertion order                   |
-| `Set<T>`            | `T`                 | insertion order                   |
-| `Deque<T>`          | `T`                 | front → back                      |
-| `BinaryHeap<T>`     | `T`                 | **unordered** (not pop order)     |
-| `Tuple<T...>`       | **not implemented** | (heterogeneous, no Iterator meaning)  |
-| `Slice<T>`          | `T`                 | view order (stride applied)       |
-| `SliceMut<T>`       | `T`                 | view order                        |
-| `FrozenList<T>`     | `T`                 | first → last                      |
-| `FrozenDict<K, V>`  | `(K, V)`            | insertion order                   |
-| `FrozenSet<T>`      | `T`                 | insertion order                   |
+| Container          | `Item`              | Order                                |
+| ------------------ | ------------------- | ------------------------------------ |
+| `List<T>`          | `T`                 | first → last                         |
+| `Dict<K, V>`       | `(K, V)`            | insertion order                      |
+| `Set<T>`           | `T`                 | insertion order                      |
+| `Deque<T>`         | `T`                 | front → back                         |
+| `BinaryHeap<T>`    | `T`                 | **unordered** (not pop order)        |
+| `Tuple<T...>`      | **not implemented** | (heterogeneous, no Iterator meaning) |
+| `Slice<T>`         | `T`                 | view order (stride applied)          |
+| `SliceMut<T>`      | `T`                 | view order                           |
+| `FrozenList<T>`    | `T`                 | first → last                         |
+| `FrozenDict<K, V>` | `(K, V)`            | insertion order                      |
+| `FrozenSet<T>`     | `T`                 | insertion order                      |
 
 `FromIterator<T>` determines which container `collect::<C>()` builds.
 
@@ -932,33 +932,33 @@ let d: Dict<str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
 
 ## 2.9.10. Module mapping
 
-| Container     | Module                                   | Internal structure                  |
-|---------------|------------------------------------------|-------------------------------------|
-| `List<T>`     | `core::collections::list`            | inspired by Rust `Vec`              |
-| `Dict<K, V, S>` | `core::collections::dict`          | compact entries + linear probing    |
-| `Set<T, S>`   | `core::collections::set`             | on top of `Dict<T, bool, S>`        |
-| `Deque<T>`    | `core::collections::deque`           | ring buffer                         |
-| `BinaryHeap<T>` | `core::collections::heap`          | implicit binary tree on a `List`    |
-| `SortedDict<K, V>` / `SortedSet<T>` | `core::collections::sorted` | B-tree, nodes in flat lists |
-| `Tuple`       | **compiler built-in** + `core::tuple` impls | compiler-built, no literal handler |
-| `Slice<T>`    | `core::collections::slice`           | struct ptr + len + stride           |
-| `SliceMut<T>` | `core::collections::slice`           | buffer + start + len, list + version |
-| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen` | the storage of the collection frozen |
+| Container                                                   | Module                                      | Internal structure                   |
+| ----------------------------------------------------------- | ------------------------------------------- | ------------------------------------ |
+| `List<T>`                                                   | `core::collections::list`                   | inspired by Rust `Vec`               |
+| `Dict<K, V, S>`                                             | `core::collections::dict`                   | compact entries + linear probing     |
+| `Set<T, S>`                                                 | `core::collections::set`                    | on top of `Dict<T, bool, S>`         |
+| `Deque<T>`                                                  | `core::collections::deque`                  | ring buffer                          |
+| `BinaryHeap<T>`                                             | `core::collections::heap`                   | implicit binary tree on a `List`     |
+| `SortedDict<K, V>` / `SortedSet<T>`                         | `core::collections::sorted`                 | B-tree, nodes in flat lists          |
+| `Tuple`                                                     | **compiler built-in** + `core::tuple` impls | compiler-built, no literal handler   |
+| `Slice<T>`                                                  | `core::collections::slice`                  | struct ptr + len + stride            |
+| `SliceMut<T>`                                               | `core::collections::slice`                  | buffer + start + len, list + version |
+| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen`                 | the storage of the collection frozen |
 
 ## 2.9.11. Comparison with other languages
 
-| Aspect          | Rust                 | Python                     | Nabi                                    |
-|-----------------|----------------------|----------------------------|----------------------------------------|
-| Dynamic array   | `Vec<T>`             | `list`                     | `List<T>`                              |
-| Hash map        | `HashMap<K, V>`      | `dict` (insertion-ordered) | `Dict<K, V>` (insertion-ordered)       |
-| Hash set        | `HashSet<T>`         | `set`                      | `Set<T>` (insertion-ordered)           |
-| Fixed hetero    | `(T1, T2)` tuple     | `tuple`                    | `Tuple<T1, T2>`                        |
-| View            | `&[T]` / `&str`      | **slice object**           | `Slice<T>`                             |
-| Writable view   | `&mut [T]`           | **none** (slice assignment) | `SliceMut<T>`                         |
-| Read-only, shared between threads | `Arc<[T]>`, `&'static` | `tuple`, `frozenset` | `FrozenList<T>`, `FrozenDict<K, V>`, `FrozenSet<T>` (`freeze`) |
-| Literals        | `vec![...]` (macro)  | `[...]` `{...}` `(...)`    | `[...]` `{...}` `(...)` (`#[literal]`) |
-| Insertion-ordered map | `IndexMap` (crate) | **default dict**       | **default `Dict`**                     |
-| Sorted map / set | `BTreeMap` / `BTreeSet` | none (`sortedcontainers` package) | `SortedDict` / `SortedSet`, separate types; `Dict` is not one |
+| Aspect                            | Rust                    | Python                            | Nabi                                                           |
+| --------------------------------- | ----------------------- | --------------------------------- | -------------------------------------------------------------- |
+| Dynamic array                     | `Vec<T>`                | `list`                            | `List<T>`                                                      |
+| Hash map                          | `HashMap<K, V>`         | `dict` (insertion-ordered)        | `Dict<K, V>` (insertion-ordered)                               |
+| Hash set                          | `HashSet<T>`            | `set`                             | `Set<T>` (insertion-ordered)                                   |
+| Fixed hetero                      | `(T1, T2)` tuple        | `tuple`                           | `Tuple<T1, T2>`                                                |
+| View                              | `&[T]` / `&str`         | **slice object**                  | `Slice<T>`                                                     |
+| Writable view                     | `&mut [T]`              | **none** (slice assignment)       | `SliceMut<T>`                                                  |
+| Read-only, shared between threads | `Arc<[T]>`, `&'static`  | `tuple`, `frozenset`              | `FrozenList<T>`, `FrozenDict<K, V>`, `FrozenSet<T>` (`freeze`) |
+| Literals                          | `vec![...]` (macro)     | `[...]` `{...}` `(...)`           | `[...]` `{...}` `(...)` (`#[literal]`)                         |
+| Insertion-ordered map             | `IndexMap` (crate)      | **default dict**                  | **default `Dict`**                                             |
+| Sorted map / set                  | `BTreeMap` / `BTreeSet` | none (`sortedcontainers` package) | `SortedDict` / `SortedSet`, separate types; `Dict` is not one  |
 
 Nabi differs most in these ways. First, `List`, `Dict`, `Set`, `Tuple` and `Slice` have first-class literal syntax, so no macro such as `vec![]` is used. Second, `Dict` / `Set` iterate in insertion order, as Python 3.7+ `dict` does, so no separate insertion-ordered type is needed. Insertion order is not key order, though: range queries, floor / ceiling lookups and iteration in key order need a sorted map, which `Dict` is not; that is the separate `SortedDict` / `SortedSet` ([2.9.5c](#295c-sorteddictk-v--sortedsett---sorted-map-and-set)). Third, `Slice<T>` is a view with a stride, so even an expression like `xs[::2]` is zero-copy.
 
@@ -1030,14 +1030,14 @@ let e: Array<f64, 2> = [[]];               // shape [1, 0]
 
 **Construction.**
 
-| Item | Meaning |
-|------|---------|
-| `Array::full(shape, v)` | every element `v` |
-| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One` |
-| `Array::from_fn(shape, f)` | element at index `idx` is `f(idx)`, `idx: [usize; N]` |
-| `Array::from_list(xs, shape)` | the list's elements in row-major order (a copy); panics unless the counts agree |
-| `Array::view_list(xs, shape)` | the same, sharing the list's buffer with no copy: a write through either shows in the other while the list keeps that buffer (a push past its capacity moves the list to a new one, as with `xs[a:b]`) |
-| `From<List<T>> for Array<T, 1>` | `Array::from(xs)` |
+| Item                                         | Meaning                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Array::full(shape, v)`                      | every element `v`                                                                                                                                                                                      |
+| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One`                                                                                                                                                                                   |
+| `Array::from_fn(shape, f)`                   | element at index `idx` is `f(idx)`, `idx: [usize; N]`                                                                                                                                                  |
+| `Array::from_list(xs, shape)`                | the list's elements in row-major order (a copy); panics unless the counts agree                                                                                                                        |
+| `Array::view_list(xs, shape)`                | the same, sharing the list's buffer with no copy: a write through either shows in the other while the list keeps that buffer (a push past its capacity moves the list to a new one, as with `xs[a:b]`) |
+| `From<List<T>> for Array<T, 1>`              | `Array::from(xs)`                                                                                                                                                                                      |
 
 **Shape and views.** `shape() -> [usize; N]`, `strides() -> [isize; N]` (in elements), `ndim()`, `len()` (the element count), `is_empty()`, `is_contiguous()`. The following return views of the same elements, with no copy: `t()` (axes reversed), `permute(axes)`, `broadcast_to(shape)` (a length-1 axis repeats with stride 0), `reshape(shape)` (a view when contiguous, else of a contiguous copy; panics unless the counts agree), and every basic index (below). `copy()` makes a contiguous array with its own buffer; `clone()` also clones the elements.
 
@@ -1053,35 +1053,35 @@ m[0, :] = row;   // an array stretches to the view's shape
 m[m .< 0.0] = 0.0;
 ```
 
-| Method | Meaning |
-|--------|---------|
-| `get(idx: [usize; N]) -> T \| none` | the element, `none` past an axis |
-| `at(idx)` / `set(idx, v)` | the element; past an axis panics |
-| `fill(v)` | every element (of a view too) |
-| `assign(src)` | copy `src` in, stretched to this shape |
-| `masked(mask)`, `fill_masked(mask, v)`, `assign_masked(mask, vals)` | what `a[mask]` and `a[mask] = v` call |
-| `iter()`, `IntoIterator` | the elements in row-major order |
-| `to_list()`, `map(f)`, `cast::<U>()` | a list in row-major order; a new array of `f(x)`; each element converted without loss (`U: From<T>`, NumPy's `astype`; a lossy one is a `map` with `as`) |
-| `as_list() -> List<T> \| none` | the elements as a list sharing this array's buffer, no copy, when they are contiguous from its start (a fresh array, a `view_list` one); `none` otherwise (`to_list()` copies). The list's first push moves it to a buffer of its own |
-| `unsafe fn as_ptr() -> ConstPtr<T>` | the first element; stable while reachable from 8 KiB on (pin a smaller one: `Array` is `Pinnable`, [stdlib 1.6](../100-bare/106-gc-pin.md)) |
+| Method                                                              | Meaning                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get(idx: [usize; N]) -> T \| none`                                 | the element, `none` past an axis                                                                                                                                                                                                      |
+| `at(idx)` / `set(idx, v)`                                           | the element; past an axis panics                                                                                                                                                                                                      |
+| `fill(v)`                                                           | every element (of a view too)                                                                                                                                                                                                         |
+| `assign(src)`                                                       | copy `src` in, stretched to this shape                                                                                                                                                                                                |
+| `masked(mask)`, `fill_masked(mask, v)`, `assign_masked(mask, vals)` | what `a[mask]` and `a[mask] = v` call                                                                                                                                                                                                 |
+| `iter()`, `IntoIterator`                                            | the elements in row-major order                                                                                                                                                                                                       |
+| `to_list()`, `map(f)`, `cast::<U>()`                                | a list in row-major order; a new array of `f(x)`; each element converted without loss (`U: From<T>`, NumPy's `astype`; a lossy one is a `map` with `as`)                                                                              |
+| `as_list() -> List<T> \| none`                                      | the elements as a list sharing this array's buffer, no copy, when they are contiguous from its start (a fresh array, a `view_list` one); `none` otherwise (`to_list()` copies). The list's first push moves it to a buffer of its own |
+| `unsafe fn as_ptr() -> ConstPtr<T>`                                 | the first element; stable while reachable from 8 KiB on (pin a smaller one: `Array` is `Pinnable`, [stdlib 1.6](../100-bare/106-gc-pin.md))                                                                                           |
 
 **Reductions.** Each reduction has a whole-array form, over the elements in row-major order, and an `_along(axis)` form that reduces each lane along `axis` and drops that axis: `m.sum_along(0)` of a `[2, 3]` matrix is the `[3]` vector of column sums (NumPy's `m.sum(axis=0)`). An axis past the rank panics (`sum_along: axis 2 is past the last axis of a rank-2 array; pass an axis in 0..2`). Views (transposed, stepped, reversed) reduce as their elements read.
 
-| Method | Bound | Whole array | Meaning |
-|--------|-------|-------------|---------|
-| `sum()`, `sum_along(k)` | `T: Add + Zero` | `T` (`0` when empty) | pairwise: runs of 128 summed with eight accumulators, halves added, so a float sum's error grows with `log2 n` |
-| `prod()`, `prod_along(k)` | `T: Mul + One` | `T` (`1` when empty) | in order |
-| `cumsum()`, `cumprod()` | as `sum` / `prod` | `Array<T, 1>` | the running sums / products in row-major order |
-| `cumsum_along(k)`, `cumprod_along(k)` | | `Array<T, N>` | running along each lane, same shape |
-| `min()`, `max()` | `T: PartialEq + PartialOrd` | `T \| none` (`none` when empty) | a NaN anywhere gives NaN |
-| `argmin()`, `argmax()` | | `usize \| none` | the row-major position of the first smallest / largest, or of the first NaN; `unravel(i)` gives the index per axis |
-| `nanmin()`, `nanmax()`, `nanargmin()`, `nanargmax()` | | `T \| none` / `usize \| none` | the same over the elements that are not NaN |
-| `min_along(k)`, `max_along(k)`, `nanmin_along(k)`, `nanmax_along(k)` | | `Array<T, N - 1>` | per lane; an axis of length 0 panics |
-| `argmin_along(k)`, `argmax_along(k)` | | `Array<usize, N - 1>` | the position along the axis |
-| `mean()`, `mean_along(k)` | `T: FloatingPoint` | `T` (NaN when empty) | the pairwise sum over the count, plus one pass adding the mean residual |
-| `var(ddof = 0)`, `std(ddof = 0)`, `var_along(k, ddof)`, `std_along(k, ddof)` | | `T` | corrected two-pass (Chan, Golub and LeVeque), divided by `n - ddof`; NaN when `n <= ddof` |
-| `nansum()`, `nanmean()`, `nansum_along(k)`, `nanmean_along(k)` | | `T` | over the elements that are not NaN (`nansum` 0, `nanmean` NaN when there are none) |
-| `any()`, `all()`, `count()` and `_along(k)` | `Array<bool, N>` | `bool` / `usize` | `any` of an empty array is `false`, `all` `true`; `count` is the number of `true` |
+| Method                                                                       | Bound                       | Whole array                     | Meaning                                                                                                            |
+| ---------------------------------------------------------------------------- | --------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `sum()`, `sum_along(k)`                                                      | `T: Add + Zero`             | `T` (`0` when empty)            | pairwise: runs of 128 summed with eight accumulators, halves added, so a float sum's error grows with `log2 n`     |
+| `prod()`, `prod_along(k)`                                                    | `T: Mul + One`              | `T` (`1` when empty)            | in order                                                                                                           |
+| `cumsum()`, `cumprod()`                                                      | as `sum` / `prod`           | `Array<T, 1>`                   | the running sums / products in row-major order                                                                     |
+| `cumsum_along(k)`, `cumprod_along(k)`                                        |                             | `Array<T, N>`                   | running along each lane, same shape                                                                                |
+| `min()`, `max()`                                                             | `T: PartialEq + PartialOrd` | `T \| none` (`none` when empty) | a NaN anywhere gives NaN                                                                                           |
+| `argmin()`, `argmax()`                                                       |                             | `usize \| none`                 | the row-major position of the first smallest / largest, or of the first NaN; `unravel(i)` gives the index per axis |
+| `nanmin()`, `nanmax()`, `nanargmin()`, `nanargmax()`                         |                             | `T \| none` / `usize \| none`   | the same over the elements that are not NaN                                                                        |
+| `min_along(k)`, `max_along(k)`, `nanmin_along(k)`, `nanmax_along(k)`         |                             | `Array<T, N - 1>`               | per lane; an axis of length 0 panics                                                                               |
+| `argmin_along(k)`, `argmax_along(k)`                                         |                             | `Array<usize, N - 1>`           | the position along the axis                                                                                        |
+| `mean()`, `mean_along(k)`                                                    | `T: FloatingPoint`          | `T` (NaN when empty)            | the pairwise sum over the count, plus one pass adding the mean residual                                            |
+| `var(ddof = 0)`, `std(ddof = 0)`, `var_along(k, ddof)`, `std_along(k, ddof)` |                             | `T`                             | corrected two-pass (Chan, Golub and LeVeque), divided by `n - ddof`; NaN when `n <= ddof`                          |
+| `nansum()`, `nanmean()`, `nansum_along(k)`, `nanmean_along(k)`               |                             | `T`                             | over the elements that are not NaN (`nansum` 0, `nanmean` NaN when there are none)                                 |
+| `any()`, `all()`, `count()` and `_along(k)`                                  | `Array<bool, N>`            | `bool` / `usize`                | `any` of an empty array is `false`, `all` `true`; `count` is the number of `true`                                  |
 
 NaN is any element unequal to itself, so the NaN rule applies to every `PartialEq` element type and costs nothing for integers. With a dot comparison the boolean reductions test a condition: `(a .> 0.0).any()`, `(a .< lo).count_along(1)`.
 

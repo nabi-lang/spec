@@ -6,13 +6,13 @@ Workers of the [scheduler](706-scheduler.md) use two mechanisms to handle tasks 
 
 Each process has **one reactor thread** that waits on the OS readiness multiplexer and wakes the tasks waiting on ready fds.
 
-| OS / environment      | Mechanism                           |
-|-----------------------|-------------------------------------|
-| Linux                 | epoll (`EPOLLET`, edge-triggered)   |
-| BSD (FreeBSD / macOS) | kqueue (`EV_CLEAR`, edge-triggered) |
-| Windows               | IOCP + AFD poll (readiness emulation) |
-| WASI (`wasm32-wasip2`)  | `wasi:io/poll`                      |
-| WASI (`wasm32-wasip1-threads`) | `poll_oneoff`                |
+| OS / environment               | Mechanism                             |
+| ------------------------------ | ------------------------------------- |
+| Linux                          | epoll (`EPOLLET`, edge-triggered)     |
+| BSD (FreeBSD / macOS)          | kqueue (`EV_CLEAR`, edge-triggered)   |
+| Windows                        | IOCP + AFD poll (readiness emulation) |
+| WASI (`wasm32-wasip2`)         | `wasi:io/poll`                        |
+| WASI (`wasm32-wasip1-threads`) | `poll_oneoff`                         |
 
 The driver for the target is compiled at build time, through the `target_os` branches of [Conditional compilation](../006-meta-system/603-cfg.md).
 
@@ -22,12 +22,12 @@ On `wasm32-wasip2` (a preview 2 component) the driver is `wasi:io/poll`, and `st
 
 Besides readiness, the driver delivers **completions**: the runtime starts an operation, and its end wakes the task parked on that operation's own key.
 
-| OS / environment      | Completions                                                                 |
-|-----------------------|-----------------------------------------------------------------------------|
-| Linux                 | `io_uring` (file reads and writes); a pidfd on epoll (a child's end)        |
-| BSD (FreeBSD / macOS) | kqueue `EVFILT_PROC` / `NOTE_EXIT` (a child's end)                          |
+| OS / environment      | Completions                                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux                 | `io_uring` (file reads and writes); a pidfd on epoll (a child's end)                                                                           |
+| BSD (FreeBSD / macOS) | kqueue `EVFILT_PROC` / `NOTE_EXIT` (a child's end)                                                                                             |
 | Windows               | IOCP (file reads and writes on a handle opened overlapped); a thread-pool wait on a child's process handle, posted to the port (a child's end) |
-| WASI                  | none                                                                        |
+| WASI                  | none                                                                                                                                           |
 
 The `io_uring` is set up on the first file operation, by raw system calls. When the kernel refuses it (older than 5.6, a seccomp filter's `EPERM` / `ENOSYS`, `kernel.io_uring_disabled`), or the OS has no completion for an operation, the operation runs on the blocking lane as below. `NABIR_IO_LANE=1` turns completions off, and so does a REPL session host. A program sees no difference between the two paths but their speed.
 

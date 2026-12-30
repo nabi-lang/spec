@@ -84,11 +84,11 @@ let data = try await fetch(url);
 
 The two variants of `try` do not propagate the error to the enclosing function; they convert it in place into another form.
 
-| Form     | Result type when `e: T`  | On error                          |
-|----------|--------------------------|-----------------------------------|
-| `try e`  | `T`                      | nearest `catch`, or propagate     |
-| `try? e` | `T?`                     | discard the error and yield `none` |
-| `try! e` | `T`                      | panic (3.14.8)                    |
+| Form     | Result type when `e: T` | On error                           |
+| -------- | ----------------------- | ---------------------------------- |
+| `try e`  | `T`                     | nearest `catch`, or propagate      |
+| `try? e` | `T?`                    | discard the error and yield `none` |
+| `try! e` | `T`                     | panic (3.14.8)                     |
 
 ```nabi
 let port = try? env::var("PORT") ?? "8080";      // (try? env::var("PORT")) ?? "8080"

@@ -218,30 +218,30 @@ impl<T, E> TryAsyncFuture<T, E> {
 
 各项所在模块及其 lang 槽 / 作用；每一项都只有这一条路径（[0.1.6](../000-meta/001-tier-model.md#016-每个项只有一条路径)）：
 
-| 项               | 模块                | 作用                        |
-|------------------|---------------------|-----------------------------|
-| `Future`         | `core::future` | `#[lang("future_trait")]`   |
-| `Poll<T>`        | `core::future` | 枚举 Ready/Pending          |
-| `Context`        | `core::future` | 持有唤醒器                  |
-| `Waker`          | `core::future` | 调度器回调                  |
-| `IntoFuture`     | `core::future` | 普通 trait（无 lang 槽）    |
-| `AsyncFuture<T>` | `core::future` | `async fn` / `async { }` 的值 |
-| `TryAsyncFuture<T, E>` | `core::future` | 会抛出错误的 `async fn` 的值 |
-| `task::block_on` | `core::task`   | 同步入口点                  |
+| 项                     | 模块           | 作用                          |
+| ---------------------- | -------------- | ----------------------------- |
+| `Future`               | `core::future` | `#[lang("future_trait")]`     |
+| `Poll<T>`              | `core::future` | 枚举 Ready/Pending            |
+| `Context`              | `core::future` | 持有唤醒器                    |
+| `Waker`                | `core::future` | 调度器回调                    |
+| `IntoFuture`           | `core::future` | 普通 trait（无 lang 槽）      |
+| `AsyncFuture<T>`       | `core::future` | `async fn` / `async { }` 的值 |
+| `TryAsyncFuture<T, E>` | `core::future` | 会抛出错误的 `async fn` 的值  |
+| `task::block_on`       | `core::task`   | 同步入口点                    |
 
 ## 2.20.10. 与其他语言的比较
 
 各语言的异步模型比较如下。
 
-| 方面                 | Rust                    | C#                 | Swift                  | Nabi                              |
-|----------------------|-------------------------|--------------------|------------------------|-----------------------------------|
-| 模型                 | 基于轮询                | 回调（状态）       | 续体（continuation）   | 基于轮询（与 Rust 相同）          |
-| `async fn`           | ✓                       | ✓                  | ✓                      | ✓                                 |
-| `await`              | 后缀 `.await`           | 前缀 `await`       | 前缀 `await`           | 前缀 `await`                      |
-| 协程实现             | 编译器生成              | 编译器生成         | 编译器生成             | 编译器状态机                      |
-| 无栈                 | ✓                       | ✓                  | ✓                      | ✓                                 |
-| 颜色统一             | ✗（同步/异步分离）      | ✗                  | ✗                      | ✗（采用业界标准）                 |
-| await 泛化           | `Future` + 外部库       | 统一的 `Task<T>`   | `Task` + AsyncSequence | 通过 `IntoFuture` 泛化            |
+| 方面       | Rust               | C#               | Swift                  | Nabi                     |
+| ---------- | ------------------ | ---------------- | ---------------------- | ------------------------ |
+| 模型       | 基于轮询           | 回调（状态）     | 续体（continuation）   | 基于轮询（与 Rust 相同） |
+| `async fn` | ✓                  | ✓                | ✓                      | ✓                        |
+| `await`    | 后缀 `.await`      | 前缀 `await`     | 前缀 `await`           | 前缀 `await`             |
+| 协程实现   | 编译器生成         | 编译器生成       | 编译器生成             | 编译器状态机             |
+| 无栈       | ✓                  | ✓                | ✓                      | ✓                        |
+| 颜色统一   | ✗（同步/异步分离） | ✗                | ✗                      | ✗（采用业界标准）        |
+| await 泛化 | `Future` + 外部库  | 统一的 `Task<T>` | `Task` + AsyncSequence | 通过 `IntoFuture` 泛化   |
 
 Nabi 主要有两点不同。
 

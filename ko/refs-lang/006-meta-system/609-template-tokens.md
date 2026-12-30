@@ -24,37 +24,37 @@ template_token  ::= "@" identifier
 
 ### 토큰 목록
 
-| 토큰                                                     | 값                                          | 절    |
-|----------------------------------------------------------|---------------------------------------------|-------|
-| `@Self`                                                  | 대상 타입 (`Name<T, ..>`)                   | 6.9.2 |
-| `@Self.name`                                             | 타입 인자 없는 대상 타입 이름               | 6.9.2 |
-| `@Self.is_unit` / `.is_tuple` / `.is_named`              | struct 모양 (부울)                          | 6.9.2 |
-| `@Self.field_count`, `@Self.variant_count`               | struct / union의 필드 수, `enum`의 변형 수 (정수 리터럴) | 6.9.2 |
-| `@if_struct` / `@if_enum` / `@if_union { .. }`           | 대상 종류가 맞을 때만 본문                  | 6.9.2 |
-| `@for_fields { .. }`                                     | 필드마다 본문                               | 6.9.3 |
-| `@field`, `@field.name`, `@field.type`                   | 현재 필드 (접근 / 이름 / 타입)              | 6.9.3 |
-| `@field.is_pub`, `@field.has_attr(x)`                    | 부울                                        | 6.9.3 |
-| `@field.has_default`, `@field.default`                   | 필드의 `= expr` 유무 (부울) / 그 식         | 6.9.3 |
-| `@field.index`, `@field.binding`                         | 필드의 위치 (정수 리터럴) / 그 값을 담을 지역 이름 | 6.9.3 |
-| `@Self.pattern`                                          | `@field.binding` 지역 변수로 만든 struct    | 6.9.3 |
-| `@for_variants { .. }`                                   | `enum` 변형마다 본문                        | 6.9.4 |
-| `@variant.name`, `@variant.pattern`                      | 현재 변형 (이름 / 매칭 패턴)                | 6.9.4 |
-| `@variant.index`                                         | 현재 변형의 위치 (정수 리터럴)              | 6.9.4 |
-| `@variant.is_unit` / `.is_tuple` / `.is_named`           | 부울                                        | 6.9.4 |
-| `@for_variant_fields { .. }`                             | 현재 변형의 필드마다 본문                   | 6.9.4 |
-| `@apply_if(cond) { .. }`                                 | `cond`가 참일 때만 본문                    | 6.9.5 |
-| `@accept(kind, ..)`                                      | 대상 종류 제한 (속성 정의 전용)             | 6.9.5 |
-| `@where_all(Trait)`                                      | 타입 매개변수마다 `T: Trait`                | 6.9.5 |
-| `@has_derive_attr(a)`, `@derive_attr(a)`                 | 필드의 derive 속성 (부울 / 인자)            | 6.9.6 |
-| `@has_derive_attr(a, k)`, `@derive_attr(a, k)`           | 필드 `#[a(..)]`의 키 `k` (부울 / 값)        | 6.9.6 |
-| `@Self.has_derive_key(k)`                                | 타입의 `#[attr(..)]`에 키 `k`가 있는지 (부울) | 6.9.6 |
-| `@Self.derive_key(k)`                                    | 그 키의 값 | 6.9.6 |
-| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | 현재 변형 자신의 `#[attr(..)]`에 대해 같은 것 | 6.9.6 |
-| `@item`, `@item.name` / `.params` / `.return_type` / `.body` | 부착 대상 항목과 그 부분 (속성 정의 전용) | 6.9.7 |
-| `@attribute`                                             | 사용처의 속성 인자 (속성 정의 전용)         | 6.9.7 |
-| `<name token>.as_str()`                                   | 이름의 문자열 리터럴                        | 6.9.3 |
-| `@use_site(path)`                                        | 메타 블록을 쓴 곳에서 찾는 `path`           | 6.9.9 |
-| `@concat(a, @Self.name, ..)`                             | 이름, 인덱스 토큰, 문자열을 이은 식별자 하나 | 6.9.8 |
+| 토큰                                                         | 값                                                       | 절    |
+| ------------------------------------------------------------ | -------------------------------------------------------- | ----- |
+| `@Self`                                                      | 대상 타입 (`Name<T, ..>`)                                | 6.9.2 |
+| `@Self.name`                                                 | 타입 인자 없는 대상 타입 이름                            | 6.9.2 |
+| `@Self.is_unit` / `.is_tuple` / `.is_named`                  | struct 모양 (부울)                                       | 6.9.2 |
+| `@Self.field_count`, `@Self.variant_count`                   | struct / union의 필드 수, `enum`의 변형 수 (정수 리터럴) | 6.9.2 |
+| `@if_struct` / `@if_enum` / `@if_union { .. }`               | 대상 종류가 맞을 때만 본문                               | 6.9.2 |
+| `@for_fields { .. }`                                         | 필드마다 본문                                            | 6.9.3 |
+| `@field`, `@field.name`, `@field.type`                       | 현재 필드 (접근 / 이름 / 타입)                           | 6.9.3 |
+| `@field.is_pub`, `@field.has_attr(x)`                        | 부울                                                     | 6.9.3 |
+| `@field.has_default`, `@field.default`                       | 필드의 `= expr` 유무 (부울) / 그 식                      | 6.9.3 |
+| `@field.index`, `@field.binding`                             | 필드의 위치 (정수 리터럴) / 그 값을 담을 지역 이름       | 6.9.3 |
+| `@Self.pattern`                                              | `@field.binding` 지역 변수로 만든 struct                 | 6.9.3 |
+| `@for_variants { .. }`                                       | `enum` 변형마다 본문                                     | 6.9.4 |
+| `@variant.name`, `@variant.pattern`                          | 현재 변형 (이름 / 매칭 패턴)                             | 6.9.4 |
+| `@variant.index`                                             | 현재 변형의 위치 (정수 리터럴)                           | 6.9.4 |
+| `@variant.is_unit` / `.is_tuple` / `.is_named`               | 부울                                                     | 6.9.4 |
+| `@for_variant_fields { .. }`                                 | 현재 변형의 필드마다 본문                                | 6.9.4 |
+| `@apply_if(cond) { .. }`                                     | `cond`가 참일 때만 본문                                  | 6.9.5 |
+| `@accept(kind, ..)`                                          | 대상 종류 제한 (속성 정의 전용)                          | 6.9.5 |
+| `@where_all(Trait)`                                          | 타입 매개변수마다 `T: Trait`                             | 6.9.5 |
+| `@has_derive_attr(a)`, `@derive_attr(a)`                     | 필드의 derive 속성 (부울 / 인자)                         | 6.9.6 |
+| `@has_derive_attr(a, k)`, `@derive_attr(a, k)`               | 필드 `#[a(..)]`의 키 `k` (부울 / 값)                     | 6.9.6 |
+| `@Self.has_derive_key(k)`                                    | 타입의 `#[attr(..)]`에 키 `k`가 있는지 (부울)            | 6.9.6 |
+| `@Self.derive_key(k)`                                        | 그 키의 값                                               | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`       | 현재 변형 자신의 `#[attr(..)]`에 대해 같은 것            | 6.9.6 |
+| `@item`, `@item.name` / `.params` / `.return_type` / `.body` | 부착 대상 항목과 그 부분 (속성 정의 전용)                | 6.9.7 |
+| `@attribute`                                                 | 사용처의 속성 인자 (속성 정의 전용)                      | 6.9.7 |
+| `<name token>.as_str()`                                      | 이름의 문자열 리터럴                                     | 6.9.3 |
+| `@use_site(path)`                                            | 메타 블록을 쓴 곳에서 찾는 `path`                        | 6.9.9 |
+| `@concat(a, @Self.name, ..)`                                 | 이름, 인덱스 토큰, 문자열을 이은 식별자 하나             | 6.9.8 |
 
 목록에 없는 `@name`은 에러입니다. `@where_for_fields`는 예약된 이름이고, 이것도 쓰면 에러입니다.
 
@@ -274,7 +274,7 @@ let made: @Self = @Self.pattern;
 쓸 수 있는 종류는 다음과 같습니다.
 
 | 종류     | 의미             |
-|----------|------------------|
+| -------- | ---------------- |
 | `struct` | `struct` 항목    |
 | `enum`   | `enum` 항목      |
 | `union`  | `union` 항목     |
@@ -445,13 +445,13 @@ fn run() { ... }
 
 위의 토큰은 정의가 붙은 타입이나 항목을 바인딩합니다. macro([6.8.12](608-meta-blocks.md#6812-macro-형태))는 그 대신 매처로 호출하는 쪽의 토큰을 바인딩하고, 아래 토큰을 씁니다. `@for`도 macro 전용이며, `@attribute`나 `@derive` 블록에 쓰면 에러입니다(이들은 `@for_fields` / `@for_variants`로 반복합니다). `@concat`은 세 형태 모두에서 씁니다. 반대로 shape 토큰(`@apply_if`와 그것이 검사하는 `@Self`/`@field`/`@variant`)은 macro에 쓰면 에러입니다. macro에는 검사할 타입 shape가 없기 때문입니다.
 
-| 토큰                                   | 매처 / 템플릿에서                                               | 절    |
-|----------------------------------------|----------------------------------------------------------------|-------|
-| `@name: <fragment>`                    | 매처: 조각 하나 캡처 (`expr`, `stmt`, `block`, `ty`, `pat`, `path`, `ident`, `literal`, `item`, `tt`) | 6.9.8 |
-| `@name`                                | 템플릿: 캡처한 조각, 또는 `@for` 안에서 현재 원소          | 6.9.8 |
-| `@rep[sep = ",", trailing] { .. }`     | 매처: 하위 패턴을 반복 (구분자·끝 구분자 선택)                 | 6.9.8 |
-| `@for @name { .. }`                    | 템플릿: 캡처 시퀀스의 원소마다 본체 (여럿이면 보조를 맞춤)     | 6.9.3 |
-| `@concat(a, @name, ..)`                | 템플릿: 이름 토큰·문자열 리터럴을 인덱싱되는 식별자 하나로 이음 (`@derive` / `@attribute`에서도) | 6.9.8 |
+| 토큰                               | 매처 / 템플릿에서                                                                                     | 절    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- | ----- |
+| `@name: <fragment>`                | 매처: 조각 하나 캡처 (`expr`, `stmt`, `block`, `ty`, `pat`, `path`, `ident`, `literal`, `item`, `tt`) | 6.9.8 |
+| `@name`                            | 템플릿: 캡처한 조각, 또는 `@for` 안에서 현재 원소                                                     | 6.9.8 |
+| `@rep[sep = ",", trailing] { .. }` | 매처: 하위 패턴을 반복 (구분자·끝 구분자 선택)                                                        | 6.9.8 |
+| `@for @name { .. }`                | 템플릿: 캡처 시퀀스의 원소마다 본체 (여럿이면 보조를 맞춤)                                            | 6.9.3 |
+| `@concat(a, @name, ..)`            | 템플릿: 이름 토큰·문자열 리터럴을 인덱싱되는 식별자 하나로 이음 (`@derive` / `@attribute`에서도)      | 6.9.8 |
 
 ### `@name: <fragment>` fragment 캡처
 

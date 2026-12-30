@@ -11,10 +11,10 @@
 
 흔히 쓰는 루트 추적 방식은 다음 두 가지입니다.
 
-| 방식                     | 장점                     | 단점                           |
-|--------------------------|--------------------------|--------------------------------|
-| stack map                | 정밀, 호출마다 드는 작업 없음 | 타깃마다 map 형식과 스택 순회 필요. WASM은 스택을 순회할 수 없음 |
-| Shadow Stack (직접 내보냄) | 모든 타깃에서 같은 코드  | 추가 스택 메모리와 push/pop    |
+| 방식                       | 장점                          | 단점                                                             |
+| -------------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| stack map                  | 정밀, 호출마다 드는 작업 없음 | 타깃마다 map 형식과 스택 순회 필요. WASM은 스택을 순회할 수 없음 |
+| Shadow Stack (직접 내보냄) | 모든 타깃에서 같은 코드       | 추가 스택 메모리와 push/pop                                      |
 
 지원하는 [플랫폼 타깃](../000-meta/006-platform-targets.md)에는 32비트 ARM(`armv7`), 32비트 x86(`i686`), WASM도 들어 있습니다. WASM 코드는 자기 스택을 들여다볼 수 없습니다. 그래서 그 모두에 적용할 수 있는 방식은 스레드마다 체인을 하나씩 두는 [shadow stack](../000-meta/007-glossary.md#shadow-stack)뿐입니다.
 
@@ -122,12 +122,12 @@ if (p.gc_flags & UNLOGGED) {
 
 barrier가 필요 없는 store는 다음과 같습니다.
 
-| store                          | 이유                                        |
-|--------------------------------|---------------------------------------------|
-| 방금 할당한 객체의 초기화      | 할당과 store 사이에 GC가 없어 young 그대로  |
-| `static`에 쓰기                | static은 root                               |
-| raw `Ptr<T>` 메모리            | GC가 추적하지 않음                          |
-| atomic (참조가 아닌 값)        | GC 참조가 아님                              |
+| store                     | 이유                                       |
+| ------------------------- | ------------------------------------------ |
+| 방금 할당한 객체의 초기화 | 할당과 store 사이에 GC가 없어 young 그대로 |
+| `static`에 쓰기           | static은 root                              |
+| raw `Ptr<T>` 메모리       | GC가 추적하지 않음                         |
+| atomic (참조가 아닌 값)   | GC 참조가 아님                             |
 
 ### remembered set
 
@@ -189,13 +189,13 @@ GC는 각 스레드의 shadow stack을 따라가며 살아 있는 모든 GC 객�
 
 스레드마다 다음 TLS 슬롯이 있습니다. 슬롯은 런타임이 내보내는 스레드별 블록 `nabi_tls` 하나 안의 고정 오프셋 필드입니다([8.3.1](../008-abi/803-tls-slots.md#831-tls-슬롯-구조)).
 
-| 슬롯                        | 의미                                                                                      |
-|-----------------------------|-------------------------------------------------------------------------------------------|
-| `nabi_tls_yield_flag`        | safepoint에서 `yield`해야 하는지                                                          |
-| `nabi_tls_tlab_cursor`       | [TLAB](../000-meta/007-glossary.md#tlab-thread-local-allocation-buffer)의 다음 할당 위치  |
-| `nabi_tls_tlab_limit`        | TLAB의 끝                                                                                 |
-| `nabi_tls_shadow_stack_top`  | shadow stack 체인 머리 (가장 안쪽 프레임)                                                |
-| `nabi_tls_wb_log_cursor`     | write barrier log의 위치                                                                  |
-| `nabi_tls_mutator_state`     | 현재 mutator 상태 (running / GC-cooperating)                                              |
+| 슬롯                        | 의미                                                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `nabi_tls_yield_flag`       | safepoint에서 `yield`해야 하는지                                                         |
+| `nabi_tls_tlab_cursor`      | [TLAB](../000-meta/007-glossary.md#tlab-thread-local-allocation-buffer)의 다음 할당 위치 |
+| `nabi_tls_tlab_limit`       | TLAB의 끝                                                                                |
+| `nabi_tls_shadow_stack_top` | shadow stack 체인 머리 (가장 안쪽 프레임)                                                |
+| `nabi_tls_wb_log_cursor`    | write barrier log의 위치                                                                 |
+| `nabi_tls_mutator_state`    | 현재 mutator 상태 (running / GC-cooperating)                                             |
 
 TLS 슬롯의 자세한 정의는 [TLS 슬롯](../008-abi/803-tls-slots.md)에 있습니다.

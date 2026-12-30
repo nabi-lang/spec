@@ -96,14 +96,14 @@ if v <= 0 { return; }
 
 Exit keywords commonly found in the `else` body and their effects:
 
-| Keyword                         | Effect                                     |
-|---------------------------------|--------------------------------------------|
-| `return val;`                   | return from the function                   |
-| `break;` and `break value;`     | exit the enclosing loop                    |
-| `continue;`                     | go to the next iteration of the loop       |
-| `throw err;`                    | raise an error                             |
-| `panic("msg")`                  | library panic function, unrecoverable exit |
-| `loop { ... }` (no `break`)     | divergent loop                             |
+| Keyword                     | Effect                                     |
+| --------------------------- | ------------------------------------------ |
+| `return val;`               | return from the function                   |
+| `break;` and `break value;` | exit the enclosing loop                    |
+| `continue;`                 | go to the next iteration of the loop       |
+| `throw err;`                | raise an error                             |
+| `panic("msg")`              | library panic function, unrecoverable exit |
+| `loop { ... }` (no `break`) | divergent loop                             |
 
 Any of these, and any form the compiler classifies as divergent, is allowed.
 

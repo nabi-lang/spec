@@ -356,13 +356,13 @@ let r = try t.join();          // OS-level synchronous wait
 
 The two models compare as follows.
 
-| Aspect                  | `task::spawn`              | `thread::spawn`         |
-|-------------------------|----------------------------|-------------------------|
-| Model                   | M:N (user-space scheduler) | 1:1 (OS thread)         |
-| Cost                    | light (~1KB frame)         | heavy (~MB stack)       |
-| Cooperative cancellation | ✓                         | ✗ (needs OS-level kill) |
-| async integration       | ✓                          | △ (only the joiner awaits) |
-| Used for                | general concurrency (default) | CPU-bound, blocking I/O |
+| Aspect                   | `task::spawn`                 | `thread::spawn`            |
+| ------------------------ | ----------------------------- | -------------------------- |
+| Model                    | M:N (user-space scheduler)    | 1:1 (OS thread)            |
+| Cost                     | light (~1KB frame)            | heavy (~MB stack)          |
+| Cooperative cancellation | ✓                             | ✗ (needs OS-level kill)    |
+| async integration        | ✓                             | △ (only the joiner awaits) |
+| Used for                 | general concurrency (default) | CPU-bound, blocking I/O    |
 
 Use `task::spawn` by default, and choose `thread::spawn` only when an OS thread is explicitly required.
 
@@ -376,16 +376,16 @@ Calls such as `await task::sleep(Duration::ms(100))` or `await task::sleep_until
 
 The module where each item lives:
 
-| Item                 | Module                                | Behavior                 |
-|----------------------|---------------------------------------|--------------------------|
-| `task::spawn`        | `core::task` + scheduler runtime | scheduler push           |
-| `task::race`         | `core::task`                     | first-completed selector |
-| `task::join`         | `core::task`                     | join all                 |
-| `task::timeout`      | `core::task`                     | race + timer             |
-| `task::within`, `Within` | `core::task`                 | select + timer, in the waiting task |
-| `task::interval`, `Interval`, `Tick` | `core::task`     | timer on a fixed grid    |
-| `TaskGroup`, `JoinNext` | `core::task`                  | spawned tasks, joined as they finish |
-| `Task<T>`            | `core::task`                     | coroutine frame ref      |
-| `Duration`/`Instant` | `core::time`                     | i64 ns + monotonic clock |
-| `Future` (lang slot) | `core::future`                   | poll-based               |
-| `IntoFuture`         | `core::future`                   | await entry point        |
+| Item                                 | Module                           | Behavior                             |
+| ------------------------------------ | -------------------------------- | ------------------------------------ |
+| `task::spawn`                        | `core::task` + scheduler runtime | scheduler push                       |
+| `task::race`                         | `core::task`                     | first-completed selector             |
+| `task::join`                         | `core::task`                     | join all                             |
+| `task::timeout`                      | `core::task`                     | race + timer                         |
+| `task::within`, `Within`             | `core::task`                     | select + timer, in the waiting task  |
+| `task::interval`, `Interval`, `Tick` | `core::task`                     | timer on a fixed grid                |
+| `TaskGroup`, `JoinNext`              | `core::task`                     | spawned tasks, joined as they finish |
+| `Task<T>`                            | `core::task`                     | coroutine frame ref                  |
+| `Duration`/`Instant`                 | `core::time`                     | i64 ns + monotonic clock             |
+| `Future` (lang slot)                 | `core::future`                   | poll-based                           |
+| `IntoFuture`                         | `core::future`                   | await entry point                    |

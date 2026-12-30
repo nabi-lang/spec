@@ -8,21 +8,21 @@ TLS 슬롯은 `thread_local` 블록 `nabi_tls` 하나에 모여 있습니다. �
 
 `p`는 바이트 단위의 포인터 폭입니다.
 
-| Offset   | 슬롯                        | 타입 | 의미                                    |
-|----------|-----------------------------|------|-----------------------------------------|
-| 0        | `nabi_tls_shadow_stack_top`  | ptr  | shadow stack 체인의 머리                |
-| p        | `nabi_tls_tlab_cursor`       | ptr  | TLAB의 다음 할당 위치                   |
-| 2p       | `nabi_tls_tlab_limit`        | ptr  | TLAB의 끝                               |
-| 3p       | `nabi_tls_wb_log_cursor`     | ptr  | write barrier log의 위치                |
-| 4p       | `nabi_tls_wb_log_limit`      | ptr  | write barrier log의 끝                  |
-| 5p       | `nabi_tls_satb_cursor`       | ptr  | SATB 버퍼의 위치 (동시 mark 중)         |
-| 6p       | `nabi_tls_satb_limit`        | ptr  | SATB 버퍼의 끝                          |
-| 7p       | `nabi_tls_task_worker`       | ptr  | 이 스레드의 executor worker (GC 객체, 없으면 0) |
-| 8p       | `nabi_tls_stack_guard`       | [usize; 2] | `[lo, hi)` 범위의 fault는 이 스레드의 스택 오버플로 (`[0, 0)`이면 모름, [8.5.7](805-extern-symbols.md#스택-오버플로))   |
-| 10p      | `nabi_tls_worker_id`         | u64  | worker id                               |
-| 10p+8    | `nabi_tls_yield_flag`        | u8   | safepoint에서 `yield`해야 하는지        |
-| 10p+9    | `nabi_tls_mutator_state`     | u8   | mutator 상태                            |
-| 10p+12   | `nabi_tls_evac_flag`         | u8   | 동시 evacuation이 실행되는 동안 0이 아님. 힙에서 읽은 참조는 `nabi_gc_lvb`를 거침 ([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation)) |
+| Offset | 슬롯                        | 타입       | 의미                                                                                                                                                         |
+| ------ | --------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0      | `nabi_tls_shadow_stack_top` | ptr        | shadow stack 체인의 머리                                                                                                                                     |
+| p      | `nabi_tls_tlab_cursor`      | ptr        | TLAB의 다음 할당 위치                                                                                                                                        |
+| 2p     | `nabi_tls_tlab_limit`       | ptr        | TLAB의 끝                                                                                                                                                    |
+| 3p     | `nabi_tls_wb_log_cursor`    | ptr        | write barrier log의 위치                                                                                                                                     |
+| 4p     | `nabi_tls_wb_log_limit`     | ptr        | write barrier log의 끝                                                                                                                                       |
+| 5p     | `nabi_tls_satb_cursor`      | ptr        | SATB 버퍼의 위치 (동시 mark 중)                                                                                                                              |
+| 6p     | `nabi_tls_satb_limit`       | ptr        | SATB 버퍼의 끝                                                                                                                                               |
+| 7p     | `nabi_tls_task_worker`      | ptr        | 이 스레드의 executor worker (GC 객체, 없으면 0)                                                                                                              |
+| 8p     | `nabi_tls_stack_guard`      | [usize; 2] | `[lo, hi)` 범위의 fault는 이 스레드의 스택 오버플로 (`[0, 0)`이면 모름, [8.5.7](805-extern-symbols.md#스택-오버플로))                                        |
+| 10p    | `nabi_tls_worker_id`        | u64        | worker id                                                                                                                                                    |
+| 10p+8  | `nabi_tls_yield_flag`       | u8         | safepoint에서 `yield`해야 하는지                                                                                                                             |
+| 10p+9  | `nabi_tls_mutator_state`    | u8         | mutator 상태                                                                                                                                                 |
+| 10p+12 | `nabi_tls_evac_flag`        | u8         | 동시 evacuation이 실행되는 동안 0이 아님. 힙에서 읽은 참조는 `nabi_gc_lvb`를 거침 ([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation)) |
 
 **ABI 계약**은 블록 심볼 `nabi_tls`와 각 슬롯의 오프셋, 타입, 의미입니다. 슬롯 이름은 가리키려고 붙인 이름일 뿐 심볼이 아닙니다. 블록은 8바이트로 정렬되고 크기는 최소 10p+13바이트입니다. 마지막 ABI 슬롯 뒤에 구현이 정하는 슬롯이 와도 됩니다.
 
@@ -43,14 +43,14 @@ TLS 슬롯은 `thread_local` 블록 `nabi_tls` 하나에 모여 있습니다. �
 
 OS와 아키텍처마다 TLS 접근 메커니즘이 다릅니다.
 
-| 플랫폼         | 메커니즘                              |
-|----------------|---------------------------------------|
-| Linux x86_64   | 스레드 포인터 `%fs:0` + offset        |
-| Linux aarch64  | 스레드 포인터 `tpidr_el0` + offset    |
-| macOS aarch64  | TLV 디스크립터, 그 getter를 호출      |
-| Windows x86_64 | `_tls_index`가 가리키는 TEB(Thread Environment Block)의 TLS 배열 + offset |
-| `wasm32-wasip1-threads` | `__tls_base` global + offset   |
-| 그 밖의 WASM (스레드 없음) | 블록은 일반 global         |
+| 플랫폼                     | 메커니즘                                                                  |
+| -------------------------- | ------------------------------------------------------------------------- |
+| Linux x86_64               | 스레드 포인터 `%fs:0` + offset                                            |
+| Linux aarch64              | 스레드 포인터 `tpidr_el0` + offset                                        |
+| macOS aarch64              | TLV 디스크립터, 그 getter를 호출                                          |
+| Windows x86_64             | `_tls_index`가 가리키는 TEB(Thread Environment Block)의 TLS 배열 + offset |
+| `wasm32-wasip1-threads`    | `__tls_base` global + offset                                              |
+| 그 밖의 WASM (스레드 없음) | 블록은 일반 global                                                        |
 
 컴파일러는 타깃과 TLS 모델에 맞는 명령어를 내보냅니다(8.3.8).
 
@@ -109,12 +109,12 @@ write_barrier(p, q):
 
 mutator의 현재 상태입니다.
 
-| 값    | 의미                          |
-|-------|-------------------------------|
-| `0`   | RUNNING. 일반 실행            |
-| `1`   | GC_COOPERATING. GC와 협력 중  |
-| `2`   | PARKED. sleep / wait 중       |
-| `3` ~ | 예약                          |
+| 값    | 의미                         |
+| ----- | ---------------------------- |
+| `0`   | RUNNING. 일반 실행           |
+| `1`   | GC_COOPERATING. GC와 협력 중 |
+| `2`   | PARKED. sleep / wait 중      |
+| `3` ~ | 예약                         |
 
 이 값은 GC 사이클 동기화와 safepoint 협력에 씁니다.
 

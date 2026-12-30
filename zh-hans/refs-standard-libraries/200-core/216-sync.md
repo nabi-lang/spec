@@ -12,19 +12,19 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 
 每种原语覆盖不同的并发场景。下表概括了各类型的含义和适用场合。
 
-| 类型        | 含义                                       | 使用场合                       |
-|-------------|--------------------------------------------|--------------------------------|
-| `Atomic<T>` | 无锁原子操作（T = 原始类型）               | 计数器、标志、序列号           |
-| `Mutex<T>`  | 互斥锁（单个写者）                         | 共享的可变状态                 |
-| `RwLock<T>` | 多个读者或单个写者                         | 读多写少的状态                 |
-| `Cell<T>`   | 线程局部的内部可变性（无锁）               | 单线程可变                     |
-| `Once`      | 恰好运行一次初始化函数（2.16.4a）          | 延迟的全局初始化               |
-| `Condvar`   | 在 `Mutex` 下等待条件（2.16.4a）           | 生产者 / 消费者                |
-| `Frozen<T>` | 只读共享一个复制的值（2.16.4b）            | 共享配置                       |
-| `Semaphore` | 许可（permit）计数（2.16.4c）             | 限制并发数                     |
-| `Barrier`   | `n` 个调用者互相等待（2.16.4c）            | 分阶段的工作                   |
-| `OnceCell<T>`, `Lazy<T>` | 只设置一次、之后只读的值（2.16.4d） | 延迟初始化的全局值 |
-| `FrozenList<T>`、`FrozenDict<K, V>` | 没有人修改、无需复制即可共享的集合（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s只读集合类型)） | 表、以读为主的映射 |
+| 类型                                | 含义                                                                                                                           | 使用场合             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Atomic<T>`                         | 无锁原子操作（T = 原始类型）                                                                                                   | 计数器、标志、序列号 |
+| `Mutex<T>`                          | 互斥锁（单个写者）                                                                                                             | 共享的可变状态       |
+| `RwLock<T>`                         | 多个读者或单个写者                                                                                                             | 读多写少的状态       |
+| `Cell<T>`                           | 线程局部的内部可变性（无锁）                                                                                                   | 单线程可变           |
+| `Once`                              | 恰好运行一次初始化函数（2.16.4a）                                                                                              | 延迟的全局初始化     |
+| `Condvar`                           | 在 `Mutex` 下等待条件（2.16.4a）                                                                                               | 生产者 / 消费者      |
+| `Frozen<T>`                         | 只读共享一个复制的值（2.16.4b）                                                                                                | 共享配置             |
+| `Semaphore`                         | 许可（permit）计数（2.16.4c）                                                                                                  | 限制并发数           |
+| `Barrier`                           | `n` 个调用者互相等待（2.16.4c）                                                                                                | 分阶段的工作         |
+| `OnceCell<T>`, `Lazy<T>`            | 只设置一次、之后只读的值（2.16.4d）                                                                                            | 延迟初始化的全局值   |
+| `FrozenList<T>`、`FrozenDict<K, V>` | 没有人修改、无需复制即可共享的集合（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s只读集合类型)） | 表、以读为主的映射   |
 
 ## 2.16.2. `Atomic<T>`：无锁原子操作
 
@@ -82,13 +82,13 @@ enum StoreOrdering  { Relaxed, Release, SeqCst }                     // store
 enum UpdateOrdering { Relaxed, Acquire, Release, AcqRel, SeqCst }    // swap, fetch_*, a compare-exchange that succeeds
 ```
 
-| 排序      | 含义                                            |
-|-----------|-------------------------------------------------|
-| `Relaxed` | 不同步（计数器等）                              |
-| `Acquire` | 保证加载之后的同步                              |
-| `Release` | 保证存储之前的同步                              |
-| `AcqRel`  | 读-改-写操作的双向同步                          |
-| `SeqCst`  | 全局顺序一致性（默认，安全）                    |
+| 排序      | 含义                         |
+| --------- | ---------------------------- |
+| `Relaxed` | 不同步（计数器等）           |
+| `Acquire` | 保证加载之后的同步           |
+| `Release` | 保证存储之前的同步           |
+| `AcqRel`  | 读-改-写操作的双向同步       |
+| `SeqCst`  | 全局顺序一致性（默认，安全） |
 
 这些排序的含义与 C++20 相同；它们所属的内存模型（happens-before、哪些库操作会同步、数据竞争）见 [refs-lang 7.9](../../refs-lang/007-runtime/709-memory-model.md)。默认值是安全的 `SeqCst`。加载不能 release，存储不能 acquire：`a.store(x, Acquire)` 是编译错误（`StoreOrdering` 没有 `Acquire`；存储接受 `Relaxed`、`Release` 或 `SeqCst`）。compare-exchange 的失败排序是一种加载排序。变体不带前缀书写：由参数的类型选择枚举（[refs-lang 2.4.8](../../refs-lang/002-types/204-enum.md#248-由期望类型确定的裸变体)）。这三个类型不在 prelude 中，它们的名称也不与比较用的 `cmp::Ordering` 冲突。排序实参必须是编译期常量。弱排序应当谨慎使用，只用在性能关键的地方。
 
@@ -487,20 +487,20 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 
 每个项都定义在 `core::sync` 中，这是它唯一的路径（[0.1.6](../000-meta/001-tier-model.md#016-每个项只有一条路径)）；没有按类型划分的子模块。
 
-| 类型         | 模块              | 内部结构                         |
-|--------------|-------------------|----------------------------------|
-| `Atomic<T>`  | `core::sync` | 原子指令（`nabi.atomic.*`）           |
-| `Mutex<T>`   | `core::sync` | futex / 等待队列（按目标）            |
-| `RwLock<T>`  | `core::sync` | futex + 读者计数器                    |
-| `Cell<T>`    | `core::sync` | 普通包装，无锁                        |
-| `MutexGuard` | `core::sync` | 通过 Drop 实现 RAII                   |
-| `RwLockReadGuard`、`RwLockWriteGuard` | `core::sync` | 通过 Drop 实现 RAII |
-| `LockFuture`、`ReadFuture`、`WriteFuture` | `core::sync` | `lock_async` / `read_async` / `write_async` 的 future |
-| `Once`       | `core::sync` | 状态字 + 等待队列                     |
-| `Condvar`、`CondvarWait` | `core::sync` | 等待队列；`CondvarWait` 是 `wait_async` 的 future |
-| `Frozen<T>`  | `core::sync` | 其他人无法到达的副本                  |
-| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | 许可计数 + 等待队列；`AcquireFuture` 是 `acquire_async` 的 future |
-| `Barrier`, `BarrierWait` | `core::sync` | 轮次计数器 + 等待队列；`BarrierWait` 是 `wait_async` 的 future |
-| `OnceCell<T>`, `Lazy<T>` | `core::sync` | 状态字 + 等待队列 + 其他人无法到达的副本 |
-| `LoadOrdering`、`StoreOrdering`、`UpdateOrdering` | `core::sync` | 内存排序（2.16.2） |
-| `AtomicPrimitive` | `core::sync` | 密封的标记 trait                 |
+| 类型                                              | 模块         | 内部结构                                                          |
+| ------------------------------------------------- | ------------ | ----------------------------------------------------------------- |
+| `Atomic<T>`                                       | `core::sync` | 原子指令（`nabi.atomic.*`）                                       |
+| `Mutex<T>`                                        | `core::sync` | futex / 等待队列（按目标）                                        |
+| `RwLock<T>`                                       | `core::sync` | futex + 读者计数器                                                |
+| `Cell<T>`                                         | `core::sync` | 普通包装，无锁                                                    |
+| `MutexGuard`                                      | `core::sync` | 通过 Drop 实现 RAII                                               |
+| `RwLockReadGuard`、`RwLockWriteGuard`             | `core::sync` | 通过 Drop 实现 RAII                                               |
+| `LockFuture`、`ReadFuture`、`WriteFuture`         | `core::sync` | `lock_async` / `read_async` / `write_async` 的 future             |
+| `Once`                                            | `core::sync` | 状态字 + 等待队列                                                 |
+| `Condvar`、`CondvarWait`                          | `core::sync` | 等待队列；`CondvarWait` 是 `wait_async` 的 future                 |
+| `Frozen<T>`                                       | `core::sync` | 其他人无法到达的副本                                              |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture`   | `core::sync` | 许可计数 + 等待队列；`AcquireFuture` 是 `acquire_async` 的 future |
+| `Barrier`, `BarrierWait`                          | `core::sync` | 轮次计数器 + 等待队列；`BarrierWait` 是 `wait_async` 的 future    |
+| `OnceCell<T>`, `Lazy<T>`                          | `core::sync` | 状态字 + 等待队列 + 其他人无法到达的副本                          |
+| `LoadOrdering`、`StoreOrdering`、`UpdateOrdering` | `core::sync` | 内存排序（2.16.2）                                                |
+| `AtomicPrimitive`                                 | `core::sync` | 密封的标记 trait                                                  |

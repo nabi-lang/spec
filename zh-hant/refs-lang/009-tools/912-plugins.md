@@ -8,12 +8,12 @@
 
 當程式觸及 `std::plugin` 時，它就是主機；不需要宣告任何東西。主機保留其完整的執行環境，並在匯出表中列出其 Nabi 符號，這對不載入任何外掛的程式沒有任何成本，因為只有主機才會有匯出表。
 
-| | cdylib | 外掛 |
-|-|--------|--------|
-| 載入者 | 任何 C 主機 | Nabi 程式 |
-| 執行環境 | 自己的一份，載入時啟動 | 主機的 |
-| 介面 | `pub extern "C" fn`、`#[repr(C)]` 型別 | 每個 `pub fn`、任何 Nabi 值 |
-| GC 堆積、排程器、static | 私有 | 與主機共用 |
+|                         | cdylib                                 | 外掛                        |
+| ----------------------- | -------------------------------------- | --------------------------- |
+| 載入者                  | 任何 C 主機                            | Nabi 程式                   |
+| 執行環境                | 自己的一份，載入時啟動                 | 主機的                      |
+| 介面                    | `pub extern "C" fn`、`#[repr(C)]` 型別 | 每個 `pub fn`、任何 Nabi 值 |
+| GC 堆積、排程器、static | 私有                                   | 與主機共用                  |
 
 ## 9.12.2. 建置
 
@@ -73,28 +73,28 @@ Package {
 
 沒有跨工具鏈建置穩定的外掛 ABI。一個行程的每個模組都必須來自同一個工具鏈建置：描述子的 `toolchain` 是編譯器 id，以完全相同比較（`` the plugin was built by nabic 0.1.3 (a1b2c3), this program by nabic 0.1.4 (d4e5f6); rebuild the plugin with this program's toolchain ``）。
 
-| `PluginError` | 時機 | 訊息說明該怎麼做 |
-|---|---|---|
-| `NotFound` | 該路徑沒有檔案 | 給出 `nabi build` 所寫出的檔案 |
-| `NotAPlugin` | 沒有 Nabi 描述子的檔案 | 以 `lib: { kind: "plugin" }` 建置該套件，或以 `bare::ffi` 載入 C 函式庫 |
-| `Toolchain` / `Target` | 另一個編譯器 id / 目標 | 重新建置外掛 |
-| `MissingPackages` | 行程缺少 `needs` 之下的某個套件 | 把它加到程式中，或在外掛中使用 `bundle: true` |
-| `MissingSymbols` | 沒有任何東西提供的匯入 | 對照程式的套件建置外掛 |
-| `Layout` | 一個鍵，兩種配置 | 以相同的 feature 建置兩者 |
-| `NoSuchItem` | 該路徑沒有 `pub fn` / static | 接近它的名稱；匯出一個具體的函式 |
-| `WrongType` | 另一個簽章 | 該寫的型別 |
-| `NotLoaded` | 外掛已被卸載 | 再次載入它 |
-| `Os` | 系統載入器失敗 | 其訊息 |
+| `PluginError`          | 時機                            | 訊息說明該怎麼做                                                        |
+| ---------------------- | ------------------------------- | ----------------------------------------------------------------------- |
+| `NotFound`             | 該路徑沒有檔案                  | 給出 `nabi build` 所寫出的檔案                                          |
+| `NotAPlugin`           | 沒有 Nabi 描述子的檔案          | 以 `lib: { kind: "plugin" }` 建置該套件，或以 `bare::ffi` 載入 C 函式庫 |
+| `Toolchain` / `Target` | 另一個編譯器 id / 目標          | 重新建置外掛                                                            |
+| `MissingPackages`      | 行程缺少 `needs` 之下的某個套件 | 把它加到程式中，或在外掛中使用 `bundle: true`                           |
+| `MissingSymbols`       | 沒有任何東西提供的匯入          | 對照程式的套件建置外掛                                                  |
+| `Layout`               | 一個鍵，兩種配置                | 以相同的 feature 建置兩者                                               |
+| `NoSuchItem`           | 該路徑沒有 `pub fn` / static    | 接近它的名稱；匯出一個具體的函式                                        |
+| `WrongType`            | 另一個簽章                      | 該寫的型別                                                              |
+| `NotLoaded`            | 外掛已被卸載                    | 再次載入它                                                              |
+| `Os`                   | 系統載入器失敗                  | 其訊息                                                                  |
 
 ## 9.12.7. 目標
 
-| 目標 | 檔案 | 狀態 |
-|---|---|---|
-| aarch64-apple-darwin | `MH_DYLIB`，install name 為 `@rpath/lib<name>.dylib`，ad hoc 簽章，只匯出 `_nabi_module` | 已支援；hardened-runtime 主機需要 `disable-library-validation` entitlement 才能載入他人簽章的外掛 |
-| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu、i686-unknown-linux-gnu、armv7-unknown-linux-gnueabihf、riscv64gc-unknown-linux-gnu、powerpc64le-unknown-linux-gnu、s390x-unknown-linux-gnu | `ET_DYN`，只匯出 `nabi_module` | 已支援 |
-| x86_64-pc-windows-msvc、aarch64-pc-windows-msvc | 匯出 `nabi_module` 的 DLL，帶有自己的進入點；以 `LoadLibraryExW` 載入 | 已支援；已載入之 DLL 的檔案會被鎖定 |
-| *-linux-musl | | 錯誤：C 函式庫以靜態方式連結，無法載入程式碼（`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``） |
-| wasm32-* | | 錯誤：`` `--crate-type=plugin` needs a native target ``；觸及 `std::plugin` 的 wasm 程式也會以相同方式連結失敗（`` on wasm, build one program: make the plugin's package an ordinary dependency ``） |
-| 其他目標 | | 尚未連結 |
+| 目標                                                                                                                                                                                            | 檔案                                                                                     | 狀態                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aarch64-apple-darwin                                                                                                                                                                            | `MH_DYLIB`，install name 為 `@rpath/lib<name>.dylib`，ad hoc 簽章，只匯出 `_nabi_module` | 已支援；hardened-runtime 主機需要 `disable-library-validation` entitlement 才能載入他人簽章的外掛                                                                                                    |
+| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu、i686-unknown-linux-gnu、armv7-unknown-linux-gnueabihf、riscv64gc-unknown-linux-gnu、powerpc64le-unknown-linux-gnu、s390x-unknown-linux-gnu | `ET_DYN`，只匯出 `nabi_module`                                                           | 已支援                                                                                                                                                                                               |
+| x86_64-pc-windows-msvc、aarch64-pc-windows-msvc                                                                                                                                                 | 匯出 `nabi_module` 的 DLL，帶有自己的進入點；以 `LoadLibraryExW` 載入                    | 已支援；已載入之 DLL 的檔案會被鎖定                                                                                                                                                                  |
+| *-linux-musl                                                                                                                                                                                    |                                                                                          | 錯誤：C 函式庫以靜態方式連結，無法載入程式碼（`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``）                                                             |
+| wasm32-*                                                                                                                                                                                        |                                                                                          | 錯誤：`` `--crate-type=plugin` needs a native target ``；觸及 `std::plugin` 的 wasm 程式也會以相同方式連結失敗（`` on wasm, build one program: make the plugin's package an ordinary dependency ``） |
+| 其他目標                                                                                                                                                                                        |                                                                                          | 尚未連結                                                                                                                                                                                             |
 
 `NABI_CC` 無法連結外掛或主機：它們需要 Nabi 自己的連結器，由它產生匯入 stub 與各種表。

@@ -2,12 +2,12 @@
 
 This section defines the command-line interface of the compiler `nabic`. The toolchain consists of four binaries.
 
-| Binary   | Role                                                                                  |
-|----------|---------------------------------------------------------------------------------------|
-| `nabic`   | Compiler (the counterpart of rustc). Builds, checks and emits packages and builds test and bench harnesses (this section) |
-| `nabi`    | Cargo-style front-end. Owns the manifest, dependencies, environments and toolchain pin, invokes `nabic`, and runs the tools (run, lint, REPL, Jupyter, LSP, formatter, docs, ...) with the compiler linked in ([9.10](910-nabi-frontend.md)) |
-| `nabicc`  | C compiler. The same compiler as `nabi cc` ([9.13](913-c-compiler.md))                 |
-| `nabils`  | LSP server executable for editors. The same server as `nabi lsp`                       |
+| Binary   | Role                                                                                                                                                                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nabic`  | Compiler (the counterpart of rustc). Builds, checks and emits packages and builds test and bench harnesses (this section)                                                                                                                    |
+| `nabi`   | Cargo-style front-end. Owns the manifest, dependencies, environments and toolchain pin, invokes `nabic`, and runs the tools (run, lint, REPL, Jupyter, LSP, formatter, docs, ...) with the compiler linked in ([9.10](910-nabi-frontend.md)) |
+| `nabicc` | C compiler. The same compiler as `nabi cc` ([9.13](913-c-compiler.md))                                                                                                                                                                       |
+| `nabils` | LSP server executable for editors. The same server as `nabi lsp`                                                                                                                                                                             |
 
 The runtime is `libnabir.a` (`nabir`). There are no separate tools (`nabi-fmt` etc.). `nabic` does not resolve dependencies; dependency packages are passed by `nabi` via `--extern` ([9.2.3](902-aot-pipeline.md#923-dependency-resolution)).
 
@@ -33,10 +33,10 @@ option          ::= "--" identifier ("=" value)?
 
 The subcommand, options, their values and paths must be valid UTF-8. An argument that is not is a usage error (9.1.6) that names its position: ``argument 3 (`b�c`) is not valid UTF-8; only a program's arguments, after `--`, may be other bytes``. The arguments after `--` need not be: `nabi run` passes them to the program as the system gave them (on Windows, UTF-16 with unpaired surrogates as well; [9.10.8](910-nabi-frontend.md#nabi-run-build-and-run)).
 
-| Area                | Subcommands                                           |
-|---------------------|-------------------------------------------------------|
-| Build               | `build`, `emit`, `test`, `bench`, `check`             |
-| Other               | `version`, `help`                                     |
+| Area  | Subcommands                               |
+| ----- | ----------------------------------------- |
+| Build | `build`, `emit`, `test`, `bench`, `check` |
+| Other | `version`, `help`                         |
 
 The tools (`run`, `lint`, `repl`, `jupyter`, `lsp`, `fmt`, `doc`, `clean`, `bindgen`, `inspect`, `demangle`, `completions`) are subcommands of `nabi` ([9.10.8](910-nabi-frontend.md#9108-tools)).
 
@@ -44,11 +44,11 @@ The tools (`run`, `lint`, `repl`, `jupyter`, `lsp`, `fmt`, `doc`, `clean`, `bind
 
 The `[path]` of `build` / `emit` / `test` / `bench` / `check` (and of `nabi`'s tools) is one of the following. If omitted, it is the current directory.
 
-| `path`                       | Package                                                                                                 |
-|------------------------------|---------------------------------------------------------------------------------------------------------|
-| Package directory            | That directory. If it has no `src/main.nabi` or `src/lib.nabi`, the search moves upward (9.2.2)           |
-| File in a package's `src/`   | That package: the first directory containing `src/main.nabi` / `src/lib.nabi`, walking upward from the file |
-| Any other file               | An anonymous executable package consisting of that single file ([4.16.8](../004-functions/416-entry-point.md#4168-single-file-execution)), including a `.nabi` file in a package directory outside its `src/` |
+| `path`                     | Package                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package directory          | That directory. If it has no `src/main.nabi` or `src/lib.nabi`, the search moves upward (9.2.2)                                                                                                               |
+| File in a package's `src/` | That package: the first directory containing `src/main.nabi` / `src/lib.nabi`, walking upward from the file                                                                                                   |
+| Any other file             | An anonymous executable package consisting of that single file ([4.16.8](../004-functions/416-entry-point.md#4168-single-file-execution)), including a `.nabi` file in a package directory outside its `src/` |
 
 It is an error if a directory is given and no package is found walking upward. An anonymous package's file submodules (`mod foo;`) are beside its file ([4.16.8](../004-functions/416-entry-point.md#4168-single-file-execution)).
 
@@ -142,13 +142,13 @@ If there is a single argument and it is not an existing path, it is taken as `fi
 
 Each block is code that uses the library, as a program depending on it would: the library is its dependency under the package's name (`stats::mean(x)`), and each block starts as if with `use stats::*;`, so the library's public items need no path (`mean(x)`). The block's leading `use` items stay at module level; the rest is the body of a function that may throw (`try` works without a `catch`), and items in it are local items. A block that declares `fn main` has it called. Words after `nabi` in the fence, separated by `,` or spaces, change what passing means:
 
-| Fence | The block |
-|-------|-----------|
-| ```` ```nabi ```` | is built and run; it passes when it returns |
-| ```` ```nabi,norun ```` | is built, never run (code that reads files, waits or needs a network) |
-| ```` ```nabi,should_panic ```` | passes only when it panics |
+| Fence                          | The block                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| ```` ```nabi ````              | is built and run; it passes when it returns                                         |
+| ```` ```nabi,norun ````        | is built, never run (code that reads files, waits or needs a network)               |
+| ```` ```nabi,should_panic ```` | passes only when it panics                                                          |
 | ```` ```nabi,compile_fail ```` | passes only when it does not build; `compile_fail,E0040` also needs that error code |
-| ```` ```nabi,ignore ```` | is neither built nor run, and reported as ignored |
+| ```` ```nabi,ignore ````       | is neither built nor run, and reported as ignored                                   |
 
 Another word is warned about, naming the words there are. A line starting with `# ` (or a lone `#`) is part of the test but not shown by `nabi doc`, for setup the reader does not need:
 
@@ -301,18 +301,18 @@ Without a subcommand, prints the full reference: every subcommand, option and en
 
 The global options are listed below. They may appear before or after the subcommand.
 
-| Option                           | Meaning                                                     |
-|----------------------------------|-------------------------------------------------------------|
-| `--verbose` / `-v`               | Show per-phase timing ([9.9.5](909-debug-tools.md#995-logging--progress-display)) |
-| `-vv`                            | More detailed logging: `Reading <file>` and `Specialized <path>(sig)` lines ([9.9.5](909-debug-tools.md#995-logging--progress-display)) |
-| `--quiet` / `-q`                 | Do not print progress lines (diagnostics are still printed) |
-| `--color=auto\|always\|never`    | Colour on stdout and stderr (9.1.8)                         |
-| `--no-color`                     | Equivalent to `--color=never`                               |
-| `--cwd=<path>`                   | Change working directory before running                     |
-| `--print cfg\|target-list\|target-spec\|lldbinit\|gdbinit\|natvis` | Print the active cfg, the supported target names, a target's specification, or what loads Nabi's debugger formatters (lldb, gdb, natvis; 9.1.3) |
-| `--message-format=human\|json`   | Diagnostic format. `json` writes one line per diagnostic to stdout (9.1.8) |
-| `--explain <code>`               | Print the page of an error code (`E0040`): what it means and what to write instead, then exit ([9.9.4](909-debug-tools.md#error-codes)) |
-| `-A` / `-W` / `-D <lint \| group>` | Lint level (`--allow` / `--warn` / `--deny`). Applies to every command that compiles the package (`build`, `test`, `bench`, `emit`, `check`, and `nabi`'s `run`, `lint`, `repl`, `jupyter`, `lsp`). May be repeated; the later one wins |
+| Option                                                             | Meaning                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--verbose` / `-v`                                                 | Show per-phase timing ([9.9.5](909-debug-tools.md#995-logging--progress-display))                                                                                                                                                       |
+| `-vv`                                                              | More detailed logging: `Reading <file>` and `Specialized <path>(sig)` lines ([9.9.5](909-debug-tools.md#995-logging--progress-display))                                                                                                 |
+| `--quiet` / `-q`                                                   | Do not print progress lines (diagnostics are still printed)                                                                                                                                                                             |
+| `--color=auto\|always\|never`                                      | Colour on stdout and stderr (9.1.8)                                                                                                                                                                                                     |
+| `--no-color`                                                       | Equivalent to `--color=never`                                                                                                                                                                                                           |
+| `--cwd=<path>`                                                     | Change working directory before running                                                                                                                                                                                                 |
+| `--print cfg\|target-list\|target-spec\|lldbinit\|gdbinit\|natvis` | Print the active cfg, the supported target names, a target's specification, or what loads Nabi's debugger formatters (lldb, gdb, natvis; 9.1.3)                                                                                         |
+| `--message-format=human\|json`                                     | Diagnostic format. `json` writes one line per diagnostic to stdout (9.1.8)                                                                                                                                                              |
+| `--explain <code>`                                                 | Print the page of an error code (`E0040`): what it means and what to write instead, then exit ([9.9.4](909-debug-tools.md#error-codes))                                                                                                 |
+| `-A` / `-W` / `-D <lint \| group>`                                 | Lint level (`--allow` / `--warn` / `--deny`). Applies to every command that compiles the package (`build`, `test`, `bench`, `emit`, `check`, and `nabi`'s `run`, `lint`, `repl`, `jupyter`, `lsp`). May be repeated; the later one wins |
 
 `nabic help` lists the `--print` forms with the build options, since what they print depends on `--target` and `--cfg`; they need no subcommand.
 
@@ -332,12 +332,12 @@ nabic --cwd=examples/hello check
 
 Exit codes are defined as follows.
 
-| Code  | Meaning                                              |
-|-------|------------------------------------------------------|
-| `0`   | Success                                              |
-| `1`   | User code error (compile error / test failure, etc.) |
-| `2`   | Usage error (invalid option, unknown subcommand, etc.) |
-| `70`  | nabic internal error (panic)                          |
+| Code | Meaning                                                |
+| ---- | ------------------------------------------------------ |
+| `0`  | Success                                                |
+| `1`  | User code error (compile error / test failure, etc.)   |
+| `2`  | Usage error (invalid option, unknown subcommand, etc.) |
+| `70` | nabic internal error (panic)                           |
 
 A usage error prints `nabic: <message>` and then the line ``run `nabic help <subcommand>` for usage`` (``run `nabic help` for usage`` when no known subcommand was given). The message says what to write instead: an unknown subcommand or option names the closest one when there is one (``unknown option `--relase`; did you mean `--release`?``), and an unknown subcommand that names a file (it contains `/` or ends in `.nabi`) suggests `nabic build <file>`. When `__NABI_CLI` is `nabi` (9.1.7), both lines say `nabi` instead of `nabic`.
 
@@ -351,26 +351,26 @@ If standard output or standard error is a pipe whose reader has gone, `nabic` st
 
 The environment variables that affect `nabic` are:
 
-| Variable          | Meaning                                                                                  |
-|-------------------|------------------------------------------------------------------------------------------|
-| `NABI_CC`          | Optional C compiler driver that performs the final link instead of `nabic`'s linker ([9.2.14](902-aot-pipeline.md#9214-linking-for-executables)) |
-| `NABI_VERBOSE`     | Equivalent to `--verbose`                                                                |
-| `NABI_TIME_PASSES` | Per-pass wall time on stderr when `1` ([9.9.5](909-debug-tools.md#nabi_time_passes)) |
-| `NABI_JOBS`        | A positive number: how many threads the compiler's parallel work uses (parsing, type checking, MIR optimization, code generation and the page hashes of a Mach-O code signature; default: the available cores). A compile starts at most `NABI_JOBS` + 1 threads, the compiling thread included; with `1` the work runs on the compiling thread. Any count gives the same output: diagnostics, symbols, object files, `--emit` output and the incremental store |
-| `__NABI_ENV`, `__NABI_ENV_LIBS` | Set by `nabi` when it runs a script from an environment (internal): the environment's name and the comma-separated libraries installed there. A script that uses one of them without declaring it gets a hint naming it |
-| `__NABI_CLI`       | Set to `nabi` by `nabi` when it runs `nabic` (internal): usage errors (9.1.6), `--help` and the `nabic:` prefix of error and warning lines name `nabi`, not `nabic` |
-| `NABI_TARGET_DIR`  | Location of `target/` (default: inside the package)                                      |
-| `NABI_INCREMENTAL` | Where the front end keeps the package's parses and lowered bodies (default `target/<profile>/incremental/`; `0`: nowhere); the library's collected items are kept in `lib/nabi-cache/library/` ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `NABI_INCREMENTAL_VERIFY` | `1`: lower and check every body again and fail on a difference ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `NABI_FN_CACHE` | `0`: neither read nor write the toolchain's function cache, the standard library code builds keep ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `NABI_CACHE_MAX_SIZE` | The cap of the toolchain's cache: bytes, or a number with `K`, `M` or `G` (default `5G`); `off`: no cap ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `NABI_HOME`        | The display of fetched dependencies (9.1.6; default `~/.nabi`)                           |
-| `NABI_RUNNER`      | `<program> [args]`: what `nabi run` / `test` / `bench` run another target's executables under ([9.10.8](910-nabi-frontend.md#executables-of-other-targets)) |
-| `LIBRARY_PATH`    | Native library search directories, after `-L`                                            |
-| `NO_COLOR`        | Non-empty: `--color=auto` does not use colour (9.1.5)                                    |
-| `CLICOLOR_FORCE`  | Non-empty and not `0`: `--color=auto` uses colour even when the stream is not a terminal, unless `NO_COLOR` is set (9.1.5) |
-| `COLORTERM`       | `truecolor` or `24bit`: colour uses 24-bit values (9.1.8)                                |
-| `TERM`            | `dumb`: `--color=auto` does not use colour; containing `256color`: colour uses the 256-colour palette (9.1.8) |
+| Variable                        | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NABI_CC`                       | Optional C compiler driver that performs the final link instead of `nabic`'s linker ([9.2.14](902-aot-pipeline.md#9214-linking-for-executables))                                                                                                                                                                                                                                                                                                                |
+| `NABI_VERBOSE`                  | Equivalent to `--verbose`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `NABI_TIME_PASSES`              | Per-pass wall time on stderr when `1` ([9.9.5](909-debug-tools.md#nabi_time_passes))                                                                                                                                                                                                                                                                                                                                                                            |
+| `NABI_JOBS`                     | A positive number: how many threads the compiler's parallel work uses (parsing, type checking, MIR optimization, code generation and the page hashes of a Mach-O code signature; default: the available cores). A compile starts at most `NABI_JOBS` + 1 threads, the compiling thread included; with `1` the work runs on the compiling thread. Any count gives the same output: diagnostics, symbols, object files, `--emit` output and the incremental store |
+| `__NABI_ENV`, `__NABI_ENV_LIBS` | Set by `nabi` when it runs a script from an environment (internal): the environment's name and the comma-separated libraries installed there. A script that uses one of them without declaring it gets a hint naming it                                                                                                                                                                                                                                         |
+| `__NABI_CLI`                    | Set to `nabi` by `nabi` when it runs `nabic` (internal): usage errors (9.1.6), `--help` and the `nabic:` prefix of error and warning lines name `nabi`, not `nabic`                                                                                                                                                                                                                                                                                             |
+| `NABI_TARGET_DIR`               | Location of `target/` (default: inside the package)                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `NABI_INCREMENTAL`              | Where the front end keeps the package's parses and lowered bodies (default `target/<profile>/incremental/`; `0`: nowhere); the library's collected items are kept in `lib/nabi-cache/library/` ([9.2.16](902-aot-pipeline.md#9216-incremental-build))                                                                                                                                                                                                           |
+| `NABI_INCREMENTAL_VERIFY`       | `1`: lower and check every body again and fail on a difference ([9.2.16](902-aot-pipeline.md#9216-incremental-build))                                                                                                                                                                                                                                                                                                                                           |
+| `NABI_FN_CACHE`                 | `0`: neither read nor write the toolchain's function cache, the standard library code builds keep ([9.2.16](902-aot-pipeline.md#9216-incremental-build))                                                                                                                                                                                                                                                                                                        |
+| `NABI_CACHE_MAX_SIZE`           | The cap of the toolchain's cache: bytes, or a number with `K`, `M` or `G` (default `5G`); `off`: no cap ([9.2.16](902-aot-pipeline.md#9216-incremental-build))                                                                                                                                                                                                                                                                                                  |
+| `NABI_HOME`                     | The display of fetched dependencies (9.1.6; default `~/.nabi`)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `NABI_RUNNER`                   | `<program> [args]`: what `nabi run` / `test` / `bench` run another target's executables under ([9.10.8](910-nabi-frontend.md#executables-of-other-targets))                                                                                                                                                                                                                                                                                                     |
+| `LIBRARY_PATH`                  | Native library search directories, after `-L`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `NO_COLOR`                      | Non-empty: `--color=auto` does not use colour (9.1.5)                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `CLICOLOR_FORCE`                | Non-empty and not `0`: `--color=auto` uses colour even when the stream is not a terminal, unless `NO_COLOR` is set (9.1.5)                                                                                                                                                                                                                                                                                                                                      |
+| `COLORTERM`                     | `truecolor` or `24bit`: colour uses 24-bit values (9.1.8)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `TERM`                          | `dumb`: `--color=auto` does not use colour; containing `256color`: colour uses the 256-colour palette (9.1.8)                                                                                                                                                                                                                                                                                                                                                   |
 
 An unset or empty variable has its default. A value outside those listed prints one warning line on stderr naming the variable, the value and the accepted values, and the variable has its default.
 
@@ -408,22 +408,22 @@ Progress is shown on stderr with right-aligned verbs. Nothing is printed with `-
      Running `target/debug/foo`
 ```
 
-| Verb        | When                                          |
-|-------------|-----------------------------------------------|
-| `Compiling` | Front end starts (package name and directory); `Checking` for `check` and `lint`, `Documenting` for `doc`. A dependency `nabi` fetched (under `$NABI_HOME/cache/`) shows `<name> v<version>` instead |
-| `Building`  | Executable / archive produced (`build`)       |
+| Verb        | When                                                                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Compiling` | Front end starts (package name and directory); `Checking` for `check` and `lint`, `Documenting` for `doc`. A dependency `nabi` fetched (under `$NABI_HOME/cache/`) shows `<name> v<version>` instead                                        |
+| `Building`  | Executable / archive produced (`build`)                                                                                                                                                                                                     |
 | `Built`     | A lone file's executable copied next to it (`build`): `Built hello (use -o to put it elsewhere)`. A test or bench harness built without `--emit-harness` (`test`, `bench`), followed by a note naming `nabi test` or `nabi bench` to run it |
-| `Wrote`     | One `--emit` output written                   |
-| `Reused`    | With `-v`, after the front end: how many files' parses, bodies' lowerings and generic bodies' checks came from the incremental cache ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `Units`     | With `-v`, during code generation: how many code units were reused (from the incremental cache or the function cache) and how many compiled |
-| `Finished`  | Build done (time since the command started) |
-| `Running`   | Program run (`run`): the executable relative to the current directory; a lone file by its file name (`Running hello.nabi`), with `-v` the cached executable |
-| `Created`   | Package created (`new`), then the command to run next under it ([9.10.2](910-nabi-frontend.md#9102-nabi-new--nabi-init-package-creation)) |
-| `Removed`   | `target/` deleted (`clean`)                   |
-| `Fresh`     | Up to date; that build's warnings follow      |
-| `Checked`   | `check` done (error and warning counts)       |
-| `Generated` | Documentation written (`doc`)                 |
-| `Formatted` | Files rewritten (`fmt`): their count, at the end ([`nabi fmt`](910-nabi-frontend.md#nabi-fmt-formatter)) |
+| `Wrote`     | One `--emit` output written                                                                                                                                                                                                                 |
+| `Reused`    | With `-v`, after the front end: how many files' parses, bodies' lowerings and generic bodies' checks came from the incremental cache ([9.2.16](902-aot-pipeline.md#9216-incremental-build))                                                 |
+| `Units`     | With `-v`, during code generation: how many code units were reused (from the incremental cache or the function cache) and how many compiled                                                                                                 |
+| `Finished`  | Build done (time since the command started)                                                                                                                                                                                                 |
+| `Running`   | Program run (`run`): the executable relative to the current directory; a lone file by its file name (`Running hello.nabi`), with `-v` the cached executable                                                                                 |
+| `Created`   | Package created (`new`), then the command to run next under it ([9.10.2](910-nabi-frontend.md#9102-nabi-new--nabi-init-package-creation))                                                                                                   |
+| `Removed`   | `target/` deleted (`clean`)                                                                                                                                                                                                                 |
+| `Fresh`     | Up to date; that build's warnings follow                                                                                                                                                                                                    |
+| `Checked`   | `check` done (error and warning counts)                                                                                                                                                                                                     |
+| `Generated` | Documentation written (`doc`)                                                                                                                                                                                                               |
+| `Formatted` | Files rewritten (`fmt`): their count, at the end ([`nabi fmt`](910-nabi-frontend.md#nabi-fmt-formatter))                                                                                                                                    |
 
 A build (`build`, `run`, `test`, `bench`, `doc`) that fails in the front end ends, after the diagnostics, with `error: could not build <name> (<n> error(s), <m> warning(s))`, counted as `check` counts them. `-q` and `--message-format=json` leave it out.
 
@@ -435,14 +435,14 @@ A build for a target tested under qemu only ([0.6.1](../000-meta/006-platform-ta
 
 When colour is on (9.1.5), the output uses this palette. Its depth follows the terminal: 24-bit values when `COLORTERM` is `truecolor` or `24bit`, else the 256-colour palette when `TERM` contains `256color`, else the 16 standard colours.
 
-| Part                                  | Colour                   | 24-bit      | 256   | 16             |
-|---------------------------------------|--------------------------|-------------|-------|----------------|
-| Status verbs (`Compiling`), list mark `*` | pink, bold           | `#ec7fa9`   | `211` | bright magenta |
-| `error`                               | red, bold                | `#ff5f5f`   | `203` | bright red     |
-| `warning`                             | amber, bold              | `#e0b057`   | `179` | yellow         |
-| `note`                                | pink                     | `#ec7fa9`   | `211` | bright magenta |
-| `help`                                | light pink               | `#f9a8d4`   | `218` | bright magenta |
-| Diagnostic gutter (`-->`, `\|`, line numbers) | pink, bold        | `#ec7fa9`   | `211` | bright magenta |
+| Part                                          | Colour      | 24-bit    | 256   | 16             |
+| --------------------------------------------- | ----------- | --------- | ----- | -------------- |
+| Status verbs (`Compiling`), list mark `*`     | pink, bold  | `#ec7fa9` | `211` | bright magenta |
+| `error`                                       | red, bold   | `#ff5f5f` | `203` | bright red     |
+| `warning`                                     | amber, bold | `#e0b057` | `179` | yellow         |
+| `note`                                        | pink        | `#ec7fa9` | `211` | bright magenta |
+| `help`                                        | light pink  | `#f9a8d4` | `218` | bright magenta |
+| Diagnostic gutter (`-->`, `\|`, line numbers) | pink, bold  | `#ec7fa9` | `211` | bright magenta |
 
 Colour never carries meaning alone: the labels (`error:`, `warning:`, `note:`, `help:`) and the status verbs are printed with or without it. A list that marks one entry (`nabi toolchain list`, `nabi env list`) puts `*` before it and `(default)` or `(active)` after it. Piped output, `--message-format=json` and `-q` are not affected.
 

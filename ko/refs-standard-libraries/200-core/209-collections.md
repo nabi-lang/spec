@@ -4,15 +4,15 @@
 
 이 장은 다음 컬렉션과 `Deque<T>`, `BinaryHeap<T>`의 시그니처를 정의합니다.
 
-| 컬렉션              | 리터럴 문법                | 의미                          |
-|---------------------|----------------------------|-------------------------------|
-| `List<T>`           | `[1, 2, 3]`                | 동적 배열(삽입 순서)          |
-| `Dict<K, V, S>`     | `{"a": 1, "b": 2}`         | 해시 맵(삽입 순서)            |
-| `Set<T, S>`         | `{1, 2, 3}`                | 해시 집합(삽입 순서)          |
-| `Tuple<...>`        | `(1, "a", true)`           | 고정 크기, 원소 타입이 제각각 |
-| `Slice<T>`          | `xs[1:3]`                  | 복사 없는 컨테이너 뷰         |
-| `SliceMut<T>`       | `SliceMut`을 기대하는 자리의 `xs[1:3]` | 리스트에 쓰는 뷰 |
-| `FrozenList<T>`, `FrozenDict<K, V, S>`, `FrozenSet<T, S>` | `xs.freeze()` | 읽기 전용, 스레드 사이에서 공유 |
+| 컬렉션                                                    | 리터럴 문법                            | 의미                            |
+| --------------------------------------------------------- | -------------------------------------- | ------------------------------- |
+| `List<T>`                                                 | `[1, 2, 3]`                            | 동적 배열(삽입 순서)            |
+| `Dict<K, V, S>`                                           | `{"a": 1, "b": 2}`                     | 해시 맵(삽입 순서)              |
+| `Set<T, S>`                                               | `{1, 2, 3}`                            | 해시 집합(삽입 순서)            |
+| `Tuple<...>`                                              | `(1, "a", true)`                       | 고정 크기, 원소 타입이 제각각   |
+| `Slice<T>`                                                | `xs[1:3]`                              | 복사 없는 컨테이너 뷰           |
+| `SliceMut<T>`                                             | `SliceMut`을 기대하는 자리의 `xs[1:3]` | 리스트에 쓰는 뷰                |
+| `FrozenList<T>`, `FrozenDict<K, V, S>`, `FrozenSet<T, S>` | `xs.freeze()`                          | 읽기 전용, 스레드 사이에서 공유 |
 
 ## 2.9.1. 리터럴 문법: `#[literal(query)]` 바인딩
 
@@ -230,22 +230,22 @@ let (a, b) = zs.split_at(1);                 //→ [1] 과 [2, 4] 의 view
 
 ### 트레잇 구현
 
-| 트레잇                | 구현 조건           | 의미                            |
-|-----------------------|---------------------|---------------------------------|
-| `IntoIterator`        | 항상                | `for x in xs`                   |
-| `FromIterator<T>`     | 항상                | `(0..5).collect::<List<i32>>()` |
-| `Index<usize>`        | 항상                | `xs[i]`                         |
-| `IndexSet<usize, T>`  | 항상                | `xs[i] = v`                     |
-| `AddAssign<T>`        | 항상                | `xs += x`는 `x`를 뒤에 넣음     |
-| `AddAssign<List<T>>`  | 항상                | `xs += ys`는 `ys`의 모든 원소를 덧붙임 |
-| `Sliceable<Range<usize>>` | 항상            | `xs[1:3]`                       |
-| `Display`             | **아님**            | **수동 출력 권장**              |
-| `Debug`               | `T: Debug`          | `f"{xs:?}"` → `[1, 2, 3]`       |
-| `Default`             | 항상                | `List::new()`                   |
-| `Clone`               | `T: Clone`          | 깊은 복제                       |
-| `PartialEq`           | `T: PartialEq`      | 원소별                          |
-| `PartialOrd`          | `T: PartialOrd`     | 사전식, 접두사가 먼저           |
-| `Eq`/`Ord`/`Hash`     | T가 같은 트레잇을 구현할 때 | 사전식                  |
+| 트레잇                    | 구현 조건                   | 의미                                   |
+| ------------------------- | --------------------------- | -------------------------------------- |
+| `IntoIterator`            | 항상                        | `for x in xs`                          |
+| `FromIterator<T>`         | 항상                        | `(0..5).collect::<List<i32>>()`        |
+| `Index<usize>`            | 항상                        | `xs[i]`                                |
+| `IndexSet<usize, T>`      | 항상                        | `xs[i] = v`                            |
+| `AddAssign<T>`            | 항상                        | `xs += x`는 `x`를 뒤에 넣음            |
+| `AddAssign<List<T>>`      | 항상                        | `xs += ys`는 `ys`의 모든 원소를 덧붙임 |
+| `Sliceable<Range<usize>>` | 항상                        | `xs[1:3]`                              |
+| `Display`                 | **아님**                    | **수동 출력 권장**                     |
+| `Debug`                   | `T: Debug`                  | `f"{xs:?}"` → `[1, 2, 3]`              |
+| `Default`                 | 항상                        | `List::new()`                          |
+| `Clone`                   | `T: Clone`                  | 깊은 복제                              |
+| `PartialEq`               | `T: PartialEq`              | 원소별                                 |
+| `PartialOrd`              | `T: PartialOrd`             | 사전식, 접두사가 먼저                  |
+| `Eq`/`Ord`/`Hash`         | T가 같은 트레잇을 구현할 때 | 사전식                                 |
 
 ### 비교 / 해시 / Debug: 공통 규칙
 
@@ -586,7 +586,7 @@ let (n, s, b) = t;
 ### 트레잇 구현
 
 | 트레잇       | 조건                       |
-|--------------|----------------------------|
+| ------------ | -------------------------- |
 | `Clone`      | 모든 컴포넌트 `Clone`      |
 | `Copy`       | 모든 컴포넌트 `Copy`       |
 | `Default`    | 모든 컴포넌트 `Default`    |
@@ -623,11 +623,11 @@ struct Slice<T> {
 
 `xs[1:3]` / `xs[::2]` / `xs[1:]` 같은 식의 결과입니다([2.3.4 `Sliceable`](203-ops.md#234-인덱싱-트레잇)). 뷰는 원소를 복사하지 않고 원본의 GC 버퍼를 가리킵니다. 뷰가 살아 있는 동안 그 버퍼도 살아 있습니다.
 
-| 원본       | 뷰가 보는 것                                                                    |
-|------------|---------------------------------------------------------------------------------|
+| 원본       | 뷰가 보는 것                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------- |
 | `List<T>`  | 리스트의 현재 버퍼. 원소 쓰기는 보이고, 리스트가 자라 버퍼를 옮긴 뒤의 변경은 보이지 않음 |
-| `Slice<T>` | 같은 버퍼(뷰의 뷰)                                                              |
-| `[T; N]`   | 배열의 사본(배열은 값)                                                          |
+| `Slice<T>` | 같은 버퍼(뷰의 뷰)                                                                        |
+| `[T; N]`   | 배열의 사본(배열은 값)                                                                    |
 
 ### 핵심 메서드
 
@@ -736,11 +736,11 @@ struct SliceMut<T> {
 
 `SliceMut<T>`는 보고 있는 리스트에 쓰는 연속 뷰입니다. Rust의 `&mut [T]`에 해당합니다. 리스트의 일부를 채우거나 순서를 바꾸는 함수가 이 타입을 받습니다(`fn zero(buf: SliceMut<u8>)`). `SliceMut<T>`를 기대하는 자리(인자, 타입을 적은 `let`, 반환값)에서 만들어지고, `split_at_mut`과 `chunks_mut`도 만듭니다. prelude에 있습니다.
 
-| 그 자리에 적은 것               | 뷰                                                                       |
-|---------------------------------|--------------------------------------------------------------------------|
-| `xs`(`List<T>`)                 | 리스트 전체([refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-문맥-기반-자동-변환)) |
+| 그 자리에 적은 것               | 뷰                                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xs`(`List<T>`)                 | 리스트 전체([refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-문맥-기반-자동-변환))                                          |
 | `xs[a:b]`, `xs[a..b]`, `xs[..]` | 리스트의 그 범위. 경계는 `Slice`처럼 잘라 맞춤([refs-lang 3.6.2](../../refs-lang/003-expressions/306-indexing-and-slicing.md#362-슬라이싱-arrstartend)) |
-| `s[a:b]`(`SliceMut<T>`)         | 뷰의 쓰기 가능한 뷰                                                      |
+| `s[a:b]`(`SliceMut<T>`)         | 뷰의 쓰기 가능한 뷰                                                                                                                                     |
 
 다른 자리에서 `xs[a:b]`는 그대로 읽기 전용 `Slice<T>`입니다. 간격 있는 범위(`xs[a:b:k]`)는 연속이 아니므로 `SliceMut`이 되지 않습니다.
 
@@ -888,19 +888,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 [2.3 ops](203-ops.md)의 트레잇이 컨테이너의 `[]`, `[i] = v`, `[a:b]`의 의미를 정의합니다.
 
-| 컨테이너     | `Index<I>`                     | `IndexSet<I, V>`          | `Sliceable<R>`                          |
-|--------------|--------------------------------|---------------------------|-----------------------------------------|
-| `List<T>`    | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `Dict<K, V>` | `Index<K>` → V                 | `IndexSet<K, V>` | **없음**                                |
-| `Set<T>`     | **없음**                       | **없음**                  | **없음**                                |
-| `Tuple<...>` | **컴파일러 직접** (`.0`/.1)    | **컴파일러 직접**         | **없음**                                |
-| `[T; N]`     | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>` (사본) |
-| `Slice<T>`   | `Index<usize>` → T             | **없음**(읽기 전용 뷰)    | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `SliceMut<T>` | `Index<usize>` → T            | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `SliceMut<T>` |
-| `FrozenList<T>` | `Index<usize>` → T          | **없음**(읽기 전용)       | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `FrozenDict<K, V>` | `Index<K>` → V           | **없음**(읽기 전용)       | **없음**                                |
-| `str`        | **없음**(바이트 직접 접근 거부) | **없음**                 | `Sliceable<Range<usize>>` → `str` (사본, UTF-8 경계 검사) |
-| `Array<T, N>` | 축 튜플(2.9.14) → `T` 또는 뷰 | 축 튜플, `V` = `T` 또는 뷰 모양의 `Array` | `Index<SliceArg>`로 (refs-lang 3.6.3) |
+| 컨테이너           | `Index<I>`                      | `IndexSet<I, V>`                          | `Sliceable<R>`                                            |
+| ------------------ | ------------------------------- | ----------------------------------------- | --------------------------------------------------------- |
+| `List<T>`          | `Index<usize>` → T              | `IndexSet<usize, T>`                      | `Sliceable<Range<usize>>` → `Slice<T>`                    |
+| `Dict<K, V>`       | `Index<K>` → V                  | `IndexSet<K, V>`                          | **없음**                                                  |
+| `Set<T>`           | **없음**                        | **없음**                                  | **없음**                                                  |
+| `Tuple<...>`       | **컴파일러 직접** (`.0`/.1)     | **컴파일러 직접**                         | **없음**                                                  |
+| `[T; N]`           | `Index<usize>` → T              | `IndexSet<usize, T>`                      | `Sliceable<Range<usize>>` → `Slice<T>` (사본)             |
+| `Slice<T>`         | `Index<usize>` → T              | **없음**(읽기 전용 뷰)                    | `Sliceable<Range<usize>>` → `Slice<T>`                    |
+| `SliceMut<T>`      | `Index<usize>` → T              | `IndexSet<usize, T>`                      | `Sliceable<Range<usize>>` → `SliceMut<T>`                 |
+| `FrozenList<T>`    | `Index<usize>` → T              | **없음**(읽기 전용)                       | `Sliceable<Range<usize>>` → `Slice<T>`                    |
+| `FrozenDict<K, V>` | `Index<K>` → V                  | **없음**(읽기 전용)                       | **없음**                                                  |
+| `str`              | **없음**(바이트 직접 접근 거부) | **없음**                                  | `Sliceable<Range<usize>>` → `str` (사본, UTF-8 경계 검사) |
+| `Array<T, N>`      | 축 튜플(2.9.14) → `T` 또는 뷰   | 축 튜플, `V` = `T` 또는 뷰 모양의 `Array` | `Index<SliceArg>`로 (refs-lang 3.6.3)                     |
 
 `str`의 `s[10]`은 UTF-8 멀티바이트 문자를 지키려고 일부러 두지 않았습니다. 문자 단위로 접근하려면 `s.chars()`를 쓰세요. 일부를 잘라 내려면 `s[10..15]`를 쓰세요. 슬라이스이므로 멀티바이트 경계를 검사합니다.
 
@@ -908,19 +908,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 모든 컨테이너는 `IntoIterator`를 구현합니다.
 
-| 컨테이너            | `Item`            | 순서                              |
-|---------------------|-------------------|-----------------------------------|
-| `List<T>`           | `T`               | 첫 → 마지막                       |
-| `Dict<K, V>`        | `(K, V)`          | 삽입 순서                         |
-| `Set<T>`            | `T`               | 삽입 순서                         |
-| `Deque<T>`          | `T`               | 앞 → 뒤                           |
-| `BinaryHeap<T>`     | `T`               | **순서 없음**(pop 순서 아님)      |
-| `Tuple<T...>`       | **구현하지 않음** | (원소 타입이 제각각이라 반복자로 볼 수 없음) |
-| `Slice<T>`          | `T`               | 뷰 순서(stride 적용)              |
-| `SliceMut<T>`       | `T`               | 뷰 순서                           |
-| `FrozenList<T>`     | `T`               | 처음 → 끝                         |
-| `FrozenDict<K, V>`  | `(K, V)`          | 삽입 순서                         |
-| `FrozenSet<T>`      | `T`               | 삽입 순서                         |
+| 컨테이너           | `Item`            | 순서                                         |
+| ------------------ | ----------------- | -------------------------------------------- |
+| `List<T>`          | `T`               | 첫 → 마지막                                  |
+| `Dict<K, V>`       | `(K, V)`          | 삽입 순서                                    |
+| `Set<T>`           | `T`               | 삽입 순서                                    |
+| `Deque<T>`         | `T`               | 앞 → 뒤                                      |
+| `BinaryHeap<T>`    | `T`               | **순서 없음**(pop 순서 아님)                 |
+| `Tuple<T...>`      | **구현하지 않음** | (원소 타입이 제각각이라 반복자로 볼 수 없음) |
+| `Slice<T>`         | `T`               | 뷰 순서(stride 적용)                         |
+| `SliceMut<T>`      | `T`               | 뷰 순서                                      |
+| `FrozenList<T>`    | `T`               | 처음 → 끝                                    |
+| `FrozenDict<K, V>` | `(K, V)`          | 삽입 순서                                    |
+| `FrozenSet<T>`     | `T`               | 삽입 순서                                    |
 
 `collect::<C>()`가 어떤 컨테이너를 만들지는 `FromIterator<T>`가 정합니다.
 
@@ -932,33 +932,33 @@ let d: Dict<str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
 
 ## 2.9.10. 모듈 매핑
 
-| 컨테이너      | 모듈                                     | 내부 구조                           |
-|---------------|------------------------------------------|-------------------------------------|
-| `List<T>`     | `core::collections::list`            | Rust `Vec`을 본뜸                   |
-| `Dict<K, V, S>` | `core::collections::dict`          | 원소 배열 + 선형 탐사               |
-| `Set<T, S>`   | `core::collections::set`             | `Dict<T, bool, S>` 위               |
-| `Deque<T>`    | `core::collections::deque`           | 링 버퍼                             |
-| `BinaryHeap<T>` | `core::collections::heap`          | `List` 위의 암묵적 이진 트리        |
-| `SortedDict<K, V>` / `SortedSet<T>` | `core::collections::sorted` | 평평한 리스트에 노드를 둔 B-트리 |
-| `Tuple`       | **컴파일러 내장** + `core::tuple` 구현 | 컴파일러가 만듦, 리터럴 핸들러 없음 |
-| `Slice<T>`    | `core::collections::slice`           | struct ptr + len + stride           |
-| `SliceMut<T>` | `core::collections::slice`           | 버퍼 + 시작 + 길이, 리스트 + 버전   |
-| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen` | 얼린 컬렉션의 저장 공간 |
+| 컨테이너                                                    | 모듈                                   | 내부 구조                           |
+| ----------------------------------------------------------- | -------------------------------------- | ----------------------------------- |
+| `List<T>`                                                   | `core::collections::list`              | Rust `Vec`을 본뜸                   |
+| `Dict<K, V, S>`                                             | `core::collections::dict`              | 원소 배열 + 선형 탐사               |
+| `Set<T, S>`                                                 | `core::collections::set`               | `Dict<T, bool, S>` 위               |
+| `Deque<T>`                                                  | `core::collections::deque`             | 링 버퍼                             |
+| `BinaryHeap<T>`                                             | `core::collections::heap`              | `List` 위의 암묵적 이진 트리        |
+| `SortedDict<K, V>` / `SortedSet<T>`                         | `core::collections::sorted`            | 평평한 리스트에 노드를 둔 B-트리    |
+| `Tuple`                                                     | **컴파일러 내장** + `core::tuple` 구현 | 컴파일러가 만듦, 리터럴 핸들러 없음 |
+| `Slice<T>`                                                  | `core::collections::slice`             | struct ptr + len + stride           |
+| `SliceMut<T>`                                               | `core::collections::slice`             | 버퍼 + 시작 + 길이, 리스트 + 버전   |
+| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen`            | 얼린 컬렉션의 저장 공간             |
 
 ## 2.9.11. 다른 언어와 비교
 
-| 측면        | Rust                 | Python                     | Nabi                                    |
-|-------------|----------------------|----------------------------|----------------------------------------|
-| 동적 배열   | `Vec<T>`             | `list`                     | `List<T>`                              |
-| 해시 맵     | `HashMap<K, V>`      | `dict`(삽입 순서 유지)     | `Dict<K, V>`(삽입 순서 유지)           |
-| 해시 집합   | `HashSet<T>`         | `set`                      | `Set<T>`(삽입 순서 유지)               |
-| 고정 이종   | `(T1, T2)` 튜플      | `tuple`                    | `Tuple<T1, T2>`                        |
-| 뷰          | `&[T]` / `&str`      | **slice 객체**             | `Slice<T>`                             |
-| 쓰기 뷰     | `&mut [T]`           | **없음**(슬라이스 대입)    | `SliceMut<T>`                          |
-| 읽기 전용, 스레드 사이 공유 | `Arc<[T]>`, `&'static` | `tuple`, `frozenset` | `FrozenList<T>`, `FrozenDict<K, V>`, `FrozenSet<T>`(`freeze`) |
-| 리터럴      | `vec![...]` (매크로) | `[...]` `{...}` `(...)`    | `[...]` `{...}` `(...)` (`#[literal]`) |
-| 삽입 순서 맵 | `IndexMap`(크레이트) | **기본 dict**             | **기본 `Dict`**                        |
-| 정렬 맵 / 셋 | `BTreeMap` / `BTreeSet` | 없음(`sortedcontainers` 패키지) | 별도 타입 `SortedDict` / `SortedSet`. `Dict`는 정렬 맵이 아님 |
+| 측면                        | Rust                    | Python                          | Nabi                                                          |
+| --------------------------- | ----------------------- | ------------------------------- | ------------------------------------------------------------- |
+| 동적 배열                   | `Vec<T>`                | `list`                          | `List<T>`                                                     |
+| 해시 맵                     | `HashMap<K, V>`         | `dict`(삽입 순서 유지)          | `Dict<K, V>`(삽입 순서 유지)                                  |
+| 해시 집합                   | `HashSet<T>`            | `set`                           | `Set<T>`(삽입 순서 유지)                                      |
+| 고정 이종                   | `(T1, T2)` 튜플         | `tuple`                         | `Tuple<T1, T2>`                                               |
+| 뷰                          | `&[T]` / `&str`         | **slice 객체**                  | `Slice<T>`                                                    |
+| 쓰기 뷰                     | `&mut [T]`              | **없음**(슬라이스 대입)         | `SliceMut<T>`                                                 |
+| 읽기 전용, 스레드 사이 공유 | `Arc<[T]>`, `&'static`  | `tuple`, `frozenset`            | `FrozenList<T>`, `FrozenDict<K, V>`, `FrozenSet<T>`(`freeze`) |
+| 리터럴                      | `vec![...]` (매크로)    | `[...]` `{...}` `(...)`         | `[...]` `{...}` `(...)` (`#[literal]`)                        |
+| 삽입 순서 맵                | `IndexMap`(크레이트)    | **기본 dict**                   | **기본 `Dict`**                                               |
+| 정렬 맵 / 셋                | `BTreeMap` / `BTreeSet` | 없음(`sortedcontainers` 패키지) | 별도 타입 `SortedDict` / `SortedSet`. `Dict`는 정렬 맵이 아님 |
 
 Nabi가 가장 크게 다른 점은 다음과 같습니다. 첫째, `List`, `Dict`, `Set`, `Tuple`, `Slice`에 1급 리터럴 문법이 있으므로 `vec![]` 같은 매크로를 쓰지 않습니다. 둘째, `Dict` / `Set`은 Python 3.7 이상의 `dict`처럼 삽입 순서로 순회합니다. 그래서 삽입 순서를 지키는 타입을 따로 둘 필요가 없습니다. 하지만 삽입 순서는 키 순서가 아닙니다. 범위 질의, floor / ceiling 조회, 키 순서 순회에는 정렬 맵이 필요하며 `Dict`는 정렬 맵이 아닙니다. 그것은 별도 타입인 `SortedDict` / `SortedSet`입니다([2.9.5c](#295c-sorteddictk-v--sortedsett-정렬-맵과-집합)). 셋째, `Slice<T>`는 stride가 있는 뷰이므로 `xs[::2]` 같은 식도 복사 없이 동작합니다.
 
@@ -1030,14 +1030,14 @@ let e: Array<f64, 2> = [[]];               // 모양 [1, 0]
 
 **만들기.**
 
-| 항목 | 의미 |
-|------|------|
-| `Array::full(shape, v)` | 모든 원소가 `v` |
-| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One` |
-| `Array::from_fn(shape, f)` | 인덱스 `idx`의 원소가 `f(idx)`, `idx: [usize; N]` |
-| `Array::from_list(xs, shape)` | 리스트의 원소를 행 우선으로(복사). 개수가 맞지 않으면 panic |
-| `Array::view_list(xs, shape)` | 같은 배열이지만 복사 없이 리스트의 버퍼를 공유. 리스트가 그 버퍼를 쓰는 동안 어느 쪽으로 쓴 값이든 다른 쪽에 보임(용량을 넘는 push는 `xs[a:b]`처럼 리스트를 새 버퍼로 옮김) |
-| `From<List<T>> for Array<T, 1>` | `Array::from(xs)` |
+| 항목                                         | 의미                                                                                                                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Array::full(shape, v)`                      | 모든 원소가 `v`                                                                                                                                                             |
+| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One`                                                                                                                                                        |
+| `Array::from_fn(shape, f)`                   | 인덱스 `idx`의 원소가 `f(idx)`, `idx: [usize; N]`                                                                                                                           |
+| `Array::from_list(xs, shape)`                | 리스트의 원소를 행 우선으로(복사). 개수가 맞지 않으면 panic                                                                                                                 |
+| `Array::view_list(xs, shape)`                | 같은 배열이지만 복사 없이 리스트의 버퍼를 공유. 리스트가 그 버퍼를 쓰는 동안 어느 쪽으로 쓴 값이든 다른 쪽에 보임(용량을 넘는 push는 `xs[a:b]`처럼 리스트를 새 버퍼로 옮김) |
+| `From<List<T>> for Array<T, 1>`              | `Array::from(xs)`                                                                                                                                                           |
 
 **모양과 뷰.** `shape() -> [usize; N]`, `strides() -> [isize; N]`(원소 단위), `ndim()`, `len()`(원소 수), `is_empty()`, `is_contiguous()`. 다음은 복사 없이 같은 원소의 뷰를 돌려줍니다. `t()`(축 순서 뒤집기), `permute(axes)`, `broadcast_to(shape)`(길이 1인 축이 보폭 0으로 반복), `reshape(shape)`(연속이면 뷰, 아니면 연속 사본의 뷰. 개수가 맞지 않으면 panic), 그리고 모든 기본 인덱스(아래). `copy()`는 자기 버퍼를 가진 연속 배열을 만들고, `clone()`은 원소도 clone합니다.
 
@@ -1053,35 +1053,35 @@ m[0, :] = row;   // 배열은 뷰의 모양으로 늘어남
 m[m .< 0.0] = 0.0;
 ```
 
-| 메서드 | 의미 |
-|--------|------|
-| `get(idx: [usize; N]) -> T \\| none` | 원소. 축을 넘으면 `none` |
-| `at(idx)` / `set(idx, v)` | 원소. 축을 넘으면 panic |
-| `fill(v)` | 모든 원소(뷰도) |
-| `assign(src)` | 이 모양으로 늘린 `src`를 복사해 넣음 |
-| `masked(mask)`, `fill_masked(mask, v)`, `assign_masked(mask, vals)` | `a[mask]`와 `a[mask] = v`가 호출 |
-| `iter()`, `IntoIterator` | 행 우선 순서의 원소 |
-| `to_list()`, `map(f)`, `cast::<U>()` | 행 우선 리스트, `f(x)`의 새 배열, 각 원소를 손실 없이 바꾼 배열(`U: From<T>`, NumPy의 `astype`. 손실이 있는 변환은 `as`를 쓴 `map`) |
-| `as_list() -> List<T> \| none` | 원소가 버퍼 처음부터 연속이면(새 배열, `view_list`로 만든 배열) 복사 없이 이 배열의 버퍼를 공유하는 리스트, 아니면 `none`(`to_list()`는 복사). 리스트의 첫 push는 리스트를 자기 버퍼로 옮김 |
-| `unsafe fn as_ptr() -> ConstPtr<T>` | 첫 원소. 8 KiB 이상이면 도달할 수 있는 동안 고정(작은 배열은 pin. `Array`는 `Pinnable`, [stdlib 1.6](../100-bare/106-gc-pin.md)) |
+| 메서드                                                              | 의미                                                                                                                                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get(idx: [usize; N]) -> T \\| none`                                | 원소. 축을 넘으면 `none`                                                                                                                                                                    |
+| `at(idx)` / `set(idx, v)`                                           | 원소. 축을 넘으면 panic                                                                                                                                                                     |
+| `fill(v)`                                                           | 모든 원소(뷰도)                                                                                                                                                                             |
+| `assign(src)`                                                       | 이 모양으로 늘린 `src`를 복사해 넣음                                                                                                                                                        |
+| `masked(mask)`, `fill_masked(mask, v)`, `assign_masked(mask, vals)` | `a[mask]`와 `a[mask] = v`가 호출                                                                                                                                                            |
+| `iter()`, `IntoIterator`                                            | 행 우선 순서의 원소                                                                                                                                                                         |
+| `to_list()`, `map(f)`, `cast::<U>()`                                | 행 우선 리스트, `f(x)`의 새 배열, 각 원소를 손실 없이 바꾼 배열(`U: From<T>`, NumPy의 `astype`. 손실이 있는 변환은 `as`를 쓴 `map`)                                                         |
+| `as_list() -> List<T> \| none`                                      | 원소가 버퍼 처음부터 연속이면(새 배열, `view_list`로 만든 배열) 복사 없이 이 배열의 버퍼를 공유하는 리스트, 아니면 `none`(`to_list()`는 복사). 리스트의 첫 push는 리스트를 자기 버퍼로 옮김 |
+| `unsafe fn as_ptr() -> ConstPtr<T>`                                 | 첫 원소. 8 KiB 이상이면 도달할 수 있는 동안 고정(작은 배열은 pin. `Array`는 `Pinnable`, [stdlib 1.6](../100-bare/106-gc-pin.md))                                                            |
 
 **축약.** 축약마다 배열 전체 형태(원소를 행 우선 순서로)와, `axis`를 따라 각 레인을 줄이고 그 축을 없애는 `_along(axis)` 형태가 있습니다. `[2, 3]` 행렬의 `m.sum_along(0)`은 열 합의 `[3]` 벡터입니다(NumPy의 `m.sum(axis=0)`). 랭크를 넘는 축은 panic합니다(`sum_along: axis 2 is past the last axis of a rank-2 array; pass an axis in 0..2`). 뷰(전치, 걸음, 뒤집기)는 원소를 읽는 그대로 줄어듭니다.
 
-| 메서드 | 바운드 | 배열 전체 | 뜻 |
-|--------|-------|-------------|---------|
-| `sum()`, `sum_along(k)` | `T: Add + Zero` | `T`(비면 `0`) | 쌍별 합: 128개씩 누산기 여덟 개로 더하고 반쪽끼리 더하므로, 실수 합의 오차는 `log2 n`으로 자람 |
-| `prod()`, `prod_along(k)` | `T: Mul + One` | `T`(비면 `1`) | 차례대로 |
-| `cumsum()`, `cumprod()` | `sum` / `prod`와 같음 | `Array<T, 1>` | 행 우선 순서의 누적 합 / 곱 |
-| `cumsum_along(k)`, `cumprod_along(k)` | | `Array<T, N>` | 레인마다 누적, 모양 그대로 |
-| `min()`, `max()` | `T: PartialEq + PartialOrd` | `T \| none`(비면 `none`) | 어디든 NaN이 있으면 NaN |
-| `argmin()`, `argmax()` | | `usize \| none` | 첫 최솟값 / 최댓값, 또는 첫 NaN의 행 우선 위치. `unravel(i)`가 축마다의 인덱스를 줌 |
-| `nanmin()`, `nanmax()`, `nanargmin()`, `nanargmax()` | | `T \| none` / `usize \| none` | NaN이 아닌 원소에서 같은 것 |
-| `min_along(k)`, `max_along(k)`, `nanmin_along(k)`, `nanmax_along(k)` | | `Array<T, N - 1>` | 레인마다. 길이 0인 축은 panic |
-| `argmin_along(k)`, `argmax_along(k)` | | `Array<usize, N - 1>` | 축을 따른 위치 |
-| `mean()`, `mean_along(k)` | `T: FloatingPoint` | `T`(비면 NaN) | 쌍별 합을 개수로 나누고, 평균 잔차를 더하는 한 번의 보정 |
-| `var(ddof = 0)`, `std(ddof = 0)`, `var_along(k, ddof)`, `std_along(k, ddof)` | | `T` | 보정된 두 번 훑기(Chan, Golub, LeVeque)를 `n - ddof`로 나눔. `n <= ddof`이면 NaN |
-| `nansum()`, `nanmean()`, `nansum_along(k)`, `nanmean_along(k)` | | `T` | NaN이 아닌 원소에서(없으면 `nansum`은 0, `nanmean`은 NaN) |
-| `any()`, `all()`, `count()`와 `_along(k)` | `Array<bool, N>` | `bool` / `usize` | 빈 배열의 `any`는 `false`, `all`은 `true`. `count`는 `true`의 개수 |
+| 메서드                                                                       | 바운드                      | 배열 전체                     | 뜻                                                                                             |
+| ---------------------------------------------------------------------------- | --------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `sum()`, `sum_along(k)`                                                      | `T: Add + Zero`             | `T`(비면 `0`)                 | 쌍별 합: 128개씩 누산기 여덟 개로 더하고 반쪽끼리 더하므로, 실수 합의 오차는 `log2 n`으로 자람 |
+| `prod()`, `prod_along(k)`                                                    | `T: Mul + One`              | `T`(비면 `1`)                 | 차례대로                                                                                       |
+| `cumsum()`, `cumprod()`                                                      | `sum` / `prod`와 같음       | `Array<T, 1>`                 | 행 우선 순서의 누적 합 / 곱                                                                    |
+| `cumsum_along(k)`, `cumprod_along(k)`                                        |                             | `Array<T, N>`                 | 레인마다 누적, 모양 그대로                                                                     |
+| `min()`, `max()`                                                             | `T: PartialEq + PartialOrd` | `T \| none`(비면 `none`)      | 어디든 NaN이 있으면 NaN                                                                        |
+| `argmin()`, `argmax()`                                                       |                             | `usize \| none`               | 첫 최솟값 / 최댓값, 또는 첫 NaN의 행 우선 위치. `unravel(i)`가 축마다의 인덱스를 줌            |
+| `nanmin()`, `nanmax()`, `nanargmin()`, `nanargmax()`                         |                             | `T \| none` / `usize \| none` | NaN이 아닌 원소에서 같은 것                                                                    |
+| `min_along(k)`, `max_along(k)`, `nanmin_along(k)`, `nanmax_along(k)`         |                             | `Array<T, N - 1>`             | 레인마다. 길이 0인 축은 panic                                                                  |
+| `argmin_along(k)`, `argmax_along(k)`                                         |                             | `Array<usize, N - 1>`         | 축을 따른 위치                                                                                 |
+| `mean()`, `mean_along(k)`                                                    | `T: FloatingPoint`          | `T`(비면 NaN)                 | 쌍별 합을 개수로 나누고, 평균 잔차를 더하는 한 번의 보정                                       |
+| `var(ddof = 0)`, `std(ddof = 0)`, `var_along(k, ddof)`, `std_along(k, ddof)` |                             | `T`                           | 보정된 두 번 훑기(Chan, Golub, LeVeque)를 `n - ddof`로 나눔. `n <= ddof`이면 NaN               |
+| `nansum()`, `nanmean()`, `nansum_along(k)`, `nanmean_along(k)`               |                             | `T`                           | NaN이 아닌 원소에서(없으면 `nansum`은 0, `nanmean`은 NaN)                                      |
+| `any()`, `all()`, `count()`와 `_along(k)`                                    | `Array<bool, N>`            | `bool` / `usize`              | 빈 배열의 `any`는 `false`, `all`은 `true`. `count`는 `true`의 개수                             |
 
 NaN은 자기 자신과 같지 않은 원소이므로, NaN 규칙은 모든 `PartialEq` 원소 타입에 적용되며 정수에서는 비용이 없습니다. 점 비교와 함께 쓰면 불리언 축약이 조건을 검사합니다: `(a .> 0.0).any()`, `(a .< lo).count_along(1)`.
 

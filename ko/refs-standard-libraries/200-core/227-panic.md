@@ -68,11 +68,11 @@ assertion `left == right` failed: lists differ
  right: [1, 3]
 ```
 
-| 함수        | 메시지                                                                                    |
-|-------------|-------------------------------------------------------------------------------------------|
-| `assert`    | `assertion failed` 또는 `assertion failed: <msg>`                                         |
+| 함수        | 메시지                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `assert`    | `assertion failed` 또는 `assertion failed: <msg>`                                            |
 | `assert_eq` | ``assertion `left == right` failed[: <msg>]``, 그 뒤에 `  left: <Debug>`와 ` right: <Debug>` |
-| `assert_ne` | ``assertion `left != right` failed[: <msg>]``, 그 뒤에 같은 두 줄                         |
+| `assert_ne` | ``assertion `left != right` failed[: <msg>]``, 그 뒤에 같은 두 줄                            |
 
 피연산자는 단언이 실패할 때만 `{:?}`로 포맷합니다. 단언은 언제나 검사합니다. 어떤 빌드 프로필이나 최적화 수준도 단언을 없애지 않습니다.
 

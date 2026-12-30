@@ -4,10 +4,10 @@
 
 ## 8.12.1. 符号
 
-| 符号 | 定义者 | 含义 |
-|--------|-----------|------------|
-| `nabi_module`（Mach-O 上为 `_nabi_module`） | 插件 | 插件的描述符，也是插件唯一导出的符号 |
-| `nabi_host_module` | 宿主 | 宿主的描述符，由运行时直接访问 |
+| 符号                                        | 定义者 | 含义                                 |
+| ------------------------------------------- | ------ | ------------------------------------ |
+| `nabi_module`（Mach-O 上为 `_nabi_module`） | 插件   | 插件的描述符，也是插件唯一导出的符号 |
+| `nabi_host_module`                          | 宿主   | 宿主的描述符，由运行时直接访问       |
 
 ## 8.12.2. 布局规则
 
@@ -15,40 +15,40 @@
 
 ## 8.12.3. `ModuleDesc`
 
-| 字段 | 类型 | 含义 |
-|-------|------|---------|
-| `magic` | `u32` | 以小端 `u32` 表示的 `"NABM"` |
-| `version` | `u16` | 1 |
-| `flags` | `u16` | `HOST` 1、`PLUGIN` 2、`HOT` 4（热重载构建）、`NO_UNLOAD` 8（把自身代码的 C 回调交了出去）、`FULL_HASH` 16（每个 `PkgDesc.sha256` 都是完整的包哈希） |
-| `hot_version` | `u64` | 除非设置了 `HOT`，否则为 0 |
-| `text_lo`、`text_hi` | `usize` | 模块的代码为 `[text_lo, text_hi)` |
-| `toolchain` | `Str` | 编译器 id；同一进程中的每个模块都相同 |
-| `target` | `Str` | 目标三元组 |
-| `name` | `Str` | 插件的包名，或宿主的程序名 |
-| `provides` | `Slice<PkgDesc>` | 代码和静态变量位于本模块中的包 |
-| `needs` | `Slice<PkgDesc>` | 本模块从进程中导入的包 |
-| `imports` | `Slice<Import>` | 本模块从进程中获取的符号 |
-| `exports` | `Slice<Export>` | 本模块提供的符号，按 `sym` 排序 |
-| `gc_types` | `GcTypes` | 本模块的 ScanTable（[8.2](802-scan-table.md)）以及加载器为它们分配的 id |
-| `tags` | `Tags` | 本模块代码使用的 `any` 标签的类型键，以及加载器为它们分配的标签 |
-| `roots` | `Slice<Root>` | 本模块的静态根 |
-| `types` | `Slice<*const TypeDesc>` | 本模块的类型描述符（[8.13](813-type-descriptor.md)） |
-| `dispatch` | `Slice<Dispatch>` | 本模块的 `any Tr` 方法体，按方法和标签索引 |
-| `functions` | `Slice<FnRange>` | 仅 `HOT`：每个函数的范围和帧信息 |
+| 字段                 | 类型                     | 含义                                                                                                                                                |
+| -------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `magic`              | `u32`                    | 以小端 `u32` 表示的 `"NABM"`                                                                                                                        |
+| `version`            | `u16`                    | 1                                                                                                                                                   |
+| `flags`              | `u16`                    | `HOST` 1、`PLUGIN` 2、`HOT` 4（热重载构建）、`NO_UNLOAD` 8（把自身代码的 C 回调交了出去）、`FULL_HASH` 16（每个 `PkgDesc.sha256` 都是完整的包哈希） |
+| `hot_version`        | `u64`                    | 除非设置了 `HOT`，否则为 0                                                                                                                          |
+| `text_lo`、`text_hi` | `usize`                  | 模块的代码为 `[text_lo, text_hi)`                                                                                                                   |
+| `toolchain`          | `Str`                    | 编译器 id；同一进程中的每个模块都相同                                                                                                               |
+| `target`             | `Str`                    | 目标三元组                                                                                                                                          |
+| `name`               | `Str`                    | 插件的包名，或宿主的程序名                                                                                                                          |
+| `provides`           | `Slice<PkgDesc>`         | 代码和静态变量位于本模块中的包                                                                                                                      |
+| `needs`              | `Slice<PkgDesc>`         | 本模块从进程中导入的包                                                                                                                              |
+| `imports`            | `Slice<Import>`          | 本模块从进程中获取的符号                                                                                                                            |
+| `exports`            | `Slice<Export>`          | 本模块提供的符号，按 `sym` 排序                                                                                                                     |
+| `gc_types`           | `GcTypes`                | 本模块的 ScanTable（[8.2](802-scan-table.md)）以及加载器为它们分配的 id                                                                             |
+| `tags`               | `Tags`                   | 本模块代码使用的 `any` 标签的类型键，以及加载器为它们分配的标签                                                                                     |
+| `roots`              | `Slice<Root>`            | 本模块的静态根                                                                                                                                      |
+| `types`              | `Slice<*const TypeDesc>` | 本模块的类型描述符（[8.13](813-type-descriptor.md)）                                                                                                |
+| `dispatch`           | `Slice<Dispatch>`        | 本模块的 `any Tr` 方法体，按方法和标签索引                                                                                                          |
+| `functions`          | `Slice<FnRange>`         | 仅 `HOT`：每个函数的范围和帧信息                                                                                                                    |
 
 各组成部分：
 
-| 结构体 | 字段 |
-|-----------|--------|
-| `PkgDesc` | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（该包在其 `_Y` 符号中的包哈希的十六进制数字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（包的完整内容哈希，其前 4 字节的十六进制即 `pkg8`；未设 `FULL_HASH` 时只填这 4 字节，其余为 0） |
-| `Import` | `sym: Str`（修饰后的名字）、`sig: u64`、`slot: *mut usize`、`kind: usize`（`FN` 0、`DATA` 1、`HOT_FN` 2） |
-| `Export` | `sym: Str`、`path: Str`（对 `pub` 非泛型函数或静态变量为 `enemies::spawn` 这样的路径，否则为空）、`sig: u64`、`addr: usize`、`kind: usize`（同 `Import`，另加 `FN_VALUE` 3：函数的值 thunk）、`sig_text: Str`（`sig` 所哈希的类型，按 `type_name` 的写法，如 `fn(i32) -> List<str>`，用于错误消息；`sig` 为 0 时为空） |
-| `GcTypes` | `tables: *const *const u8`、`ids: *mut u32`、`n: u32`、`reserved: u32` |
-| `TagKey` | `key: Str`（类型键，8.13.2）、`hash: u64`（`key` 的 FNV-1a 64） |
-| `Tags` | `keys: *const TagKey`、`tags: *mut u32`、`n: u32`、`reserved: u32` |
-| `Root` | `word: *const usize`、`any: usize`（1：`any` 的载荷字，其标签位于前一个字） |
-| `Dispatch` | `method: u64`、`code: usize`、`tag_index: usize`（`tags` 中的索引） |
-| `FnRange` | `start: u32`（相对于 `text_lo`）、`len: u32`、`frame: *const u8`、`reserved: usize` |
+| 结构体     | 字段                                                                                                                                                                                                                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PkgDesc`  | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（该包在其 `_Y` 符号中的包哈希的十六进制数字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（包的完整内容哈希，其前 4 字节的十六进制即 `pkg8`；未设 `FULL_HASH` 时只填这 4 字节，其余为 0）                                                             |
+| `Import`   | `sym: Str`（修饰后的名字）、`sig: u64`、`slot: *mut usize`、`kind: usize`（`FN` 0、`DATA` 1、`HOT_FN` 2）                                                                                                                                                                                                              |
+| `Export`   | `sym: Str`、`path: Str`（对 `pub` 非泛型函数或静态变量为 `enemies::spawn` 这样的路径，否则为空）、`sig: u64`、`addr: usize`、`kind: usize`（同 `Import`，另加 `FN_VALUE` 3：函数的值 thunk）、`sig_text: Str`（`sig` 所哈希的类型，按 `type_name` 的写法，如 `fn(i32) -> List<str>`，用于错误消息；`sig` 为 0 时为空） |
+| `GcTypes`  | `tables: *const *const u8`、`ids: *mut u32`、`n: u32`、`reserved: u32`                                                                                                                                                                                                                                                 |
+| `TagKey`   | `key: Str`（类型键，8.13.2）、`hash: u64`（`key` 的 FNV-1a 64）                                                                                                                                                                                                                                                        |
+| `Tags`     | `keys: *const TagKey`、`tags: *mut u32`、`n: u32`、`reserved: u32`                                                                                                                                                                                                                                                     |
+| `Root`     | `word: *const usize`、`any: usize`（1：`any` 的载荷字，其标签位于前一个字）                                                                                                                                                                                                                                            |
+| `Dispatch` | `method: u64`、`code: usize`、`tag_index: usize`（`tags` 中的索引）                                                                                                                                                                                                                                                    |
+| `FnRange`  | `start: u32`（相对于 `text_lo`）、`len: u32`、`frame: *const u8`、`reserved: usize`                                                                                                                                                                                                                                    |
 
 `sig` 是用类型键写成的规范签名文本（如 `fn(Y3f8a1c2b:game::Player, i32) -> str`）的 SHA-256 的前 64 位。对数据而言，它是该静态变量类型键的哈希。`FN` 导入通过一个经 `slot` 跳转的桩来调用；`DATA` 导入的 `slot` 存放数据的地址。
 
@@ -60,15 +60,15 @@
 
 这些入口扩展了 [8.5](805-extern-symbols.md)。它们全部是 `thread-safe`。
 
-| 入口 | 含义 |
-|-------|---------|
+| 入口                                                                                                                      | 含义                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nabi_types_register(descs: *const *const TypeDesc, n: usize, tags: *const TagKey, out_tags: *mut u32, nt: usize) -> i32` | 注册 `n` 个类型描述符并解析 `nt` 个标签（8.12.5）。返回 0；若 `descs[i]` 的键已经以另一个布局哈希注册，则返回 `1 + i`，此时不注册任何内容。 |
-| `nabi_types_by_tag(tag: u32) -> *const TypeDesc` | 某个 `any` 标签的描述符（忽略其 `ANY_BOXED` 位），或 null |
-| `nabi_types_by_path(p: *const u8, len: usize) -> *const TypeDesc` | `game::Player` 这类路径最新注册的描述符，或 null |
-| `nabi_types_unregister(descs: *const *const TypeDesc, n: usize)` | 在模块被释放时撤销注册 |
-| `nabi_module_register(m: *const ModuleDesc) -> i32` | 在一次短暂的全局停顿（stop-the-world）中检查并绑定模块、注册其各表；成功时返回 0 |
-| `nabi_any_dispatch(method: u64, tag: u32) -> usize` | 已加载模块中针对 `tag` 值的 `method` 代码，或 0 |
-| `nabi_tls_get() -> *mut u8` | 调用线程的 `nabi_tls` 块（[8.3](803-tls-slots.md)） |
+| `nabi_types_by_tag(tag: u32) -> *const TypeDesc`                                                                          | 某个 `any` 标签的描述符（忽略其 `ANY_BOXED` 位），或 null                                                                                   |
+| `nabi_types_by_path(p: *const u8, len: usize) -> *const TypeDesc`                                                         | `game::Player` 这类路径最新注册的描述符，或 null                                                                                            |
+| `nabi_types_unregister(descs: *const *const TypeDesc, n: usize)`                                                          | 在模块被释放时撤销注册                                                                                                                      |
+| `nabi_module_register(m: *const ModuleDesc) -> i32`                                                                       | 在一次短暂的全局停顿（stop-the-world）中检查并绑定模块、注册其各表；成功时返回 0                                                            |
+| `nabi_any_dispatch(method: u64, tag: u32) -> usize`                                                                       | 已加载模块中针对 `tag` 值的 `method` 代码，或 0                                                                                             |
+| `nabi_tls_get() -> *mut u8`                                                                                               | 调用线程的 `nabi_tls` 块（[8.3](803-tls-slots.md)）                                                                                         |
 
 类型注册表的读取者不加锁，也不分配任何内存。
 
@@ -80,19 +80,19 @@
 
 插件的胶水代码（[8.7](807-code-generation.md)）生成 `nabi_module` 及其指向的各表；宿主的胶水代码生成 `nabi_host_module`。既不涉及 `std::plugin` 也不使用 `--crate-type=plugin` 的程序两者都不生成，其代码与没有插件时完全相同。
 
-| 字段 | 插件 | 宿主 |
-|---|---|---|
-| `flags` | `PLUGIN \| FULL_HASH` | `HOST \| FULL_HASH` |
-| `text_lo`、`text_hi` | 指向 `nabi.module.text_lo` / `nabi.module.text_hi` 的重定位，这两个符号由链接器定义；加载器从映射的映像中获取代码范围 | 同左 |
-| `provides` | 它自己的包以及它捆绑的包（[9.12.2](../009-tools/912-plugins.md#9122-构建)） | 它链接的除标准库外的每个包 |
-| `needs` | 构建中除标准库外的其他所有包 | 空 |
-| `imports` | 指向 `nabi.module.imports` 的重定位，该表由链接器根据未定义的符号（每个 `nabi_*` 入口和 `_Y` 符号）构建；链接器把其长度写入描述符；`sig` 为 0 | 空 |
-| `exports` | 按 `sym` 排序：其包中每个函数的 `FN`（`pub` 非泛型函数设置 `path`）、它们的值 thunk 的 `FN_VALUE`（设置 `path`、`sig` 和 `sig_text`）、其静态变量的 `DATA`（设置 `path`），以及它从进程中获取的静态变量的自有副本（见下文） | 指向 `nabi.module.exports` 的重定位，该表由链接器构建（每个已定义的 `nabi_*` 入口和 `_Y` 符号，`sig` 为 0）；链接器写入其长度 |
-| `gc_types` | 其代码用到的每个 ScanTable；`ids` 初始为 0 | 空：宿主像任何程序一样用 `nabi_gc_register_type` 注册其表 |
-| `tags` | 其代码用到的每个标签的键；`tags` 初始为 `u32::MAX` | 各键及其编译期标签 |
-| `roots` | 它定义的每个静态变量的每个引用字（`any` 为 0） | 空：像任何程序的根一样注册 |
-| `types` | 其类型描述符（[8.13](813-type-descriptor.md)），其中 `tag_index` 索引其 `tags` | 空：它像任何程序一样用 `nabi_types_register` 注册描述符 |
-| `dispatch` | 每个 `any Tr` 分派器及其分支所接受的每个标签各一项：方法为 `<trait path>.<method>` 的 FNV-1a 64 哈希，代码为分派器的值代码 | 宿主的分派器同理 |
+| 字段                 | 插件                                                                                                                                                                                                                        | 宿主                                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `flags`              | `PLUGIN \| FULL_HASH`                                                                                                                                                                                                       | `HOST \| FULL_HASH`                                                                                                           |
+| `text_lo`、`text_hi` | 指向 `nabi.module.text_lo` / `nabi.module.text_hi` 的重定位，这两个符号由链接器定义；加载器从映射的映像中获取代码范围                                                                                                       | 同左                                                                                                                          |
+| `provides`           | 它自己的包以及它捆绑的包（[9.12.2](../009-tools/912-plugins.md#9122-构建)）                                                                                                                                                 | 它链接的除标准库外的每个包                                                                                                    |
+| `needs`              | 构建中除标准库外的其他所有包                                                                                                                                                                                                | 空                                                                                                                            |
+| `imports`            | 指向 `nabi.module.imports` 的重定位，该表由链接器根据未定义的符号（每个 `nabi_*` 入口和 `_Y` 符号）构建；链接器把其长度写入描述符；`sig` 为 0                                                                               | 空                                                                                                                            |
+| `exports`            | 按 `sym` 排序：其包中每个函数的 `FN`（`pub` 非泛型函数设置 `path`）、它们的值 thunk 的 `FN_VALUE`（设置 `path`、`sig` 和 `sig_text`）、其静态变量的 `DATA`（设置 `path`），以及它从进程中获取的静态变量的自有副本（见下文） | 指向 `nabi.module.exports` 的重定位，该表由链接器构建（每个已定义的 `nabi_*` 入口和 `_Y` 符号，`sig` 为 0）；链接器写入其长度 |
+| `gc_types`           | 其代码用到的每个 ScanTable；`ids` 初始为 0                                                                                                                                                                                  | 空：宿主像任何程序一样用 `nabi_gc_register_type` 注册其表                                                                     |
+| `tags`               | 其代码用到的每个标签的键；`tags` 初始为 `u32::MAX`                                                                                                                                                                          | 各键及其编译期标签                                                                                                            |
+| `roots`              | 它定义的每个静态变量的每个引用字（`any` 为 0）                                                                                                                                                                              | 空：像任何程序的根一样注册                                                                                                    |
+| `types`              | 其类型描述符（[8.13](813-type-descriptor.md)），其中 `tag_index` 索引其 `tags`                                                                                                                                              | 空：它像任何程序一样用 `nabi_types_register` 注册描述符                                                                       |
+| `dispatch`           | 每个 `any Tr` 分派器及其分支所接受的每个标签各一项：方法为 `<trait path>.<method>` 的 FNV-1a 64 哈希，代码为分派器的值代码                                                                                                  | 宿主的分派器同理                                                                                                              |
 
 宿主的 `nabi.register_types`（[8.5](805-extern-symbols.md)）以 `nabi_module_register(&nabi_host_module)` 结尾，因此它的标签、分派项和导出表在 `main` 之前、在任何插件之前就已进入进程。
 

@@ -20,9 +20,9 @@ This form is identical to how the standard library is actually written, so users
 
 A trait defining several methods is also summarized in table form, as follows.
 
-| Method | Signature                      | Meaning             |
-|--------|--------------------------------|---------------------|
-| `add`  | `fn(self, rhs: Rhs) -> Output` | Arithmetic addition |
+| Method | Signature                      | Meaning                |
+| ------ | ------------------------------ | ---------------------- |
+| `add`  | `fn(self, rhs: Rhs) -> Output` | Arithmetic addition    |
 | `sub`  | `fn(self, rhs: Rhs) -> Output` | Arithmetic subtraction |
 
 ## 0.5.3. Trait implementation matrix
@@ -93,11 +93,11 @@ A throwing form of a trait method that cannot throw keeps the `try_` name too: `
 
 Each function reports failure through exactly one channel, chosen by what the failure is:
 
-| Failure | Channel | Examples |
-|---|---|---|
-| An ordinary "no answer" with one cause | `-> T \| none` | `List::get`, `Iterator::find`, `Path::parent`, `Path::strip_prefix`, `checked_*`, `char::from_u32`, `NonZero::new` |
-| Caused by the input, the environment or I/O, or with several causes the caller may tell apart | `throws (E)` | `FromStr::from_str`, `str::from_utf8`, `Int::parse_radix`, `FormatSpec::parse`, `ClientConfig::new`, the `fs` and `net` operations |
-| A caller bug the caller can check cheaply first | panic, `#[track_caller]` | an operator index out of range, a radix outside 2..=36, a zero chunk size |
+| Failure                                                                                       | Channel                  | Examples                                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| An ordinary "no answer" with one cause                                                        | `-> T \| none`           | `List::get`, `Iterator::find`, `Path::parent`, `Path::strip_prefix`, `checked_*`, `char::from_u32`, `NonZero::new`                 |
+| Caused by the input, the environment or I/O, or with several causes the caller may tell apart | `throws (E)`             | `FromStr::from_str`, `str::from_utf8`, `Int::parse_radix`, `FormatSpec::parse`, `ClientConfig::new`, the `fs` and `net` operations |
+| A caller bug the caller can check cheaply first                                               | panic, `#[track_caller]` | an operator index out of range, a radix outside 2..=36, a zero chunk size                                                          |
 
 1. **No twins.** No two functions differ only in the failure channel. `try? f()` is the `T | none` form of every throwing call ([refs-lang 3.14.3](../../refs-lang/003-expressions/314-error-control-flow.md)), so the library has no `_or_none` twin of a throwing function and no panicking twin of one.
 2. **No sentinels.** A result never encodes failure in a value of its own type (`0`, `-1`, `""`): it is `T | none`, or the function throws.
@@ -122,22 +122,22 @@ Every error type in the standard libraries follows these rules:
 
 Every name in the standard library follows this table. A name that breaks it is a defect of the library, not a precedent.
 
-| Kind | Rule |
-|---|---|
-| constructors | `new` (required arguments), `with_<x>` (an extra argument), `from_<src>` (a conversion, `Formatter::from_sink`), `empty()` / `zeroed()` for special values; a unit constructor is named after its unit (`Duration::secs(n)`, `ms`, `ns`); `List::filled(n, x)` (n copies) and `BinaryHeap::by_ordering(cmp)` are named exceptions; never `to_<x>` |
-| conversions | `as_` a free view, `to_` a new owned value (costly), `into_` consumes; `str` is the string type, so `to_str`, `read_to_str`, `from_str`, never `to_string` |
-| numeric conversions | lossless and checked ones go through `From` / `TryFrom` / `SaturatingFrom` / `WrappingFrom`; an inherent `to_<num>` only for a lossy rounding (`to_f64`), and on `Int` / `Float` the checked `to_<num>() -> T \| none` beside `TryFrom` ([2.1.2](../200-core/201-numbers.md)); `Ipv4Addr::to_bits` / `from_bits` stay beside `From<Ipv4Addr> for u32` and `From<u32> for Ipv4Addr`, as in Rust |
-| getters | no `get_` prefix; `get` only for a keyed or indexed lookup, or the value of a wrapper (`NonZero::get`); the one named exception is a guard's `get_clone()`, a deep copy beside its scoped `get()` ([2.16](../200-core/216-sync.md)) |
-| predicates | `is_` / `has_`, or Rust's established word (`success`, `readonly`) |
-| setters | `set_<x>(ref self, ..)` returns unit; a handle (a file, socket, cursor or reader) changes OS or shared state, so its setter takes `self` (`File::set_len`, `TcpStream::set_nodelay`, `Cursor::set_position`); a builder uses the bare field name and returns `Self` |
-| sizes | `len` = element or byte count of a container; `<x>_len` = a length property; `count` = something counted (`count_ones`); `size` = memory size |
-| add / remove | `push` / `pop` at the ends, `insert` / `remove` keyed or indexed, `extend` many, `clear`, `retain`, `take` moves out |
-| iteration | `iter()` returns `<Type>Iter` (`BinaryHeap::iter` returns `HeapIter`); any other iterator method returns its own name in CamelCase, in the defining module (below), except `Iterator::inspect`, which returns `InspectIter` because `Inspect` is the reflection trait (2.12), and the owning stream adapters (`into_lines`, `into_bytes`, `into_split`, `into_take`, their `_async` forms, `into_incoming`), which return `io::Owned<V, R>` around the view's type ([2.23.1](../200-core/223-io.md#2231-read)) |
-| reflection | the plain form is the type's answer (`T::type_name()`, `T::size()`), the `_of_val` form the value's answer at run time (`x.type_name_of_val()`, `x.size_of_val()`, `x.field_names_of_val()`) |
-| async | `<name>_async` is the twin of a blocking `<name>`; never an `async_` prefix |
-| abbreviations | spelled out, except the fixed set: `len`, `fd`, `io`, `utf8`, `ns` / `us` / `ms` / `secs` / `mins`, `tls`, `der` / `pem`, `mmap`, `pid`, `alpn`, `ocsp`, `dns`, and the short forms Rust established: `addr`, `dir`, `temp`, `exe`, `env`, `var` / `vars`, `args`, `arg`, `ty`, `os`, `std` (`Stdio`), `ptr`, `buf`, `recv`, `ttl`, `subsec`, and the math names `abs`, `rem`, `ln`, `exp`, `cbrt`, `min` / `max` |
-| constants | `SCREAMING_SNAKE`; no function twin of a constant (`f64::INFINITY`) |
-| modules | a singular noun or area (`fs`, `net`, `iter`); `collections` and `ops` stay plural |
+| Kind                | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| constructors        | `new` (required arguments), `with_<x>` (an extra argument), `from_<src>` (a conversion, `Formatter::from_sink`), `empty()` / `zeroed()` for special values; a unit constructor is named after its unit (`Duration::secs(n)`, `ms`, `ns`); `List::filled(n, x)` (n copies) and `BinaryHeap::by_ordering(cmp)` are named exceptions; never `to_<x>`                                                                                                                                                              |
+| conversions         | `as_` a free view, `to_` a new owned value (costly), `into_` consumes; `str` is the string type, so `to_str`, `read_to_str`, `from_str`, never `to_string`                                                                                                                                                                                                                                                                                                                                                     |
+| numeric conversions | lossless and checked ones go through `From` / `TryFrom` / `SaturatingFrom` / `WrappingFrom`; an inherent `to_<num>` only for a lossy rounding (`to_f64`), and on `Int` / `Float` the checked `to_<num>() -> T \| none` beside `TryFrom` ([2.1.2](../200-core/201-numbers.md)); `Ipv4Addr::to_bits` / `from_bits` stay beside `From<Ipv4Addr> for u32` and `From<u32> for Ipv4Addr`, as in Rust                                                                                                                 |
+| getters             | no `get_` prefix; `get` only for a keyed or indexed lookup, or the value of a wrapper (`NonZero::get`); the one named exception is a guard's `get_clone()`, a deep copy beside its scoped `get()` ([2.16](../200-core/216-sync.md))                                                                                                                                                                                                                                                                            |
+| predicates          | `is_` / `has_`, or Rust's established word (`success`, `readonly`)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| setters             | `set_<x>(ref self, ..)` returns unit; a handle (a file, socket, cursor or reader) changes OS or shared state, so its setter takes `self` (`File::set_len`, `TcpStream::set_nodelay`, `Cursor::set_position`); a builder uses the bare field name and returns `Self`                                                                                                                                                                                                                                            |
+| sizes               | `len` = element or byte count of a container; `<x>_len` = a length property; `count` = something counted (`count_ones`); `size` = memory size                                                                                                                                                                                                                                                                                                                                                                  |
+| add / remove        | `push` / `pop` at the ends, `insert` / `remove` keyed or indexed, `extend` many, `clear`, `retain`, `take` moves out                                                                                                                                                                                                                                                                                                                                                                                           |
+| iteration           | `iter()` returns `<Type>Iter` (`BinaryHeap::iter` returns `HeapIter`); any other iterator method returns its own name in CamelCase, in the defining module (below), except `Iterator::inspect`, which returns `InspectIter` because `Inspect` is the reflection trait (2.12), and the owning stream adapters (`into_lines`, `into_bytes`, `into_split`, `into_take`, their `_async` forms, `into_incoming`), which return `io::Owned<V, R>` around the view's type ([2.23.1](../200-core/223-io.md#2231-read)) |
+| reflection          | the plain form is the type's answer (`T::type_name()`, `T::size()`), the `_of_val` form the value's answer at run time (`x.type_name_of_val()`, `x.size_of_val()`, `x.field_names_of_val()`)                                                                                                                                                                                                                                                                                                                   |
+| async               | `<name>_async` is the twin of a blocking `<name>`; never an `async_` prefix                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| abbreviations       | spelled out, except the fixed set: `len`, `fd`, `io`, `utf8`, `ns` / `us` / `ms` / `secs` / `mins`, `tls`, `der` / `pem`, `mmap`, `pid`, `alpn`, `ocsp`, `dns`, and the short forms Rust established: `addr`, `dir`, `temp`, `exe`, `env`, `var` / `vars`, `args`, `arg`, `ty`, `os`, `std` (`Stdio`), `ptr`, `buf`, `recv`, `ttl`, `subsec`, and the math names `abs`, `rem`, `ln`, `exp`, `cbrt`, `min` / `max`                                                                                              |
+| constants           | `SCREAMING_SNAKE`; no function twin of a constant (`f64::INFINITY`)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| modules             | a singular noun or area (`fs`, `net`, `iter`); `collections` and `ops` stay plural                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 Iterator types. `str`: `chars()` -> `Chars`, `bytes()` -> `Bytes`, `char_indices()` -> `CharIndices`, `lines()` -> `Lines`, `split()` -> `Split`, `splitn()` -> `SplitN`, `rsplit()` -> `RSplit`, `rsplitn()` -> `RSplitN`, `split_whitespace()` -> `SplitWhitespace`, `match_indices()` -> `MatchIndices`. `Dict`: `keys()` -> `Keys`, `values()` -> `Values`. `List` / `Slice`: `windows()` -> `slice::Windows`, `chunks()` -> `slice::Chunks` (beside the adapters `iter::Windows` / `iter::Chunks`). `Receiver::iter()` -> `ReceiverIter`. A leaf name that two modules share is written with its module (`slice::Windows`, `str::Bytes`).
 
@@ -145,12 +145,12 @@ Iterator types. `str`: `chars()` -> `Chars`, `bytes()` -> `Bytes`, `char_indices
 
 Every public type of the standard library implements the traits of its class:
 
-| Type class | Implements |
-|---|---|
-| every public type | `Debug` |
+| Type class                                                                   | Implements                                                                                                                               |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| every public type                                                            | `Debug`                                                                                                                                  |
 | value types (addresses, paths, ids, times, kinds, algorithms, ranges, specs) | `Clone`, `PartialEq`; `Eq` when equality is total; `Hash` when `Eq`; `PartialOrd` / `Ord` when the values are ordered; `Copy` when small |
-| types with an obvious empty or zero value | `Default` |
-| text-like types | `Display` |
+| types with an obvious empty or zero value                                    | `Default`                                                                                                                                |
+| text-like types                                                              | `Display`                                                                                                                                |
 
 `Debug` output by kind:
 
@@ -161,25 +161,25 @@ Every public type of the standard library implements the traits of its class:
 
 Value traits of the library types used as `Dict` keys and `Set` elements, compared and ordered:
 
-| Type | Traits |
-|---|---|
-| `Path` | `Clone`, `Eq`, `Hash`, `PartialOrd`, `Ord` (by the text), `Default` (empty), `Display` (its text) |
-| `Ipv4Addr`, `Ipv6Addr` | `Clone`, `Copy`, `Eq`, `Hash`, `PartialOrd`, `Ord` |
-| `IpAddr` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Domain`, `SocketType`, `Protocol`, `Access`, `TlsVersion` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `SocketAddr`, `SocketAddrV4`, `SocketAddrV6` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Ordering` | `Clone`, `Copy`, `Hash`, `PartialOrd`, `Ord` (`Less < Equal < Greater`) |
-| `IoErrorKind` | `Clone`, `Copy`, `Eq`, `Hash`, `Display` (`not found`) |
-| `TlsErrorKind`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm` | `Hash` |
-| `Signal`, `FileType`, `JoinErrorKind` | `Clone`, `Copy`, `Eq`, `Hash` |
-| `Component`, `RawStr`, `RawPath` | `Clone`, `Eq`, `Hash` |
-| `SeekFrom`, `Shutdown`, `Alignment`, `Sign`, `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `ThreadId` | `Clone`, `Copy`, `Eq`, `Hash`, `Debug` |
-| `Permissions`, `Layout`, `ExitStatus` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash` |
-| `CStr`, `CString`, `Certificate` (by its DER bytes), `FormatSpec` | `Clone`, `PartialEq`, `Eq`, `Hash` |
-| `Range` | `Debug`, `Hash` |
-| `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull` | `Clone`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Duration` (`ZERO`), `StrBuf` (empty), `FormatSpec` (`FormatSpec::new()`) | `Default` |
+| Type                                                                                           | Traits                                                                                            |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Path`                                                                                         | `Clone`, `Eq`, `Hash`, `PartialOrd`, `Ord` (by the text), `Default` (empty), `Display` (its text) |
+| `Ipv4Addr`, `Ipv6Addr`                                                                         | `Clone`, `Copy`, `Eq`, `Hash`, `PartialOrd`, `Ord`                                                |
+| `IpAddr`                                                                                       | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                               |
+| `Domain`, `SocketType`, `Protocol`, `Access`, `TlsVersion`                                     | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                               |
+| `SocketAddr`, `SocketAddrV4`, `SocketAddrV6`                                                   | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                               |
+| `Ordering`                                                                                     | `Clone`, `Copy`, `Hash`, `PartialOrd`, `Ord` (`Less < Equal < Greater`)                           |
+| `IoErrorKind`                                                                                  | `Clone`, `Copy`, `Eq`, `Hash`, `Display` (`not found`)                                            |
+| `TlsErrorKind`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm`                     | `Hash`                                                                                            |
+| `Signal`, `FileType`, `JoinErrorKind`                                                          | `Clone`, `Copy`, `Eq`, `Hash`                                                                     |
+| `Component`, `RawStr`, `RawPath`                                                               | `Clone`, `Eq`, `Hash`                                                                             |
+| `SeekFrom`, `Shutdown`, `Alignment`, `Sign`, `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                               |
+| `ThreadId`                                                                                     | `Clone`, `Copy`, `Eq`, `Hash`, `Debug`                                                            |
+| `Permissions`, `Layout`, `ExitStatus`                                                          | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`                                                        |
+| `CStr`, `CString`, `Certificate` (by its DER bytes), `FormatSpec`                              | `Clone`, `PartialEq`, `Eq`, `Hash`                                                                |
+| `Range`                                                                                        | `Debug`, `Hash`                                                                                   |
+| `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`                      | `Clone`, `PartialEq`, `Eq`, `Hash`, `Debug`                                                       |
+| `Duration` (`ZERO`), `StrBuf` (empty), `FormatSpec` (`FormatSpec::new()`)                      | `Default`                                                                                         |
 
 `#[non_exhaustive]` ([refs-lang 6.2.10](../../refs-lang/006-meta-system/602-built-in-attributes.md)) marks every public enum that can gain variants and every options record that can gain fields. A `match` on one outside its package needs a `_` arm, and a struct pattern needs `..`:
 
@@ -196,25 +196,25 @@ Closed enums stay exhaustive: `Ordering`, `Poll`, `Result`, `SeekFrom`, `Shutdow
 
 Stream operations get their twins from traits, not from methods of each type: a type that implements `Read`, `BufRead`, `Write`, `Seek` or `Close` gets `read_async`, `fill_buf_async`, `write_async`, `flush_async`, `seek_async` or `close_async` by implementing `AsyncRead`, `AsyncBufRead`, `AsyncWrite`, `AsyncSeek` or `AsyncClose` ([2.23.5](../200-core/223-io.md#2235-async-traits)). Only operations that are not stream I/O are inherent `_async` methods: opening and connecting (`open_async`, `connect_async`), `accept_async`, `shutdown_async`, datagram and fd passing calls, TLS control and process waits (`wait_async`, `output_async`, `status_async`).
 
-| Type | Async traits | Inherent twins |
-|---|---|---|
-| `File` | `AsyncRead`, `AsyncWrite`, `AsyncSeek`, `AsyncClose` | `open_async` and the other open functions, `sync_all_async`, `set_len_async`, `metadata_async`, `lock_exclusive_async`, `lock_shared_async` (`unlock` never waits) |
-| `TcpStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `peek_async` |
-| `TcpListener` | `AsyncClose` | `accept_async` |
-| `UdpSocket` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async` |
-| `Socket` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `accept_async`, `shutdown_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async` |
-| `UnixStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`) |
-| `UnixListener` | `AsyncClose` | `accept_async` |
-| `UnixDatagram` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`) |
-| `tls::Client`, `tls::Server` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `new_async`, `with_config_async`, `with_stream_async`, `close_notify_async`, `key_update_async` |
-| `net::ReadHalf<T>` | `AsyncRead`, `AsyncClose` | `shutdown_async` |
-| `net::WriteHalf<T>` | `AsyncWrite`, `AsyncClose` | `shutdown_async`, `key_update_async` (TLS) |
-| `ChildStdin` | `AsyncWrite`, `AsyncClose` | |
-| `ChildStdout`, `ChildStderr` | `AsyncRead`, `AsyncClose` | |
-| `Child` | | `wait_async` |
-| `Command` | | `output_async`, `status_async` |
-| `BufReader`, `BufWriter`, `LineWriter`, `Cursor` | as their inner stream ([2.23.6](../200-core/223-io.md#2236-buffers-and-cursor)) | |
-| `io::Owned<V, R>`, `io::Chain<A, B>` | `AsyncClose` as their readers (`R`; `A` and `B`) ([2.23.5](../200-core/223-io.md#2235-async-traits)) | |
+| Type                                             | Async traits                                                                                         | Inherent twins                                                                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `File`                                           | `AsyncRead`, `AsyncWrite`, `AsyncSeek`, `AsyncClose`                                                 | `open_async` and the other open functions, `sync_all_async`, `set_len_async`, `metadata_async`, `lock_exclusive_async`, `lock_shared_async` (`unlock` never waits) |
+| `TcpStream`                                      | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                              | `connect_async`, `shutdown_async`, `peek_async`                                                                                                                    |
+| `TcpListener`                                    | `AsyncClose`                                                                                         | `accept_async`                                                                                                                                                     |
+| `UdpSocket`                                      | `AsyncClose`                                                                                         | `connect_async`, `send_async`, `recv_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async`                                                   |
+| `Socket`                                         | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                              | `connect_async`, `accept_async`, `shutdown_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async`                                             |
+| `UnixStream`                                     | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                              | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`)                                                              |
+| `UnixListener`                                   | `AsyncClose`                                                                                         | `accept_async`                                                                                                                                                     |
+| `UnixDatagram`                                   | `AsyncClose`                                                                                         | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`)                                                    |
+| `tls::Client`, `tls::Server`                     | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                              | `new_async`, `with_config_async`, `with_stream_async`, `close_notify_async`, `key_update_async`                                                                    |
+| `net::ReadHalf<T>`                               | `AsyncRead`, `AsyncClose`                                                                            | `shutdown_async`                                                                                                                                                   |
+| `net::WriteHalf<T>`                              | `AsyncWrite`, `AsyncClose`                                                                           | `shutdown_async`, `key_update_async` (TLS)                                                                                                                         |
+| `ChildStdin`                                     | `AsyncWrite`, `AsyncClose`                                                                           |                                                                                                                                                                    |
+| `ChildStdout`, `ChildStderr`                     | `AsyncRead`, `AsyncClose`                                                                            |                                                                                                                                                                    |
+| `Child`                                          |                                                                                                      | `wait_async`                                                                                                                                                       |
+| `Command`                                        |                                                                                                      | `output_async`, `status_async`                                                                                                                                     |
+| `BufReader`, `BufWriter`, `LineWriter`, `Cursor` | as their inner stream ([2.23.6](../200-core/223-io.md#2236-buffers-and-cursor))                      |                                                                                                                                                                    |
+| `io::Owned<V, R>`, `io::Chain<A, B>`             | `AsyncClose` as their readers (`R`; `A` and `B`) ([2.23.5](../200-core/223-io.md#2235-async-traits)) |                                                                                                                                                                    |
 
 A `Sender`'s `close` is not I/O and has no twin. A `File` or `Dir` twin takes `ref self`; only `close_async` consumes the handle.
 
@@ -224,25 +224,25 @@ Every public item of the standard libraries has a `///` doc comment: each functi
 
 A function whose result has an order states it:
 
-| Item | Order |
-|---|---|
-| `Dict`, `Set` and their iterators | insertion order |
-| `Set::union`, `Set::symmetric_difference` | the members from `self` in its order, then those only in `other` in its order |
-| `Set::intersection`, `Set::difference` | `self`'s order |
-| `fs::walk` | depth first in pre-order (a directory before its entries), each directory's entries sorted by name |
-| `net::resolve`, `net::resolve_async` | the system resolver's order, its preferred address first |
-| `env::vars`, `env::vars_os` | the order the OS keeps the environment in; not sorted |
-| `task::race` | the first task to finish wins; tasks found finished at the same wake-up go to the lowest index; the others are cancelled |
-| `task::select` | polled in list order; a tie goes to the lower index |
+| Item                                      | Order                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Dict`, `Set` and their iterators         | insertion order                                                                                                          |
+| `Set::union`, `Set::symmetric_difference` | the members from `self` in its order, then those only in `other` in its order                                            |
+| `Set::intersection`, `Set::difference`    | `self`'s order                                                                                                           |
+| `fs::walk`                                | depth first in pre-order (a directory before its entries), each directory's entries sorted by name                       |
+| `net::resolve`, `net::resolve_async`      | the system resolver's order, its preferred address first                                                                 |
+| `env::vars`, `env::vars_os`               | the order the OS keeps the environment in; not sorted                                                                    |
+| `task::race`                              | the first task to finish wins; tasks found finished at the same wake-up go to the lowest index; the others are cancelled |
+| `task::select`                            | polled in list order; a tie goes to the lower index                                                                      |
 
 `#[must_use]` ([refs-lang 6.2.11](../../refs-lang/006-meta-system/602-built-in-attributes.md#6211-unused-results-unused_result-discardable-must_use)) marks these, each type with a message that says how to use the value:
 
-| Kind | Items |
-|---|---|
-| Iterators | those of `str` (`Chars`, `CharIndices`, `Split`, `Lines`, ...), `List` (`ListIter`), `Slice` (`SliceIter`, `Windows`, `Chunks`), `SliceMut` (`SliceMutIter`), `Dict` (`Keys`, `Values`, `DictIter`), `Set` (`SetIter`), `Deque` (`DequeIter`), `BinaryHeap` (`HeapIter`) and `Receiver` (`ReceiverIter`); the `iter` adapters and the `TryIterator` adapters (`TryMap`, `MapErr`, `Results`, ...); `GenIter`, `TryGenIter`; `env::Vars`, `env::VarsOs`; `fs::ReadDir`, `fs::Walk`; `io::Lines`, `io::Split`, `io::Bytes`; `net::Incoming`; `path::Components`, `path::Ancestors` |
-| Streams | `AsyncStream`, `TryAsyncStream`; the `stream` adapters and combinators and the `TryStream` adapters; `io::BytesStream`, `io::LinesStream`; `fs::ReadDirStream` |
-| Futures | the value of an `async fn` call or `async` block; `LockFuture`, `ReadFuture`, `WriteFuture`, `CondvarWait`, `RecvFuture`, `SendFuture`, `task::Join`, `SelectFuture` |
-| Builders and results | `process::Command`, `thread::Builder`, `thread::JoinHandle`, `Result` |
-| Functions | the value methods of `str` and `Path`; every `Duration` function and the arithmetic of `Instant`, `SystemTime` and `BootTime` (`duration_since`, `checked_add`, `checked_sub`); the pure terminal methods of `Iterator`, `DoubleEndedIterator` and `TryIterator` (`find`, `rfind`, `min`, `max`, `min_by_key`, `max_by_key`, `reduce`, `last`, `position`); `Set::union`, `intersection`, `difference`, `symmetric_difference`; every method of the integer and float primitives, `Int` and `Float` |
+| Kind                 | Items                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Iterators            | those of `str` (`Chars`, `CharIndices`, `Split`, `Lines`, ...), `List` (`ListIter`), `Slice` (`SliceIter`, `Windows`, `Chunks`), `SliceMut` (`SliceMutIter`), `Dict` (`Keys`, `Values`, `DictIter`), `Set` (`SetIter`), `Deque` (`DequeIter`), `BinaryHeap` (`HeapIter`) and `Receiver` (`ReceiverIter`); the `iter` adapters and the `TryIterator` adapters (`TryMap`, `MapErr`, `Results`, ...); `GenIter`, `TryGenIter`; `env::Vars`, `env::VarsOs`; `fs::ReadDir`, `fs::Walk`; `io::Lines`, `io::Split`, `io::Bytes`; `net::Incoming`; `path::Components`, `path::Ancestors` |
+| Streams              | `AsyncStream`, `TryAsyncStream`; the `stream` adapters and combinators and the `TryStream` adapters; `io::BytesStream`, `io::LinesStream`; `fs::ReadDirStream`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Futures              | the value of an `async fn` call or `async` block; `LockFuture`, `ReadFuture`, `WriteFuture`, `CondvarWait`, `RecvFuture`, `SendFuture`, `task::Join`, `SelectFuture`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Builders and results | `process::Command`, `thread::Builder`, `thread::JoinHandle`, `Result`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Functions            | the value methods of `str` and `Path`; every `Duration` function and the arithmetic of `Instant`, `SystemTime` and `BootTime` (`duration_since`, `checked_add`, `checked_sub`); the pure terminal methods of `Iterator`, `DoubleEndedIterator` and `TryIterator` (`find`, `rfind`, `min`, `max`, `min_by_key`, `max_by_key`, `reduce`, `last`, `position`); `Set::union`, `intersection`, `difference`, `symmetric_difference`; every method of the integer and float primitives, `Int` and `Float`                                                                              |
 
 A `Task`, what `spawn` and `spawn_blocking` return, is not `#[must_use]`: the work runs whether or not it is awaited. A guard needs no mark: dropping a `MutexGuard` in a statement is an error. The `#[discardable]` functions are those refs-lang 6.2.11 lists.

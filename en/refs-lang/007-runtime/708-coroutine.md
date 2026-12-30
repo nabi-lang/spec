@@ -59,11 +59,11 @@ A frame is allocated on every coroutine call. There is no dedicated elision for 
 
 ## 7.8.7. Lowering of `yield` / `await`
 
-| Keyword        | Lowering                                                                  |
-|----------------|---------------------------------------------------------------------------|
-| `yield expr;`  | Save state + return value (Iterator) / return `Ready(value)` (Stream)     |
-| `await expr;`  | Poll the target future. If Pending, save state + return `Pending`         |
-| `return expr;` | End the state machine + return the result                                 |
+| Keyword        | Lowering                                                              |
+| -------------- | --------------------------------------------------------------------- |
+| `yield expr;`  | Save state + return value (Iterator) / return `Ready(value)` (Stream) |
+| `await expr;`  | Poll the target future. If Pending, save state + return `Pending`     |
+| `return expr;` | End the state machine + return the result                             |
 
 ## 7.8.8. Runtime symbols
 

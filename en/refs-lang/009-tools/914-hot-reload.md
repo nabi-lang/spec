@@ -33,35 +33,35 @@ A version that cannot apply yet stays pending and is tried at every stop; the ne
 
 The compiler compares the new version's types with the running version's (`--hot-base`, the `.layout` file written beside each version) and refuses, as a compile error, what the program could not migrate:
 
-| Change | Result |
-|--------|--------|
-| A field added with a default (`mana: i32 = 0;`) | allowed; live values get the default |
-| A field added without a default | error: ``new field `mana` needs a default while the program runs: write `mana: i32 = 0;` (or restart with `r`)`` |
-| A field removed | allowed; its value is dropped |
-| Fields reordered | allowed |
-| A field renamed with `#[renamed_from("hp")] health: i32` ([6.2](../006-meta-system/602-built-in-attributes.md)) | allowed; the value is carried over. Naming a field that did not exist is an error that lists the old fields. |
-| A field's type changed | error: ``field `hp` of `Player` changed from `i32` to `f64` while the program runs; give the new field its own name with a default (`health: f64 = 100.0`) to start it fresh, or restart with `r` `` |
-| An enum variant added or reordered | allowed; tags are mapped by name |
-| An enum variant removed | allowed at compile time; while a live value holds it the version waits: ``waiting: a live `State::Paused` exists`` |
-| A variant's payload changed | as fields, per variant |
-| Generic parameters changed, or a struct turned into an enum | error; restart |
-| A trait impl added, removed or changed | allowed; `any Tr` dispatch entries are replaced |
+| Change                                                                                                          | Result                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A field added with a default (`mana: i32 = 0;`)                                                                 | allowed; live values get the default                                                                                                                                                                 |
+| A field added without a default                                                                                 | error: ``new field `mana` needs a default while the program runs: write `mana: i32 = 0;` (or restart with `r`)``                                                                                     |
+| A field removed                                                                                                 | allowed; its value is dropped                                                                                                                                                                        |
+| Fields reordered                                                                                                | allowed                                                                                                                                                                                              |
+| A field renamed with `#[renamed_from("hp")] health: i32` ([6.2](../006-meta-system/602-built-in-attributes.md)) | allowed; the value is carried over. Naming a field that did not exist is an error that lists the old fields.                                                                                         |
+| A field's type changed                                                                                          | error: ``field `hp` of `Player` changed from `i32` to `f64` while the program runs; give the new field its own name with a default (`health: f64 = 100.0`) to start it fresh, or restart with `r` `` |
+| An enum variant added or reordered                                                                              | allowed; tags are mapped by name                                                                                                                                                                     |
+| An enum variant removed                                                                                         | allowed at compile time; while a live value holds it the version waits: ``waiting: a live `State::Paused` exists``                                                                                   |
+| A variant's payload changed                                                                                     | as fields, per variant                                                                                                                                                                               |
+| Generic parameters changed, or a struct turned into an enum                                                     | error; restart                                                                                                                                                                                       |
+| A trait impl added, removed or changed                                                                          | allowed; `any Tr` dispatch entries are replaced                                                                                                                                                      |
 
 Migration is the last phase of a full collection: each object of a changed type is rewritten into the new layout, kept fields by name (or `#[renamed_from]`), added ones from their defaults, removed ones dropped, enum variants matched by name. An object is rewritten in place when the new layout fits in it, else into a new object, and every heap reference to it is updated. A rooted object (a frame's local, a global root) that must grow is not moved: it holds back the change (9.14.4). A first check with the world stopped finds what holds the change back, so a migration that cannot run changes nothing.
 
 ## 9.14.4. Code that is still running
 
-| Thing | Rule |
-|-------|------|
-| A frame of an old function | finishes in the old code; the calls it makes reach the new code |
-| `main`'s own loop | is old code for the whole session: per-frame work belongs in functions `main` calls |
-| A frame holding a value of a changed type | holds back a layout change: ``waiting: `main` (src/main.nabi:12) holds a `World` across `reload::point()`; keep it in a `reload::State`: `let world = reload::State::new(World::new());` ``. `--hot` warns at the same place when it compiles. |
-| A closure | keeps the body it was made with; one whose environment holds a changed type holds back a layout change: ``waiting: a closure made in `spawn_wave` (src/wave.nabi:30) holds an old `Enemy` `` |
-| A suspended coroutine or task | resumes in its old code; one holding a changed type holds back a layout change, the message naming where it was spawned |
-| Statics | keep their storage and value; a new static starts at its initializer; a static whose type changed layout is migrated |
-| `any Tr` values | dispatch to the newest impl |
-| A rooted, pinned or address-taken object of a changed type that grows | holds back the layout change |
-| An `any` holding a value of a changed type inline, or an open no-collect region | holds back the layout change |
+| Thing                                                                           | Rule                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A frame of an old function                                                      | finishes in the old code; the calls it makes reach the new code                                                                                                                                                                                |
+| `main`'s own loop                                                               | is old code for the whole session: per-frame work belongs in functions `main` calls                                                                                                                                                            |
+| A frame holding a value of a changed type                                       | holds back a layout change: ``waiting: `main` (src/main.nabi:12) holds a `World` across `reload::point()`; keep it in a `reload::State`: `let world = reload::State::new(World::new());` ``. `--hot` warns at the same place when it compiles. |
+| A closure                                                                       | keeps the body it was made with; one whose environment holds a changed type holds back a layout change: ``waiting: a closure made in `spawn_wave` (src/wave.nabi:30) holds an old `Enemy` ``                                                   |
+| A suspended coroutine or task                                                   | resumes in its old code; one holding a changed type holds back a layout change, the message naming where it was spawned                                                                                                                        |
+| Statics                                                                         | keep their storage and value; a new static starts at its initializer; a static whose type changed layout is migrated                                                                                                                           |
+| `any Tr` values                                                                 | dispatch to the newest impl                                                                                                                                                                                                                    |
+| A rooted, pinned or address-taken object of a changed type that grows           | holds back the layout change                                                                                                                                                                                                                   |
+| An `any` holding a value of a changed type inline, or an open no-collect region | holds back the layout change                                                                                                                                                                                                                   |
 
 ## 9.14.5. Dev channel
 
@@ -69,14 +69,14 @@ Migration is the last phase of a full collection: each object of a changed type 
 
 Each message is one line of UTF-8 ending in `\n`.
 
-| From | Line | Meaning |
-|------|------|---------|
-| program | `hello 1 <pid>` | the first line: protocol version 1 |
-| `nabi run --hot` | `load <path>` | load this file, a new version of one hot package. Packages that changed together come as several lines, dependencies first. |
-| program | `applied <pkg> v<n>: <what>` | the version is in: `applied game v3: 4 functions, 1 type (Enemy: +mana), 120 objects migrated` |
-| program | `waiting <pkg> v<n>: <why>` | not yet (9.14.4); sent again when the reason changes; a final line for the same load follows |
-| program | `refused <pkg> v<n>: <why>` | the version will not apply; the program keeps its code |
-| program | `superseded <pkg> v<n>` | a newer `load` of the same package replaced this one while it waited |
+| From             | Line                         | Meaning                                                                                                                     |
+| ---------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| program          | `hello 1 <pid>`              | the first line: protocol version 1                                                                                          |
+| `nabi run --hot` | `load <path>`                | load this file, a new version of one hot package. Packages that changed together come as several lines, dependencies first. |
+| program          | `applied <pkg> v<n>: <what>` | the version is in: `applied game v3: 4 functions, 1 type (Enemy: +mana), 120 objects migrated`                              |
+| program          | `waiting <pkg> v<n>: <why>`  | not yet (9.14.4); sent again when the reason changes; a final line for the same load follows                                |
+| program          | `refused <pkg> v<n>: <why>`  | the version will not apply; the program keeps its code                                                                      |
+| program          | `superseded <pkg> v<n>`      | a newer `load` of the same package replaced this one while it waited                                                        |
 
 `<pkg>` is the package's name as code spells it, `<n>` the version the program counts (1 is the one it started with). Loads apply in the order they were sent, and a waiting load holds back the loads behind it; a newer load of the same package takes the waiting one's place. Every `load` gets exactly one final reply (`applied`, `refused` or `superseded`), and the replies of one package come in the order of its loads; those of different packages may not. `nabi run --hot` never waits for a reply before it sends the next `load`. An unknown line is answered `refused <line>: unknown request`. The end of the channel is the end of the program.
 

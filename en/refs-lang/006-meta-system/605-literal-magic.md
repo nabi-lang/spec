@@ -73,19 +73,19 @@ Scope of registration: registrations in the standard library are visible in ever
 
 Syntax patterns form a small query language.
 
-| Token      | Meaning                                                    |
-|------------|------------------------------------------------------------|
-| `"string"` | Literal token (punctuation or keyword). Matched as is      |
-| `expr`     | Any expression                                             |
-| `number`   | Numeric literal                                            |
-| `string`   | String literal                                             |
-| `ident`    | Identifier                                                 |
-| `{ ... }`  | Group                                                      |
-| `( ... )`  | Group (same as `{ }`)                                      |
-| `% ","`    | Separator (comma, etc.). Must be followed by `*` / `+`     |
-| `+`        | One or more repetitions                                    |
-| `*`        | Zero or more repetitions                                   |
-| `?`        | Optional (zero or one)                                     |
+| Token      | Meaning                                                |
+| ---------- | ------------------------------------------------------ |
+| `"string"` | Literal token (punctuation or keyword). Matched as is  |
+| `expr`     | Any expression                                         |
+| `number`   | Numeric literal                                        |
+| `string`   | String literal                                         |
+| `ident`    | Identifier                                             |
+| `{ ... }`  | Group                                                  |
+| `( ... )`  | Group (same as `{ }`)                                  |
+| `% ","`    | Separator (comma, etc.). Must be followed by `*` / `+` |
+| `+`        | One or more repetitions                                |
+| `*`        | Zero or more repetitions                               |
+| `?`        | Optional (zero or one)                                 |
 
 The example decomposes as follows.
 
@@ -123,12 +123,12 @@ A literal is a primary expression, whichever handler it calls: the postfix forms
 
 Captures become handler arguments in order.
 
-| Pattern part                       | Argument                                                                            |
-|------------------------------------|-------------------------------------------------------------------------------------|
-| A single capture (`expr` etc.)     | One value                                                                           |
-| Captures inside a `?` group        | A value or `none` per capture                                                       |
-| `*` / `+` repetition               | Elements in one argument. Each element is a value, a tuple if there are several captures, an array if repetition is nested |
-| Repetition in a variadic `...T` position | The elements become the variadic arguments ([4.2.5](../004-functions/402-parameters.md#425-variadic-t)) |
+| Pattern part                             | Argument                                                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A single capture (`expr` etc.)           | One value                                                                                                                  |
+| Captures inside a `?` group              | A value or `none` per capture                                                                                              |
+| `*` / `+` repetition                     | Elements in one argument. Each element is a value, a tuple if there are several captures, an array if repetition is nested |
+| Repetition in a variadic `...T` position | The elements become the variadic arguments ([4.2.5](../004-functions/402-parameters.md#425-variadic-t))                    |
 
 The compiler checks that the handler signature matches the number of captures and the repetition positions.
 
@@ -180,11 +180,11 @@ let p = (3.14, 2.71)@;        // → coord_literal(3.14, 2.71) → Coord
 
 Three kinds of patterns can be registered.
 
-| Pattern                                                      | Processing                                                                 |
-|--------------------------------------------------------------|----------------------------------------------------------------------------|
-| Built-in shapes (`[..]`, `{k: v}`, `{a, b}`, the six range forms) | The parser parses by the language rules and calls the handler registered for that shape |
-| `number "suffix"`                                            | A numeric suffix the language lacks (`2i`, [1.6.2](../001-lexical/106-numeric-literals.md#162-type-suffixes)) |
-| Any other pattern starting with a quoted token               | Tried before built-in syntax at every expression start; longest match      |
+| Pattern                                                           | Processing                                                                                                    |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Built-in shapes (`[..]`, `{k: v}`, `{a, b}`, the six range forms) | The parser parses by the language rules and calls the handler registered for that shape                       |
+| `number "suffix"`                                                 | A numeric suffix the language lacks (`2i`, [1.6.2](../001-lexical/106-numeric-literals.md#162-type-suffixes)) |
+| Any other pattern starting with a quoted token                    | Tried before built-in syntax at every expression start; longest match                                         |
 
 A suffix is a name glued to the number, as the language's own are (`2i`, `5kg`). `%` is the remainder operator, so `95%` is never a literal and `number "%"` is an error: a percentage is written with a named suffix, `#[literal(number "pct")]` and `95pct`.
 

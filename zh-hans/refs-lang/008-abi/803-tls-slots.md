@@ -8,21 +8,21 @@ TLS 槽是由运行时定义并导出的一个 `thread_local` 块 `nabi_tls`；�
 
 `p` 是以字节计的指针宽度。
 
-| 偏移     | 槽                          | 类型 | 含义                                    |
-|----------|-----------------------------|------|-----------------------------------------|
-| 0        | `nabi_tls_shadow_stack_top`  | ptr  | 影子栈链的头                            |
-| p        | `nabi_tls_tlab_cursor`       | ptr  | TLAB 中下一次分配的位置                 |
-| 2p       | `nabi_tls_tlab_limit`        | ptr  | TLAB 的末尾                             |
-| 3p       | `nabi_tls_wb_log_cursor`     | ptr  | 写屏障日志中的位置                      |
-| 4p       | `nabi_tls_wb_log_limit`      | ptr  | 写屏障日志的末尾                        |
-| 5p       | `nabi_tls_satb_cursor`       | ptr  | SATB 缓冲区中的位置（并发标记期间）     |
-| 6p       | `nabi_tls_satb_limit`        | ptr  | SATB 缓冲区的末尾                       |
-| 7p       | `nabi_tls_task_worker`       | ptr  | 本线程的执行器工作线程（GC 对象，没有则为 0） |
-| 8p       | `nabi_tls_stack_guard`       | [usize; 2] | `[lo, hi)`：在此范围内的故障是本线程的栈溢出（`[0, 0)` 表示未知，[8.5.7](805-extern-symbols.md#栈溢出)） |
-| 10p      | `nabi_tls_worker_id`         | u64  | 工作线程 id                             |
-| 10p+8    | `nabi_tls_yield_flag`        | u8   | 是否在安全点 `yield`                    |
-| 10p+9    | `nabi_tls_mutator_state`     | u8   | mutator 状态                              |
-| 10p+12   | `nabi_tls_evac_flag`         | u8   | 并发疏散运行期间非零：从堆中加载的引用经过 `nabi_gc_lvb`（[7.5.5](../007-runtime/705-concurrent-collection.md#755-并发疏散)） |
+| 偏移   | 槽                          | 类型       | 含义                                                                                                                          |
+| ------ | --------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 0      | `nabi_tls_shadow_stack_top` | ptr        | 影子栈链的头                                                                                                                  |
+| p      | `nabi_tls_tlab_cursor`      | ptr        | TLAB 中下一次分配的位置                                                                                                       |
+| 2p     | `nabi_tls_tlab_limit`       | ptr        | TLAB 的末尾                                                                                                                   |
+| 3p     | `nabi_tls_wb_log_cursor`    | ptr        | 写屏障日志中的位置                                                                                                            |
+| 4p     | `nabi_tls_wb_log_limit`     | ptr        | 写屏障日志的末尾                                                                                                              |
+| 5p     | `nabi_tls_satb_cursor`      | ptr        | SATB 缓冲区中的位置（并发标记期间）                                                                                           |
+| 6p     | `nabi_tls_satb_limit`       | ptr        | SATB 缓冲区的末尾                                                                                                             |
+| 7p     | `nabi_tls_task_worker`      | ptr        | 本线程的执行器工作线程（GC 对象，没有则为 0）                                                                                 |
+| 8p     | `nabi_tls_stack_guard`      | [usize; 2] | `[lo, hi)`：在此范围内的故障是本线程的栈溢出（`[0, 0)` 表示未知，[8.5.7](805-extern-symbols.md#栈溢出)）                      |
+| 10p    | `nabi_tls_worker_id`        | u64        | 工作线程 id                                                                                                                   |
+| 10p+8  | `nabi_tls_yield_flag`       | u8         | 是否在安全点 `yield`                                                                                                          |
+| 10p+9  | `nabi_tls_mutator_state`    | u8         | mutator 状态                                                                                                                  |
+| 10p+12 | `nabi_tls_evac_flag`        | u8         | 并发疏散运行期间非零：从堆中加载的引用经过 `nabi_gc_lvb`（[7.5.5](../007-runtime/705-concurrent-collection.md#755-并发疏散)） |
 
 **ABI 契约**是块符号 `nabi_tls` 以及每个槽的偏移、类型和含义。槽名仅供参考，它们不是符号。块按 8 对齐，至少 10p+13 字节；最后一个 ABI 槽之后可以跟随由实现定义的槽。
 
@@ -43,14 +43,14 @@ TLS 槽是由运行时定义并导出的一个 `thread_local` 块 `nabi_tls`；�
 
 每种操作系统和架构都有各自的 TLS 访问机制。
 
-| 平台           | 机制                                  |
-|----------------|---------------------------------------|
-| Linux x86_64   | 线程指针 `%fs:0` + 偏移               |
-| Linux aarch64  | 线程指针 `tpidr_el0` + 偏移           |
-| macOS aarch64  | TLV 描述符，通过其 getter 调用        |
-| Windows x86_64 | TEB（Thread Environment Block）中 `_tls_index` 处的 TLS 数组 + 偏移 |
-| `wasm32-wasip1-threads` | `__tls_base` 全局变量 + 偏移 |
-| 其他 WASM（无线程） | 块是一个普通全局变量             |
+| 平台                    | 机制                                                                |
+| ----------------------- | ------------------------------------------------------------------- |
+| Linux x86_64            | 线程指针 `%fs:0` + 偏移                                             |
+| Linux aarch64           | 线程指针 `tpidr_el0` + 偏移                                         |
+| macOS aarch64           | TLV 描述符，通过其 getter 调用                                      |
+| Windows x86_64          | TEB（Thread Environment Block）中 `_tls_index` 处的 TLS 数组 + 偏移 |
+| `wasm32-wasip1-threads` | `__tls_base` 全局变量 + 偏移                                        |
+| 其他 WASM（无线程）     | 块是一个普通全局变量                                                |
 
 编译器按目标和 TLS 模型生成相应的指令（8.3.8）。
 
@@ -109,12 +109,12 @@ write_barrier(p, q):
 
 mutator 的当前状态。
 
-| 值    | 含义                          |
-|-------|-------------------------------|
-| `0`   | RUNNING。正常执行             |
+| 值    | 含义                           |
+| ----- | ------------------------------ |
+| `0`   | RUNNING。正常执行              |
 | `1`   | GC_COOPERATING。正在与 GC 协作 |
-| `2`   | PARKED。处于睡眠 / 等待       |
-| `3` ~ | 保留                          |
+| `2`   | PARKED。处于睡眠 / 等待        |
+| `3` ~ | 保留                           |
 
 该值用于 GC 周期同步和安全点协作。
 

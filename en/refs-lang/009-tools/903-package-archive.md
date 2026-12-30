@@ -2,10 +2,10 @@
 
 The build output of a library package `foo` is two files ([9.2.15](902-aot-pipeline.md#9215-output)).
 
-| File        | Contents                                                                      |
-|-------------|-------------------------------------------------------------------------------|
-| `libfoo.a`  | A standard `ar` archive holding the package's objects, one per codegen unit ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
-| `foo.nabihir`  | The interface used downstream for monomorphization and name resolution ([9.4](904-nabihir-bytecode.md)) |
+| File          | Contents                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `libfoo.a`    | A standard `ar` archive holding the package's objects, one per codegen unit ([9.2.16](902-aot-pipeline.md#9216-incremental-build)) |
+| `foo.nabihir` | The interface used downstream for monomorphization and name resolution ([9.4](904-nabihir-bytecode.md))                            |
 
 The two files sit in the same directory. `--extern foo=libfoo.a` and `--extern foo=foo.nabihir` each locate the sibling ([9.2.3](902-aot-pipeline.md#923-dependency-resolution)). Metadata such as version and producer is in the NABIHIR header ([9.4](904-nabihir-bytecode.md)).
 
@@ -24,12 +24,12 @@ part1.o
 
 Each object is a standard ELF / Mach-O / COFF object produced by the [AOT build pipeline](902-aot-pipeline.md) for one codegen unit. Together they contain only those of the package's [concrete fns](../000-meta/007-glossary.md#concrete-fn--generic-fn) reachable from the package's roots ([9.2.8](902-aot-pipeline.md#928-specialize-monomorphization)).
 
-| Section   | Contents                                                    |
-|-----------|-------------------------------------------------------------|
-| `.text`   | Code of concrete `fn`s                                      |
+| Section   | Contents                                                     |
+| --------- | ------------------------------------------------------------ |
+| `.text`   | Code of concrete `fn`s                                       |
 | `.rodata` | `const`, literals, [ScanTable](../008-abi/802-scan-table.md) |
-| `.data`   | Initial values of `static`s                                 |
-| `.bss`    | Zero-initialized `static`s                                  |
+| `.data`   | Initial values of `static`s                                  |
+| `.bss`    | Zero-initialized `static`s                                   |
 
 ScanTables are ordinary constant data; generated registration code registers them with the runtime via `nabi_gc_register_type` at process start ([8.2.13](../008-abi/802-scan-table.md#8213-registration-time)). There are no nabi-specific sections.
 

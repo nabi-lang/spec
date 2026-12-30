@@ -6,13 +6,13 @@
 
 每个进程有**一个 reactor 线程**，它在操作系统的就绪多路复用器上等待，并唤醒等待已就绪 fd 的任务。
 
-| 操作系统 / 环境       | 机制                                |
-|-----------------------|-------------------------------------|
-| Linux                 | epoll（`EPOLLET`，边沿触发）        |
-| BSD（FreeBSD / macOS） | kqueue（`EV_CLEAR`，边沿触发）     |
-| Windows               | IOCP + AFD poll（模拟就绪模型）     |
-| WASI（`wasm32-wasip2`） | `wasi:io/poll`                    |
-| WASI（`wasm32-wasip1-threads`） | `poll_oneoff`             |
+| 操作系统 / 环境                 | 机制                            |
+| ------------------------------- | ------------------------------- |
+| Linux                           | epoll（`EPOLLET`，边沿触发）    |
+| BSD（FreeBSD / macOS）          | kqueue（`EV_CLEAR`，边沿触发）  |
+| Windows                         | IOCP + AFD poll（模拟就绪模型） |
+| WASI（`wasm32-wasip2`）         | `wasi:io/poll`                  |
+| WASI（`wasm32-wasip1-threads`） | `poll_oneoff`                   |
 
 目标对应的驱动在构建时通过[条件编译](../006-meta-system/603-cfg.md)的 `target_os` 分支编译进来。
 
@@ -22,12 +22,12 @@ reactor 线程在第一次异步 I/O 等待时启动。
 
 除了就绪之外，驱动还交付**完成**（completion）：运行时启动一个操作，操作结束时唤醒驻留在该操作自身键上的任务。
 
-| 操作系统 / 环境       | 完成                                                                        |
-|-----------------------|-----------------------------------------------------------------------------|
-| Linux                 | `io_uring`（文件读写）；epoll 上的 pidfd（子进程结束）                      |
-| BSD（FreeBSD / macOS） | kqueue `EVFILT_PROC` / `NOTE_EXIT`（子进程结束）                           |
-| Windows               | IOCP（以 overlapped 方式打开的句柄上的文件读写）；对子进程的进程句柄的线程池等待，投递到端口（子进程结束） |
-| WASI                  | 无                                                                          |
+| 操作系统 / 环境        | 完成                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Linux                  | `io_uring`（文件读写）；epoll 上的 pidfd（子进程结束）                                                     |
+| BSD（FreeBSD / macOS） | kqueue `EVFILT_PROC` / `NOTE_EXIT`（子进程结束）                                                           |
+| Windows                | IOCP（以 overlapped 方式打开的句柄上的文件读写）；对子进程的进程句柄的线程池等待，投递到端口（子进程结束） |
+| WASI                   | 无                                                                                                         |
 
 `io_uring` 在第一次文件操作时通过原始系统调用建立。当内核拒绝它（早于 5.6、seccomp 过滤器的 `EPERM` / `ENOSYS`、`kernel.io_uring_disabled`），或操作系统对某个操作没有完成机制时，该操作按下文在阻塞通道上运行。`NABIR_IO_LANE=1` 关闭完成，REPL 会话宿主也会关闭它。除了速度之外，程序看不出两条路径有任何区别。
 

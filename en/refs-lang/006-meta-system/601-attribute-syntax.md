@@ -93,20 +93,20 @@ This is the `name = value` form, where the value is a literal. It looks the same
 
 Attributes may be attached to the following:
 
-| Item                                | Example                                 |
-|-------------------------------------|-----------------------------------------|
-| Function / method                   | `#[inline] fn f() { ... }`              |
-| `struct` / `enum` / `union`         | `#[derive(PartialEq, Eq)] struct S { ... }` (derive on a `union` is an error) |
-| `trait` / `impl`                    | `#[deprecated] trait T { ... }`         |
-| `const` / `static`                  | `#[deprecated] const X: i32 = 0;`       |
-| Module                              | `#[cfg(test)] mod tests { ... }`        |
-| Fields / variants within an item (including tuple-variant fields) | `struct S { #[deprecated] x: i32; }`, `enum E { V(#[cfg(x)] i32) }` |
-| Trait methods / associated items    | `#[infix("+")] fn add(...);`            |
-| `use` / `extern`                    | `#[link("m")] extern "C" { ... }`       |
-| Statements (only `#[cfg]`)          | `#[cfg(test)] my_test_call();`          |
-| Match arms (only `#[cfg]`)          | `#[cfg(debug_assertions)] Op::Trace => trace(),` |
-| Struct literal fields (only `#[cfg]`) | `S { #[cfg(x)] extra: 1, .. }`        |
-| Function parameters (only `#[cfg]`) | `fn f(#[cfg(x)] extra: i32) { ... }`    |
+| Item                                                              | Example                                                                       |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Function / method                                                 | `#[inline] fn f() { ... }`                                                    |
+| `struct` / `enum` / `union`                                       | `#[derive(PartialEq, Eq)] struct S { ... }` (derive on a `union` is an error) |
+| `trait` / `impl`                                                  | `#[deprecated] trait T { ... }`                                               |
+| `const` / `static`                                                | `#[deprecated] const X: i32 = 0;`                                             |
+| Module                                                            | `#[cfg(test)] mod tests { ... }`                                              |
+| Fields / variants within an item (including tuple-variant fields) | `struct S { #[deprecated] x: i32; }`, `enum E { V(#[cfg(x)] i32) }`           |
+| Trait methods / associated items                                  | `#[infix("+")] fn add(...);`                                                  |
+| `use` / `extern`                                                  | `#[link("m")] extern "C" { ... }`                                             |
+| Statements (only `#[cfg]`)                                        | `#[cfg(test)] my_test_call();`                                                |
+| Match arms (only `#[cfg]`)                                        | `#[cfg(debug_assertions)] Op::Trace => trace(),`                              |
+| Struct literal fields (only `#[cfg]`)                             | `S { #[cfg(x)] extra: 1, .. }`                                                |
+| Function parameters (only `#[cfg]`)                               | `fn f(#[cfg(x)] extra: i32) { ... }`                                          |
 
 Which attributes are meaningful in each position depends on each attribute's definition; for example, `#[derive]` applies only to types and `#[inline]` only to functions.
 

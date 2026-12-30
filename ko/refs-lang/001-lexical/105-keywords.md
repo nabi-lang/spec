@@ -44,20 +44,20 @@ macro     defer     dyn       move      gen       do
 
 다음 단어는 정해진 위치에서만 키워드이고, 그 밖의 위치에서는 일반 식별자입니다.
 
-| 단어                               | 키워드가 되는 위치                                                     | 정의 |
-|------------------------------------|------------------------------------------------------------------------|------|
-| `type`                             | 항목 시작에서 식별자가 오고 그 뒤에 `=` 또는 `<`가 올 때(타입 별칭)  | [2.6](../002-types/206-sum-types.md) |
-| `any`                              | 타입 자리(`any`, `any Tr`)                                             | [2.2](../002-types/202-any-slot.md) |
-| `some`                             | 함수 반환이나 매개변수 타입, 타입 별칭의 오른쪽에서 바운드 앞(`-> some Tr`, `x: some Tr`, `type X = some Tr;`) | [4.1.13](../004-functions/401-function-declaration.md#4113-불투명-반환-타입-some-trait), [4.1.15](../004-functions/401-function-declaration.md#4115-이름-있는-불투명-타입-type-x--some-trait) |
-| `in`                               | `for pat in`의 `in`. 식 안에서는 포함 연산자 `in` / `!in`(`∈` / `∉`) | [3.13.3](../003-expressions/313-loop-expressions.md#3133-for-반복자-기반-반복), [3.2.3](../003-expressions/302-precedence-and-associativity.md#323-우선순위와-결합성-표) |
-| `where`                            | 함수 시그니처, `impl` 헤더, `struct` / `enum` / `union` / 타입 별칭 헤더 뒤 | [2.10.4](../002-types/210-generics.md#2104-where-절) |
-| `throws`, `rethrows`               | 함수 시그니처의 매개변수 `)` 뒤                                        | [4.14](../004-functions/414-throws.md) |
-| `catch`, `finally`                 | 식이나 블록 뒤(후위 절)                                                | [3.14](../003-expressions/314-error-control-flow.md) |
-| `const`                            | 항목 시작, `impl` / `trait` 본문 안(`const` 항목, `const fn`), 제네릭 매개변수 목록(`<const N: usize>`) | [5.2](../005-modules/502-const.md), [2.11](../002-types/211-const-generics.md) |
-| `static`, `extern`, `mut`          | 항목 시작(`extern "C"`, `static mut` 포함)                             | [5.3](../005-modules/503-static.md), [5.9](../005-modules/509-extern-block.md) |
-| `union`                            | 항목 시작에서 바로 뒤에 식별자가 올 때                                 | [2.5](../002-types/205-union.md) |
-| `pkg`, `sub`                       | `pub(` 바로 뒤                                                         | [5.6](../005-modules/506-visibility.md) |
-| `pkg`, `sup`                       | 경로의 첫 토큰이고 바로 뒤에 `::`가 올 때                             | [5.7](../005-modules/507-paths.md) |
+| 단어                      | 키워드가 되는 위치                                                                                             | 정의                                                                                                                                                                                          |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                    | 항목 시작에서 식별자가 오고 그 뒤에 `=` 또는 `<`가 올 때(타입 별칭)                                            | [2.6](../002-types/206-sum-types.md)                                                                                                                                                          |
+| `any`                     | 타입 자리(`any`, `any Tr`)                                                                                     | [2.2](../002-types/202-any-slot.md)                                                                                                                                                           |
+| `some`                    | 함수 반환이나 매개변수 타입, 타입 별칭의 오른쪽에서 바운드 앞(`-> some Tr`, `x: some Tr`, `type X = some Tr;`) | [4.1.13](../004-functions/401-function-declaration.md#4113-불투명-반환-타입-some-trait), [4.1.15](../004-functions/401-function-declaration.md#4115-이름-있는-불투명-타입-type-x--some-trait) |
+| `in`                      | `for pat in`의 `in`. 식 안에서는 포함 연산자 `in` / `!in`(`∈` / `∉`)                                           | [3.13.3](../003-expressions/313-loop-expressions.md#3133-for-반복자-기반-반복), [3.2.3](../003-expressions/302-precedence-and-associativity.md#323-우선순위와-결합성-표)                      |
+| `where`                   | 함수 시그니처, `impl` 헤더, `struct` / `enum` / `union` / 타입 별칭 헤더 뒤                                    | [2.10.4](../002-types/210-generics.md#2104-where-절)                                                                                                                                          |
+| `throws`, `rethrows`      | 함수 시그니처의 매개변수 `)` 뒤                                                                                | [4.14](../004-functions/414-throws.md)                                                                                                                                                        |
+| `catch`, `finally`        | 식이나 블록 뒤(후위 절)                                                                                        | [3.14](../003-expressions/314-error-control-flow.md)                                                                                                                                          |
+| `const`                   | 항목 시작, `impl` / `trait` 본문 안(`const` 항목, `const fn`), 제네릭 매개변수 목록(`<const N: usize>`)        | [5.2](../005-modules/502-const.md), [2.11](../002-types/211-const-generics.md)                                                                                                                |
+| `static`, `extern`, `mut` | 항목 시작(`extern "C"`, `static mut` 포함)                                                                     | [5.3](../005-modules/503-static.md), [5.9](../005-modules/509-extern-block.md)                                                                                                                |
+| `union`                   | 항목 시작에서 바로 뒤에 식별자가 올 때                                                                         | [2.5](../002-types/205-union.md)                                                                                                                                                              |
+| `pkg`, `sub`              | `pub(` 바로 뒤                                                                                                 | [5.6](../005-modules/506-visibility.md)                                                                                                                                                       |
+| `pkg`, `sup`              | 경로의 첫 토큰이고 바로 뒤에 `::`가 올 때                                                                      | [5.7](../005-modules/507-paths.md)                                                                                                                                                            |
 
 ```nabi
 let type = 1;                       // 식별자
@@ -119,14 +119,14 @@ struct S { self: i32; }                   // ERROR: self 는 예외
 
 1.5.1의 마지막 줄인 `macro`, `defer`, `dyn`, `move`, `gen`, `do`는 아직 어떤 구문도 쓰지 않는 예약 키워드입니다. 다만 `move`는 클로저의 캡처 리스트(`[move x]`, [4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트))에서 씁니다. 이후 릴리스가 코드를 깨지 않고 이 단어들에 구문을 줄 수 있도록 미리 예약합니다. 표는 지금 Nabi에서 쓰는 형태를 보여 줍니다.
 
-| 키워드  | 예약한 용도 | 지금 Nabi에서 쓰는 형태 |
-|---------|-------------|-------------------------|
-| `macro` | 매크로 항목 | 메타 블록의 `@macro`([6.8](../006-meta-system/608-meta-blocks.md)) |
-| `defer` | 범위가 끝날 때 실행하는 문 | `using`([3.17](../003-expressions/317-using-expression.md))이나 `finally`([3.14](../003-expressions/314-error-control-flow.md)) |
-| `dyn`   | 없음: 어떤 프로그램도 이름으로 쓰지 않도록 예약해 둠 | `any Trait`([2.2](../002-types/202-any-slot.md), [2.12](../002-types/212-trait-as-type-banned.md)) |
-| `move`  | 캡처 리스트 밖에서는 없음: 어떤 프로그램도 이름으로 쓰지 않도록 예약해 둠 | `[move x]` 캡처 리스트([4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트)) |
-| `gen`   | 제너레이터 형태 | `yield fn`, `yield { .. }`, `yield \|\| ..`([4.11](../004-functions/411-generators.md)) |
-| `do`    | 본문 뒤에 조건을 검사하는 루프 | `loop { ..; if !cond { break } }`([3.13](../003-expressions/313-loop-expressions.md)) |
+| 키워드  | 예약한 용도                                                               | 지금 Nabi에서 쓰는 형태                                                                                                         |
+| ------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `macro` | 매크로 항목                                                               | 메타 블록의 `@macro`([6.8](../006-meta-system/608-meta-blocks.md))                                                              |
+| `defer` | 범위가 끝날 때 실행하는 문                                                | `using`([3.17](../003-expressions/317-using-expression.md))이나 `finally`([3.14](../003-expressions/314-error-control-flow.md)) |
+| `dyn`   | 없음: 어떤 프로그램도 이름으로 쓰지 않도록 예약해 둠                      | `any Trait`([2.2](../002-types/202-any-slot.md), [2.12](../002-types/212-trait-as-type-banned.md))                              |
+| `move`  | 캡처 리스트 밖에서는 없음: 어떤 프로그램도 이름으로 쓰지 않도록 예약해 둠 | `[move x]` 캡처 리스트([4.6.11](../004-functions/406-capture-semantics.md#4611-move-캡처-move-x-캡처-리스트))                   |
+| `gen`   | 제너레이터 형태                                                           | `yield fn`, `yield { .. }`, `yield \|\| ..`([4.11](../004-functions/411-generators.md))                                         |
+| `do`    | 본문 뒤에 조건을 검사하는 루프                                            | `loop { ..; if !cond { break } }`([3.13](../003-expressions/313-loop-expressions.md))                                           |
 
 다른 예약 키워드와 마찬가지로 1.5.5의 이름 자리 밖에서는 이름이 될 수 없습니다. 이 단어와 철자가 같은 식별자는 컴파일 에러이고, help는 raw 식별자([1.4.4](104-identifiers.md#raw-식별자))를 알려 줍니다.
 

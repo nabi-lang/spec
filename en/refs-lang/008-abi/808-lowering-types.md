@@ -6,15 +6,15 @@ This section defines how Nabi values, types and expressions are represented in t
 
 Primitive numeric types are machine values of their width.
 
-| Nabi type          | Representation                                                        |
-|-------------------|-------------------------------------------------------------------------|
-| `i8` ~ `i64`      | 1 ~ 8 bytes, two's complement                                           |
-| `u8` ~ `u64`      | 1 ~ 8 bytes; the operation decides signedness                            |
-| `usize` / `isize` | the target's pointer width                                              |
-| `f32` / `f64`     | IEEE 754 binary32 / binary64                                            |
-| `bool`            | one byte, `0` or `1`                                                    |
-| `char`            | 4 bytes (a Unicode scalar value)                                        |
-| `c_char`          | one byte                                                                |
+| Nabi type         | Representation                                |
+| ----------------- | --------------------------------------------- |
+| `i8` ~ `i64`      | 1 ~ 8 bytes, two's complement                 |
+| `u8` ~ `u64`      | 1 ~ 8 bytes; the operation decides signedness |
+| `usize` / `isize` | the target's pointer width                    |
+| `f32` / `f64`     | IEEE 754 binary32 / binary64                  |
+| `bool`            | one byte, `0` or `1`                          |
+| `char`            | 4 bytes (a Unicode scalar value)              |
+| `c_char`          | one byte                                      |
 
 `str` is an immutable pair `(ptr, usize)` passed by value (a pointer and a byte length). Literals point to immortal constants; strings created at runtime point to the payload of a GC object (type id `1`, [8.2.12](802-scan-table.md#8212-runtime-reserved-type-ids)).
 

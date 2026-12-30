@@ -8,12 +8,12 @@ A process has one runtime, in the *host*: the program that loads plugins. A plug
 
 A program is a host when it reaches `std::plugin`; nothing has to be declared. A host keeps its whole runtime and lists its Nabi symbols in an export table, which costs nothing in a program that loads no plugin, because only a host gets one.
 
-| | cdylib | plugin |
-|-|--------|--------|
-| Loaded by | any C host | a Nabi program |
-| Runtime | its own copy, started when loaded | the host's |
-| Interface | `pub extern "C" fn`, `#[repr(C)]` types | every `pub fn`, any Nabi value |
-| GC heap, scheduler, statics | private | shared with the host |
+|                             | cdylib                                  | plugin                         |
+| --------------------------- | --------------------------------------- | ------------------------------ |
+| Loaded by                   | any C host                              | a Nabi program                 |
+| Runtime                     | its own copy, started when loaded       | the host's                     |
+| Interface                   | `pub extern "C" fn`, `#[repr(C)]` types | every `pub fn`, any Nabi value |
+| GC heap, scheduler, statics | private                                 | shared with the host           |
 
 ## 9.12.2. Building
 
@@ -73,28 +73,28 @@ Across the boundary:
 
 There is no plugin ABI stable across toolchain builds. Every module of a process must come from the same toolchain build: the descriptor's `toolchain` is the compiler id, compared exactly (`` the plugin was built by nabic 0.1.3 (a1b2c3), this program by nabic 0.1.4 (d4e5f6); rebuild the plugin with this program's toolchain ``).
 
-| `PluginError` | When | What the message says to do |
-|---|---|---|
-| `NotFound` | no file at the path | give the file `nabi build` wrote |
-| `NotAPlugin` | a file without a Nabi descriptor | build the package with `lib: { kind: "plugin" }`, or load a C library with `bare::ffi` |
-| `Toolchain` / `Target` | another compiler id / target | rebuild the plugin |
-| `MissingPackages` | a package under `needs` the process lacks | add it to the program, or `bundle: true` in the plugin |
-| `MissingSymbols` | an import nothing provides | build the plugin against the program's packages |
-| `Layout` | one key, two layouts | build both with the same features |
-| `NoSuchItem` | no `pub fn` / static at the path | names close to it; export a concrete function |
-| `WrongType` | another signature | the type to write |
-| `NotLoaded` | the plugin was unloaded | load it again |
-| `Os` | the system loader failed | its message |
+| `PluginError`          | When                                      | What the message says to do                                                            |
+| ---------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `NotFound`             | no file at the path                       | give the file `nabi build` wrote                                                       |
+| `NotAPlugin`           | a file without a Nabi descriptor          | build the package with `lib: { kind: "plugin" }`, or load a C library with `bare::ffi` |
+| `Toolchain` / `Target` | another compiler id / target              | rebuild the plugin                                                                     |
+| `MissingPackages`      | a package under `needs` the process lacks | add it to the program, or `bundle: true` in the plugin                                 |
+| `MissingSymbols`       | an import nothing provides                | build the plugin against the program's packages                                        |
+| `Layout`               | one key, two layouts                      | build both with the same features                                                      |
+| `NoSuchItem`           | no `pub fn` / static at the path          | names close to it; export a concrete function                                          |
+| `WrongType`            | another signature                         | the type to write                                                                      |
+| `NotLoaded`            | the plugin was unloaded                   | load it again                                                                          |
+| `Os`                   | the system loader failed                  | its message                                                                            |
 
 ## 9.12.7. Targets
 
-| Target | File | Status |
-|---|---|---|
-| aarch64-apple-darwin | `MH_DYLIB`, install name `@rpath/lib<name>.dylib`, ad hoc signed, exports only `_nabi_module` | supported; a hardened-runtime host needs the `disable-library-validation` entitlement to load plugins others signed |
-| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu | `ET_DYN`, exports only `nabi_module` | supported |
-| x86_64-pc-windows-msvc, aarch64-pc-windows-msvc | DLL exporting `nabi_module`, with its own entry; loaded with `LoadLibraryExW` | supported; a loaded DLL's file is locked |
-| *-linux-musl | | an error: the C library is linked statically and cannot load code (`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``) |
-| wasm32-* | | an error: `` `--crate-type=plugin` needs a native target ``; a wasm program that reaches `std::plugin` fails to link the same way (`` on wasm, build one program: make the plugin's package an ordinary dependency ``) |
-| other targets | | not linked yet |
+| Target                                                                                                                                                                                          | File                                                                                          | Status                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aarch64-apple-darwin                                                                                                                                                                            | `MH_DYLIB`, install name `@rpath/lib<name>.dylib`, ad hoc signed, exports only `_nabi_module` | supported; a hardened-runtime host needs the `disable-library-validation` entitlement to load plugins others signed                                                                                                    |
+| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu | `ET_DYN`, exports only `nabi_module`                                                          | supported                                                                                                                                                                                                              |
+| x86_64-pc-windows-msvc, aarch64-pc-windows-msvc                                                                                                                                                 | DLL exporting `nabi_module`, with its own entry; loaded with `LoadLibraryExW`                 | supported; a loaded DLL's file is locked                                                                                                                                                                               |
+| *-linux-musl                                                                                                                                                                                    |                                                                                               | an error: the C library is linked statically and cannot load code (`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``)                                                           |
+| wasm32-*                                                                                                                                                                                        |                                                                                               | an error: `` `--crate-type=plugin` needs a native target ``; a wasm program that reaches `std::plugin` fails to link the same way (`` on wasm, build one program: make the plugin's package an ordinary dependency ``) |
+| other targets                                                                                                                                                                                   |                                                                                               | not linked yet                                                                                                                                                                                                         |
 
 `NABI_CC` cannot link plugins or hosts: they need Nabi's own linker, which makes the import stubs and tables.

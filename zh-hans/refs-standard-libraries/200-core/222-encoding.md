@@ -73,22 +73,22 @@ const URL_SAFE_NO_PAD: Codec;          // UrlSafe, Absent
 
 `Alphabet::Standard` 是 RFC 4648 第 4 节的字母表（`A`-`Z`、`a`-`z`、`0`-`9`、`+`、`/`）；`Alphabet::UrlSafe` 是第 5 节的 URL 与文件名安全字母表，用 `-` 和 `_` 代替 `+` 和 `/`。填充方式规定了 `encode` 写出什么以及 `decode` 接受什么：
 
-| `Padding`         | `encode` 写出 `=`   | `decode` 接受           |
-|-------------------|---------------------|-------------------------|
-| `Present`         | 是                  | 仅带填充的文本          |
-| `Absent`          | 否                  | 仅不带填充的文本        |
-| `PresentOptional` | 是                  | 带或不带填充的文本      |
-| `AbsentOptional`  | 否                  | 带或不带填充的文本      |
+| `Padding`         | `encode` 写出 `=` | `decode` 接受      |
+| ----------------- | ----------------- | ------------------ |
+| `Present`         | 是                | 仅带填充的文本     |
+| `Absent`          | 否                | 仅不带填充的文本   |
+| `PresentOptional` | 是                | 带或不带填充的文本 |
+| `AbsentOptional`  | 否                | 带或不带填充的文本 |
 
 `STANDARD` 是默认实参：编码时填充，解码时两种形式都接受。严格的解码器只需换一个编解码器：`Codec::new(Alphabet::Standard, Padding::Present)`。
 
-| 输入       | `STANDARD`     | `STANDARD_NO_PAD` |
-|------------|----------------|-------------------|
-| `""`       | `""`           | `""`              |
-| `"f"`      | `"Zg=="`       | `"Zg"`            |
-| `"fo"`     | `"Zm8="`       | `"Zm8"`           |
-| `"foo"`    | `"Zm9v"`       | `"Zm9v"`          |
-| `"foobar"` | `"Zm9vYmFy"`   | `"Zm9vYmFy"`      |
+| 输入       | `STANDARD`   | `STANDARD_NO_PAD` |
+| ---------- | ------------ | ----------------- |
+| `""`       | `""`         | `""`              |
+| `"f"`      | `"Zg=="`     | `"Zg"`            |
+| `"fo"`     | `"Zm8="`     | `"Zm8"`           |
+| `"foo"`    | `"Zm9v"`     | `"Zm9v"`          |
+| `"foobar"` | `"Zm9vYmFy"` | `"Zm9vYmFy"`      |
 
 存在的填充必须正确：末尾有一个或两个 `=`，使长度成为 4 的倍数。最后一个字符中剩余的位被忽略。空白和换行不会被跳过：按行折断的文本（PEM、MIME）要先拼接起来，例如用 `split_whitespace`（[2.15.2](215-string.md#2152-str不可变的-utf-8-字符串)）。
 
@@ -125,7 +125,7 @@ const HEX_NO_PAD: Codec;               // Hex, Absent
 `base32::encode` 把每 5 个字节分成八个 5 位的值，每个值写一个字符。最后一组为 1、2、3 或 4 个字节时得到 2、4、5 或 7 个字符，可以用 `=` 填充到 8 个。`Alphabet::Standard` 是 RFC 4648 第 6 节（`A`-`Z`、`2`-`7`）；`Alphabet::Hex` 是第 7 节的 base32hex（`0`-`9`、`A`-`V`），其文本的排序与所编码字节的顺序一致。填充方式直接使用 `base64::Padding`，含义相同（[2.22.2](#2222-base64)）；各函数、`encoded_len`、`decoded_len_max` 和 `_into` 形式的行为都与 base64 相同。
 
 | 输入       | `STANDARD`           | `HEX`                |
-|------------|----------------------|----------------------|
+| ---------- | -------------------- | -------------------- |
 | `""`       | `""`                 | `""`                 |
 | `"f"`      | `"MY======"`         | `"CO======"`         |
 | `"fo"`     | `"MZXQ===="`         | `"CPNG===="`         |
@@ -153,15 +153,15 @@ enum EncodeSet { Unreserved, Path, PathSegment, Query, Fragment, UserInfo, Form 
 
 百分号编码（RFC 3986 第 2.1 节）把一个字节写成 `%` 加两位十六进制数字。文本按其 UTF-8 字节编码，所以 `"é"` 是 `%C3%A9`。`EncodeSet` 指定 URI 的某个部分原样保留哪些字符；`encode` 转义其余每个字节，`%` 总是被转义：
 
-| `EncodeSet`   | 原样保留的字符                                                    | 语法                                           |
-|---------------|-------------------------------------------------------------------|------------------------------------------------|
-| `Unreserved`  | `A-Z a-z 0-9 - . _ ~`                                             | RFC 3986 2.3 `unreserved`                      |
-| `Path`        | unreserved、sub-delims `! $ & ' ( ) * + , ; =`、`:`、`@`、`/`     | RFC 3986 3.3 `path`                            |
-| `PathSegment` | 同 `Path`，但不含 `/`                                             | RFC 3986 3.3 `segment`                         |
-| `Query`       | 同 `Path`，再加 `?`                                               | RFC 3986 3.4 `query`                           |
-| `Fragment`    | 同 `Query`                                                        | RFC 3986 3.5 `fragment`                        |
-| `UserInfo`    | unreserved、sub-delims、`:`                                       | RFC 3986 3.2.1 `userinfo`                      |
-| `Form`        | `A-Z a-z 0-9 * - . _`；空格写成 `+`                               | WHATWG URL `application/x-www-form-urlencoded` |
+| `EncodeSet`   | 原样保留的字符                                                | 语法                                           |
+| ------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| `Unreserved`  | `A-Z a-z 0-9 - . _ ~`                                         | RFC 3986 2.3 `unreserved`                      |
+| `Path`        | unreserved、sub-delims `! $ & ' ( ) * + , ; =`、`:`、`@`、`/` | RFC 3986 3.3 `path`                            |
+| `PathSegment` | 同 `Path`，但不含 `/`                                         | RFC 3986 3.3 `segment`                         |
+| `Query`       | 同 `Path`，再加 `?`                                           | RFC 3986 3.4 `query`                           |
+| `Fragment`    | 同 `Query`                                                    | RFC 3986 3.5 `fragment`                        |
+| `UserInfo`    | unreserved、sub-delims、`:`                                   | RFC 3986 3.2.1 `userinfo`                      |
+| `Form`        | `A-Z a-z 0-9 * - . _`；空格写成 `+`                           | WHATWG URL `application/x-www-form-urlencoded` |
 
 默认的 `Unreserved` 在任何部分都安全，并且解码后与输入完全相同：它适用于单个查询键或值，或来自用户输入的路径段。`Query` 和 `Fragment` 保留 `&`、`=` 和 `+`，因为它们编码的是已经带有分隔符的整个查询；应当用 `Unreserved` 或 `Form` 分别构造每个键和值，再把它们连接起来。转义按 RFC 3986 的建议写成大写。`encoded_len` 是 `encode` 给出的长度。
 
@@ -198,43 +198,43 @@ impl Clone for DecodeError; impl PartialEq for DecodeError; impl Eq for DecodeEr
 
 解码器在遇到第一个问题时抛出 `DecodeError`。`kind` 说明问题的种类，`position` 给出问题在 `text` 中的字节偏移。消息以编码名开头，指出偏移，并说明应当改写成什么：
 
-| 问题                                      | `kind`           | 消息示例                                                                        |
-|-------------------------------------------|------------------|---------------------------------------------------------------------------------|
-| 长度为奇数的 hex                          | `InvalidLength`  | `hex: odd length 3; every byte takes two digits, so write "0f" rather than "f"` |
-| 不是 hex 数字                             | `InvalidByte`    | `hex: 'g' at byte 1 is not a hex digit; use 0-9, a-f or A-F`                    |
-| 另一种 base64 字母表的字符                | `InvalidByte`    | `base64: '-' at byte 2 is url-safe base64; decode with base64::URL_SAFE`        |
-| 不是 base64 字符                          | `InvalidByte`    | `base64: '*' at byte 1 is not base64; use A-Z, a-z, 0-9, + and /`               |
-| 末尾之前出现 `=`                          | `InvalidPadding` | `base64: '=' at byte 1: '=' pads only the end of the text`                      |
-| 填充没有结束一个 4 字符组                 | `InvalidPadding` | `base64: padded text must be a multiple of 4 characters long, not 7; fix the '=' count or drop the padding` |
-| 编解码器不接受的填充                      | `InvalidPadding` | `base64: '=' at byte 2, but this codec takes no padding; drop the '=' or decode with base64::STANDARD` |
-| 编解码器要求填充却没有填充                | `InvalidPadding` | `base64: text of 2 characters has no '=' padding, which this codec requires; pad it to a multiple of 4 or decode with base64::STANDARD` |
-| 最后一组只剩一个字符                      | `InvalidLength`  | `base64: text is cut short at byte 4; a last group needs 2 to 4 characters`     |
-| 另一种 base32 字母表的字符 | `InvalidByte` | `base32: '1' at byte 1 is base32hex; decode with base32::HEX` |
-| 设置了数据末尾之后的位 | `InvalidByte` | `base32: 'Z' at byte 1 sets bits past the end of the data; the last character must be 'Y'` |
-| base32 最后一组为 1、3 或 6 个字符 | `InvalidLength` | `base32: text is cut short at byte 2; a last group has 2, 4, 5, 7 or 8 characters, not 3` |
-| 后面没有两位十六进制数字的 `%` | `InvalidByte` | `percent: '%' at byte 0 is followed by 'G', not two hex digits; write a '%' itself as %25` |
-| 在末尾被截断的 `%` | `InvalidLength` | `percent: '%' at byte 3 is cut short; an escape is '%' and two hex digits, and a '%' itself is written %25` |
-| 解码结果不是 UTF-8 | `InvalidUtf8` | `percent: the text decodes to bytes that are not UTF-8, from byte 2; escape each UTF-8 byte of the text, as %C3%A9 for U+00E9, or decode to bytes with percent::decode` |
+| 问题                               | `kind`           | 消息示例                                                                                                                                                                |
+| ---------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 长度为奇数的 hex                   | `InvalidLength`  | `hex: odd length 3; every byte takes two digits, so write "0f" rather than "f"`                                                                                         |
+| 不是 hex 数字                      | `InvalidByte`    | `hex: 'g' at byte 1 is not a hex digit; use 0-9, a-f or A-F`                                                                                                            |
+| 另一种 base64 字母表的字符         | `InvalidByte`    | `base64: '-' at byte 2 is url-safe base64; decode with base64::URL_SAFE`                                                                                                |
+| 不是 base64 字符                   | `InvalidByte`    | `base64: '*' at byte 1 is not base64; use A-Z, a-z, 0-9, + and /`                                                                                                       |
+| 末尾之前出现 `=`                   | `InvalidPadding` | `base64: '=' at byte 1: '=' pads only the end of the text`                                                                                                              |
+| 填充没有结束一个 4 字符组          | `InvalidPadding` | `base64: padded text must be a multiple of 4 characters long, not 7; fix the '=' count or drop the padding`                                                             |
+| 编解码器不接受的填充               | `InvalidPadding` | `base64: '=' at byte 2, but this codec takes no padding; drop the '=' or decode with base64::STANDARD`                                                                  |
+| 编解码器要求填充却没有填充         | `InvalidPadding` | `base64: text of 2 characters has no '=' padding, which this codec requires; pad it to a multiple of 4 or decode with base64::STANDARD`                                 |
+| 最后一组只剩一个字符               | `InvalidLength`  | `base64: text is cut short at byte 4; a last group needs 2 to 4 characters`                                                                                             |
+| 另一种 base32 字母表的字符         | `InvalidByte`    | `base32: '1' at byte 1 is base32hex; decode with base32::HEX`                                                                                                           |
+| 设置了数据末尾之后的位             | `InvalidByte`    | `base32: 'Z' at byte 1 sets bits past the end of the data; the last character must be 'Y'`                                                                              |
+| base32 最后一组为 1、3 或 6 个字符 | `InvalidLength`  | `base32: text is cut short at byte 2; a last group has 2, 4, 5, 7 or 8 characters, not 3`                                                                               |
+| 后面没有两位十六进制数字的 `%`     | `InvalidByte`    | `percent: '%' at byte 0 is followed by 'G', not two hex digits; write a '%' itself as %25`                                                                              |
+| 在末尾被截断的 `%`                 | `InvalidLength`  | `percent: '%' at byte 3 is cut short; an escape is '%' and two hex digits, and a '%' itself is written %25`                                                             |
+| 解码结果不是 UTF-8                 | `InvalidUtf8`    | `percent: the text decodes to bytes that are not UTF-8, from byte 2; escape each UTF-8 byte of the text, as %C3%A9 for U+00E9, or decode to bytes with percent::decode` |
 
 hex 长度为奇数时，位置是最后一位数字；缺少填充时，位置是文本末尾；填充长度错误时，位置是第一个 `=`。空格或可打印 ASCII 之外的字节以其值表示（`byte 0x20`、`byte 0x0a`）。所有编码都从头扫描，先报告字符错误，再报告长度和填充错误：hex `"0g1"` 是第 1 字节处的 `InvalidByte`，而不是奇数长度。base32 像 base64 一样报告填充和长度错误，只是每组 8 个字符。损坏的转义的位置是第一个错误的数字，文本已结束时是 `%`；不是 UTF-8 的文本的位置是错误序列开始处的转义或字节。
 
 ## 2.22.6. 与其他语言的比较
 
-| 语言     | Hex                          | Base64                                                    |
-|----------|------------------------------|-----------------------------------------------------------|
-| Rust     | 第三方 `hex` crate           | 第三方 `base64` crate（`STANDARD`、`URL_SAFE_NO_PAD` 等引擎） |
-| Python   | `bytes.hex`、`bytes.fromhex` | `base64.b64encode`、`base64.urlsafe_b64encode` 等         |
-| Go       | `encoding/hex`               | `encoding/base64`（`StdEncoding`、`RawURLEncoding` 等）   |
-| Zig      | `std.fmt.hex`                | `std.base64`（`standard`、`url_safe_no_pad` 等）          |
-| Nabi      | `hex::encode`、`hex::decode` | `base64::encode`、`base64::decode`（`STANDARD`、`URL_SAFE_NO_PAD` 等编解码器） |
+| 语言   | Hex                          | Base64                                                                         |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------ |
+| Rust   | 第三方 `hex` crate           | 第三方 `base64` crate（`STANDARD`、`URL_SAFE_NO_PAD` 等引擎）                  |
+| Python | `bytes.hex`、`bytes.fromhex` | `base64.b64encode`、`base64.urlsafe_b64encode` 等                              |
+| Go     | `encoding/hex`               | `encoding/base64`（`StdEncoding`、`RawURLEncoding` 等）                        |
+| Zig    | `std.fmt.hex`                | `std.base64`（`standard`、`url_safe_no_pad` 等）                               |
+| Nabi   | `hex::encode`、`hex::decode` | `base64::encode`、`base64::decode`（`STANDARD`、`URL_SAFE_NO_PAD` 等编解码器） |
 
 Nabi 遵循 Go 和 Zig 的做法：每种编码一个模块，变体作为编解码器值而不是标志，常见情况用 `str` 形式，另有不做任何分配的缓冲区形式（`_into`）。填充策略同时规定编码和解码两侧，与 Kotlin 的 `PaddingOption` 一样，所以 `STANDARD` 写出填充，同时仍然接受不带填充的文本。
 
-| 语言   | Base32                                        | 百分号编码                                                     |
-|--------|-----------------------------------------------|----------------------------------------------------------------|
-| Rust   | 第三方 `data-encoding` crate                  | 第三方 `percent-encoding` crate（`AsciiSet`）和 `form_urlencoded` |
-| Python | `base64.b32encode`、`base64.b32hexencode`     | `urllib.parse.quote(s, safe=...)`、`quote_plus`、`unquote`    |
-| Go     | `encoding/base32`（`StdEncoding`、`HexEncoding`） | `net/url`（`PathEscape`、`QueryEscape`、`PathUnescape`）    |
+| 语言   | Base32                                                             | 百分号编码                                                         |
+| ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Rust   | 第三方 `data-encoding` crate                                       | 第三方 `percent-encoding` crate（`AsciiSet`）和 `form_urlencoded`  |
+| Python | `base64.b32encode`、`base64.b32hexencode`                          | `urllib.parse.quote(s, safe=...)`、`quote_plus`、`unquote`         |
+| Go     | `encoding/base32`（`StdEncoding`、`HexEncoding`）                  | `net/url`（`PathEscape`、`QueryEscape`、`PathUnescape`）           |
 | Nabi   | `base32::encode`、`base32::decode`（`STANDARD`、`HEX` 等编解码器） | `percent::encode(x, EncodeSet::Path)`、`decode_str`、`decode_form` |
 
 与 Python 的 `quote` 和 Go 的 `url.PathEscape` 一样，按 URI 的部分选择集合。Python 的 `unquote` 会让损坏的转义原样通过，而 `percent::decode` 会抛出错误，所以笔误不会被悄悄解码成不同的文本。

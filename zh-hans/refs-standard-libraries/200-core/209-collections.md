@@ -4,15 +4,15 @@
 
 本章定义下列集合类型的权威签名，另外还有 `Deque<T>` 和 `BinaryHeap<T>`。
 
-| 集合类型            | 字面量语法                 | 含义                            |
-|---------------------|----------------------------|---------------------------------|
-| `List<T>`           | `[1, 2, 3]`                | 动态数组（保持插入顺序）        |
-| `Dict<K, V, S>`     | `{"a": 1, "b": 2}`         | 哈希映射（保持插入顺序） |
-| `Set<T, S>`         | `{1, 2, 3}`                | 哈希集合（保持插入顺序）        |
-| `Tuple<...>`        | `(1, "a", true)`           | 定长异构                        |
-| `Slice<T>`          | `xs[1:3]`                  | 容器的零拷贝视图                |
-| `SliceMut<T>`       | 期望 `SliceMut` 处的 `xs[1:3]` | 列表的可写视图 |
-| `FrozenList<T>`、`FrozenDict<K, V, S>`、`FrozenSet<T, S>` | `xs.freeze()` | 只读，在线程之间共享 |
+| 集合类型                                                  | 字面量语法                     | 含义                     |
+| --------------------------------------------------------- | ------------------------------ | ------------------------ |
+| `List<T>`                                                 | `[1, 2, 3]`                    | 动态数组（保持插入顺序） |
+| `Dict<K, V, S>`                                           | `{"a": 1, "b": 2}`             | 哈希映射（保持插入顺序） |
+| `Set<T, S>`                                               | `{1, 2, 3}`                    | 哈希集合（保持插入顺序） |
+| `Tuple<...>`                                              | `(1, "a", true)`               | 定长异构                 |
+| `Slice<T>`                                                | `xs[1:3]`                      | 容器的零拷贝视图         |
+| `SliceMut<T>`                                             | 期望 `SliceMut` 处的 `xs[1:3]` | 列表的可写视图           |
+| `FrozenList<T>`、`FrozenDict<K, V, S>`、`FrozenSet<T, S>` | `xs.freeze()`                  | 只读，在线程之间共享     |
 
 ## 2.9.1. 字面量语法：`#[literal(query)]` 绑定
 
@@ -230,22 +230,22 @@ let (a, b) = zs.split_at(1);                 //→ views of [1] and [2, 4]
 
 ### trait 实现
 
-| trait                 | 条件                | 含义                            |
-|-----------------------|---------------------|---------------------------------|
-| `IntoIterator`        | 总是                | `for x in xs`                   |
-| `FromIterator<T>`     | 总是                | `(0..5).collect::<List<i32>>()` |
-| `Index<usize>`        | 总是                | `xs[i]`                         |
-| `IndexSet<usize, T>`  | 总是                | `xs[i] = v`                    |
-| `AddAssign<T>`        | 总是                | `xs += x` 推入 `x`              |
-| `AddAssign<List<T>>`  | 总是                | `xs += ys` 追加 `ys` 的每个元素 |
-| `Sliceable<Range<usize>>` | 总是            | `xs[1:3]`                       |
-| `Display`             | **否**              | **建议手动输出**                |
-| `Debug`               | `T: Debug`          | `f"{xs:?}"` → `[1, 2, 3]`       |
-| `Default`             | 总是                | `List::new()`                   |
-| `Clone`               | `T: Clone`          | 深拷贝                          |
-| `PartialEq`           | `T: PartialEq`      | 逐元素                          |
-| `PartialOrd`          | `T: PartialOrd`     | 字典序；前缀排在前面            |
-| `Eq`/`Ord`/`Hash`     | T 有相同的 trait 时 | 字典序                          |
+| trait                     | 条件                | 含义                            |
+| ------------------------- | ------------------- | ------------------------------- |
+| `IntoIterator`            | 总是                | `for x in xs`                   |
+| `FromIterator<T>`         | 总是                | `(0..5).collect::<List<i32>>()` |
+| `Index<usize>`            | 总是                | `xs[i]`                         |
+| `IndexSet<usize, T>`      | 总是                | `xs[i] = v`                     |
+| `AddAssign<T>`            | 总是                | `xs += x` 推入 `x`              |
+| `AddAssign<List<T>>`      | 总是                | `xs += ys` 追加 `ys` 的每个元素 |
+| `Sliceable<Range<usize>>` | 总是                | `xs[1:3]`                       |
+| `Display`                 | **否**              | **建议手动输出**                |
+| `Debug`                   | `T: Debug`          | `f"{xs:?}"` → `[1, 2, 3]`       |
+| `Default`                 | 总是                | `List::new()`                   |
+| `Clone`                   | `T: Clone`          | 深拷贝                          |
+| `PartialEq`               | `T: PartialEq`      | 逐元素                          |
+| `PartialOrd`              | `T: PartialOrd`     | 字典序；前缀排在前面            |
+| `Eq`/`Ord`/`Hash`         | T 有相同的 trait 时 | 字典序                          |
 
 ### 比较 / 哈希 / Debug：通用规则
 
@@ -585,17 +585,17 @@ let (n, s, b) = t;
 
 ### trait 实现
 
-| trait        | 条件                          |
-|--------------|-------------------------------|
-| `Clone`      | 每个分量都是 `Clone`          |
-| `Copy`       | 每个分量都是 `Copy`           |
-| `Default`    | 每个分量都是 `Default`        |
-| `Debug`      | 每个分量都是 `Debug`          |
-| `PartialEq`  | 每个分量都是 `PartialEq`      |
-| `Eq`         | 每个分量都是 `Eq`             |
-| `PartialOrd` | 每个分量都是 `PartialOrd`     |
-| `Ord`        | 每个分量都是 `Ord`            |
-| `Hash`       | 每个分量都是 `Hash`           |
+| trait        | 条件                      |
+| ------------ | ------------------------- |
+| `Clone`      | 每个分量都是 `Clone`      |
+| `Copy`       | 每个分量都是 `Copy`       |
+| `Default`    | 每个分量都是 `Default`    |
+| `Debug`      | 每个分量都是 `Debug`      |
+| `PartialEq`  | 每个分量都是 `PartialEq`  |
+| `Eq`         | 每个分量都是 `Eq`         |
+| `PartialOrd` | 每个分量都是 `PartialOrd` |
+| `Ord`        | 每个分量都是 `Ord`        |
+| `Hash`       | 每个分量都是 `Hash`       |
 
 表中的 trait 由 `core::tuple` 为 1 到 12 个元素的元组提供（[2.29](229-tuple.md)）。`PartialOrd` / `Ord` 按字典序（从第一个元素开始；第一个不同的元素决定结果），因此可以直接对元组使用 `<` / `<=` / `>` / `>=`（`(1, "b") < (1, "c")`）。
 
@@ -623,11 +623,11 @@ struct Slice<T> {
 
 它是 `xs[1:3]` / `xs[::2]` / `xs[1:]` 等表达式的结果（[2.3.4 `Sliceable`](203-ops.md#234-索引-trait)）。视图不复制元素；它指向原对象的 GC 缓冲区，只要视图存活，该缓冲区就保持存活。
 
-| 来源       | 视图看到的内容                                                                  |
-|------------|---------------------------------------------------------------------------------|
+| 来源       | 视图看到的内容                                                         |
+| ---------- | ---------------------------------------------------------------------- |
 | `List<T>`  | 列表当前的缓冲区。元素的写入可见；列表扩容并移动缓冲区之后的修改不可见 |
-| `Slice<T>` | 同一个缓冲区（视图的视图）                                                      |
-| `[T; N]`   | 数组的副本（数组是值）                                                          |
+| `Slice<T>` | 同一个缓冲区（视图的视图）                                             |
+| `[T; N]`   | 数组的副本（数组是值）                                                 |
 
 ### 核心方法
 
@@ -736,11 +736,11 @@ struct SliceMut<T> {
 
 `SliceMut<T>` 是一个可以写入其所视列表的连续视图，类似 Rust 的 `&mut [T]`。填充或重排列表一部分的函数接收它（`fn zero(buf: SliceMut<u8>)`）。它在期望 `SliceMut<T>` 的地方（实参、带类型标注的 `let`、返回值）创建，也由 `split_at_mut` 和 `chunks_mut` 创建。它在 prelude 中。
 
-| 写在该处的内容                  | 视图                                                                     |
-|---------------------------------|--------------------------------------------------------------------------|
-| `xs`（`List<T>`）               | 整个列表（[refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-基于上下文的自动转换)） |
+| 写在该处的内容                  | 视图                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xs`（`List<T>`）               | 整个列表（[refs-lang 2.14.6](../../refs-lang/002-types/214-cast-and-conversion.md#2146-基于上下文的自动转换)）                                          |
 | `xs[a:b]`、`xs[a..b]`、`xs[..]` | 列表的该区间，边界与 `Slice` 一样被截断到有效范围（[refs-lang 3.6.2](../../refs-lang/003-expressions/306-indexing-and-slicing.md#362-切片arrstartend)） |
-| `s[a:b]`（`SliceMut<T>`）       | 该视图的可写视图                                                         |
+| `s[a:b]`（`SliceMut<T>`）       | 该视图的可写视图                                                                                                                                        |
 
 在其他任何地方，`xs[a:b]` 仍然是只读的 `Slice<T>`。带步长的区间（`xs[a:b:k]`）永远不是 `SliceMut`：它不连续。
 
@@ -888,19 +888,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 [2.3 ops](203-ops.md) 的 trait 定义了容器上 `[]`、`[i] = v` 和 `[a:b]` 的含义。
 
-| 容器         | `Index<I>`                     | `IndexSet<I, V>`          | `Sliceable<R>`                          |
-|--------------|--------------------------------|---------------------------|-----------------------------------------|
-| `List<T>`    | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `Dict<K, V>` | `Index<K>` → V                 | `IndexSet<K, V>` | **无**                                  |
-| `Set<T>`     | **无**                         | **无**                    | **无**                                  |
-| `Tuple<...>` | **编译器直接处理**（`.0`/.1）  | **编译器直接处理**        | **无**                                  |
-| `[T; N]`     | `Index<usize>` → T             | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `Slice<T>`（副本） |
-| `Slice<T>`   | `Index<usize>` → T             | **无**（只读视图）        | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `SliceMut<T>` | `Index<usize>` → T            | `IndexSet<usize, T>` | `Sliceable<Range<usize>>` → `SliceMut<T>` |
-| `FrozenList<T>` | `Index<usize>` → T          | **无**（只读）            | `Sliceable<Range<usize>>` → `Slice<T>`  |
-| `FrozenDict<K, V>` | `Index<K>` → V           | **无**（只读）            | **无**                                  |
-| `str`        | **无**（拒绝直接按字节访问）   | **无**                    | `Sliceable<Range<usize>>` → `str`（副本，检查 UTF-8 边界） |
-| `Array<T, N>` | 轴元组（2.9.14）→ `T` 或视图  | 轴元组，`V` = `T` 或视图形状的 `Array` | 通过 `Index<SliceArg>`（refs-lang 3.6.3） |
+| 容器               | `Index<I>`                    | `IndexSet<I, V>`                       | `Sliceable<R>`                                             |
+| ------------------ | ----------------------------- | -------------------------------------- | ---------------------------------------------------------- |
+| `List<T>`          | `Index<usize>` → T            | `IndexSet<usize, T>`                   | `Sliceable<Range<usize>>` → `Slice<T>`                     |
+| `Dict<K, V>`       | `Index<K>` → V                | `IndexSet<K, V>`                       | **无**                                                     |
+| `Set<T>`           | **无**                        | **无**                                 | **无**                                                     |
+| `Tuple<...>`       | **编译器直接处理**（`.0`/.1） | **编译器直接处理**                     | **无**                                                     |
+| `[T; N]`           | `Index<usize>` → T            | `IndexSet<usize, T>`                   | `Sliceable<Range<usize>>` → `Slice<T>`（副本）             |
+| `Slice<T>`         | `Index<usize>` → T            | **无**（只读视图）                     | `Sliceable<Range<usize>>` → `Slice<T>`                     |
+| `SliceMut<T>`      | `Index<usize>` → T            | `IndexSet<usize, T>`                   | `Sliceable<Range<usize>>` → `SliceMut<T>`                  |
+| `FrozenList<T>`    | `Index<usize>` → T            | **无**（只读）                         | `Sliceable<Range<usize>>` → `Slice<T>`                     |
+| `FrozenDict<K, V>` | `Index<K>` → V                | **无**（只读）                         | **无**                                                     |
+| `str`              | **无**（拒绝直接按字节访问）  | **无**                                 | `Sliceable<Range<usize>>` → `str`（副本，检查 UTF-8 边界） |
+| `Array<T, N>`      | 轴元组（2.9.14）→ `T` 或视图  | 轴元组，`V` = `T` 或视图形状的 `Array` | 通过 `Index<SliceArg>`（refs-lang 3.6.3）                  |
 
 为了 UTF-8 多字节字符的安全，`str` 上刻意不提供 `s[10]`。按字符访问使用 `s.chars()`，截取使用 `s[10..15]`（作为切片时会验证多字节边界）。
 
@@ -908,19 +908,19 @@ par::for_each(samples, |x| { hist[bucket(x)].fetch_add(1, Relaxed); });
 
 每个容器都实现 `IntoIterator`。
 
-| 容器                | `Item`              | 顺序                              |
-|---------------------|---------------------|-----------------------------------|
-| `List<T>`           | `T`                 | 第一个 → 最后一个                 |
-| `Dict<K, V>`        | `(K, V)`            | 插入顺序                          |
-| `Set<T>`            | `T`                 | 插入顺序                          |
-| `Deque<T>`          | `T`                 | 前 → 后                           |
-| `BinaryHeap<T>`     | `T`                 | **无序**（不是弹出顺序）          |
-| `Tuple<T...>`       | **未实现**          | （异构，没有迭代器的含义）        |
-| `Slice<T>`          | `T`                 | 视图顺序（应用步长）              |
-| `SliceMut<T>`       | `T`                 | 视图顺序                          |
-| `FrozenList<T>`     | `T`                 | 第一个 → 最后一个                 |
-| `FrozenDict<K, V>`  | `(K, V)`            | 插入顺序                          |
-| `FrozenSet<T>`      | `T`                 | 插入顺序                          |
+| 容器               | `Item`     | 顺序                       |
+| ------------------ | ---------- | -------------------------- |
+| `List<T>`          | `T`        | 第一个 → 最后一个          |
+| `Dict<K, V>`       | `(K, V)`   | 插入顺序                   |
+| `Set<T>`           | `T`        | 插入顺序                   |
+| `Deque<T>`         | `T`        | 前 → 后                    |
+| `BinaryHeap<T>`    | `T`        | **无序**（不是弹出顺序）   |
+| `Tuple<T...>`      | **未实现** | （异构，没有迭代器的含义） |
+| `Slice<T>`         | `T`        | 视图顺序（应用步长）       |
+| `SliceMut<T>`      | `T`        | 视图顺序                   |
+| `FrozenList<T>`    | `T`        | 第一个 → 最后一个          |
+| `FrozenDict<K, V>` | `(K, V)`   | 插入顺序                   |
+| `FrozenSet<T>`     | `T`        | 插入顺序                   |
 
 `FromIterator<T>` 决定 `collect::<C>()` 构造哪种容器。
 
@@ -932,33 +932,33 @@ let d: Dict<str, i32> = [("a", 1), ("b", 2)].into_iter().collect();
 
 ## 2.9.10. 模块对应关系
 
-| 容器          | 模块                                     | 内部结构                            |
-|---------------|------------------------------------------|-------------------------------------|
-| `List<T>`     | `core::collections::list`            | 借鉴 Rust 的 `Vec`                  |
-| `Dict<K, V, S>` | `core::collections::dict`          | 紧凑条目 + 线性探测                 |
-| `Set<T, S>`   | `core::collections::set`             | 建立在 `Dict<T, bool, S>` 之上      |
-| `Deque<T>`    | `core::collections::deque`           | 环形缓冲区                          |
-| `BinaryHeap<T>` | `core::collections::heap`          | `List` 上的隐式二叉树               |
-| `SortedDict<K, V>` / `SortedSet<T>` | `core::collections::sorted` | B 树，节点存放在扁平列表中 |
-| `Tuple`       | **编译器内建** + `core::tuple` 的实现 | 编译器构造，没有字面量处理函数 |
-| `Slice<T>`    | `core::collections::slice`           | 结构体 ptr + len + stride           |
-| `SliceMut<T>` | `core::collections::slice`           | 缓冲区 + start + len，列表 + 版本号 |
-| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen` | 被冻结集合的存储 |
+| 容器                                                        | 模块                                  | 内部结构                            |
+| ----------------------------------------------------------- | ------------------------------------- | ----------------------------------- |
+| `List<T>`                                                   | `core::collections::list`             | 借鉴 Rust 的 `Vec`                  |
+| `Dict<K, V, S>`                                             | `core::collections::dict`             | 紧凑条目 + 线性探测                 |
+| `Set<T, S>`                                                 | `core::collections::set`              | 建立在 `Dict<T, bool, S>` 之上      |
+| `Deque<T>`                                                  | `core::collections::deque`            | 环形缓冲区                          |
+| `BinaryHeap<T>`                                             | `core::collections::heap`             | `List` 上的隐式二叉树               |
+| `SortedDict<K, V>` / `SortedSet<T>`                         | `core::collections::sorted`           | B 树，节点存放在扁平列表中          |
+| `Tuple`                                                     | **编译器内建** + `core::tuple` 的实现 | 编译器构造，没有字面量处理函数      |
+| `Slice<T>`                                                  | `core::collections::slice`            | 结构体 ptr + len + stride           |
+| `SliceMut<T>`                                               | `core::collections::slice`            | 缓冲区 + start + len，列表 + 版本号 |
+| `FrozenList<T>` / `FrozenDict<K, V, S>` / `FrozenSet<T, S>` | `core::collections::frozen`           | 被冻结集合的存储                    |
 
 ## 2.9.11. 与其他语言的比较
 
-| 方面            | Rust                 | Python                     | Nabi                                    |
-|-----------------|----------------------|----------------------------|----------------------------------------|
-| 动态数组        | `Vec<T>`             | `list`                     | `List<T>`                              |
-| 哈希映射        | `HashMap<K, V>`      | `dict`（保持插入顺序）     | `Dict<K, V>`（保持插入顺序）           |
-| 哈希集合        | `HashSet<T>`         | `set`                      | `Set<T>`（保持插入顺序）               |
-| 定长异构        | `(T1, T2)` 元组      | `tuple`                    | `Tuple<T1, T2>`                        |
-| 视图            | `&[T]` / `&str`      | **切片对象**               | `Slice<T>`                             |
-| 可写视图        | `&mut [T]`           | **无**（切片赋值）         | `SliceMut<T>`                         |
-| 只读，在线程之间共享 | `Arc<[T]>`、`&'static` | `tuple`、`frozenset` | `FrozenList<T>`、`FrozenDict<K, V>`、`FrozenSet<T>`（`freeze`） |
-| 字面量          | `vec![...]`（宏）    | `[...]` `{...}` `(...)`    | `[...]` `{...}` `(...)`（`#[literal]`） |
-| 保持插入顺序的映射 | `IndexMap`（crate） | **默认的 dict**          | **默认的 `Dict`**                      |
-| 有序映射 / 集合 | `BTreeMap` / `BTreeSet` | 无（`sortedcontainers` 包） | `SortedDict` / `SortedSet`，独立的类型；`Dict` 不是有序映射 |
+| 方面                 | Rust                    | Python                      | Nabi                                                            |
+| -------------------- | ----------------------- | --------------------------- | --------------------------------------------------------------- |
+| 动态数组             | `Vec<T>`                | `list`                      | `List<T>`                                                       |
+| 哈希映射             | `HashMap<K, V>`         | `dict`（保持插入顺序）      | `Dict<K, V>`（保持插入顺序）                                    |
+| 哈希集合             | `HashSet<T>`            | `set`                       | `Set<T>`（保持插入顺序）                                        |
+| 定长异构             | `(T1, T2)` 元组         | `tuple`                     | `Tuple<T1, T2>`                                                 |
+| 视图                 | `&[T]` / `&str`         | **切片对象**                | `Slice<T>`                                                      |
+| 可写视图             | `&mut [T]`              | **无**（切片赋值）          | `SliceMut<T>`                                                   |
+| 只读，在线程之间共享 | `Arc<[T]>`、`&'static`  | `tuple`、`frozenset`        | `FrozenList<T>`、`FrozenDict<K, V>`、`FrozenSet<T>`（`freeze`） |
+| 字面量               | `vec![...]`（宏）       | `[...]` `{...}` `(...)`     | `[...]` `{...}` `(...)`（`#[literal]`）                         |
+| 保持插入顺序的映射   | `IndexMap`（crate）     | **默认的 dict**             | **默认的 `Dict`**                                               |
+| 有序映射 / 集合      | `BTreeMap` / `BTreeSet` | 无（`sortedcontainers` 包） | `SortedDict` / `SortedSet`，独立的类型；`Dict` 不是有序映射     |
 
 Nabi 最主要的不同在于以下几点。第一，`List`、`Dict`、`Set`、`Tuple` 和 `Slice` 有一等的字面量语法，因此不使用 `vec![]` 这样的宏。第二，`Dict` / `Set` 与 Python 3.7+ 的 `dict` 一样按插入顺序迭代，因此不需要单独的保持插入顺序的类型。不过插入顺序不是键的顺序：区间查询、floor / ceiling 查找和按键顺序迭代需要有序映射，而 `Dict` 不是有序映射；有序映射是独立的 `SortedDict` / `SortedSet`（[2.9.5c](#295c-sorteddictk-v--sortedsett有序映射与有序集合)）。第三，`Slice<T>` 是带步长的视图，因此即使是 `xs[::2]` 这样的表达式也是零拷贝的。
 
@@ -1030,14 +1030,14 @@ let e: Array<f64, 2> = [[]];               // shape [1, 0]
 
 **构造**。
 
-| 项 | 含义 |
-|------|---------|
-| `Array::full(shape, v)` | 每个元素都是 `v` |
-| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One` |
-| `Array::from_fn(shape, f)` | 索引 `idx` 处的元素为 `f(idx)`，`idx: [usize; N]` |
-| `Array::from_list(xs, shape)` | 列表的元素按行优先顺序排列（副本）；数量不一致时 panic |
-| `Array::view_list(xs, shape)` | 同上，但与列表共享缓冲区而不复制：只要列表保留该缓冲区，通过任何一方的写入在另一方都可见（推入超过容量会使列表移到新的缓冲区，与 `xs[a:b]` 的情况相同） |
-| `From<List<T>> for Array<T, 1>` | `Array::from(xs)` |
+| 项                                           | 含义                                                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Array::full(shape, v)`                      | 每个元素都是 `v`                                                                                                                                        |
+| `Array::zeros(shape)` / `Array::ones(shape)` | `T: Zero` / `T: One`                                                                                                                                    |
+| `Array::from_fn(shape, f)`                   | 索引 `idx` 处的元素为 `f(idx)`，`idx: [usize; N]`                                                                                                       |
+| `Array::from_list(xs, shape)`                | 列表的元素按行优先顺序排列（副本）；数量不一致时 panic                                                                                                  |
+| `Array::view_list(xs, shape)`                | 同上，但与列表共享缓冲区而不复制：只要列表保留该缓冲区，通过任何一方的写入在另一方都可见（推入超过容量会使列表移到新的缓冲区，与 `xs[a:b]` 的情况相同） |
+| `From<List<T>> for Array<T, 1>`              | `Array::from(xs)`                                                                                                                                       |
 
 **形状与视图**。`shape() -> [usize; N]`、`strides() -> [isize; N]`（以元素为单位）、`ndim()`、`len()`（元素数量）、`is_empty()`、`is_contiguous()`。下列操作返回相同元素的视图，不复制：`t()`（轴反转）、`permute(axes)`、`broadcast_to(shape)`（长度为 1 的轴以步长 0 重复）、`reshape(shape)`（连续时是视图，否则是连续副本的视图；数量不一致时 panic），以及每种基本索引（见下文）。`copy()` 创建一个拥有自己缓冲区的连续数组；`clone()` 还会克隆元素。
 
@@ -1053,35 +1053,35 @@ m[0, :] = row;   // an array stretches to the view's shape
 m[m .< 0.0] = 0.0;
 ```
 
-| 方法 | 含义 |
-|--------|---------|
-| `get(idx: [usize; N]) -> T \| none` | 该元素，超出某个轴时为 `none` |
-| `at(idx)` / `set(idx, v)` | 该元素；超出某个轴时 panic |
-| `fill(v)` | 每个元素（对视图也适用） |
-| `assign(src)` | 把 `src` 拉伸到本数组的形状后复制进来 |
-| `masked(mask)`、`fill_masked(mask, v)`、`assign_masked(mask, vals)` | `a[mask]` 和 `a[mask] = v` 所调用的方法 |
-| `iter()`、`IntoIterator` | 按行优先顺序的元素 |
-| `to_list()`、`map(f)`、`cast::<U>()` | 按行优先顺序的列表；由 `f(x)` 组成的新数组；无损地转换每个元素（`U: From<T>`，对应 NumPy 的 `astype`；有损转换用带 `as` 的 `map`） |
-| `as_list() -> List<T> \| none` | 当元素从数组起始处连续排列时（新创建的数组、`view_list` 创建的数组），把元素作为与本数组共享缓冲区的列表返回，不复制；否则为 `none`（`to_list()` 会复制）。该列表第一次推入时会移到自己的缓冲区 |
-| `unsafe fn as_ptr() -> ConstPtr<T>` | 第一个元素；从 8 KiB 起在可达期间保持稳定（较小的数组需要固定：`Array` 是 `Pinnable`，[stdlib 1.6](../100-bare/106-gc-pin.md)） |
+| 方法                                                                | 含义                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get(idx: [usize; N]) -> T \| none`                                 | 该元素，超出某个轴时为 `none`                                                                                                                                                                   |
+| `at(idx)` / `set(idx, v)`                                           | 该元素；超出某个轴时 panic                                                                                                                                                                      |
+| `fill(v)`                                                           | 每个元素（对视图也适用）                                                                                                                                                                        |
+| `assign(src)`                                                       | 把 `src` 拉伸到本数组的形状后复制进来                                                                                                                                                           |
+| `masked(mask)`、`fill_masked(mask, v)`、`assign_masked(mask, vals)` | `a[mask]` 和 `a[mask] = v` 所调用的方法                                                                                                                                                         |
+| `iter()`、`IntoIterator`                                            | 按行优先顺序的元素                                                                                                                                                                              |
+| `to_list()`、`map(f)`、`cast::<U>()`                                | 按行优先顺序的列表；由 `f(x)` 组成的新数组；无损地转换每个元素（`U: From<T>`，对应 NumPy 的 `astype`；有损转换用带 `as` 的 `map`）                                                              |
+| `as_list() -> List<T> \| none`                                      | 当元素从数组起始处连续排列时（新创建的数组、`view_list` 创建的数组），把元素作为与本数组共享缓冲区的列表返回，不复制；否则为 `none`（`to_list()` 会复制）。该列表第一次推入时会移到自己的缓冲区 |
+| `unsafe fn as_ptr() -> ConstPtr<T>`                                 | 第一个元素；从 8 KiB 起在可达期间保持稳定（较小的数组需要固定：`Array` 是 `Pinnable`，[stdlib 1.6](../100-bare/106-gc-pin.md)）                                                                 |
 
 **归约**。每种归约都有一个整个数组的形式，按行优先顺序遍历元素；还有一个 `_along(axis)` 形式，沿 `axis` 归约每条通道并去掉该轴：`[2, 3]` 矩阵的 `m.sum_along(0)` 是由各列之和组成的 `[3]` 向量（对应 NumPy 的 `m.sum(axis=0)`）。超出秩的轴会 panic（`sum_along: axis 2 is past the last axis of a rank-2 array; pass an axis in 0..2`）。视图（转置、带步长、反转）按其元素的读取顺序归约。
 
-| 方法 | 约束 | 整个数组 | 含义 |
-|--------|-------|-------------|---------|
-| `sum()`、`sum_along(k)` | `T: Add + Zero` | `T`（为空时为 `0`） | 成对求和：以 8 个累加器对每 128 个元素一段求和，再把两半相加，因此浮点求和的误差按 `log2 n` 增长 |
-| `prod()`、`prod_along(k)` | `T: Mul + One` | `T`（为空时为 `1`） | 按顺序 |
-| `cumsum()`、`cumprod()` | 同 `sum` / `prod` | `Array<T, 1>` | 按行优先顺序的累积和 / 累积积 |
-| `cumsum_along(k)`、`cumprod_along(k)` | | `Array<T, N>` | 沿每条通道累积，形状不变 |
-| `min()`、`max()` | `T: PartialEq + PartialOrd` | `T \| none`（为空时为 `none`） | 任何位置有 NaN 都得到 NaN |
-| `argmin()`、`argmax()` | | `usize \| none` | 第一个最小 / 最大元素的行优先位置，或第一个 NaN 的位置；`unravel(i)` 给出各轴上的索引 |
-| `nanmin()`、`nanmax()`、`nanargmin()`、`nanargmax()` | | `T \| none` / `usize \| none` | 同上，但只针对不是 NaN 的元素 |
-| `min_along(k)`、`max_along(k)`、`nanmin_along(k)`、`nanmax_along(k)` | | `Array<T, N - 1>` | 按通道；长度为 0 的轴会 panic |
-| `argmin_along(k)`、`argmax_along(k)` | | `Array<usize, N - 1>` | 沿该轴的位置 |
-| `mean()`、`mean_along(k)` | `T: FloatingPoint` | `T`（为空时为 NaN） | 成对求和除以数量，再加一遍平均残差的修正 |
-| `var(ddof = 0)`、`std(ddof = 0)`、`var_along(k, ddof)`、`std_along(k, ddof)` | | `T` | 修正的两遍算法（Chan、Golub 和 LeVeque），除以 `n - ddof`；`n <= ddof` 时为 NaN |
-| `nansum()`、`nanmean()`、`nansum_along(k)`、`nanmean_along(k)` | | `T` | 针对不是 NaN 的元素（没有这样的元素时 `nansum` 为 0，`nanmean` 为 NaN） |
-| `any()`、`all()`、`count()` 及其 `_along(k)` | `Array<bool, N>` | `bool` / `usize` | 空数组的 `any` 为 `false`，`all` 为 `true`；`count` 是 `true` 的个数 |
+| 方法                                                                         | 约束                        | 整个数组                       | 含义                                                                                             |
+| ---------------------------------------------------------------------------- | --------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `sum()`、`sum_along(k)`                                                      | `T: Add + Zero`             | `T`（为空时为 `0`）            | 成对求和：以 8 个累加器对每 128 个元素一段求和，再把两半相加，因此浮点求和的误差按 `log2 n` 增长 |
+| `prod()`、`prod_along(k)`                                                    | `T: Mul + One`              | `T`（为空时为 `1`）            | 按顺序                                                                                           |
+| `cumsum()`、`cumprod()`                                                      | 同 `sum` / `prod`           | `Array<T, 1>`                  | 按行优先顺序的累积和 / 累积积                                                                    |
+| `cumsum_along(k)`、`cumprod_along(k)`                                        |                             | `Array<T, N>`                  | 沿每条通道累积，形状不变                                                                         |
+| `min()`、`max()`                                                             | `T: PartialEq + PartialOrd` | `T \| none`（为空时为 `none`） | 任何位置有 NaN 都得到 NaN                                                                        |
+| `argmin()`、`argmax()`                                                       |                             | `usize \| none`                | 第一个最小 / 最大元素的行优先位置，或第一个 NaN 的位置；`unravel(i)` 给出各轴上的索引            |
+| `nanmin()`、`nanmax()`、`nanargmin()`、`nanargmax()`                         |                             | `T \| none` / `usize \| none`  | 同上，但只针对不是 NaN 的元素                                                                    |
+| `min_along(k)`、`max_along(k)`、`nanmin_along(k)`、`nanmax_along(k)`         |                             | `Array<T, N - 1>`              | 按通道；长度为 0 的轴会 panic                                                                    |
+| `argmin_along(k)`、`argmax_along(k)`                                         |                             | `Array<usize, N - 1>`          | 沿该轴的位置                                                                                     |
+| `mean()`、`mean_along(k)`                                                    | `T: FloatingPoint`          | `T`（为空时为 NaN）            | 成对求和除以数量，再加一遍平均残差的修正                                                         |
+| `var(ddof = 0)`、`std(ddof = 0)`、`var_along(k, ddof)`、`std_along(k, ddof)` |                             | `T`                            | 修正的两遍算法（Chan、Golub 和 LeVeque），除以 `n - ddof`；`n <= ddof` 时为 NaN                  |
+| `nansum()`、`nanmean()`、`nansum_along(k)`、`nanmean_along(k)`               |                             | `T`                            | 针对不是 NaN 的元素（没有这样的元素时 `nansum` 为 0，`nanmean` 为 NaN）                          |
+| `any()`、`all()`、`count()` 及其 `_along(k)`                                 | `Array<bool, N>`            | `bool` / `usize`               | 空数组的 `any` 为 `false`，`all` 为 `true`；`count` 是 `true` 的个数                             |
 
 NaN 是任何不等于自身的元素，因此 NaN 规则适用于每种 `PartialEq` 元素类型，对整数没有任何开销。配合点运算比较，布尔归约可以检验条件：`(a .> 0.0).any()`、`(a .< lo).count_along(1)`。
 

@@ -6,22 +6,22 @@ This document defines the register and stack conventions used for function calls
 
 Every function declared as an [Extern "C" symbol](805-extern-symbols.md) uses the platform's C ABI. Calls between Nabi functions use the same registers, but pass aggregates differently (8.6.6).
 
-| Platform                 | ABI                |
-|--------------------------|--------------------|
-| Linux x86_64             | System V AMD64     |
-| Linux aarch64            | AAPCS64            |
-| Linux i686               | System V i386      |
-| Linux armv7              | AAPCS              |
-| macOS aarch64            | AAPCS64 (Apple variant) |
-| Windows x86_64           | MS x64             |
-| Windows aarch64          | AAPCS64 (MS variant) |
-| Windows i686             | MS x86 (cdecl)     |
-| FreeBSD x86_64           | System V AMD64     |
-| Linux riscv64            | RISC-V LP64D       |
-| riscv32 (no OS)          | RISC-V ILP32 (soft float) |
-| Linux powerpc64le        | 64-bit ELFv2       |
-| Linux s390x              | s390x ELF (z/Architecture) |
-| WASM                     | WebAssembly C ABI  |
+| Platform          | ABI                        |
+| ----------------- | -------------------------- |
+| Linux x86_64      | System V AMD64             |
+| Linux aarch64     | AAPCS64                    |
+| Linux i686        | System V i386              |
+| Linux armv7       | AAPCS                      |
+| macOS aarch64     | AAPCS64 (Apple variant)    |
+| Windows x86_64    | MS x64                     |
+| Windows aarch64   | AAPCS64 (MS variant)       |
+| Windows i686      | MS x86 (cdecl)             |
+| FreeBSD x86_64    | System V AMD64             |
+| Linux riscv64     | RISC-V LP64D               |
+| riscv32 (no OS)   | RISC-V ILP32 (soft float)  |
+| Linux powerpc64le | 64-bit ELFv2               |
+| Linux s390x       | s390x ELF (z/Architecture) |
+| WASM              | WebAssembly C ABI          |
 
 `nabic` classifies how aggregates (struct / tuple / array) are passed across the C boundary by the same rules as the platform's C compilers (8.6.3), then places every scalar in its register or stack slot. This specification defines only the remaining variations and additions. Under the WebAssembly C ABI an aggregate with a single scalar is passed as that scalar, and any other aggregate by pointer to a caller copy (results through `sret`); runtime `str` arguments are passed by reference.
 
@@ -30,16 +30,16 @@ Every function declared as an [Extern "C" symbol](805-extern-symbols.md) uses th
 The default argument and return registers defined by each ABI are used as is.
 
 | Platform       | Argument registers (integer) | Return (integer) |
-|----------------|----------------------------|-------------|
-| Linux x86_64   | rdi, rsi, rdx, rcx, r8, r9 | rax, rdx    |
-| Windows x86_64 | rcx, rdx, r8, r9           | rax         |
-| aarch64        | x0 ~ x7                    | x0, x1      |
-| i686           | (stack only)               | eax, edx    |
-| armv7          | r0 ~ r3                    | r0, r1      |
-| riscv64        | a0 ~ a7                    | a0, a1      |
-| riscv32        | a0 ~ a7                    | a0, a1      |
-| powerpc64le    | r3 ~ r10                   | r3, r4      |
-| s390x          | r2 ~ r6                    | r2          |
+| -------------- | ---------------------------- | ---------------- |
+| Linux x86_64   | rdi, rsi, rdx, rcx, r8, r9   | rax, rdx         |
+| Windows x86_64 | rcx, rdx, r8, r9             | rax              |
+| aarch64        | x0 ~ x7                      | x0, x1           |
+| i686           | (stack only)                 | eax, edx         |
+| armv7          | r0 ~ r3                      | r0, r1           |
+| riscv64        | a0 ~ a7                      | a0, a1           |
+| riscv32        | a0 ~ a7                      | a0, a1           |
+| powerpc64le    | r3 ~ r10                     | r3, r4           |
+| s390x          | r2 ~ r6                      | r2               |
 
 Floating-point and vector values likewise use the standard registers defined by each ABI (xmm0-7, vN, sN, etc.).
 
@@ -47,19 +47,19 @@ Floating-point and vector values likewise use the standard registers defined by 
 
 When an aggregate is passed by value across the C boundary (`extern "C"` declarations and definitions), nabic classifies it according to the target ABI by the same rules as the platform's C compilers and passes it in the registers that classification gives. An HFA fits in up to four float / double registers (eight on powerpc64le). In the table, `iN` / `[n x T]` name the integer or floating-point registers (or stack words) an aggregate is passed in, `byval` a copy on the stack, and `sret` a result written through a hidden pointer the caller passes.
 
-| Target                                    | Classification                                                                            |
-|-------------------------------------------|-------------------------------------------------------------------------------------------|
-| AAPCS64 (Linux / Apple / Windows arm64)   | An HFA (1 ~ 4 elements of the same floating-point type) becomes `[n x f32]` / `[n x f64]`. Other aggregates of 16 bytes or less become `i64` / `[2 x i64]` (return values of 8 bytes or less become `iN`). Larger ones: arguments are passed as a pointer to a caller copy, returns use `sret` |
-| System V x86_64                           | Each eightbyte is classified INTEGER / SSE and placed in integer / SSE registers. If registers run out, the whole aggregate is passed `byval`. Above 16 bytes: arguments `byval`, returns `sret` |
-| Windows x64                               | Aggregates of size 1 / 2 / 4 / 8 bytes become `iN`. Others: arguments by reference (pointer to a caller copy), returns `sret` |
-| System V i386 / Windows x86 (i686)       | Aggregate arguments are passed `byval` on the stack (4-byte aligned). Results: on Windows an aggregate of 1 / 2 / 4 / 8 bytes becomes `iN`; any other aggregate result (every one on System V) uses `sret` |
-| AAPCS hard-float (armv7)                  | An HFA becomes `[n x f32]` / `[n x f64]`. Other aggregates of 64 bytes or less become `[n x i32]` (alignment 4 or less) or `[n x i64]`; larger ones are passed `byval`. Results: an HFA in floating-point registers, an aggregate of 4 bytes or less as `i8` / `i16` / `i32`, others `sret` |
-| WebAssembly (wasm32)                      | An aggregate with a single scalar becomes that scalar. Any other aggregate argument is passed as a pointer to a caller copy, and a result uses `sret` |
-| RISC-V LP64D (riscv64)                    | A struct (no union) of one float, two floats, or a float and an integer of 8 bytes or less, counted with nested structs and arrays flattened, goes in floating-point / integer registers as its fields while enough of both kinds are free; padded and `#[repr(packed)]` structs qualify too, each field read from its own offset. Otherwise an aggregate of 8 bytes or less becomes `i64`, of 16 bytes or less `[2 x i64]` (`i128` if 16-byte aligned), and a larger argument is passed as a pointer to a caller copy. Results follow the same rule with two registers of each kind; larger ones use `sret` |
-| RISC-V ILP32 (riscv32)                    | Soft float: no floating-point registers, so a struct of floats follows the integer rule. An aggregate of 4 bytes or less becomes `i32`, of 8 bytes or less `[2 x i32]` (`i64` if 8-byte aligned), and a larger argument is passed as a pointer to a caller copy. Results of 8 bytes or less come back in `a0` / `a1`; larger ones use `sret` |
-| ELFv2 (powerpc64le)                       | An HFA (1 ~ 8 elements of the same floating-point type) becomes `[n x f32]` / `[n x f64]`. Other aggregates of 8 bytes or less become `i64`, larger ones `[n x i64]` through `r3`-`r10` and the parameter save area. Results: an HFA in `f1`-`f8`, an aggregate of 8 bytes or less as `i64`, of 16 bytes or less as `[2 x i64]` in `r3` / `r4`, others `sret` |
-| s390x                                     | An aggregate of 1 / 2 / 4 / 8 bytes becomes that integer (a lone `f32` / `f64` field stays a float). Other aggregate arguments are passed as a pointer to a caller copy. Aggregate results always use `sret` |
-| Other targets                             | Passing an aggregate value across the C boundary is a compile error                       |
+| Target                                  | Classification                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AAPCS64 (Linux / Apple / Windows arm64) | An HFA (1 ~ 4 elements of the same floating-point type) becomes `[n x f32]` / `[n x f64]`. Other aggregates of 16 bytes or less become `i64` / `[2 x i64]` (return values of 8 bytes or less become `iN`). Larger ones: arguments are passed as a pointer to a caller copy, returns use `sret`                                                                                                                                                                                                                                                                                                               |
+| System V x86_64                         | Each eightbyte is classified INTEGER / SSE and placed in integer / SSE registers. If registers run out, the whole aggregate is passed `byval`. Above 16 bytes: arguments `byval`, returns `sret`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Windows x64                             | Aggregates of size 1 / 2 / 4 / 8 bytes become `iN`. Others: arguments by reference (pointer to a caller copy), returns `sret`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| System V i386 / Windows x86 (i686)      | Aggregate arguments are passed `byval` on the stack (4-byte aligned). Results: on Windows an aggregate of 1 / 2 / 4 / 8 bytes becomes `iN`; any other aggregate result (every one on System V) uses `sret`                                                                                                                                                                                                                                                                                                                                                                                                   |
+| AAPCS hard-float (armv7)                | An HFA becomes `[n x f32]` / `[n x f64]`. Other aggregates of 64 bytes or less become `[n x i32]` (alignment 4 or less) or `[n x i64]`; larger ones are passed `byval`. Results: an HFA in floating-point registers, an aggregate of 4 bytes or less as `i8` / `i16` / `i32`, others `sret`                                                                                                                                                                                                                                                                                                                  |
+| WebAssembly (wasm32)                    | An aggregate with a single scalar becomes that scalar. Any other aggregate argument is passed as a pointer to a caller copy, and a result uses `sret`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| RISC-V LP64D (riscv64)                  | A struct (no union) of one float, two floats, or a float and an integer of 8 bytes or less, counted with nested structs and arrays flattened, goes in floating-point / integer registers as its fields while enough of both kinds are free; padded and `#[repr(packed)]` structs qualify too, each field read from its own offset. Otherwise an aggregate of 8 bytes or less becomes `i64`, of 16 bytes or less `[2 x i64]` (`i128` if 16-byte aligned), and a larger argument is passed as a pointer to a caller copy. Results follow the same rule with two registers of each kind; larger ones use `sret` |
+| RISC-V ILP32 (riscv32)                  | Soft float: no floating-point registers, so a struct of floats follows the integer rule. An aggregate of 4 bytes or less becomes `i32`, of 8 bytes or less `[2 x i32]` (`i64` if 8-byte aligned), and a larger argument is passed as a pointer to a caller copy. Results of 8 bytes or less come back in `a0` / `a1`; larger ones use `sret`                                                                                                                                                                                                                                                                 |
+| ELFv2 (powerpc64le)                     | An HFA (1 ~ 8 elements of the same floating-point type) becomes `[n x f32]` / `[n x f64]`. Other aggregates of 8 bytes or less become `i64`, larger ones `[n x i64]` through `r3`-`r10` and the parameter save area. Results: an HFA in `f1`-`f8`, an aggregate of 8 bytes or less as `i64`, of 16 bytes or less as `[2 x i64]` in `r3` / `r4`, others `sret`                                                                                                                                                                                                                                                |
+| s390x                                   | An aggregate of 1 / 2 / 4 / 8 bytes becomes that integer (a lone `f32` / `f64` field stays a float). Other aggregate arguments are passed as a pointer to a caller copy. Aggregate results always use `sret`                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Other targets                           | Passing an aggregate value across the C boundary is a compile error                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 - A `union` is classified by its members, overlaid at its start, as C classifies it, not by its storage bytes: it is an HFA when every member is one of the same floating-point type and the members fill it (AAPCS64, armv7, powerpc64le), and System V x86_64 merges the members' classes per eightbyte (`union { f64, f32 }` is SSE). RISC-V never passes a union as a float struct, s390x passes one as an integer of its size, and wasm32 passes one as a scalar only when it has a single member.
 - `f16` / `bf16` are C's `_Float16` / `__bf16`. A scalar goes in the low 16 bits of the floating-point register an `f32` would take (`h`/`v` on AAPCS64, `xmm` on x86_64, `s` on armv7, `fa` on riscv64 NaN-boxed, `f` on s390x), and a half is a floating-point member of an aggregate: AAPCS64 has HFAs of halves, System V counts them as SSE, riscv64 as float fields. armv7 passes a struct of halves by the integer rule; i686 passes a half on the stack, and riscv32 in an integer register. A half result on i686 (C returns it in `xmm0`), any half on powerpc64le and wasm32, and `bf16` on s390x, where C has no such type, are compile errors that say to pass the bits (`u16`, `x.to_bits()`, `f16::from_bits`). A half as a C variadic argument is an error too (`x.to_f64()`).

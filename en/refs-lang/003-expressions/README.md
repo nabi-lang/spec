@@ -108,15 +108,15 @@ let f: i32 = if cond { 1i32 } else { 2.0f64 };         // ERROR: f64 branch does
 
 Compatibility between the expression's result type and the receiving slot is summarized below.
 
-| Receiving slot                      | Expression result type                      | Allowed                    |
-|-------------------------------------|---------------------------------------------|----------------------------|
-| `any` (explicit `: any`)            | anything                                    | always                     |
-| sum type `T1 \| T2 \| ...`            | result members are within the slot's set    | allowed                    |
-| single concrete type `T`            | result is exactly `T`                       | allowed                    |
-| single concrete type `T`            | result has members other than `T`           | rejected                   |
-| type annotation omitted             | all branches have the same type             | allowed (inferred as it)   |
-| type annotation omitted             | one branch's sum holds every branch's type  | allowed (inferred as it)   |
-| type annotation omitted             | branch types differ otherwise               | rejected                   |
+| Receiving slot             | Expression result type                     | Allowed                  |
+| -------------------------- | ------------------------------------------ | ------------------------ |
+| `any` (explicit `: any`)   | anything                                   | always                   |
+| sum type `T1 \| T2 \| ...` | result members are within the slot's set   | allowed                  |
+| single concrete type `T`   | result is exactly `T`                      | allowed                  |
+| single concrete type `T`   | result has members other than `T`          | rejected                 |
+| type annotation omitted    | all branches have the same type            | allowed (inferred as it) |
+| type annotation omitted    | one branch's sum holds every branch's type | allowed (inferred as it) |
+| type annotation omitted    | branch types differ otherwise              | rejected                 |
 
 ### Gradual and static
 

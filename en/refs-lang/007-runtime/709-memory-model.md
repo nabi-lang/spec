@@ -17,13 +17,13 @@ A non-atomic read sees the last write to that location that happens before it, p
 
 `Atomic<T>` ([stdlib 2.16.2](../../refs-standard-libraries/200-core/216-sync.md#2162-atomict---lock-free-atomics)) takes the five orderings of C++20, with their C++20 meaning:
 
-| Ordering  | C++20                        | Meaning |
-|-----------|------------------------------|---------|
-| `Relaxed` | `memory_order_relaxed`       | Atomic and in the modification order; no synchronization. |
-| `Acquire` | `memory_order_acquire`       | A load (or the load half of a read-modify-write) that synchronizes with the release it reads from. |
-| `Release` | `memory_order_release`       | A store (or the store half of a read-modify-write) that heads a release sequence. |
-| `AcqRel`  | `memory_order_acq_rel`       | A read-modify-write that is both. |
-| `SeqCst`  | `memory_order_seq_cst`       | Acquire for loads, release for stores, and part of the single total order of all `SeqCst` operations. The default. |
+| Ordering  | C++20                  | Meaning                                                                                                            |
+| --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Relaxed` | `memory_order_relaxed` | Atomic and in the modification order; no synchronization.                                                          |
+| `Acquire` | `memory_order_acquire` | A load (or the load half of a read-modify-write) that synchronizes with the release it reads from.                 |
+| `Release` | `memory_order_release` | A store (or the store half of a read-modify-write) that heads a release sequence.                                  |
+| `AcqRel`  | `memory_order_acq_rel` | A read-modify-write that is both.                                                                                  |
+| `SeqCst`  | `memory_order_seq_cst` | Acquire for loads, release for stores, and part of the single total order of all `SeqCst` operations. The default. |
 
 A failed compare-exchange is a load with its failure ordering. Each operation's ordering type admits only the orderings it can take (2.16.2), so `consume` and an acquire store do not exist. Atomic operations on one object never tear and never form a data race with each other, whatever their orderings.
 
@@ -33,21 +33,21 @@ Nabi has no stand-alone fence: every ordering is attached to an atomic operation
 
 Each of the following makes the earlier operation synchronize with the later one, so everything sequenced before the first happens before everything sequenced after the second.
 
-| Earlier | Later |
-|---------|-------|
-| `Mutex` unlock (a guard's release) | the next lock of that `Mutex` that succeeds (`lock`, `try_lock`, `lock_async`) |
-| `RwLock` write unlock | the next `read` / `write` acquisition |
-| `RwLock` read unlock | the next `write` acquisition |
-| `Condvar::wait` releasing its lock | as a `Mutex` unlock; its relock as a `Mutex` lock |
-| the `f` of a `Once::call_once` returning | every `call_once` of that `Once` returning, and an `is_completed` that returns `true` |
-| a lazily initialized `static`'s initializer finishing | every access of that `static` ([5.3.9](../005-modules/503-static.md#539-initializers-compile-time-or-first-use)) |
-| `send` / `try_send` / `send_async` of a value on a channel | the `recv` that receives that value ([stdlib 2.17](../../refs-standard-libraries/200-core/217-channel.md)) |
-| `thread::spawn` / `Builder::spawn` | the first step of the new thread |
-| the last step of a thread | the `join` (or `await` of its `JoinHandle`) that returns its result ([stdlib 3.4](../../refs-standard-libraries/300-std/304-thread.md)) |
-| `task::spawn` / `spawn_blocking` | the first step of the task |
-| the last step of a task | the `await` of its `Task` that returns the result ([stdlib 2.18](../../refs-standard-libraries/200-core/218-task.md)) |
-| the start of a `par` call or `par::scope` | the first step of each of its jobs |
-| the last step of each `par` job | the return of the `par` call, or the end of the scope ([stdlib 2.19](../../refs-standard-libraries/200-core/219-par.md)) |
+| Earlier                                                    | Later                                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `Mutex` unlock (a guard's release)                         | the next lock of that `Mutex` that succeeds (`lock`, `try_lock`, `lock_async`)                                                          |
+| `RwLock` write unlock                                      | the next `read` / `write` acquisition                                                                                                   |
+| `RwLock` read unlock                                       | the next `write` acquisition                                                                                                            |
+| `Condvar::wait` releasing its lock                         | as a `Mutex` unlock; its relock as a `Mutex` lock                                                                                       |
+| the `f` of a `Once::call_once` returning                   | every `call_once` of that `Once` returning, and an `is_completed` that returns `true`                                                   |
+| a lazily initialized `static`'s initializer finishing      | every access of that `static` ([5.3.9](../005-modules/503-static.md#539-initializers-compile-time-or-first-use))                        |
+| `send` / `try_send` / `send_async` of a value on a channel | the `recv` that receives that value ([stdlib 2.17](../../refs-standard-libraries/200-core/217-channel.md))                              |
+| `thread::spawn` / `Builder::spawn`                         | the first step of the new thread                                                                                                        |
+| the last step of a thread                                  | the `join` (or `await` of its `JoinHandle`) that returns its result ([stdlib 3.4](../../refs-standard-libraries/300-std/304-thread.md)) |
+| `task::spawn` / `spawn_blocking`                           | the first step of the task                                                                                                              |
+| the last step of a task                                    | the `await` of its `Task` that returns the result ([stdlib 2.18](../../refs-standard-libraries/200-core/218-task.md))                   |
+| the start of a `par` call or `par::scope`                  | the first step of each of its jobs                                                                                                      |
+| the last step of each `par` job                            | the return of the `par` call, or the end of the scope ([stdlib 2.19](../../refs-standard-libraries/200-core/219-par.md))                |
 
 The locks, `Once` and the channels are built on `SeqCst` atomics in the reference library, so the orders above are also part of the `SeqCst` total order. `Atomic<i32>::wait` / `wake` only block and wake: they synchronize nothing by themselves, and the value that `wait` compares is read with the atomic's own ordering.
 

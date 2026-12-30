@@ -117,13 +117,13 @@ The same shorthand rule (`{ body }` ↔ `|| { body }`) applies to inner closures
 
 Trailing closures introduce an ambiguity where some code could be read as either a block expression or a trailing closure. The following rules resolve it.
 
-| Position                                                                          | Meaning                                                              |
-|-----------------------------------------------------------------------------------|----------------------------------------------------------------------|
-| `{ ... }` after a control keyword (`if`, `else`, `for`, `while`, `loop`, `match`) | control body                                                         |
-| `{ ... }` directly after a function call                                          | trailing closure (0-arg)                                             |
-| `\|params\| { ... }` directly after a function call                               | trailing closure (1+ arg)                                            |
+| Position                                                                          | Meaning                                                                                 |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `{ ... }` after a control keyword (`if`, `else`, `for`, `while`, `loop`, `match`) | control body                                                                            |
+| `{ ... }` directly after a function call                                          | trailing closure (0-arg)                                                                |
+| `\|params\| { ... }` directly after a function call                               | trailing closure (1+ arg)                                                               |
 | `{ ... }` in an ordinary expression position such as `x = { ... };`               | block expression (evaluated immediately); a 0-arg closure needs explicit `\|\| { ... }` |
-| `\|...\| { ... }` inside an expression                                            | ordinary closure expression                                          |
+| `\|...\| { ... }` inside an expression                                            | ordinary closure expression                                                             |
 
 In short: a `{ ... }` or `|...| { ... }` directly after a function call (`(args)`), with or without whitespace, is a trailing closure.
 

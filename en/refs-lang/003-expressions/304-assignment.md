@@ -35,12 +35,12 @@ The left-hand side (lvalue) is a reassignable place, the right-hand side (rvalue
 
 The forms allowed on the left-hand side and their meanings:
 
-| Form             | Example           | Meaning                                          |
-|------------------|-------------------|--------------------------------------------------|
-| simple variable  | `x = ...`         | writes the value to the variable's slot          |
-| field access     | `obj.field = ...` | writes the value to the object's field           |
-| tuple position   | `pair.0 = ...`    | writes the value to a position of a tuple `struct` / tuple |
-| indexing         | `arr[i] = ...`    | writes the value to the indexed place            |
+| Form            | Example           | Meaning                                                    |
+| --------------- | ----------------- | ---------------------------------------------------------- |
+| simple variable | `x = ...`         | writes the value to the variable's slot                    |
+| field access    | `obj.field = ...` | writes the value to the object's field                     |
+| tuple position  | `pair.0 = ...`    | writes the value to a position of a tuple `struct` / tuple |
+| indexing        | `arr[i] = ...`    | writes the value to the indexed place                      |
 
 Indexing assignment desugars to the write traits of [indexing and slicing](306-indexing-and-slicing.md). A slice is not an lvalue: `arr[1:3] = other;` is rejected ([3.6](306-indexing-and-slicing.md)).
 
@@ -201,14 +201,14 @@ with hidden temporaries. Destructuring with `let` declares new variables instead
 
 An assignment evaluates its value before its place, as Rust does. The place's parts (the receiver it is a field or element of, then its index) are evaluated after the value, left to right, each once, and the store comes last.
 
-| Form | Order |
-|------|-------|
-| `place = value` | `value`, then `place` |
-| `place op= value`, both operands primitive (integers, floats, `bool`, `char`, `str`) | `value`, then `place` |
-| `place op= value`, any other operands | `place`, then `value` |
-| `(p0, p1) = value` (3.4.6) | `value` in full, then `p0`, then `p1` |
-| `place .= value` ([3.3.7](303-broadcast-operators.md#337-in-place-broadcast)) | the operands of `value` in source order, then `place` |
-| `place .op= value` | `place`, then the operands of `value` |
+| Form                                                                                 | Order                                                 |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `place = value`                                                                      | `value`, then `place`                                 |
+| `place op= value`, both operands primitive (integers, floats, `bool`, `char`, `str`) | `value`, then `place`                                 |
+| `place op= value`, any other operands                                                | `place`, then `value`                                 |
+| `(p0, p1) = value` (3.4.6)                                                           | `value` in full, then `p0`, then `p1`                 |
+| `place .= value` ([3.3.7](303-broadcast-operators.md#337-in-place-broadcast))        | the operands of `value` in source order, then `place` |
+| `place .op= value`                                                                   | `place`, then the operands of `value`                 |
 
 ```nabi
 xs[f()] = g();          // g(), then f()

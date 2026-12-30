@@ -171,18 +171,18 @@ Each diagnostic is one line of JSON object on stdout; no human-format diagnostic
 {"type":"error","code":"E0040","kind":"type","message":"...","spans":[{"file_name":"src/main.nabi","line_start":5,"col_start":10,"byte_start":71,"byte_end":76,"is_primary":true,"label":"...","line_end":5,"col_end":15}],"notes":["..."],"fixes":[],"help":["..."],"lint":null,"schema":1}
 ```
 
-| Field      | Meaning                                                            |
-|------------|--------------------------------------------------------------------|
-| `type`     | `error` / `fatal` / `warning` / `note`                             |
-| `code`     | The error code, `E0040` ([error codes](#error-codes))             |
-| `kind`     | The area the code belongs to (`type`, `parse`, ..)                 |
-| `message`  | Message                                                            |
-| `spans`    | List of locations. The first element is the primary location (`is_primary: true`); the rest are secondary |
-| `notes`    | List of note strings, without the help entries                     |
-| `fixes`    | Edits that fix the code, each a span of one file with the `text` that replaces it and a `title` (below); often empty |
-| `help`     | The help entries (the `= help:` lines of the human format), without the `help: ` prefix |
-| `lint`     | The lint a warning or lint error belongs to (`unused_variables`), the name `#[allow(..)]` and `-A` take ([6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-lint-control)); `null` for the others |
-| `schema`   | The version of this format, now `1`                                |
+| Field     | Meaning                                                                                                                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`    | `error` / `fatal` / `warning` / `note`                                                                                                                                                                                     |
+| `code`    | The error code, `E0040` ([error codes](#error-codes))                                                                                                                                                                      |
+| `kind`    | The area the code belongs to (`type`, `parse`, ..)                                                                                                                                                                         |
+| `message` | Message                                                                                                                                                                                                                    |
+| `spans`   | List of locations. The first element is the primary location (`is_primary: true`); the rest are secondary                                                                                                                  |
+| `notes`   | List of note strings, without the help entries                                                                                                                                                                             |
+| `fixes`   | Edits that fix the code, each a span of one file with the `text` that replaces it and a `title` (below); often empty                                                                                                       |
+| `help`    | The help entries (the `= help:` lines of the human format), without the `help: ` prefix                                                                                                                                    |
+| `lint`    | The lint a warning or lint error belongs to (`unused_variables`), the name `#[allow(..)]` and `-A` take ([6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-lint-control)); `null` for the others |
+| `schema`  | The version of this format, now `1`                                                                                                                                                                                        |
 
 A span has `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `is_primary`, `label`, `line_end` and `col_end`. `line_end` / `col_end` are where the span ends (the position just past its last character), counted like `line_start` / `col_start` in code points; they are `null` when the source text is not at hand. A diagnostic that knows only the file and no position has just `{"file_name": .., "is_primary": true}`. A fix has `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `text`, `title` (``convert with `as i32` ``), `line_end` and `col_end`; the language server offers it as a quick fix ([9.9.13](#9913-lsp-server)).
 
@@ -198,157 +198,157 @@ Every kind of error has its own code, `E` and four digits: `E0040` for mismatche
 
 The titles are written exactly as `nabic --explain` prints them.
 
-| Code    | `kind`        | Title                        |
-|---------|---------------|------------------------------|
-| `E0001` | `lexical` | unexpected character in source |
-| `E0002` | `lexical` | bidirectional control character in source |
-| `E0003` | `lexical` | malformed numeric literal |
-| `E0004` | `lexical` | literal out of range for its type |
-| `E0005` | `lexical` | unterminated literal or comment |
-| `E0006` | `lexical` | invalid escape in a literal |
-| `E0007` | `lexical` | a character literal holds one character |
-| `E0008` | `lexical` | malformed f-string |
-| `E0009` | `lexical` | name cannot be a raw identifier |
-| `E0010` | `parse` | unexpected token |
-| `E0011` | `parse` | nesting too deep |
-| `E0012` | `parse` | no longer reported |
-| `E0013` | `parse` | struct literal in a block head |
-| `E0014` | `parse` | modifiers out of order |
-| `E0015` | `parse` | doc comment documents nothing |
-| `E0016` | `parse` | visibility where it has no meaning |
-| `E0017` | `parse` | item in the wrong place |
-| `E0018` | `parse` | `return` with a value in top-level statements |
-| `E0019` | `parse` | operators that need parentheses |
-| `E0020` | `parse` | `return` in a trailing closure |
-| `E0021` | `parse` | reserved word used as a name |
-| `E0022` | `parse` | `let` without a value |
-| `E0023` | `parse` | invalid function signature |
-| `E0024` | `parse` | invalid generic parameters |
-| `E0025` | `parse` | unsupported ABI |
-| `E0026` | `resolve` | name defined more than once |
-| `E0027` | `resolve` | cannot find value or function |
-| `E0028` | `resolve` | cannot find type or trait |
-| `E0029` | `resolve` | cannot find enum variant |
-| `E0030` | `module` | unresolved import |
-| `E0031` | `resolve` | ambiguous name |
-| `E0032` | `module` | conflicting imports |
-| `E0033` | `module` | invalid re-export |
-| `E0034` | `visibility` | item is private |
-| `E0035` | `module` | module file problem |
-| `E0036` | `module` | invalid program entry point |
-| `E0037` | `module` | invalid dependency |
-| `E0038` | `resolve` | variable named like a nested function |
-| `E0039` | `resolve` | nested item uses an outer local |
-| `E0040` | `type` | mismatched types |
-| `E0041` | `type` | branches of different types |
-| `E0042` | `type` | type annotations needed |
-| `E0043` | `type` | no such field |
-| `E0044` | `type` | missing field in a literal |
-| `E0045` | `type` | field given more than once |
-| `E0046` | `type` | no such method or associated item |
-| `E0047` | `type` | item used in the wrong form |
-| `E0048` | `type` | wrong number of arguments |
-| `E0049` | `type` | invalid named argument |
-| `E0050` | `type` | `ref` parameter and argument mismatch |
-| `E0051` | `type` | invalid spread argument |
-| `E0052` | `type` | value is not callable |
-| `E0053` | `type` | invalid cast |
-| `E0054` | `type` | operator cannot be applied |
-| `E0055` | `type` | literal fits several types |
-| `E0056` | `type` | invalid indexing |
-| `E0057` | `type` | invalid assignment |
-| `E0058` | `type` | invalid closure capture |
-| `E0059` | `type` | keyword outside its context |
-| `E0060` | `type` | `let .. else` that does not diverge |
-| `E0061` | `type` | operation needs `unsafe` |
-| `E0062` | `type` | error not handled |
-| `E0063` | `type` | thrown value is not an `Error` |
-| `E0064` | `type` | optional operator on a value that is not optional |
-| `E0065` | `type` | lock guard not released by `using` |
-| `E0066` | `type` | `using` on a value without `Drop` |
-| `E0067` | `type` | block statement leaves a value |
-| `E0068` | `type` | value cannot be iterated |
-| `E0069` | `type` | trait bound not satisfied |
-| `E0070` | `type` | not a trait |
-| `E0071` | `type` | trait used as a type |
-| `E0072` | `type` | impl is missing a trait item |
-| `E0073` | `type` | impl item is not in the trait |
-| `E0074` | `type` | impl item does not match the trait |
-| `E0075` | `type` | conflicting implementations |
-| `E0076` | `type` | impl of a foreign trait for a foreign type |
-| `E0077` | `type` | supertrait not implemented |
-| `E0078` | `type` | impl not allowed |
-| `E0079` | `type` | cannot evaluate at compile time |
-| `E0080` | `type` | definition depends on itself |
-| `E0081` | `type` | invalid const generic argument |
-| `E0082` | `type` | wrong generic arguments |
-| `E0083` | `type` | invalid enum value |
-| `E0084` | `type` | invalid foreign-function use |
-| `E0085` | `type` | value cannot cross threads |
-| `E0086` | `type` | invalid union |
-| `E0087` | `type` | ambiguous associated item |
-| `E0088` | `type` | invalid format |
-| `E0089` | `type` | invalid compiler built-in call |
-| `E0090` | `type` | invalid coroutine use |
-| `E0091` | `type` | invalid broadcast |
-| `E0092` | `type` | `Drop::drop` called directly |
-| `E0093` | `type` | generic instantiation too deep |
-| `E0094` | `type` | invalid representation |
-| `E0095` | `type` | type too large |
-| `E0096` | `type` | `try` or `catch` that does nothing |
-| `E0097` | `type` | NABION value of the wrong shape |
-| `E0098` | `pattern` | non-exhaustive match |
-| `E0099` | `pattern` | unreachable match arm |
-| `E0100` | `pattern` | pattern does not fit the value's type |
-| `E0101` | `pattern` | wrong number of fields in a pattern |
-| `E0102` | `pattern` | or-pattern alternatives bind differently |
-| `E0103` | `pattern` | binding looks like a variant |
-| `E0104` | `pattern` | invalid rest pattern |
-| `E0105` | `handoff` | value used after it was handed over |
-| `E0106` | `handoff` | value used after its lock was released |
-| `E0107` | `handoff` | shared value handed over |
-| `E0108` | `meta` | cannot derive |
-| `E0109` | `meta` | malformed attribute |
-| `E0110` | `meta` | attribute on the wrong item |
-| `E0111` | `meta` | invalid `#[lang]` item |
-| `E0112` | `meta` | invalid operator declaration |
-| `E0113` | `meta` | invalid `#[keyword]` declaration |
-| `E0114` | `meta` | invalid literal handler |
-| `E0115` | `meta` | invalid `#[intrinsic]` |
-| `E0116` | `meta` | malformed macro definition |
-| `E0117` | `meta` | no macro rule matches |
-| `E0118` | `meta` | invalid meta template |
-| `E0119` | `meta` | invalid meta block |
-| `E0120` | `meta` | recursive expansion |
-| `E0121` | `meta` | invalid `cfg` predicate |
-| `E0122` | `meta` | file include failed |
-| `E0123` | `meta` | registered twice |
-| `E0124` | `meta` | meta name cannot be resolved |
-| `E0125` | `other` | cannot read or write a file |
-| `E0126` | `linkage` | link failed |
-| `E0127` | `linkage` | external tool failed |
-| `E0128` | `module` | invalid WIT |
-| `E0129` | `unsupported` | not supported by this backend |
-| `E0130` | `internal` | internal compiler error |
-| `E0131` | `lint` | lint |
-| `E0132` | `other` | invalid compiler option |
-| `E0133` | `handoff` | resource used after it was moved or closed |
-| `E0134` | `handoff` | resource not closed |
-| `E0135` | `resolve` | trait of the method not in scope |
-| `E0136` | `handoff` | thread-local value kept past `with` |
-| `E0137` | `handoff` | list view used after a resize |
-| `E0138` | `type` | `pub` function signature not written out |
-| `E0139` | `handoff` | stream view used past its stream |
-| `E0140` | `type` | assignment to a value that is not a place |
-| `E0141` | `resolve` | method generic parameter named like its impl's |
-| `E0142` | `type` | rows of an array literal differ in length |
-| `E0143` | `type` | multi-axis index on a type indexed along one axis |
-| `E0144` | `type` | integer raised to a negative power |
-| `E0145` | `type` | named `some` type not defined by its module |
-| `E0146` | `type` | named `some` type used as its concrete type |
-| `E0147` | `lexical` | invisible character in code |
-| `E0148` | `lexical` | character that only looks like a token |
-| `E0149` | `type` | change a running program cannot take |
+| Code    | `kind`        | Title                                             |
+| ------- | ------------- | ------------------------------------------------- |
+| `E0001` | `lexical`     | unexpected character in source                    |
+| `E0002` | `lexical`     | bidirectional control character in source         |
+| `E0003` | `lexical`     | malformed numeric literal                         |
+| `E0004` | `lexical`     | literal out of range for its type                 |
+| `E0005` | `lexical`     | unterminated literal or comment                   |
+| `E0006` | `lexical`     | invalid escape in a literal                       |
+| `E0007` | `lexical`     | a character literal holds one character           |
+| `E0008` | `lexical`     | malformed f-string                                |
+| `E0009` | `lexical`     | name cannot be a raw identifier                   |
+| `E0010` | `parse`       | unexpected token                                  |
+| `E0011` | `parse`       | nesting too deep                                  |
+| `E0012` | `parse`       | no longer reported                                |
+| `E0013` | `parse`       | struct literal in a block head                    |
+| `E0014` | `parse`       | modifiers out of order                            |
+| `E0015` | `parse`       | doc comment documents nothing                     |
+| `E0016` | `parse`       | visibility where it has no meaning                |
+| `E0017` | `parse`       | item in the wrong place                           |
+| `E0018` | `parse`       | `return` with a value in top-level statements     |
+| `E0019` | `parse`       | operators that need parentheses                   |
+| `E0020` | `parse`       | `return` in a trailing closure                    |
+| `E0021` | `parse`       | reserved word used as a name                      |
+| `E0022` | `parse`       | `let` without a value                             |
+| `E0023` | `parse`       | invalid function signature                        |
+| `E0024` | `parse`       | invalid generic parameters                        |
+| `E0025` | `parse`       | unsupported ABI                                   |
+| `E0026` | `resolve`     | name defined more than once                       |
+| `E0027` | `resolve`     | cannot find value or function                     |
+| `E0028` | `resolve`     | cannot find type or trait                         |
+| `E0029` | `resolve`     | cannot find enum variant                          |
+| `E0030` | `module`      | unresolved import                                 |
+| `E0031` | `resolve`     | ambiguous name                                    |
+| `E0032` | `module`      | conflicting imports                               |
+| `E0033` | `module`      | invalid re-export                                 |
+| `E0034` | `visibility`  | item is private                                   |
+| `E0035` | `module`      | module file problem                               |
+| `E0036` | `module`      | invalid program entry point                       |
+| `E0037` | `module`      | invalid dependency                                |
+| `E0038` | `resolve`     | variable named like a nested function             |
+| `E0039` | `resolve`     | nested item uses an outer local                   |
+| `E0040` | `type`        | mismatched types                                  |
+| `E0041` | `type`        | branches of different types                       |
+| `E0042` | `type`        | type annotations needed                           |
+| `E0043` | `type`        | no such field                                     |
+| `E0044` | `type`        | missing field in a literal                        |
+| `E0045` | `type`        | field given more than once                        |
+| `E0046` | `type`        | no such method or associated item                 |
+| `E0047` | `type`        | item used in the wrong form                       |
+| `E0048` | `type`        | wrong number of arguments                         |
+| `E0049` | `type`        | invalid named argument                            |
+| `E0050` | `type`        | `ref` parameter and argument mismatch             |
+| `E0051` | `type`        | invalid spread argument                           |
+| `E0052` | `type`        | value is not callable                             |
+| `E0053` | `type`        | invalid cast                                      |
+| `E0054` | `type`        | operator cannot be applied                        |
+| `E0055` | `type`        | literal fits several types                        |
+| `E0056` | `type`        | invalid indexing                                  |
+| `E0057` | `type`        | invalid assignment                                |
+| `E0058` | `type`        | invalid closure capture                           |
+| `E0059` | `type`        | keyword outside its context                       |
+| `E0060` | `type`        | `let .. else` that does not diverge               |
+| `E0061` | `type`        | operation needs `unsafe`                          |
+| `E0062` | `type`        | error not handled                                 |
+| `E0063` | `type`        | thrown value is not an `Error`                    |
+| `E0064` | `type`        | optional operator on a value that is not optional |
+| `E0065` | `type`        | lock guard not released by `using`                |
+| `E0066` | `type`        | `using` on a value without `Drop`                 |
+| `E0067` | `type`        | block statement leaves a value                    |
+| `E0068` | `type`        | value cannot be iterated                          |
+| `E0069` | `type`        | trait bound not satisfied                         |
+| `E0070` | `type`        | not a trait                                       |
+| `E0071` | `type`        | trait used as a type                              |
+| `E0072` | `type`        | impl is missing a trait item                      |
+| `E0073` | `type`        | impl item is not in the trait                     |
+| `E0074` | `type`        | impl item does not match the trait                |
+| `E0075` | `type`        | conflicting implementations                       |
+| `E0076` | `type`        | impl of a foreign trait for a foreign type        |
+| `E0077` | `type`        | supertrait not implemented                        |
+| `E0078` | `type`        | impl not allowed                                  |
+| `E0079` | `type`        | cannot evaluate at compile time                   |
+| `E0080` | `type`        | definition depends on itself                      |
+| `E0081` | `type`        | invalid const generic argument                    |
+| `E0082` | `type`        | wrong generic arguments                           |
+| `E0083` | `type`        | invalid enum value                                |
+| `E0084` | `type`        | invalid foreign-function use                      |
+| `E0085` | `type`        | value cannot cross threads                        |
+| `E0086` | `type`        | invalid union                                     |
+| `E0087` | `type`        | ambiguous associated item                         |
+| `E0088` | `type`        | invalid format                                    |
+| `E0089` | `type`        | invalid compiler built-in call                    |
+| `E0090` | `type`        | invalid coroutine use                             |
+| `E0091` | `type`        | invalid broadcast                                 |
+| `E0092` | `type`        | `Drop::drop` called directly                      |
+| `E0093` | `type`        | generic instantiation too deep                    |
+| `E0094` | `type`        | invalid representation                            |
+| `E0095` | `type`        | type too large                                    |
+| `E0096` | `type`        | `try` or `catch` that does nothing                |
+| `E0097` | `type`        | NABION value of the wrong shape                   |
+| `E0098` | `pattern`     | non-exhaustive match                              |
+| `E0099` | `pattern`     | unreachable match arm                             |
+| `E0100` | `pattern`     | pattern does not fit the value's type             |
+| `E0101` | `pattern`     | wrong number of fields in a pattern               |
+| `E0102` | `pattern`     | or-pattern alternatives bind differently          |
+| `E0103` | `pattern`     | binding looks like a variant                      |
+| `E0104` | `pattern`     | invalid rest pattern                              |
+| `E0105` | `handoff`     | value used after it was handed over               |
+| `E0106` | `handoff`     | value used after its lock was released            |
+| `E0107` | `handoff`     | shared value handed over                          |
+| `E0108` | `meta`        | cannot derive                                     |
+| `E0109` | `meta`        | malformed attribute                               |
+| `E0110` | `meta`        | attribute on the wrong item                       |
+| `E0111` | `meta`        | invalid `#[lang]` item                            |
+| `E0112` | `meta`        | invalid operator declaration                      |
+| `E0113` | `meta`        | invalid `#[keyword]` declaration                  |
+| `E0114` | `meta`        | invalid literal handler                           |
+| `E0115` | `meta`        | invalid `#[intrinsic]`                            |
+| `E0116` | `meta`        | malformed macro definition                        |
+| `E0117` | `meta`        | no macro rule matches                             |
+| `E0118` | `meta`        | invalid meta template                             |
+| `E0119` | `meta`        | invalid meta block                                |
+| `E0120` | `meta`        | recursive expansion                               |
+| `E0121` | `meta`        | invalid `cfg` predicate                           |
+| `E0122` | `meta`        | file include failed                               |
+| `E0123` | `meta`        | registered twice                                  |
+| `E0124` | `meta`        | meta name cannot be resolved                      |
+| `E0125` | `other`       | cannot read or write a file                       |
+| `E0126` | `linkage`     | link failed                                       |
+| `E0127` | `linkage`     | external tool failed                              |
+| `E0128` | `module`      | invalid WIT                                       |
+| `E0129` | `unsupported` | not supported by this backend                     |
+| `E0130` | `internal`    | internal compiler error                           |
+| `E0131` | `lint`        | lint                                              |
+| `E0132` | `other`       | invalid compiler option                           |
+| `E0133` | `handoff`     | resource used after it was moved or closed        |
+| `E0134` | `handoff`     | resource not closed                               |
+| `E0135` | `resolve`     | trait of the method not in scope                  |
+| `E0136` | `handoff`     | thread-local value kept past `with`               |
+| `E0137` | `handoff`     | list view used after a resize                     |
+| `E0138` | `type`        | `pub` function signature not written out          |
+| `E0139` | `handoff`     | stream view used past its stream                  |
+| `E0140` | `type`        | assignment to a value that is not a place         |
+| `E0141` | `resolve`     | method generic parameter named like its impl's    |
+| `E0142` | `type`        | rows of an array literal differ in length         |
+| `E0143` | `type`        | multi-axis index on a type indexed along one axis |
+| `E0144` | `type`        | integer raised to a negative power                |
+| `E0145` | `type`        | named `some` type not defined by its module       |
+| `E0146` | `type`        | named `some` type used as its concrete type       |
+| `E0147` | `lexical`     | invisible character in code                       |
+| `E0148` | `lexical`     | character that only looks like a token            |
+| `E0149` | `type`        | change a running program cannot take              |
 
 The `kind` values are `lexical`, `parse`, `resolve`, `visibility`, `module`, `type`, `pattern`, `handoff` (ownership and lifetime of values: use after a hand-off, [stdlib 2.13.9](../../refs-standard-libraries/200-core/213-marker.md#2139-send--sync---thread-boundary-markers); a resource used after it was moved or closed, or not closed, [stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop---cleanup-on-release); a thread-local value kept past `with`; a stream view used past its stream, [stdlib 2.23.1](../../refs-standard-libraries/200-core/223-io.md#2231-read); a `SliceMut` used after its list was resized, [stdlib 2.9.7a](../../refs-standard-libraries/200-core/209-collections.md#297a-slicemutt---writable-view)), `meta`, `linkage`, `unsupported`, `internal`, `other` and `lint`.
 
@@ -443,11 +443,11 @@ The toolchain ships formatters for lldb, gdb and natvis (Visual Studio, WinDbg, 
 
 gdb shows only the active variant of a sum, an enum or an `any` from the DWARF alone. lldb has no plugin for the unit's language and lists every variant; its formatters show the active variant only (its name as the summary, its fields as the children; a boxed `any` payload through its box). A value read before it is assigned (a stale slot) shows as `<invalid>` where its length cannot be its own, and children are shown up to 10000.
 
-| Debugger | File | Loading |
-|---|---|---|
-| lldb | `lib/nabi/lldb/nabi.py` | `nabic --print lldbinit` prints the `command script import` line |
-| gdb | `lib/nabi/gdb/nabi.py` | `nabic --print gdbinit` prints the `source` line |
-| Visual Studio, WinDbg, cdb | `lib/nabi/natvis/nabi.natvis` | `nabic --print natvis` prints the path |
+| Debugger                   | File                          | Loading                                                          |
+| -------------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| lldb                       | `lib/nabi/lldb/nabi.py`       | `nabic --print lldbinit` prints the `command script import` line |
+| gdb                        | `lib/nabi/gdb/nabi.py`        | `nabic --print gdbinit` prints the `source` line                 |
+| Visual Studio, WinDbg, cdb | `lib/nabi/natvis/nabi.natvis` | `nabic --print natvis` prints the path                           |
 
 Both Python formatters read the collections' layouts from `lib/nabi/debug/layout.py` and map the standard library's `/nabi/library` source paths to the toolchain's library sources. The natvis file lists a `SortedDict` / `SortedSet` while its tree is at most two levels deep (up to 1023 entries) and shows only the size of a bigger one; it has no view of sums (the debugger shows the tag and every variant).
 
@@ -486,13 +486,13 @@ nabi debug --check              # print the debugger it would run, then exit
 - **Stack frames.** Frame names are the Nabi paths of the debug information ([above](#dwarf-debug-information)); a `_Y` symbol in a name is demangled (9.9.3) and a Rust hash dropped. Frames of the runtime (Rust source, or no source) are marked `presentationHint: "subtle"` with their source `deemphasize`, so an editor shows the Nabi frame where the program panicked.
 - **Evaluate.** Requests pass to the debugger. A variable path (`p.x`) evaluates on both; an element of a collection (`xs[1]`) through lldb's formatters only.
 
-| | lldb (lldb-dap) | gdb 14+ (DAP) |
-|---|---|---|
-| launch, attach, line and function breakpoints, step in / over / out | yes | yes |
-| `str`, `List`, `Dict` and the other collections | summary (`size=3`), elements as children | summary, elements as children (a map's keys and values as alternating children) |
-| structs | `{x:4, y:5}`, fields as children | fields as children |
-| sums, enums, `T \| none` | the active variant's name (a `T \| none`'s value), its fields as children | the active variant as the one child |
-| panic stops with the message | yes | yes |
+|                                                                     | lldb (lldb-dap)                                                           | gdb 14+ (DAP)                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| launch, attach, line and function breakpoints, step in / over / out | yes                                                                       | yes                                                                             |
+| `str`, `List`, `Dict` and the other collections                     | summary (`size=3`), elements as children                                  | summary, elements as children (a map's keys and values as alternating children) |
+| structs                                                             | `{x:4, y:5}`, fields as children                                          | fields as children                                                              |
+| sums, enums, `T \| none`                                            | the active variant's name (a `T \| none`'s value), its fields as children | the active variant as the one child                                             |
+| panic stops with the message                                        | yes                                                                       | yes                                                                             |
 
 Platforms: Linux, with lldb-dap or gdb, and macOS, with lldb-dap (the Xcode command line tools have it). On Windows, where the debug information is CodeView in a PDB, `nabi debug` runs an lldb-dap found on `PATH` (LLVM's), untested; Visual Studio and WinDbg with the [natvis](#formatters) file are the supported debuggers there.
 
@@ -543,47 +543,47 @@ The standard library writes no traces. A library can write the ones that `tracy`
 
 The runtime reads the following environment variables.
 
-| Variable                  | Effect                                                                       |
-|---------------------------|------------------------------------------------------------------------------|
-| `NABIR_GC_LOG=1`           | Prints one line per collection to stderr: the kind (minor / full), pause time, mark count and sweep result (live bytes before -> after), then the parts of the pause in microseconds (time to safepoint, mark, sweep, evacuation), the number of threads and the time since the collector started. A concurrent full collection logs its start pause (a minor collection; its mark count is the minor's) and its finish pause separately. Time to safepoint is the wait from the stop request until every other thread stood still: a long value means a thread held the stop back, not that the collection was slow |
-| `NABIR_GC_STATS=1`         | At exit, prints collection counts (minor / full), pause time and collector CPU time to stderr. The second line gives block count / resident size / evacuation count / bytes moved, the third full pauses, concurrent marks (and those allocation finished in a pause), the concurrent marks' CPU time (the marker thread's and the helper threads') and the mark assists ([7.5.4](../007-runtime/705-concurrent-collection.md#754-allocation-and-collection)). Then one line per kind of pause that ran (minor, full, concurrent start, concurrent finish, evacuation start, evacuation finish): count, p50 / p90 / p99 (within an eighth, from a histogram), longest and total pause, longest and total time to safepoint |
-| `NABIR_GC_CONCURRENT=auto\|always\|off` | Concurrent marking for full collections. `auto` applies when old objects are 32 MiB or more, or a pause goal is set ([7.5](../007-runtime/705-concurrent-collection.md)) |
-| `NABIR_GC_EVAC=always\|poison` | For testing. Evacuation on every full collection ([7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)), and a concurrent evacuation after every concurrent mark. `poison` also makes every `NABIR_GC_STRESS` collection full, and fills the bytes the moved objects left in free lines with `0xa5` |
-| `NABIR_GC_CONCURRENT_EVAC=on\|off` | Concurrent evacuation in a program built with `-C gc-load-barrier` (default `on`); `off` evacuates in stop-the-world full collections only ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation)) |
-| `NABIR_GC_YOUNG=<bytes>`   | Young budget: bytes handed out between collections, exactly (default: 8 MiB per allocating thread, 32 MiB to 128 MiB; as many as the old bytes up to 512 MiB if more, fewer while most of them survive) ([7.2.8](../007-runtime/702-allocation.md#728-gc-trigger)) |
-| `NABIR_GC_WORKERS=<n>`     | Helper threads that mark beside the collector in stop-the-world pauses and beside the marker thread in concurrent marks, and fix references after an evacuation (default: one per online CPU beyond the first, at most 7; `0`: none) ([7.3.3](../007-runtime/703-gc-algorithm.md#733-mark-procedure)) |
-| `NABIR_GC_STRESS=N`        | For testing. Collects every N allocations; every 8th of those is full once a sixteenth of the old generation was allocated since the last full one |
-| `NABIR_HEAP_DUMP=on_oom`   | On OOM, prints to stderr the totals, the top 32 types by bytes and the 32 largest large objects. Best effort: it allocates nothing and takes no lock. Format is runtime-defined |
-| `NABIR_HEAP_PROFILE=<file>` | Writes a heap profile to `<file>` each time the live heap has grown by a fifth over the last one written, so the file holds the heap near its largest; `nabi inspect <file>` prints it (9.9.14). The types have names in a program built with `--heap-profile`. Allocation sites are recorded on x86_64 and arm64. The file is one process's: a child started with `std::process` does not get the variable unless `Command::env` sets it |
-| `NABIR_WORKERS=<n>`        | Number of executor workers N (default: the online CPUs) ([7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-option)) |
-| `NABIR_THREAD_PER_CORE=1`  | Thread-per-core: tasks pinned to their worker, no stealing (7.6.8) |
-| `NABIR_DYNAMIC_WORKERS=1`  | Idle workers park and are taken back when every active worker is busy ([7.7.8](../007-runtime/707-io-and-timer.md#778-dynamic-adjustment-of-worker-count)) |
+| Variable                                | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NABIR_GC_LOG=1`                        | Prints one line per collection to stderr: the kind (minor / full), pause time, mark count and sweep result (live bytes before -> after), then the parts of the pause in microseconds (time to safepoint, mark, sweep, evacuation), the number of threads and the time since the collector started. A concurrent full collection logs its start pause (a minor collection; its mark count is the minor's) and its finish pause separately. Time to safepoint is the wait from the stop request until every other thread stood still: a long value means a thread held the stop back, not that the collection was slow                                                                                                       |
+| `NABIR_GC_STATS=1`                      | At exit, prints collection counts (minor / full), pause time and collector CPU time to stderr. The second line gives block count / resident size / evacuation count / bytes moved, the third full pauses, concurrent marks (and those allocation finished in a pause), the concurrent marks' CPU time (the marker thread's and the helper threads') and the mark assists ([7.5.4](../007-runtime/705-concurrent-collection.md#754-allocation-and-collection)). Then one line per kind of pause that ran (minor, full, concurrent start, concurrent finish, evacuation start, evacuation finish): count, p50 / p90 / p99 (within an eighth, from a histogram), longest and total pause, longest and total time to safepoint |
+| `NABIR_GC_CONCURRENT=auto\|always\|off` | Concurrent marking for full collections. `auto` applies when old objects are 32 MiB or more, or a pause goal is set ([7.5](../007-runtime/705-concurrent-collection.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `NABIR_GC_EVAC=always\|poison`          | For testing. Evacuation on every full collection ([7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)), and a concurrent evacuation after every concurrent mark. `poison` also makes every `NABIR_GC_STRESS` collection full, and fills the bytes the moved objects left in free lines with `0xa5`                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `NABIR_GC_CONCURRENT_EVAC=on\|off`      | Concurrent evacuation in a program built with `-C gc-load-barrier` (default `on`); `off` evacuates in stop-the-world full collections only ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `NABIR_GC_YOUNG=<bytes>`                | Young budget: bytes handed out between collections, exactly (default: 8 MiB per allocating thread, 32 MiB to 128 MiB; as many as the old bytes up to 512 MiB if more, fewer while most of them survive) ([7.2.8](../007-runtime/702-allocation.md#728-gc-trigger))                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `NABIR_GC_WORKERS=<n>`                  | Helper threads that mark beside the collector in stop-the-world pauses and beside the marker thread in concurrent marks, and fix references after an evacuation (default: one per online CPU beyond the first, at most 7; `0`: none) ([7.3.3](../007-runtime/703-gc-algorithm.md#733-mark-procedure))                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `NABIR_GC_STRESS=N`                     | For testing. Collects every N allocations; every 8th of those is full once a sixteenth of the old generation was allocated since the last full one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `NABIR_HEAP_DUMP=on_oom`                | On OOM, prints to stderr the totals, the top 32 types by bytes and the 32 largest large objects. Best effort: it allocates nothing and takes no lock. Format is runtime-defined                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `NABIR_HEAP_PROFILE=<file>`             | Writes a heap profile to `<file>` each time the live heap has grown by a fifth over the last one written, so the file holds the heap near its largest; `nabi inspect <file>` prints it (9.9.14). The types have names in a program built with `--heap-profile`. Allocation sites are recorded on x86_64 and arm64. The file is one process's: a child started with `std::process` does not get the variable unless `Command::env` sets it                                                                                                                                                                                                                                                                                  |
+| `NABIR_WORKERS=<n>`                     | Number of executor workers N (default: the online CPUs) ([7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-option))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `NABIR_THREAD_PER_CORE=1`               | Thread-per-core: tasks pinned to their worker, no stealing (7.6.8)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `NABIR_DYNAMIC_WORKERS=1`               | Idle workers park and are taken back when every active worker is busy ([7.7.8](../007-runtime/707-io-and-timer.md#778-dynamic-adjustment-of-worker-count))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 An unset or empty variable has its default. A value outside those listed prints one warning line on stderr naming the variable, the value and the accepted values, and the variable has its default.
 
 ## 9.9.9. REPL / Jupyter debugging
 
-| Aid                  | Effect                                                               |
-|----------------------|----------------------------------------------------------------------|
-| `<expr>?`            | Evaluates the expression and prints its `Debug` form ([9.7.7](907-jit-cells.md#977-visualization--output)) |
-| `it`                 | The last value an expression cell showed; a user's `it` wins ([9.7.7](907-jit-cells.md#977-visualization--output)) |
-| `:type <expr>`, `:t` | Prints the static type of the expression (without running it)        |
-| `:doc <name>`        | Prints the name's signature and doc comment, the text of a Jupyter `inspect_request` ([9.8.6](908-jupyter-integration.md#986-inspect_request-help)); a method as `:doc xs.len`. A package path (`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`) names the item it is defined as, through a re-export of the package root too, generic or not; a package outside the session is the same error as in a cell (`` `units` is not in this session; `:add units` adds it ``). A package (`:doc json`) prints its `//!` doc, and a package or module then its items (`items: ..`). Example code is indented, without its hidden (`# `) lines |
-| `:time <expr>`       | Evaluates the expression as a cell and prints the time of each stage (as `NABI_REPL_TIME=1`) and the total on stderr |
-| `:vars`              | Lists the bindings as `name: type`, then the items' signatures, then the packages (`packages: json 0.1.0, ..`, ending in `(all official)` when the session has every official package) |
-| `:load <file>`       | Loads a program into the running session ([9.7.10](907-jit-cells.md#9710-loading-a-program-repl-path)); its items replace those of the same name. A script written by `:save` runs its cells again one by one |
-| `:reload`            | Loads the last loaded program again                                  |
-| `:edit`              | Opens `$VISUAL` or `$EDITOR` (else `vi`; `notepad` on Windows) on a scratch file, then runs what it holds as cells; after a failed cell the text opens again on the next `:edit` |
-| `:save <file>`       | Writes the session as a script: the items, then the cells that ran, as typed; a name declared again is a redeclaration there too ([5.1.4](../005-modules/501-variable-declaration.md#514-redeclaration-in-the-same-scope)). `it` is declared only where a later cell reads it. The first line is `// nabi repl session (:save); :load replays it cell by cell` and a `// :cell` line comes before each cell: `:load` of the script runs the cells again one by one, so a name declared again keeps its last binding; `nabi run` runs it as a program. A throwing call a cell ran without `try` gets the `try` `nabi run` needs (`try f()`), and the message says how many: `` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
-| `:opt [<level>]`     | Prints, or sets for later cells, the optimization level (`0`, `1`, `2`, `3`, `s`, as `-O`) |
-| `:reset`             | Resets the session to its initial state (the `use` of a library path is inserted again) |
-| `:add <dep> ..`      | Adds dependencies (`nabi install` into the current environment, or `nabi add` in a package's session) and attaches them to the session ([9.10.5](910-nabi-frontend.md#9105-environments)); without one it shows `:add json` and the other forms |
-| `:remove <name> ..`  | Removes them (`nabi uninstall`, or `nabi remove` in a package's session); later cells no longer see them |
-| `:deps`              | Lists the packages as `name version`, then the ones only they use, then those in this session only (`in this session only: ..`, `--packages`) |
-| `:help`, `:h`        | Lists every command and alias                                        |
-| `:quit`, `:q`, `:exit` | Quit (end of input also quits)                                     |
-| `exit`, `quit`, `exit()`, `quit()` | Alone in a cell, quit; unless the session defines the name (a binding, an item or a `use`), which wins |
-| `NABI_REPL_TIME=1`    | Per cell, per-stage timing and the number of newly compiled functions / functions reused from earlier cells ([9.6.4](906-jit-engine.md#964-reuse-of-library-code)) |
+| Aid                                | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<expr>?`                          | Evaluates the expression and prints its `Debug` form ([9.7.7](907-jit-cells.md#977-visualization--output))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `it`                               | The last value an expression cell showed; a user's `it` wins ([9.7.7](907-jit-cells.md#977-visualization--output))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `:type <expr>`, `:t`               | Prints the static type of the expression (without running it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:doc <name>`                      | Prints the name's signature and doc comment, the text of a Jupyter `inspect_request` ([9.8.6](908-jupyter-integration.md#986-inspect_request-help)); a method as `:doc xs.len`. A package path (`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`) names the item it is defined as, through a re-export of the package root too, generic or not; a package outside the session is the same error as in a cell (`` `units` is not in this session; `:add units` adds it ``). A package (`:doc json`) prints its `//!` doc, and a package or module then its items (`items: ..`). Example code is indented, without its hidden (`# `) lines                                                                                        |
+| `:time <expr>`                     | Evaluates the expression as a cell and prints the time of each stage (as `NABI_REPL_TIME=1`) and the total on stderr                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `:vars`                            | Lists the bindings as `name: type`, then the items' signatures, then the packages (`packages: json 0.1.0, ..`, ending in `(all official)` when the session has every official package)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `:load <file>`                     | Loads a program into the running session ([9.7.10](907-jit-cells.md#9710-loading-a-program-repl-path)); its items replace those of the same name. A script written by `:save` runs its cells again one by one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:reload`                          | Loads the last loaded program again                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `:edit`                            | Opens `$VISUAL` or `$EDITOR` (else `vi`; `notepad` on Windows) on a scratch file, then runs what it holds as cells; after a failed cell the text opens again on the next `:edit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `:save <file>`                     | Writes the session as a script: the items, then the cells that ran, as typed; a name declared again is a redeclaration there too ([5.1.4](../005-modules/501-variable-declaration.md#514-redeclaration-in-the-same-scope)). `it` is declared only where a later cell reads it. The first line is `// nabi repl session (:save); :load replays it cell by cell` and a `// :cell` line comes before each cell: `:load` of the script runs the cells again one by one, so a name declared again keeps its last binding; `nabi run` runs it as a program. A throwing call a cell ran without `try` gets the `try` `nabi run` needs (`try f()`), and the message says how many: `` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
+| `:opt [<level>]`                   | Prints, or sets for later cells, the optimization level (`0`, `1`, `2`, `3`, `s`, as `-O`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `:reset`                           | Resets the session to its initial state (the `use` of a library path is inserted again)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `:add <dep> ..`                    | Adds dependencies (`nabi install` into the current environment, or `nabi add` in a package's session) and attaches them to the session ([9.10.5](910-nabi-frontend.md#9105-environments)); without one it shows `:add json` and the other forms                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `:remove <name> ..`                | Removes them (`nabi uninstall`, or `nabi remove` in a package's session); later cells no longer see them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `:deps`                            | Lists the packages as `name version`, then the ones only they use, then those in this session only (`in this session only: ..`, `--packages`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:help`, `:h`                      | Lists every command and alias                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:quit`, `:q`, `:exit`             | Quit (end of input also quits)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `exit`, `quit`, `exit()`, `quit()` | Alone in a cell, quit; unless the session defines the name (a binding, an item or a `use`), which wins                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `NABI_REPL_TIME=1`                 | Per cell, per-stage timing and the number of newly compiled functions / functions reused from earlier cells ([9.6.4](906-jit-engine.md#964-reuse-of-library-code))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 To see a cell's nabi-mir, put the same code in `main.nabi` and use `nabic build --emit=mir` (9.9.1).
 
@@ -648,11 +648,11 @@ This output is suitable for CI systems to parse.
 {"schema":1,"type":"summary","kind":"test","result":"failed","passed":2,"failed":1,"ignored":1,"filtered_out":0,"ms":120.4}
 ```
 
-| `type`    | Fields                                                              |
-|-----------|---------------------------------------------------------------------|
+| `type`    | Fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `case`    | `name`; `result`: `ok`, `failed`, `ignored` (an `#[ignore]` test or doc block, a benchmark that measured nothing) or `timeout` (a test killed at its time limit); `ms`, the wall time of its process; `reason`, when there is one (why it failed, or the ignore reason). A benchmark with `result` `ok` also has `median_ns`, `mad_ns`, `samples`, `outliers`, `gc`, `bytes` and `items`, as in the `#nabibench` line ([9.1.2](901-nabic-cli.md#nabic-bench-benchmarks)) |
-| `summary` | `result` (`ok` or `failed`), `ms`, and the counts: for tests `passed`, `failed`, `ignored`, `filtered_out`; for benchmarks `run`, `failed`, `ignored`, `filtered_out` |
-| `listed`  | `name`, of each case `--list` keeps, and `ignored` (`true`) for an ignored test; no summary follows ([9.10.1](910-nabi-frontend.md#9101-subcommands-and-global-options)) |
+| `summary` | `result` (`ok` or `failed`), `ms`, and the counts: for tests `passed`, `failed`, `ignored`, `filtered_out`; for benchmarks `run`, `failed`, `ignored`, `filtered_out`                                                                                                                                                                                                                                                                                                    |
+| `listed`  | `name`, of each case `--list` keeps, and `ignored` (`true`) for an ignored test; no summary follows ([9.10.1](910-nabi-frontend.md#9101-subcommands-and-global-options))                                                                                                                                                                                                                                                                                                 |
 
 A summary follows the cases of each harness, so a package with both root files has two when its library's run passes. Records follow the `schema` rule of the JSON diagnostics ([9.9.4](#994-diagnostics--error-messages)) with their own number, now `1`: a reader ignores fields it does not know. With `--message-format=json`, the build's diagnostics are JSON lines on the same stdout; their `type` (`error`, `warning`, ..) tells them apart from records.
 
@@ -720,12 +720,12 @@ On another `--target` the counts come back when its runner hands the program the
 
 The exit codes of the [`nabic` CLI interface](901-nabic-cli.md) are defined as follows.
 
-| Code  | Meaning          |
-|-------|------------------|
-| `0`   | Success          |
-| `1`   | User code error  |
-| `2`   | CLI error        |
-| `70`  | nabic internal panic |
+| Code | Meaning              |
+| ---- | -------------------- |
+| `0`  | Success              |
+| `1`  | User code error      |
+| `2`  | CLI error            |
+| `70` | nabic internal panic |
 
 `nabic test` builds the harness; it does not run the tests. `nabi test` runs them and exits with `1` if any fails. Each test runs in a separate process, so a test's panic (`101`) does not become the runner's `101`.
 

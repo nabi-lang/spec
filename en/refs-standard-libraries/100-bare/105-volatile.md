@@ -39,12 +39,12 @@ The same operations are available as the methods `Ptr<T>::read_volatile` / `writ
 
 The places that need `volatile` generally fall into these patterns.
 
-| Place                  | Reason                                |
-|------------------------|---------------------------------------|
-| MMIO register          | Hardware has side effects even on read |
-| Memory-mapped device   | DMA, etc.                             |
-| Signal handler variable | Changed inside a signal, must be visible outside |
-| Spinlock retry loop    | Repeatedly reads a value changed by another thread |
+| Place                   | Reason                                             |
+| ----------------------- | -------------------------------------------------- |
+| MMIO register           | Hardware has side effects even on read             |
+| Memory-mapped device    | DMA, etc.                                          |
+| Signal handler variable | Changed inside a signal, must be visible outside   |
+| Spinlock retry loop     | Repeatedly reads a value changed by another thread |
 
 ## 1.5.4. Caution - not the same as atomic
 

@@ -17,13 +17,13 @@
 
 `Atomic<T>`（[stdlib 2.16.2](../../refs-standard-libraries/200-core/216-sync.md#2162-atomict無鎖原子)）接受 C++20 的五種順序，意義與 C++20 相同：
 
-| 順序      | C++20                        | 意義 |
-|-----------|------------------------------|---------|
-| `Relaxed` | `memory_order_relaxed`       | 原子的，並位於修改順序中；沒有同步。 |
-| `Acquire` | `memory_order_acquire`       | 與它所讀取之 release 同步的載入（或讀取-修改-寫入的載入部分）。 |
-| `Release` | `memory_order_release`       | 作為 release 序列開頭的存入（或讀取-修改-寫入的存入部分）。 |
-| `AcqRel`  | `memory_order_acq_rel`       | 兩者兼具的讀取-修改-寫入。 |
-| `SeqCst`  | `memory_order_seq_cst`       | 對載入是 acquire，對存入是 release，並且屬於所有 `SeqCst` 操作的單一全序。預設值。 |
+| 順序      | C++20                  | 意義                                                                               |
+| --------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| `Relaxed` | `memory_order_relaxed` | 原子的，並位於修改順序中；沒有同步。                                               |
+| `Acquire` | `memory_order_acquire` | 與它所讀取之 release 同步的載入（或讀取-修改-寫入的載入部分）。                    |
+| `Release` | `memory_order_release` | 作為 release 序列開頭的存入（或讀取-修改-寫入的存入部分）。                        |
+| `AcqRel`  | `memory_order_acq_rel` | 兩者兼具的讀取-修改-寫入。                                                         |
+| `SeqCst`  | `memory_order_seq_cst` | 對載入是 acquire，對存入是 release，並且屬於所有 `SeqCst` 操作的單一全序。預設值。 |
 
 失敗的比較交換是以其失敗順序進行的載入。每個操作的順序型別只接受它能採用的順序（2.16.2），因此 `consume` 與 acquire 存入並不存在。對同一個物件的原子操作，無論其順序為何，都絕不會撕裂，彼此之間也絕不會形成資料競爭。
 
@@ -33,21 +33,21 @@ Nabi 沒有獨立的記憶體柵欄：每個順序都附加在某個原子操作
 
 下列每一項都讓較早的操作與較晚的操作同步，因此 sequenced before 前者的一切，都 happens before sequenced after 後者的一切。
 
-| 較早 | 較晚 |
-|---------|-------|
-| `Mutex` 解鎖（守衛的釋放） | 該 `Mutex` 下一次成功的上鎖（`lock`、`try_lock`、`lock_async`） |
-| `RwLock` 寫入解鎖 | 下一次 `read` / `write` 取得 |
-| `RwLock` 讀取解鎖 | 下一次 `write` 取得 |
-| `Condvar::wait` 釋放其鎖 | 視為 `Mutex` 解鎖；其重新上鎖視為 `Mutex` 上鎖 |
-| `Once::call_once` 的 `f` 回傳 | 該 `Once` 的每次 `call_once` 回傳，以及回傳 `true` 的 `is_completed` |
-| 延遲初始化之 `static` 的初始化式完成 | 該 `static` 的每次存取（[5.3.9](../005-modules/503-static.md#539-初始化式編譯期或第一次使用)） |
-| 在通道上 `send` / `try_send` / `send_async` 一個值 | 接收到該值的 `recv`（[stdlib 2.17](../../refs-standard-libraries/200-core/217-channel.md)） |
-| `thread::spawn` / `Builder::spawn` | 新執行緒的第一步 |
-| 執行緒的最後一步 | 回傳其結果的 `join`（或對其 `JoinHandle` 的 `await`）（[stdlib 3.4](../../refs-standard-libraries/300-std/304-thread.md)） |
-| `task::spawn` / `spawn_blocking` | 任務的第一步 |
-| 任務的最後一步 | 回傳結果的、對其 `Task` 的 `await`（[stdlib 2.18](../../refs-standard-libraries/200-core/218-task.md)） |
-| `par` 呼叫或 `par::scope` 的開始 | 其每項工作的第一步 |
-| 每項 `par` 工作的最後一步 | `par` 呼叫的回傳，或作用域的結束（[stdlib 2.19](../../refs-standard-libraries/200-core/219-par.md)） |
+| 較早                                               | 較晚                                                                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Mutex` 解鎖（守衛的釋放）                         | 該 `Mutex` 下一次成功的上鎖（`lock`、`try_lock`、`lock_async`）                                                            |
+| `RwLock` 寫入解鎖                                  | 下一次 `read` / `write` 取得                                                                                               |
+| `RwLock` 讀取解鎖                                  | 下一次 `write` 取得                                                                                                        |
+| `Condvar::wait` 釋放其鎖                           | 視為 `Mutex` 解鎖；其重新上鎖視為 `Mutex` 上鎖                                                                             |
+| `Once::call_once` 的 `f` 回傳                      | 該 `Once` 的每次 `call_once` 回傳，以及回傳 `true` 的 `is_completed`                                                       |
+| 延遲初始化之 `static` 的初始化式完成               | 該 `static` 的每次存取（[5.3.9](../005-modules/503-static.md#539-初始化式編譯期或第一次使用)）                             |
+| 在通道上 `send` / `try_send` / `send_async` 一個值 | 接收到該值的 `recv`（[stdlib 2.17](../../refs-standard-libraries/200-core/217-channel.md)）                                |
+| `thread::spawn` / `Builder::spawn`                 | 新執行緒的第一步                                                                                                           |
+| 執行緒的最後一步                                   | 回傳其結果的 `join`（或對其 `JoinHandle` 的 `await`）（[stdlib 3.4](../../refs-standard-libraries/300-std/304-thread.md)） |
+| `task::spawn` / `spawn_blocking`                   | 任務的第一步                                                                                                               |
+| 任務的最後一步                                     | 回傳結果的、對其 `Task` 的 `await`（[stdlib 2.18](../../refs-standard-libraries/200-core/218-task.md)）                    |
+| `par` 呼叫或 `par::scope` 的開始                   | 其每項工作的第一步                                                                                                         |
+| 每項 `par` 工作的最後一步                          | `par` 呼叫的回傳，或作用域的結束（[stdlib 2.19](../../refs-standard-libraries/200-core/219-par.md)）                       |
 
 在參考函式庫中，鎖、`Once` 與通道都建立在 `SeqCst` atomics 之上，因此上述順序也屬於 `SeqCst` 全序的一部分。`Atomic<i32>::wait` / `wake` 只會阻塞與喚醒：它們本身不同步任何東西，而 `wait` 所比較的值以該 atomic 自己的順序讀取。
 

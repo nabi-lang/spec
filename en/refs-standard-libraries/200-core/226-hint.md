@@ -32,10 +32,10 @@ fn parse_1kb(b: bench::Bench) {
 
 ## 2.26.2. Comparison with other languages
 
-| Language | Item                                   |
-|----------|----------------------------------------|
-| Rust     | `std::hint::black_box`                 |
+| Language | Item                                              |
+| -------- | ------------------------------------------------- |
+| Rust     | `std::hint::black_box`                            |
 | Go       | none; a result stored to a package-level variable |
-| Zig      | `std.mem.doNotOptimizeAway`            |
-| C++      | `benchmark::DoNotOptimize` (Google Benchmark) |
-| Nabi     | `hint::black_box`                      |
+| Zig      | `std.mem.doNotOptimizeAway`                       |
+| C++      | `benchmark::DoNotOptimize` (Google Benchmark)     |
+| Nabi     | `hint::black_box`                                 |

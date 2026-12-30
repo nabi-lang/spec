@@ -57,17 +57,17 @@ Global injector:
 
 依照[關鍵字](../001-lexical/105-keywords.md)中盡量減少保留關鍵字的原則，排程器的函式全都以函式庫函式提供。
 
-| 函式庫函式              | 意義                                                                     |
-|-------------------------|--------------------------------------------------------------------------|
-| `task::spawn(fut)`      | 把 future 作為新任務推入佇列。結果為 `Task<T>`。                         |
-| `task::yield_now()`     | 自願讓出（`await`）。讓其他就緒的任務執行一次。                          |
-| `task::sleep(d)`        | 移到計時器佇列。                                                         |
-| `task::race([...])`     | 最先完成的任務；其他的被取消（await）。                                  |
-| `task::join([...])`     | 直到全部完成（`List<Task<T>>`，await）。                                 |
-| `task::timeout(d, t)`   | 時間限制。若超過，就在 `try await` 處得到 `TimeoutError`。               |
-| `thread::spawn(f)`      | 建立新的作業系統執行緒（1:1）。                                          |
-| `par::for_each(xs, f)`  | 平行的 for-each（所有呼叫都完成後才回傳）。 |
-| `par::scope { ... }`    | 平行的作用域（尾隨閉包）。                                               |
+| 函式庫函式             | 意義                                                       |
+| ---------------------- | ---------------------------------------------------------- |
+| `task::spawn(fut)`     | 把 future 作為新任務推入佇列。結果為 `Task<T>`。           |
+| `task::yield_now()`    | 自願讓出（`await`）。讓其他就緒的任務執行一次。            |
+| `task::sleep(d)`       | 移到計時器佇列。                                           |
+| `task::race([...])`    | 最先完成的任務；其他的被取消（await）。                    |
+| `task::join([...])`    | 直到全部完成（`List<Task<T>>`，await）。                   |
+| `task::timeout(d, t)`  | 時間限制。若超過，就在 `try await` 處得到 `TimeoutError`。 |
+| `thread::spawn(f)`     | 建立新的作業系統執行緒（1:1）。                            |
+| `par::for_each(xs, f)` | 平行的 for-each（所有呼叫都完成後才回傳）。                |
+| `par::scope { ... }`   | 平行的作用域（尾隨閉包）。                                 |
 
 由於這些不是關鍵字，`spawn` 或 `race` 之類的識別字可以在使用者程式碼中自由使用。
 

@@ -292,16 +292,16 @@ The methods mean:
 
 The standard library implements `Step` for every integer type and `char`.
 
-| Type                 | impl     | Notes                                                |
-|----------------------|----------|------------------------------------------------------|
-| `i8`..`i64`, `isize` | **yes**  | `forward_checked` returns `none` on overflow         |
-| `u8`..`u64`, `usize` | **yes**  | `backward_checked` returns `none` on underflow       |
-| `i128`, `u128`       | **yes**  | as above                                             |
-| `int`                | **yes**  | never past an end; `steps_between` returns `none` past `usize::MAX` |
-| `char`               | **yes**  | steps by codepoint, skipping surrogates (`0xD800..=0xDFFF`) |
-| `bool`               | **no**   | no standard library impl                             |
-| `f32`, `f64`         | **no**   | `Range<f64>` is not an iterator: ambiguous step     |
-| `float`              | **no**   | (same as above)                                      |
+| Type                 | impl    | Notes                                                               |
+| -------------------- | ------- | ------------------------------------------------------------------- |
+| `i8`..`i64`, `isize` | **yes** | `forward_checked` returns `none` on overflow                        |
+| `u8`..`u64`, `usize` | **yes** | `backward_checked` returns `none` on underflow                      |
+| `i128`, `u128`       | **yes** | as above                                                            |
+| `int`                | **yes** | never past an end; `steps_between` returns `none` past `usize::MAX` |
+| `char`               | **yes** | steps by codepoint, skipping surrogates (`0xD800..=0xDFFF`)         |
+| `bool`               | **no**  | no standard library impl                                            |
+| `f32`, `f64`         | **no**  | `Range<f64>` is not an iterator: ambiguous step                     |
+| `float`              | **no**  | (same as above)                                                     |
 
 User-defined types may add `impl Step for MyType` freely, which immediately enables `Range<MyType>`.
 
@@ -439,14 +439,14 @@ Every collection (`List`, `Dict`, `Set`, `str`, etc.) implements `FromIterator`.
 
 How each collection implements `IntoIterator`:
 
-| Collection          | `Item` type | Behavior                                  |
-|---------------------|-------------|-------------------------------------------|
-| `List<T>`           | `T`         | In order from the first element to the last |
-| `Dict<K, V>`        | `(K, V)`    | Insertion order                           |
-| `Set<T>`            | `T`         | Insertion order                           |
-| `Tuple<A, B, C>`    | (special)   | **Creates no iterator**; use pattern matching  |
-| `Range<T>`          | `T`         | From start to end-1                       |
-| `Slice<T>`          | `T`         | From the start of the view to its end     |
+| Collection       | `Item` type | Behavior                                      |
+| ---------------- | ----------- | --------------------------------------------- |
+| `List<T>`        | `T`         | In order from the first element to the last   |
+| `Dict<K, V>`     | `(K, V)`    | Insertion order                               |
+| `Set<T>`         | `T`         | Insertion order                               |
+| `Tuple<A, B, C>` | (special)   | **Creates no iterator**; use pattern matching |
+| `Range<T>`       | `T`         | From start to end-1                           |
+| `Slice<T>`       | `T`         | From the start of the view to its end         |
 
 ### Iteration order of Dict / Set
 
@@ -544,17 +544,17 @@ impl<T, E> TryIterator for TryGenIter<T, E> {
 
 The mapping of each trait to its lang slot and standard library location:
 
-| Item                  | lang slot             | Standard library location |
-|-----------------------|-----------------------|---------------------------|
-| `Iterator` trait      | `iterator_trait`      | `core::iter`         |
-| `IntoIterator` trait  | `into_iterator_trait` | `core::iter`         |
-| `Step` trait          | (none)                | `core::range`        |
-| `FromIterator` trait  | (none)                | `core::iter`         |
-| `DoubleEndedIterator` | (none)                | `core::iter`         |
-| `ExactSizeIterator`   | (none)                | `core::iter`         |
-| `TryIterator` trait   | `try_iterator_trait`  | `core::iter`         |
-| `Range<T>`            | `range_type`          | `core::range`        |
-| the other 5 range types | (none)              | `core::range`        |
+| Item                    | lang slot             | Standard library location |
+| ----------------------- | --------------------- | ------------------------- |
+| `Iterator` trait        | `iterator_trait`      | `core::iter`              |
+| `IntoIterator` trait    | `into_iterator_trait` | `core::iter`              |
+| `Step` trait            | (none)                | `core::range`             |
+| `FromIterator` trait    | (none)                | `core::iter`              |
+| `DoubleEndedIterator`   | (none)                | `core::iter`              |
+| `ExactSizeIterator`     | (none)                | `core::iter`              |
+| `TryIterator` trait     | `try_iterator_trait`  | `core::iter`              |
+| `Range<T>`              | `range_type`          | `core::range`             |
+| the other 5 range types | (none)                | `core::range`             |
 
 Primitives themselves have no `Iterator` impl (i32 is not a `for` target). Only collections and Ranges are.
 
@@ -627,25 +627,25 @@ trait TryIterator {
 
 ### Conversions
 
-| From | To | Form |
-|---|---|---|
-| `TryIterator` | `Iterator<Item = Result<T, E>>` | `it.results()` |
-| `IntoIterator<Item = Result<T, E>>` | `TryIterator<Item = T, Error = E>` | `iter::from_results(xs)` (`FromResults<I, T, E>`) |
-| plain `IntoIterator` | `TryIterator<Error = E>` that never throws | `iter::infallible::<E, J>(xs)` (`Infallible<J::IntoIter, E>`) |
-| a function | `TryIterator` | `iter::try_from_fn(f)`, `f: fn() throws (E) -> (T \| none)` (`TryFromFn<T, E>`) |
-| a generator | `TryIterator` | `yield fn .. throws (E) -> T` gives `TryGenIter<T, E>` (2.7.10a) |
+| From                                | To                                         | Form                                                                            |
+| ----------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `TryIterator`                       | `Iterator<Item = Result<T, E>>`            | `it.results()`                                                                  |
+| `IntoIterator<Item = Result<T, E>>` | `TryIterator<Item = T, Error = E>`         | `iter::from_results(xs)` (`FromResults<I, T, E>`)                               |
+| plain `IntoIterator`                | `TryIterator<Error = E>` that never throws | `iter::infallible::<E, J>(xs)` (`Infallible<J::IntoIter, E>`)                   |
+| a function                          | `TryIterator`                              | `iter::try_from_fn(f)`, `f: fn() throws (E) -> (T \| none)` (`TryFromFn<T, E>`) |
+| a generator                         | `TryIterator`                              | `yield fn .. throws (E) -> T` gives `TryGenIter<T, E>` (2.7.10a)                |
 
 `results()` keeps calling `next` after an error, so every error of a source that goes on becomes an `Err` item, and a source that ends after an error gives that `Err` last. `iter::from_results` throws each `Err` item and goes on.
 
 ### Forms
 
-| Layer | Form |
-|---|---|
-| manual step | `while let x: T = try it.next() { .. }` |
-| skip and go on | `for r in it.results() { match r { Result::Ok(x) => .., Result::Err(e) => .. } }` |
-| loop | `try for x in it { .. }` |
-| pipeline | `let ns: List<i64> = try lines.filter(\|l\| !l.is_empty()).map(\|l\| try i64::from_str(l) catch _ { 0 }).collect();` |
-| implementing one | `yield fn .. throws (E) -> T { .. }`, or `impl TryIterator for ..` |
+| Layer            | Form                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| manual step      | `while let x: T = try it.next() { .. }`                                                                              |
+| skip and go on   | `for r in it.results() { match r { Result::Ok(x) => .., Result::Err(e) => .. } }`                                    |
+| loop             | `try for x in it { .. }`                                                                                             |
+| pipeline         | `let ns: List<i64> = try lines.filter(\|l\| !l.is_empty()).map(\|l\| try i64::from_str(l) catch _ { 0 }).collect();` |
+| implementing one | `yield fn .. throws (E) -> T { .. }`, or `impl TryIterator for ..`                                                   |
 
 ```nabi
 fn total(path: str) throws (IoError | ParseError) -> i64 {

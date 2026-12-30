@@ -29,20 +29,20 @@ The full set is arithmetic (7) + comparison (6) + logical (2) + bitwise (3) + sh
 
 ### Arithmetic (7)
 
-| Trait       | Operator | Precedence | Meaning                       |
-|-------------|----------|------------|-------------------------------|
-| `DotAdd`    | `.+`     | 9 (left)   | element-wise addition         |
-| `DotSub`    | `.-`     | 9 (left)   | element-wise subtraction      |
-| `DotMul`    | `.*`     | 10 (left)  | element-wise product (Hadamard) |
-| `DotDiv`    | `./`     | 10 (left)  | element-wise division         |
-| `DotRem`    | `.%`     | 10 (left)  | element-wise remainder (Rem)  |
-| `DotModulo` | `.%%`    | 10 (left)  | element-wise floored modulo   |
+| Trait       | Operator | Precedence | Meaning                          |
+| ----------- | -------- | ---------- | -------------------------------- |
+| `DotAdd`    | `.+`     | 9 (left)   | element-wise addition            |
+| `DotSub`    | `.-`     | 9 (left)   | element-wise subtraction         |
+| `DotMul`    | `.*`     | 10 (left)  | element-wise product (Hadamard)  |
+| `DotDiv`    | `./`     | 10 (left)  | element-wise division            |
+| `DotRem`    | `.%`     | 10 (left)  | element-wise remainder (Rem)     |
+| `DotModulo` | `.%%`    | 10 (left)  | element-wise floored modulo      |
 | `DotPow`    | `.**`    | 13 (right) | element-wise power (`**`, 2.3.1) |
 
 ### Comparison (6)
 
 | Trait   | Operator | Precedence | Meaning                             |
-|---------|----------|------------|-------------------------------------|
+| ------- | -------- | ---------- | ----------------------------------- |
 | `DotEq` | `.==`    | 4 (none)   | element-wise == → `Container<bool>` |
 | `DotNe` | `.!=`    | 4 (none)   | element-wise !=                     |
 | `DotLt` | `.<`     | 4 (none)   | element-wise <                      |
@@ -52,26 +52,26 @@ The full set is arithmetic (7) + comparison (6) + logical (2) + bitwise (3) + sh
 
 ### Logical (2)
 
-| Trait           | Operator | Precedence | Meaning                                  |
-|-----------------|----------|------------|------------------------------------------|
+| Trait           | Operator | Precedence | Meaning                                     |
+| --------------- | -------- | ---------- | ------------------------------------------- |
 | `DotLogicalAnd` | `.&&`    | 3 (left)   | element-wise logical AND (no short-circuit) |
-| `DotLogicalOr`  | `.\|\|`    | 2 (left)   | element-wise logical OR (no short-circuit)  |
+| `DotLogicalOr`  | `.\|\|`  | 2 (left)   | element-wise logical OR (no short-circuit)  |
 
 > [!IMPORTANT]
 > **`.&&` / `.||` do not short-circuit**. Unlike ordinary `&&` / `||`, broadcast is lowered to a fused loop, so both operands are always evaluated. Semantically it is the element-wise logical combination of bool containers. A function call with side effects placed in either operand always runs.
 
 ### Bitwise (3)
 
-| Trait       | Operator | Precedence | Meaning        |
-|-------------|----------|------------|----------------|
-| `DotBitAnd` | `.&`     | 7 (left)   | element-wise & |
-| `DotBitOr`  | `.\|`     | 5 (left)   | element-wise \| |
-| `DotBitXor` | `.^`     | 6 (left)   | element-wise ^ |
+| Trait       | Operator | Precedence | Meaning         |
+| ----------- | -------- | ---------- | --------------- |
+| `DotBitAnd` | `.&`     | 7 (left)   | element-wise &  |
+| `DotBitOr`  | `.\|`    | 5 (left)   | element-wise \| |
+| `DotBitXor` | `.^`     | 6 (left)   | element-wise ^  |
 
 ### Shift (2)
 
 | Trait    | Operator | Precedence | Meaning         |
-|----------|----------|------------|-----------------|
+| -------- | -------- | ---------- | --------------- |
 | `DotShl` | `.<<`    | 8 (left)   | element-wise << |
 | `DotShr` | `.>>`    | 8 (left)   | element-wise >> |
 
@@ -328,13 +328,13 @@ A leading operand without `Materialize` is a compile error naming the trait. In-
 
 Dot trait impls map onto container types as follows.
 
-| Container        | DotAdd   | DotMul   | DotEq       | Notes                                   |
-|------------------|----------|----------|-------------|-----------------------------------------|
-| `List<T>`        | T:Add    | T:Mul    | T:PartialEq | element-wise, lengths must match        |
-| `[T; N]` (fixed) | T:Add    | T:Mul    | T:PartialEq | fixed N, compile time                   |
-| `Slice<T>`       | T:Add    | T:Mul    | T:PartialEq | view, element-wise                      |
+| Container        | DotAdd      | DotMul      | DotEq       | Notes                                                                                                                                 |
+| ---------------- | ----------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `List<T>`        | T:Add       | T:Mul       | T:PartialEq | element-wise, lengths must match                                                                                                      |
+| `[T; N]` (fixed) | T:Add       | T:Mul       | T:PartialEq | fixed N, compile time                                                                                                                 |
+| `Slice<T>`       | T:Add       | T:Mul       | T:PartialEq | view, element-wise                                                                                                                    |
 | `i32`/`f64`/etc. | scalar-left | scalar-left | scalar-left | no scalar-scalar impl (ordinary `+`/`*`/`==`); `T` implements `DotAdd<List<T>>` / `DotAdd<Slice<T>>` for the scalar-left form (2.6.4) |
-| `T \| none`       | (operator) | (operator) | (operator) | option propagation (`none .+ x = none`) |
+| `T \| none`      | (operator)  | (operator)  | (operator)  | option propagation (`none .+ x = none`)                                                                                               |
 
 The dot meaning of `T | none` is option propagation: if either side is `none`, the result is `none`. It is handled at the operator level, with no library impl: the whole dot tree's operands are evaluated once, in source order; then each `T | none` operand is tested, and the first `none` makes the tree's value `none` without running it. Otherwise the tree runs on the `T` values, fused or through the dot traits as 2.6.6 says, so no dot trait is called with `none`. The value's type is the tree's type `| none`.
 
@@ -350,14 +350,14 @@ One rule, defined in core so every array type agrees: `core::array::broadcast_sh
 
 Compared with other major languages:
 
-| Aspect             | NumPy                | Julia                      | MATLAB           | Nabi                           |
-|--------------------|----------------------|----------------------------|------------------|-------------------------------|
-| element-wise       | `*` (silent)         | `.*` (explicit)            | `.*` (explicit)  | `.*` (explicit)               |
-| matrix mul         | `@` (PEP 465)        | `*`                        | `*`              | `*` (user-defined Mul)        |
-| element-wise add   | `+` (silent)         | `.+`                       | `.+`             | `.+`                          |
-| function broadcast | `np.vectorize(f)(x)` | `f.(x)`                    | `arrayfun(f, x)` | `f.(x)`                       |
-| loop fusion        | **none**             | `@.` macro (automatic)     | **none**         | automatic for dot chains        |
-| comparison         | `==` returns array   | `.==`                      | `==` (confusing) | `.==`                         |
-| separate dot traits | **none**            | **none** (`*` overload only) | **none**       | **DotAdd/DotMul/...** (20)    |
+| Aspect              | NumPy                | Julia                        | MATLAB           | Nabi                       |
+| ------------------- | -------------------- | ---------------------------- | ---------------- | -------------------------- |
+| element-wise        | `*` (silent)         | `.*` (explicit)              | `.*` (explicit)  | `.*` (explicit)            |
+| matrix mul          | `@` (PEP 465)        | `*`                          | `*`              | `*` (user-defined Mul)     |
+| element-wise add    | `+` (silent)         | `.+`                         | `.+`             | `.+`                       |
+| function broadcast  | `np.vectorize(f)(x)` | `f.(x)`                      | `arrayfun(f, x)` | `f.(x)`                    |
+| loop fusion         | **none**             | `@.` macro (automatic)       | **none**         | automatic for dot chains   |
+| comparison          | `==` returns array   | `.==`                        | `==` (confusing) | `.==`                      |
+| separate dot traits | **none**             | **none** (`*` overload only) | **none**         | **DotAdd/DotMul/...** (20) |
 
 Nabi differs most from other languages in two points. First, every dot operator has its own trait. Julia layers dot syntax on top of an overloaded `+`, whereas in Nabi `Add` and `DotAdd` are different traits, and `Matrix * Matrix` and `Matrix .* Matrix` follow entirely different dispatch. Second, the compiler enforces dot usage. Broadcasting through ordinary `*` is **impossible**, which guarantees a deterministic separation that does not depend on user code.

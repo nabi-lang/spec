@@ -21,11 +21,11 @@ method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," par
 
 每個區塊以三種屬性之一，恰好指定一個類別：
 
-| 屬性 | 宣告的內容 |
-|-----------|----------|
-| `#[objc::class(C)]`, `#[objc::class(C, extends(S), conforms(P, Q))]` | 類別 `C`，其父類別為 `S`（省略時為 `NSObject`），並遵循協定 `P` 和 `Q`：一個型別 `C`、它的 `Object`、它及其所屬種類的 `IsA`、它的方法，以及 `Id<C>::as_super() -> Id<S>` |
-| `#[objc::protocol(P)]`, `#[objc::protocol(P, extends(Q), conforms(R))]` | 一個型別 `P`，代表未具名但遵循協定 `P` 的類別的物件（`MTLDevice`），其父協定為 `Q` 和 `R`；只有實例方法 |
-| `#[objc::category(C)]` | 類別 `C` 的更多方法，該類別由另一個區塊或 `bare::ffi::objc`（`NSObject`、`NSString`、`NSError`）宣告 |
+| 屬性                                                                    | 宣告的內容                                                                                                                                                               |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `#[objc::class(C)]`, `#[objc::class(C, extends(S), conforms(P, Q))]`    | 類別 `C`，其父類別為 `S`（省略時為 `NSObject`），並遵循協定 `P` 和 `Q`：一個型別 `C`、它的 `Object`、它及其所屬種類的 `IsA`、它的方法，以及 `Id<C>::as_super() -> Id<S>` |
+| `#[objc::protocol(P)]`, `#[objc::protocol(P, extends(Q), conforms(R))]` | 一個型別 `P`，代表未具名但遵循協定 `P` 的類別的物件（`MTLDevice`），其父協定為 `Q` 和 `R`；只有實例方法                                                                  |
+| `#[objc::category(C)]`                                                  | 類別 `C` 的更多方法，該類別由另一個區塊或 `bare::ffi::objc`（`NSObject`、`NSString`、`NSError`）宣告                                                                     |
 
 缺少上述屬性的區塊、重複宣告的類別、`extends`、`conforms` 或 category 指向未宣告的類別或協定，以及區塊中的 `static`，都是錯誤，錯誤訊息會指出應寫的屬性。區塊產生的每個型別都是 `pub`。
 
@@ -64,16 +64,16 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 
 ## 1.10.4. 參數與結果
 
-| 宣告的型別 | 傳給 Objective-C／由 Objective-C 回傳的形式 |
-|---------------|-----------------------------------------|
-| `Id<T>` | 物件（`T *`，nonnull）；作為參數時，接受任何 `A: IsA<T>` 的 `Id<A>`（子類別，或遵循協定 `T` 的類別） |
-| `Id<T> \| none` | 物件或 nil；作為參數時，恰好接受 `Id<T>`（可用 `x.upcast::<T>()` 產生）或 `none` |
-| `Id<NSObject>`（參數） | 任何物件：參數是任何類別 `A` 的 `Id<A>`；`Id<NSObject> \| none` 接受 `x.as_object()` 或 `none` |
-| `fn(A, ..) -> R`（參數） | 呼叫該閉包的 block（1.10.9） |
-| `fn(A, ..) -> R`（結果） | 呼叫方法所回傳之 block 的閉包（1.10.9）；可能為 nil 時寫 `(fn(A, ..) -> R) \| none` |
-| `bool` | `BOOL`（arm64） |
-| `Sel`, `Class` | `SEL`, `Class` |
-| 其他任何型別 | 與 `extern "C"` 宣告相同（[1.7](107-ffi.md)）：整數、浮點數、原始指標、以值傳遞的 `#[repr(C)]` 結構、以 NUL 結尾的 `char *` 形式的 `str` |
+| 宣告的型別               | 傳給 Objective-C／由 Objective-C 回傳的形式                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Id<T>`                  | 物件（`T *`，nonnull）；作為參數時，接受任何 `A: IsA<T>` 的 `Id<A>`（子類別，或遵循協定 `T` 的類別）                                     |
+| `Id<T> \| none`          | 物件或 nil；作為參數時，恰好接受 `Id<T>`（可用 `x.upcast::<T>()` 產生）或 `none`                                                         |
+| `Id<NSObject>`（參數）   | 任何物件：參數是任何類別 `A` 的 `Id<A>`；`Id<NSObject> \| none` 接受 `x.as_object()` 或 `none`                                           |
+| `fn(A, ..) -> R`（參數） | 呼叫該閉包的 block（1.10.9）                                                                                                             |
+| `fn(A, ..) -> R`（結果） | 呼叫方法所回傳之 block 的閉包（1.10.9）；可能為 nil 時寫 `(fn(A, ..) -> R) \| none`                                                      |
+| `bool`                   | `BOOL`（arm64）                                                                                                                          |
+| `Sel`, `Class`           | `SEL`, `Class`                                                                                                                           |
+| 其他任何型別             | 與 `extern "C"` 宣告相同（[1.7](107-ffi.md)）：整數、浮點數、原始指標、以值傳遞的 `#[repr(C)]` 結構、以 NUL 結尾的 `char *` 形式的 `str` |
 
 宣告為 `Id<T>` 的結果若回傳 nil，會觸發 panic：「`-[NSArray firstObject]` returned nil, but its declaration returns an object: declare the result `Id<T> | none`」。接收者不可能是 nil：`Id` 一定持有物件。
 
@@ -102,23 +102,23 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 `Id<T>` 是對類別 `T`（或其子類別）的 Objective-C 物件的參考，並持有該物件的一次 retain。它是 GC 值：`Id` 的複本共用它，也共用那一次 retain。
 
-| 選擇器的方法家族 | 結果 |
-|-------------------------------|------------|
-| `alloc`、`new`、`copy`、`mutableCopy`、`init`（選擇器的第一個單字，與 ARC 的判讀方式相同），或 `#[returns_retained]` | 已 retain（`+1`）：由 `Id` 接管 |
-| 其他任何方法，或 `#[returns_not_retained]` | 已 autorelease（`+0`）：傳送後 `Id` 立即以 `objc_retainAutoreleasedReturnValue` retain 它 |
+| 選擇器的方法家族                                                                                                     | 結果                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `alloc`、`new`、`copy`、`mutableCopy`、`init`（選擇器的第一個單字，與 ARC 的判讀方式相同），或 `#[returns_retained]` | 已 retain（`+1`）：由 `Id` 接管                                                           |
+| 其他任何方法，或 `#[returns_not_retained]`                                                                           | 已 autorelease（`+0`）：傳送後 `Id` 立即以 `objc_retainAutoreleasedReturnValue` retain 它 |
 
 `init` 方法會接管其接收者的 retain，與 Objective-C 相同：之後，被呼叫的那個 `Id` 及其所有複本都會讀作已釋放。因此 `NSArray::alloc().init()` 只留下一次 retain，由結果持有。
 
-| `Id<T>` 方法 | 意義 |
-|----------------|---------|
-| `release_now()` | 立即釋放物件；之後所有複本都讀作已釋放，第二次呼叫不做任何事 |
-| `is_released() -> bool` | `release_now()` 是否已執行 |
-| `as_raw() -> CPtr<u8>` | 物件指標；在 `release_now()` 之後觸發 panic：「an `Id<NSWindow>` was used after `release_now()`; release an object only once nothing uses it any more」 |
-| `retained_raw() -> CPtr<u8>` | 多一次 retain，給會接管它的被呼叫端（`NS_CONSUMED`） |
-| `unsafe cast<U: Object>() -> Id<U>` | 同一個物件和 retain，視為類別 `U`，不檢查 |
-| `downcast<U: Object>() -> Id<U> \| none` | 同上，但只在物件是 `U` 時（`isKindOfClass:`） |
-| `as_object() -> Id<NSObject>` | 同一個物件，視為 `NSObject` |
-| `unsafe Id::<T>::from_retained(p)`, `unsafe Id::<T>::retain(p)` | 從 `+1`／`+0` 物件指標建立 `Id`；nil 時為 `none` |
+| `Id<T>` 方法                                                    | 意義                                                                                                                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release_now()`                                                 | 立即釋放物件；之後所有複本都讀作已釋放，第二次呼叫不做任何事                                                                                            |
+| `is_released() -> bool`                                         | `release_now()` 是否已執行                                                                                                                              |
+| `as_raw() -> CPtr<u8>`                                          | 物件指標；在 `release_now()` 之後觸發 panic：「an `Id<NSWindow>` was used after `release_now()`; release an object only once nothing uses it any more」 |
+| `retained_raw() -> CPtr<u8>`                                    | 多一次 retain，給會接管它的被呼叫端（`NS_CONSUMED`）                                                                                                    |
+| `unsafe cast<U: Object>() -> Id<U>`                             | 同一個物件和 retain，視為類別 `U`，不檢查                                                                                                               |
+| `downcast<U: Object>() -> Id<U> \| none`                        | 同上，但只在物件是 `U` 時（`isKindOfClass:`）                                                                                                           |
+| `as_object() -> Id<NSObject>`                                   | 同一個物件，視為 `NSObject`                                                                                                                             |
+| `unsafe Id::<T>::from_retained(p)`, `unsafe Id::<T>::retain(p)` | 從 `+1`／`+0` 物件指標建立 `Id`；nil 時為 `none`                                                                                                        |
 
 當 `Id` 的複本都不存在時，回收器會釋放物件：每個 `Id` 都向回收器登記一個清理動作，回收器在某次回收發現該 `Id` 已死亡後執行 `objc_release`（在下一個進行配置的執行緒上、所有鎖之外執行；清理動作沒有順序，程式結束時不會執行任何清理）。`release_now()` 會立即釋放並取消該清理動作。`dealloc` 必須在主執行緒上執行的類別的物件，也就是 `NSResponder` 系列（`NSView`、`NSWindow`……，在宣告型別時依父類別判定，即 `Object::main_thread()`），會在主執行緒上釋放：在其他執行緒上的清理動作會把釋放傳送到主佇列（`dispatch_async_f`）。
 
@@ -216,28 +216,28 @@ use ns::*;
 
 會繫結的內容：在指定標頭檔所在目錄中宣告的每個類別、協定和 category，其中的每個 C 宣告（依 [1.7.6](107-ffi.md#176-自動產生繫結) 的方式繫結），以及這些內容從其他地方用到的類別和協定（不含方法）。程式會呼叫其方法的每個 framework，都要在同一個 `ffi::objc::import` 中匯入：被兩次匯入繫結的類別是錯誤，錯誤訊息會說明這一點。模組也會得到 `Id`、`NSObject`、`NSString` 和 `NSError`，所以 `use ns::*` 會帶入繫結所用到的所有名稱。
 
-| Objective-C | Nabi |
-|-------------|------|
-| `@interface C : S <P, Q>` | `#[objc::class(C, extends(S), conforms(P, Q))]`；它的 category 和 extension 在同一個區塊中 |
-| `@interface NSString (Cat)`（`NSObject`、`NSError` 亦同） | `#[objc::category(NSString)]`：類別由 `bare::ffi::objc` 宣告 |
-| `@protocol P <Q, R>` | `#[objc::protocol(P, extends(Q), conforms(R))]`；必要的實例方法。與類別同名的協定為 `PProtocol`（`NSObjectProtocol`） |
-| `- (R)a:(A)x b:(B)y` | `fn a_b(self, x: A, y: B) -> R`；名稱無法還原出選擇器時（某部分含 `_`、是 Nabi 關鍵字、名稱已被占用）加上 `#[selector("..")]` |
-| `@property (readonly, getter=isX) T x` | getter `isX()`，以及非 `readonly` 時的 `setX(v)`；`class` 屬性是類別方法 |
-| `T * _Nonnull`, `T * _Nullable`, 未指定 | `Id<T>`、`Id<T> \| none`、`Id<T> \| none`；`NS_ASSUME_NONNULL_BEGIN/END` 內的單一指標為 nonnull。根類別的 `alloc`、`new`、`init`、`copy`、`mutableCopy` 回傳物件 |
-| `id`, `id<P>`, `instancetype`, `__kindof C *` | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>` |
-| `Class`, `SEL`, `BOOL` | `Class`, `Sel`, `bool` |
-| `NSArray<NSString *> *`、類別的型別參數 `ObjectType` | `Id<NSArray>`、`Id<NSObject>`：輕量泛型引數會被捨棄 |
-| block `void (^)(A)` 參數 | `fn(A)`（1.10.9） |
-| block `R (^)(A)` 結果 | `fn(A) -> R`，可為空時為 `(fn(A) -> R) \| none`（1.10.9） |
-| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R`（1.10.4）；同時帶 `NSError **` 時略過並以註解標示 |
-| 最後一個 `NSError **`，搭配 `BOOL` 或物件結果 | `throws (objc::Error)`（1.10.8） |
-| `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM` | `#[repr(transparent)] pub struct E(pub isize)`，具備 `Copy`、`Eq`，每個值一個 `const` |
-| `NS_OPTIONS(NSUInteger, O)` | 同樣的結構，另有 `\|`、`&` 和 `o.contains(flags)` |
-| `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`, `#[returns_not_retained]` |
-| 比 11.0 新的 `API_AVAILABLE(macos(13.0))` | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`、`API_UNAVAILABLE(macos)`、`@optional` 方法、`dealloc` / `retain` / `release` / `autorelease` | 不繫結 |
-| 帶有物件參數或結果的 C 函式（`MTLCreateSystemDefaultDevice`） | 接受並回傳 `Id` 的函式（有 `NS_RETURNS_RETAINED` 時為 `+1`，否則 retain），建立在其 `extern "C"` 宣告之上 |
-| `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
+| Objective-C                                                                                                    | Nabi                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@interface C : S <P, Q>`                                                                                      | `#[objc::class(C, extends(S), conforms(P, Q))]`；它的 category 和 extension 在同一個區塊中                                                                       |
+| `@interface NSString (Cat)`（`NSObject`、`NSError` 亦同）                                                      | `#[objc::category(NSString)]`：類別由 `bare::ffi::objc` 宣告                                                                                                     |
+| `@protocol P <Q, R>`                                                                                           | `#[objc::protocol(P, extends(Q), conforms(R))]`；必要的實例方法。與類別同名的協定為 `PProtocol`（`NSObjectProtocol`）                                            |
+| `- (R)a:(A)x b:(B)y`                                                                                           | `fn a_b(self, x: A, y: B) -> R`；名稱無法還原出選擇器時（某部分含 `_`、是 Nabi 關鍵字、名稱已被占用）加上 `#[selector("..")]`                                    |
+| `@property (readonly, getter=isX) T x`                                                                         | getter `isX()`，以及非 `readonly` 時的 `setX(v)`；`class` 屬性是類別方法                                                                                         |
+| `T * _Nonnull`, `T * _Nullable`, 未指定                                                                        | `Id<T>`、`Id<T> \| none`、`Id<T> \| none`；`NS_ASSUME_NONNULL_BEGIN/END` 內的單一指標為 nonnull。根類別的 `alloc`、`new`、`init`、`copy`、`mutableCopy` 回傳物件 |
+| `id`, `id<P>`, `instancetype`, `__kindof C *`                                                                  | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>`                                                                                                                     |
+| `Class`, `SEL`, `BOOL`                                                                                         | `Class`, `Sel`, `bool`                                                                                                                                           |
+| `NSArray<NSString *> *`、類別的型別參數 `ObjectType`                                                           | `Id<NSArray>`、`Id<NSObject>`：輕量泛型引數會被捨棄                                                                                                              |
+| block `void (^)(A)` 參數                                                                                       | `fn(A)`（1.10.9）                                                                                                                                                |
+| block `R (^)(A)` 結果                                                                                          | `fn(A) -> R`，可為空時為 `(fn(A) -> R) \| none`（1.10.9）                                                                                                        |
+| `- (R)a:(A)x, ...`                                                                                             | `fn a(self, x: A, ...) -> R`（1.10.4）；同時帶 `NSError **` 時略過並以註解標示                                                                                   |
+| 最後一個 `NSError **`，搭配 `BOOL` 或物件結果                                                                  | `throws (objc::Error)`（1.10.8）                                                                                                                                 |
+| `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM`                                                                      | `#[repr(transparent)] pub struct E(pub isize)`，具備 `Copy`、`Eq`，每個值一個 `const`                                                                            |
+| `NS_OPTIONS(NSUInteger, O)`                                                                                    | 同樣的結構，另有 `\|`、`&` 和 `o.contains(flags)`                                                                                                                |
+| `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED`                                                               | `#[returns_retained]`, `#[returns_not_retained]`                                                                                                                 |
+| 比 11.0 新的 `API_AVAILABLE(macos(13.0))`                                                                      | `#[available(macos = "13.0")]`                                                                                                                                   |
+| `NS_UNAVAILABLE`、`API_UNAVAILABLE(macos)`、`@optional` 方法、`dealloc` / `retain` / `release` / `autorelease` | 不繫結                                                                                                                                                           |
+| 帶有物件參數或結果的 C 函式（`MTLCreateSystemDefaultDevice`）                                                  | 接受並回傳 `Id` 的函式（有 `NS_RETURNS_RETAINED` 時為 `+1`，否則 retain），建立在其 `extern "C"` 宣告之上                                                        |
+| `extern NSString *const NSFoo`                                                                                 | `fn NSFoo() -> Id<NSString>`                                                                                                                                     |
 
 型別沒有 Nabi 形式的方法，會在其區塊中成為一行 `// skipped -[C sel]: why`。前端讀取 `@class`、`@protocol`、`@interface`（category、class extension、ivar）、方法、屬性、`@optional` / `@required`、`@compatibility_alias`、所有權限定詞、可空性（`_Nonnull` 及其同類、上下文關鍵字 `nullable` / `nonnull` / `null_unspecified` / `null_resettable`、`NS_ASSUME_NONNULL`）、帶有變異性與界限的輕量泛型、`__kindof`、block 型別，以及可用性、所有權和列舉屬性；它預先定義 `__OBJC__`、`__OBJC2__`、ARC 的功能（`__has_feature(objc_arc)`）和 Interface Builder 的標記，並且以 `#import` 引入的每個檔案只讀取一次。含有 `@implementation` 或方法主體的標頭檔是錯誤，錯誤訊息會指示把它移到 `.m` 檔案。
 

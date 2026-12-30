@@ -57,17 +57,17 @@ Global injector:
 
 [키워드](../001-lexical/105-keywords.md)에서 정한 예약 키워드 최소화 원칙에 따라, 스케줄러 함수는 모두 라이브러리 함수입니다.
 
-| 라이브러리 함수         | 의미                                                                     |
-|-------------------------|--------------------------------------------------------------------------|
-| `task::spawn(fut)`      | future를 새 task로 큐에 push. 결과 `Task<T>`.                            |
-| `task::yield_now()`     | 자발적 양보 (`await`). 다른 ready task를 한 번 실행함.                   |
-| `task::sleep(d)`        | timer 큐로 이동.                                                         |
-| `task::race([...])`     | 먼저 끝나는 task. 나머지는 취소 (await).                                 |
-| `task::join([...])`     | 모두 끝날 때까지 (`List<Task<T>>`, await).                               |
-| `task::timeout(d, t)`   | 시간 제한. 초과하면 `try await`에서 `TimeoutError`.                      |
-| `thread::spawn(f)`      | 새 OS 스레드 만들기 (1:1).                                               |
-| `par::for_each(xs, f)`  | 병렬 for-each (모든 호출이 끝나면 반환). |
-| `par::scope { ... }`    | 병렬 스코프 (트레일링 클로저).                                           |
+| 라이브러리 함수        | 의미                                                   |
+| ---------------------- | ------------------------------------------------------ |
+| `task::spawn(fut)`     | future를 새 task로 큐에 push. 결과 `Task<T>`.          |
+| `task::yield_now()`    | 자발적 양보 (`await`). 다른 ready task를 한 번 실행함. |
+| `task::sleep(d)`       | timer 큐로 이동.                                       |
+| `task::race([...])`    | 먼저 끝나는 task. 나머지는 취소 (await).               |
+| `task::join([...])`    | 모두 끝날 때까지 (`List<Task<T>>`, await).             |
+| `task::timeout(d, t)`  | 시간 제한. 초과하면 `try await`에서 `TimeoutError`.    |
+| `thread::spawn(f)`     | 새 OS 스레드 만들기 (1:1).                             |
+| `par::for_each(xs, f)` | 병렬 for-each (모든 호출이 끝나면 반환).               |
+| `par::scope { ... }`   | 병렬 스코프 (트레일링 클로저).                         |
 
 이 함수는 키워드가 아니므로 사용자 코드에서 `spawn`이나 `race` 같은 식별자를 자유롭게 쓸 수 있습니다.
 

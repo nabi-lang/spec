@@ -11,14 +11,14 @@ On the Nabi side they are declared with the runtime ABI `extern "nabi"` ([5.9.2]
 
 Each symbol definition carries a **Thread-safety** annotation. It is part of the contract between compiler-emitted code and the runtime and states in which calling contexts the symbol may be called safely. There are six classes.
 
-| Class                 | Meaning                                                                      |
-|-----------------------|------------------------------------------------------------------------------|
-| `thread-safe`         | Safe to call concurrently from multiple threads (the runtime synchronizes internally) |
+| Class                 | Meaning                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `thread-safe`         | Safe to call concurrently from multiple threads (the runtime synchronizes internally)     |
 | `caller-thread-only`  | Bound to the calling thread's context; another thread cannot act on behalf of that caller |
-| `process-init`        | Exactly once at process start, before entering mt                           |
-| `process-shutdown`    | Exactly once at process exit, after mt ends                                  |
-| `per-thread-init`     | Once at the start of each worker thread, by that thread for itself           |
-| `per-thread-shutdown` | Once at the end of each worker thread, by that thread for itself             |
+| `process-init`        | Exactly once at process start, before entering mt                                         |
+| `process-shutdown`    | Exactly once at process exit, after mt ends                                               |
+| `per-thread-init`     | Once at the start of each worker thread, by that thread for itself                        |
+| `per-thread-shutdown` | Once at the end of each worker thread, by that thread for itself                          |
 
 `caller-thread-only` means the function's effects are tied to the caller's TLS slots or stack frame, so another thread cannot act on behalf of that caller. It does not mean the function is non-reentrant; multiple threads may call it concurrently, each for itself.
 
@@ -639,16 +639,16 @@ fatal runtime error: stack overflow, aborting
 
 The area of each symbol prefix is summarized below.
 
-| Prefix          | Area           |
-|-----------------|----------------|
-| `nabi_gc_*`      | GC             |
+| Prefix           | Area               |
+| ---------------- | ------------------ |
+| `nabi_gc_*`      | GC                 |
 | `nabi_runtime_*` | Runtime in general |
-| `nabi_thread_*`  | OS threads     |
-| `nabi_coro_*`    | Coroutines     |
-| `nabi_task_*`    | Tasks          |
-| `nabi_io_*`      | I/O            |
-| `nabi_timer_*`   | Timers         |
-| `nabi_panic`     | Diagnostics    |
+| `nabi_thread_*`  | OS threads         |
+| `nabi_coro_*`    | Coroutines         |
+| `nabi_task_*`    | Tasks              |
+| `nabi_io_*`      | I/O                |
+| `nabi_timer_*`   | Timers             |
+| `nabi_panic`     | Diagnostics        |
 
 This prefix convention avoids symbol collisions with external libraries and user code. The tables of 8.5.1 through 8.5.7 list the normative runtime symbols; the runtime may export further implementation-defined `nabi_*` symbols (e.g. `nabi_fmt_*`, `nabi_os_*`, `nabi_stdio_*`, `nabi_static_init_*`).
 

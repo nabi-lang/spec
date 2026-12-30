@@ -214,16 +214,16 @@ unsafe unsafe fn bad3() { ... }          // ERROR: duplicate unsafe
 
 三個修飾詞都是選用的，因此有 8 種可能的組合，定義如下。
 
-| 組合                    | 呼叫結果                               | 意義                 | 定義於                             |
-|-------------------------|----------------------------------------|----------------------|------------------------------------|
-| `fn`                    | `R`                                    | 一般函式             | [4.1](401-function-declaration.md) |
-| `unsafe fn`             | `R`                                    | 不安全函式           | [4.15](415-unsafe.md)              |
-| `async fn`              | `AsyncFuture<R>`                   | 非同步函式           | [4.12](412-async.md)               |
-| `yield fn`              | `GenIter<R>`                       | 產生器               | [4.11](411-generators.md)          |
-| `async yield fn`        | `AsyncStream<R>`                   | 非同步串流           | [4.13](413-stream.md)              |
-| `unsafe async fn`       | `AsyncFuture<R>`                   | 不安全的非同步函式   | （各修飾詞之和）                   |
-| `unsafe yield fn`       | `GenIter<R>`                       | 不安全的產生器       | （各修飾詞之和）                   |
-| `unsafe async yield fn` | `AsyncStream<R>`                   | 不安全的非同步串流   | （各修飾詞之和）                   |
+| 組合                    | 呼叫結果         | 意義               | 定義於                             |
+| ----------------------- | ---------------- | ------------------ | ---------------------------------- |
+| `fn`                    | `R`              | 一般函式           | [4.1](401-function-declaration.md) |
+| `unsafe fn`             | `R`              | 不安全函式         | [4.15](415-unsafe.md)              |
+| `async fn`              | `AsyncFuture<R>` | 非同步函式         | [4.12](412-async.md)               |
+| `yield fn`              | `GenIter<R>`     | 產生器             | [4.11](411-generators.md)          |
+| `async yield fn`        | `AsyncStream<R>` | 非同步串流         | [4.13](413-stream.md)              |
+| `unsafe async fn`       | `AsyncFuture<R>` | 不安全的非同步函式 | （各修飾詞之和）                   |
+| `unsafe yield fn`       | `GenIter<R>`     | 不安全的產生器     | （各修飾詞之和）                   |
+| `unsafe async yield fn` | `AsyncStream<R>` | 不安全的非同步串流 | （各修飾詞之和）                   |
 
 帶有 `unsafe` 的組合很簡單：整個函式主體成為不安全作用域（如 4.15 所定義），而結果型別與協程行為遵循其他修飾詞（`async` / `yield`）的定義。也就是說，`unsafe` 只是在主體內加入 `unsafe` 區塊所允許的操作（[4.15.2](415-unsafe.md#4152-unsafe---區塊運算式)）：呼叫 `unsafe fn`、解參照原始指標、讀取 `union` 欄位，以及在值被交出之後使用它。
 
@@ -231,11 +231,11 @@ unsafe unsafe fn bad3() { ... }          // ERROR: duplicate unsafe
 
 呼叫標示了 `async` / `yield` 的函式（或區塊、閉包）會得到一個標準函式庫型別。宣告的 `-> R` 給出元素 / 結果型別 `T`。
 
-| 形式             | 結果型別          | 實作的 trait           | 帶 `throws (E)` 時        |
-|------------------|-------------------|------------------------|---------------------------|
-| `yield fn`       | `GenIter<T>`      | `Iterator<Item = T>`   | `TryGenIter<T, E>`        |
-| `async fn`       | `AsyncFuture<T>`  | `Future<Output = T>`   | `TryAsyncFuture<T, E>`    |
-| `async yield fn` | `AsyncStream<T>`  | `Stream<Item = T>`     | `TryAsyncStream<T, E>`    |
+| 形式             | 結果型別         | 實作的 trait         | 帶 `throws (E)` 時     |
+| ---------------- | ---------------- | -------------------- | ---------------------- |
+| `yield fn`       | `GenIter<T>`     | `Iterator<Item = T>` | `TryGenIter<T, E>`     |
+| `async fn`       | `AsyncFuture<T>` | `Future<Output = T>` | `TryAsyncFuture<T, E>` |
+| `async yield fn` | `AsyncStream<T>` | `Stream<Item = T>`   | `TryAsyncStream<T, E>` |
 
 這些型別位於 `iter`（`GenIter`、`TryGenIter`）、`future`（`AsyncFuture`、`TryAsyncFuture`）與 `stream`（`AsyncStream`、`TryAsyncStream`），不在 prelude 中：請透過其模組（`future::AsyncFuture<T>`）或 `use` 指稱它們。`Try*` 變體在下一個推進點擲回錯誤。例如 `TryGenIter<T, E>` 的 `next` 是 `next(ref self) throws (E) -> T | none`，而 `TryAsyncFuture` 在 `try await` 處擲回錯誤。這些變體不實作一般的 `Iterator` / `Future` / `Stream` trait（[4.14.10](414-throws.md#41410-throws-對和型別簽章的影響)）；`TryGenIter` 實作 `TryIterator`，`TryAsyncStream` 實作 `TryStream`（[stdlib 2.7.13](../../refs-standard-libraries/200-core/207-iter.md#2713-tryiterator可能失敗的迭代)、[2.8.11](../../refs-standard-libraries/200-core/208-stream.md#2811-trystream可能失敗的串流)）。
 

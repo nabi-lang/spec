@@ -38,7 +38,7 @@ pub fn raw_mode() throws (IoError) -> RawMode;
 ## 3.14.3. 平台可用性
 
 | 函数       | linux/macos/windows | wasm32-wasip2 | wasm32-wasip1-threads | wasm32（浏览器） |
-|------------|---------------------|---------------|-----------------------|------------------|
+| ---------- | ------------------- | ------------- | --------------------- | ---------------- |
 | `size`     | ✓                   | `none`        | `none`                | `none`           |
 | `raw_mode` | ✓                   | `Unsupported` | `Unsupported`         | `Unsupported`    |
 

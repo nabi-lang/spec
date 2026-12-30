@@ -155,10 +155,10 @@ let c = self;                     // a local copy on purpose: change `c`, then r
 
 Sharing goes through reference handles: collections (`List`, `Dict`, `Set`, `StrBuf`, `Deque`, ..., [stdlib 2.9](../../refs-standard-libraries/200-core/209-collections.md#reference-handles)), `Mutex`, `RwLock`, atomics, channels, and `[ref x]` capture cells. Copying a handle shares the object.
 
-|                         | Value type (`struct`, `enum`, tuple, primitive) | Reference handle (`List`, `Dict`, `Mutex`, ...) |
-|-------------------------|-------------------------------------------------|-----------------------------------------------|
-| `let b = a;`            | independent copy                                | same object                                   |
-| field / element write   | local to the copy                               | seen through every handle                     |
-| independent copy        | the assignment itself                           | `.clone()`                                    |
+|                       | Value type (`struct`, `enum`, tuple, primitive) | Reference handle (`List`, `Dict`, `Mutex`, ...) |
+| --------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| `let b = a;`          | independent copy                                | same object                                     |
+| field / element write | local to the copy                               | seen through every handle                       |
+| independent copy      | the assignment itself                           | `.clone()`                                      |
 
 A struct field holding a handle copies the handle: copying the struct shares that object.

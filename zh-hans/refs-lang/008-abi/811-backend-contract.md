@@ -6,16 +6,16 @@
 
 代码生成器把一个代码生成单元（[9.2.16](../009-tools/902-aot-pipeline.md#代码生成单元)）的函数转换为一个可重定位目标文件。凡是多个目标文件必须达成一致的事项，都由 `nabic` 在任何代码生成器运行之前决定，并把结果连同该单元的 nabi-mir 一起交出：
 
-| `nabic` 决定 | 代码生成器决定 |
-|-----------------|----------------------------|
-| nabi-mir 的优化（内联，[8.7.3](807-code-generation.md#873-优化级别)）；协程状态机（[8.10](810-lowering-coroutine-generic.md)） | 单个函数内的指令选择、寄存器分配、调度和帧布局 |
-| 各单元，以及每个单元定义哪些函数 | 在 8.11.6 和 8.11.7 的规则范围内的自身优化 |
-| 每个函数和静态变量的符号、链接属性与可见性（8.11.3） | 它自己的局部符号（8.11.3） |
-| 每个类型的布局（8.11.5） | |
-| GC 类型 id 及其 ScanTable（[8.2](802-scan-table.md)） | |
-| 哪些函数从不到达安全点、哪些在入口处轮询、哪些回边轮询（8.11.7） | 轮询在被轮询的边上所处的位置 |
-| 共享单元：C `main`、静态变量、`nabi.register_types`、惰性静态变量的初始化器（[9.2.16](../009-tools/902-aot-pipeline.md#代码生成单元)） | |
-| 链接（[9.2.14](../009-tools/902-aot-pipeline.md#9214-链接可执行文件)） | |
+| `nabic` 决定                                                                                                                           | 代码生成器决定                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| nabi-mir 的优化（内联，[8.7.3](807-code-generation.md#873-优化级别)）；协程状态机（[8.10](810-lowering-coroutine-generic.md)）         | 单个函数内的指令选择、寄存器分配、调度和帧布局 |
+| 各单元，以及每个单元定义哪些函数                                                                                                       | 在 8.11.6 和 8.11.7 的规则范围内的自身优化     |
+| 每个函数和静态变量的符号、链接属性与可见性（8.11.3）                                                                                   | 它自己的局部符号（8.11.3）                     |
+| 每个类型的布局（8.11.5）                                                                                                               |                                                |
+| GC 类型 id 及其 ScanTable（[8.2](802-scan-table.md)）                                                                                  |                                                |
+| 哪些函数从不到达安全点、哪些在入口处轮询、哪些回边轮询（8.11.7）                                                                       | 轮询在被轮询的边上所处的位置                   |
+| 共享单元：C `main`、静态变量、`nabi.register_types`、惰性静态变量的初始化器（[9.2.16](../009-tools/902-aot-pipeline.md#代码生成单元)） |                                                |
+| 链接（[9.2.14](../009-tools/902-aot-pipeline.md#9214-链接可执行文件)）                                                                 |                                                |
 
 共享单元总是由 `nabic` 自带的代码生成器编译。同一程序中由不同代码生成器生成的目标文件，以及由另一个代码生成器重新编译的同一单元的目标文件，都必须能够链接，且行为相同。
 
@@ -31,18 +31,18 @@
 
 `nabic` 及其代码生成器还使用以下派生符号：
 
-| 符号 | 定义者 | 含义 |
-|--------|-----------|------------|
-| Nabi 函数的 `<symbol>` | 定义该函数的单元 | 函数主体，采用带隐藏 `nabi_tls` 参数的 Nabi 调用约定（[8.6.6](806-calling-convention.md#866-nabi-到-nabi-的调用约定)） |
-| `<symbol>.c` | 定义不带 `#[export_name]` 的 `extern "C"` 函数的单元（若带有，则为导出名） | 其 C 入口（8.11.8） |
-| `<symbol>.v` | 取该函数地址的每个目标文件，作为局部符号 | 函数值调用的 thunk：没有 `nabi_tls` 参数；它读取该块的地址并调用 `<symbol>`（[8.6.11](806-calling-convention.md#8611-函数指针-abi)） |
-| `<static>.state`、`<static>.init` | 共享单元 | 惰性静态变量的状态字节和初始化器（8.11.10） |
-| `_Y<pkg>_gctype.<hash>` | 共享单元，在单元构建中 | 存放 GC 类型 id 的 `u32`（8.11.6） |
-| `nabi.scan.<hash>` | 共享单元，弱且隐藏 | ScanTable 的字节，以其内容命名（[8.2.13](802-scan-table.md#8213-注册时机)） |
-| `nabi.register_types`、`nabi.register_types.<lib>` | 共享单元 | GC 类型和静态根的注册（[8.2.13](802-scan-table.md#8213-注册时机)） |
-| `nabi.any.<hash>` | `any` 分派器所在的单元；在库中为弱符号 | `any` 方法分派器（[9.4.8](../009-tools/904-nabihir-bytecode.md#948-分离编译的规则)） |
-| `nabi.str.<hash>` | 任何目标文件，作为局部符号 | 字符串字面量的字节，后接一个 NUL 字节 |
-| `nabi_tls` | 运行时 | 线程局部块（[8.3](803-tls-slots.md)） |
+| 符号                                               | 定义者                                                                     | 含义                                                                                                                                 |
+| -------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Nabi 函数的 `<symbol>`                             | 定义该函数的单元                                                           | 函数主体，采用带隐藏 `nabi_tls` 参数的 Nabi 调用约定（[8.6.6](806-calling-convention.md#866-nabi-到-nabi-的调用约定)）               |
+| `<symbol>.c`                                       | 定义不带 `#[export_name]` 的 `extern "C"` 函数的单元（若带有，则为导出名） | 其 C 入口（8.11.8）                                                                                                                  |
+| `<symbol>.v`                                       | 取该函数地址的每个目标文件，作为局部符号                                   | 函数值调用的 thunk：没有 `nabi_tls` 参数；它读取该块的地址并调用 `<symbol>`（[8.6.11](806-calling-convention.md#8611-函数指针-abi)） |
+| `<static>.state`、`<static>.init`                  | 共享单元                                                                   | 惰性静态变量的状态字节和初始化器（8.11.10）                                                                                          |
+| `_Y<pkg>_gctype.<hash>`                            | 共享单元，在单元构建中                                                     | 存放 GC 类型 id 的 `u32`（8.11.6）                                                                                                   |
+| `nabi.scan.<hash>`                                 | 共享单元，弱且隐藏                                                         | ScanTable 的字节，以其内容命名（[8.2.13](802-scan-table.md#8213-注册时机)）                                                          |
+| `nabi.register_types`、`nabi.register_types.<lib>` | 共享单元                                                                   | GC 类型和静态根的注册（[8.2.13](802-scan-table.md#8213-注册时机)）                                                                   |
+| `nabi.any.<hash>`                                  | `any` 分派器所在的单元；在库中为弱符号                                     | `any` 方法分派器（[9.4.8](../009-tools/904-nabihir-bytecode.md#948-分离编译的规则)）                                                 |
+| `nabi.str.<hash>`                                  | 任何目标文件，作为局部符号                                                 | 字符串字面量的字节，后接一个 NUL 字节                                                                                                |
+| `nabi_tls`                                         | 运行时                                                                     | 线程局部块（[8.3](803-tls-slots.md)）                                                                                                |
 
 代码生成器自己创建的其他任何符号都是其目标文件的局部符号。`nabic` 自己使用以 `nabi.` 开头的名字（`nabi.i386.udivmod64`，..）。
 
@@ -64,21 +64,21 @@
 
 每个 nabi-mir 类型的布局由目标确定，输入给出每个类型的大小、对齐和字段偏移（[9.11.6](../009-tools/911-mir-format.md#9116-类型)）。代码生成器按原样使用它们：
 
-| nabi-mir 类型 | 布局 |
-|---------------|--------|
-| `()` | 大小 0，对齐 1 |
-| `i8` `u8` `bool` `c_char` | 1 字节；`bool` 为 0 或 1 |
-| `i16` `u16` | 2 字节 |
-| `i32` `u32` `f32` `char` | 4 字节；`char` 是 Unicode 标量值 |
-| `i64` `u64` `f64` | 8 字节，按目标的 `wide_align` 对齐（i686 Linux 上为 4，其他为 8） |
-| `isize` `usize`、GC 引用、函数指针、未解析的字 | 一个指针宽度的字 |
-| `str` | 两个字 `(ptr, len)`；`ptr` 可以指向 GC 对象内部 |
-| 元组、结构体 | 按字段顺序的 C 布局；`#[repr(packed)]`：无填充，对齐 1；`#[repr(align(N))]`：至少为 `N` |
-| `[T; N]` | `N` 个大小为 `T` 的元素 |
-| `n` 个字的联合体 | `n` 个字，按其对齐要求最高的变体对齐，且至少按字对齐 |
-| 和类型、枚举 | `(i32 tag, payload)` 或 niche 布局（[8.8.6](808-lowering-types.md#886-enum-的表示)、[8.8.8](808-lowering-types.md#888-和类型a--b的表示)） |
-| `any Tr` | `(u32 tag, payload word)`（[8.8.9](808-lowering-types.md#889-any-槽的表示)） |
-| 函数值 | `(code, env)` |
+| nabi-mir 类型                                  | 布局                                                                                                                                      |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `()`                                           | 大小 0，对齐 1                                                                                                                            |
+| `i8` `u8` `bool` `c_char`                      | 1 字节；`bool` 为 0 或 1                                                                                                                  |
+| `i16` `u16`                                    | 2 字节                                                                                                                                    |
+| `i32` `u32` `f32` `char`                       | 4 字节；`char` 是 Unicode 标量值                                                                                                          |
+| `i64` `u64` `f64`                              | 8 字节，按目标的 `wide_align` 对齐（i686 Linux 上为 4，其他为 8）                                                                         |
+| `isize` `usize`、GC 引用、函数指针、未解析的字 | 一个指针宽度的字                                                                                                                          |
+| `str`                                          | 两个字 `(ptr, len)`；`ptr` 可以指向 GC 对象内部                                                                                           |
+| 元组、结构体                                   | 按字段顺序的 C 布局；`#[repr(packed)]`：无填充，对齐 1；`#[repr(align(N))]`：至少为 `N`                                                   |
+| `[T; N]`                                       | `N` 个大小为 `T` 的元素                                                                                                                   |
+| `n` 个字的联合体                               | `n` 个字，按其对齐要求最高的变体对齐，且至少按字对齐                                                                                      |
+| 和类型、枚举                                   | `(i32 tag, payload)` 或 niche 布局（[8.8.6](808-lowering-types.md#886-enum-的表示)、[8.8.8](808-lowering-types.md#888-和类型a--b的表示)） |
+| `any Tr`                                       | `(u32 tag, payload word)`（[8.8.9](808-lowering-types.md#889-any-槽的表示)）                                                              |
+| 函数值                                         | `(code, env)`                                                                                                                             |
 
 除 `s390x` 外，所有目标都是小端。GC 对象是一个 16 字节的头（[8.1](801-object-header-abi.md)）后接其载荷；其大小按 [8.1.7](801-object-header-abi.md#817-对象头--载荷的总大小) 计算。
 
@@ -125,14 +125,14 @@
 
 Nabi 函数从它作为最后一个参数收到的地址出发，按偏移（[8.3.1](803-tls-slots.md#831-tls-槽结构)）读取 `nabi_tls` 槽。从 Nabi 外部进入的代码（C 入口、函数值 thunk、被导出的 Nabi 函数、`any` 分派器）只计算一次该地址（[8.7.7](807-code-generation.md#877-tls-访问)）。访问序列以及相应的重定位取决于目标文件格式：
 
-| 目标 | 模型 | `nabic` 使用的重定位 |
-|--------|-------|--------------------------|
-| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec，线程指针加上 GOT 槽中的偏移 | `R_X86_64_GOTTPOFF`、`R_AARCH64_TLSIE_*`、`R_386_TLS_GOTIE`、`R_ARM_TLS_IE32`、`R_RISCV_TLS_GOT_HI20`、`R_PPC64_GOT_TPREL16_*`、`R_390_TLS_IEENT` |
-| ELF riscv32（无操作系统） | local exec | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I` |
-| Mach-O arm64 | 线程局部变量描述符，通过其 getter 调用 | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12` |
-| COFF | 位于 `_tls_index` 的 TEB TLS 数组，加上相对于节的偏移 | `SECREL`（arm64：`SECREL_HIGH12A` / `_LOW12A`） |
-| 带线程的 wasm32 | `__tls_base` 加上偏移 | `R_WASM_MEMORY_ADDR_TLS_SLEB` |
-| 不带线程的 wasm32 | 普通全局变量 | 内存地址 |
+| 目标                                                                | 模型                                                  | `nabic` 使用的重定位                                                                                                                              |
+| ------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec，线程指针加上 GOT 槽中的偏移             | `R_X86_64_GOTTPOFF`、`R_AARCH64_TLSIE_*`、`R_386_TLS_GOTIE`、`R_ARM_TLS_IE32`、`R_RISCV_TLS_GOT_HI20`、`R_PPC64_GOT_TPREL16_*`、`R_390_TLS_IEENT` |
+| ELF riscv32（无操作系统）                                           | local exec                                            | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I`                                                                                                         |
+| Mach-O arm64                                                        | 线程局部变量描述符，通过其 getter 调用                | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12`                                                                                                     |
+| COFF                                                                | 位于 `_tls_index` 的 TEB TLS 数组，加上相对于节的偏移 | `SECREL`（arm64：`SECREL_HIGH12A` / `_LOW12A`）                                                                                                   |
+| 带线程的 wasm32                                                     | `__tls_base` 加上偏移                                 | `R_WASM_MEMORY_ADDR_TLS_SLEB`                                                                                                                     |
+| 不带线程的 wasm32                                                   | 普通全局变量                                          | 内存地址                                                                                                                                          |
 
 运行时总是静态链接，因此这些模型就足够了；在链接器能够解析的情况下，代码生成器可以改用 general dynamic。
 
@@ -150,13 +150,13 @@ Nabi 程序中没有任何东西会展开机器栈。
 - `throw` 通过调用 `nabi_throw_site(at: str)` 记录其位置；`nabic` 的代码生成器则改为把该字面量的地址存入运行时读取的由实现定义的槽（[8.3.1](803-tls-slots.md#831-tls-槽结构)），代码生成器只有在与其随附的运行时一起使用时才可以这样做。
 - panic 是对一个不返回的函数（`nabi_panic_at`，..）的调用；它结束进程，不运行任何 `finally`。代码生成器自己生成的检查通过 `nabi_panic_at(msg, at)` 触发 panic，其中 `at` 是正在执行的语句的位置（`path:line:col`），在 `#[track_caller]` 函数中则是其最后一个参数；运行时按 [4.14.13](../004-functions/414-throws.md#41413-panic-与致命错误) 所示的形式打印它。各检查及其消息如下：
 
-| 检查 | 条件 | 消息 |
-|-------|------|---------|
-| 整数 `+` `-` `*` 溢出 | 开启溢出检查，不是 `wrapping_*`，操作数不能保证常量安全 | `attempt to add with overflow`、`attempt to subtract with overflow`、`attempt to multiply with overflow` |
-| 对最小值取负 | 开启溢出检查 | `attempt to negate with overflow` |
-| 除法和取余 | 总是 | `attempt to divide by zero`、`attempt to divide with overflow`、`attempt to calculate the remainder with a divisor of zero`、`attempt to calculate the remainder with overflow` |
-| 移位量达到或超过位宽 | 总是 | `attempt to shift left with overflow`、`attempt to shift right with overflow` |
-| 数组索引（`ArrayIndex`、`ArrayWrite`） | 总是，除非索引是范围内的常量 | `index out of bounds` |
+| 检查                                   | 条件                                                    | 消息                                                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 整数 `+` `-` `*` 溢出                  | 开启溢出检查，不是 `wrapping_*`，操作数不能保证常量安全 | `attempt to add with overflow`、`attempt to subtract with overflow`、`attempt to multiply with overflow`                                                                        |
+| 对最小值取负                           | 开启溢出检查                                            | `attempt to negate with overflow`                                                                                                                                               |
+| 除法和取余                             | 总是                                                    | `attempt to divide by zero`、`attempt to divide with overflow`、`attempt to calculate the remainder with a divisor of zero`、`attempt to calculate the remainder with overflow` |
+| 移位量达到或超过位宽                   | 总是                                                    | `attempt to shift left with overflow`、`attempt to shift right with overflow`                                                                                                   |
+| 数组索引（`ArrayIndex`、`ArrayWrite`） | 总是，除非索引是范围内的常量                            | `index out of bounds`                                                                                                                                                           |
 
 其他检查（切片、`List`、`unwrap`）在 nabi-mir 中已经是调用。
 
@@ -166,12 +166,12 @@ Nabi 程序中没有任何东西会展开机器栈。
 
 代码生成器以目标的格式写出一个可重定位目标文件，供 `nabic` 的链接器读取（[9.2.14](../009-tools/902-aot-pipeline.md#9214-链接可执行文件)）：
 
-| 格式 | 要求 |
-|--------|--------------|
-| ELF | `ET_REL`，采用目标 ABI 的机器类型和标志（powerpc64le：ELFv2，`e_flags` 2；armv7：EABI5 硬浮点；riscv：RVC，在 riscv64 上还采用双精度浮点 ABI）。64 位目标：只用 RELA 重定位；32 位：REL 或 RELA。不得有压缩的可分配节（`SHF_COMPRESSED` 调试节会被丢弃）。一个不带 `SHF_EXECINSTR` 的 `.note.GNU-stack` 节 |
-| Mach-O | `MH_OBJECT`，仅 arm64，`MH_SUBSECTIONS_VIA_SYMBOLS` |
-| COFF | 目标的机器类型；i686 的 C 名字带 `_` 前缀；超过 65279 个节时使用 `/bigobj` 格式 |
-| wasm | 遵循 WebAssembly 工具约定的可重定位模块（`linking` 节版本 2、`reloc.CODE` / `reloc.DATA`），从 `env` 导入 `__linear_memory`、`__stack_pointer`、`__indirect_function_table`，带线程时还导入 `__tls_base`；每个函数的类型由其调用约定给出，`nabi_tls` 地址是最后一个 `i32` 参数 |
+| 格式   | 要求                                                                                                                                                                                                                                                                                                       |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF    | `ET_REL`，采用目标 ABI 的机器类型和标志（powerpc64le：ELFv2，`e_flags` 2；armv7：EABI5 硬浮点；riscv：RVC，在 riscv64 上还采用双精度浮点 ABI）。64 位目标：只用 RELA 重定位；32 位：REL 或 RELA。不得有压缩的可分配节（`SHF_COMPRESSED` 调试节会被丢弃）。一个不带 `SHF_EXECINSTR` 的 `.note.GNU-stack` 节 |
+| Mach-O | `MH_OBJECT`，仅 arm64，`MH_SUBSECTIONS_VIA_SYMBOLS`                                                                                                                                                                                                                                                        |
+| COFF   | 目标的机器类型；i686 的 C 名字带 `_` 前缀；超过 65279 个节时使用 `/bigobj` 格式                                                                                                                                                                                                                            |
+| wasm   | 遵循 WebAssembly 工具约定的可重定位模块（`linking` 节版本 2、`reloc.CODE` / `reloc.DATA`），从 `env` 导入 `__linear_memory`、`__stack_pointer`、`__indirect_function_table`，带线程时还导入 `__tls_base`；每个函数的类型由其调用约定给出，`nabi_tls` 地址是最后一个 `i32` 参数                             |
 
 - 每个函数和每个数据对象都应当位于自己的节（ELF）、COMDAT（COFF）、子节（Mach-O）或自己的段（wasm）中：链接器丢弃未被引用的部分，并在 `release` 构建中合并相同的函数（[9.2.15](../009-tools/902-aot-pipeline.md#9215-输出)）。共享同一个节的内容会被一起保留或一起丢弃，且从不被合并。
 - 只可以出现链接器能解析的重定位种类：`nabic` 的代码生成器写出的种类，以及运行时库和工具链随附的 C 库中的种类。其他任何种类都是链接错误，错误会指出它（`unsupported relocation ..`）。
@@ -208,12 +208,12 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 **退出状态**。
 
-| 状态 | 含义 |
-|--------|---------|
-| `0` | 已写出目标文件 |
-| `1` | 已在标准输出上报告错误 |
-| `2` | 用法错误，或组件不能读取的输入格式版本（它会指出两个版本） |
-| `70` | 组件的内部错误 |
+| 状态 | 含义                                                       |
+| ---- | ---------------------------------------------------------- |
+| `0`  | 已写出目标文件                                             |
+| `1`  | 已在标准输出上报告错误                                     |
+| `2`  | 用法错误，或组件不能读取的输入格式版本（它会指出两个版本） |
+| `70` | 组件的内部错误                                             |
 
 除 `0` 和 `1` 以外的任何状态，以及未打印错误的状态 `1`，`nabic` 都报告为 `E0127`，并指出组件、单元及其输入文件。
 

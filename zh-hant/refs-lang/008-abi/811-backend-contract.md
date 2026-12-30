@@ -6,16 +6,16 @@
 
 程式碼產生器把一個 codegen 單元（[9.2.16](../009-tools/902-aot-pipeline.md#codegen-單元)）的函式轉成一個可重定位的目的檔。在任何程式碼產生器執行之前，`nabic` 決定一切需要多個目的檔一致同意的事，並把結果連同該單元的 nabi-mir 交出：
 
-| `nabic` 決定 | 程式碼產生器決定 |
-|-----------------|----------------------------|
-| nabi-mir 的最佳化（內嵌，[8.7.3](807-code-generation.md#873-最佳化等級)）；協程狀態機（[8.10](810-lowering-coroutine-generic.md)） | 指令選擇、暫存器配置、排程、單一函式內的框架配置 |
-| 各單元，以及每個單元定義哪些函式 | 在 8.11.6 與 8.11.7 的規則之內它自己的最佳化 |
-| 每個函式與 static 的符號、其連結性與可見性（8.11.3） | 它自己的區域符號（8.11.3） |
-| 每個型別的配置（8.11.5） | |
-| GC 型別 id 及其 ScanTable（[8.2](802-scan-table.md)） | |
-| 哪些函式永不到達安全點、哪些在進入處輪詢、哪些回邊輪詢（8.11.7） | 輪詢在被輪詢之邊上的位置 |
-| 共用單元：C 的 `main`、static、`nabi.register_types`、lazy static 的初始化器（[9.2.16](../009-tools/902-aot-pipeline.md#codegen-單元)） | |
-| 連結（[9.2.14](../009-tools/902-aot-pipeline.md#9214-連結執行檔)） | |
+| `nabic` 決定                                                                                                                            | 程式碼產生器決定                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| nabi-mir 的最佳化（內嵌，[8.7.3](807-code-generation.md#873-最佳化等級)）；協程狀態機（[8.10](810-lowering-coroutine-generic.md)）      | 指令選擇、暫存器配置、排程、單一函式內的框架配置 |
+| 各單元，以及每個單元定義哪些函式                                                                                                        | 在 8.11.6 與 8.11.7 的規則之內它自己的最佳化     |
+| 每個函式與 static 的符號、其連結性與可見性（8.11.3）                                                                                    | 它自己的區域符號（8.11.3）                       |
+| 每個型別的配置（8.11.5）                                                                                                                |                                                  |
+| GC 型別 id 及其 ScanTable（[8.2](802-scan-table.md)）                                                                                   |                                                  |
+| 哪些函式永不到達安全點、哪些在進入處輪詢、哪些回邊輪詢（8.11.7）                                                                        | 輪詢在被輪詢之邊上的位置                         |
+| 共用單元：C 的 `main`、static、`nabi.register_types`、lazy static 的初始化器（[9.2.16](../009-tools/902-aot-pipeline.md#codegen-單元)） |                                                  |
+| 連結（[9.2.14](../009-tools/902-aot-pipeline.md#9214-連結執行檔)）                                                                      |                                                  |
 
 共用單元一律由 `nabic` 自己的程式碼產生器編譯。同一個程式中不同程式碼產生器的目的檔，以及由另一個程式碼產生器重新編譯之同一單元的目的檔，都必須能夠連結，而且行為相同。
 
@@ -31,18 +31,18 @@
 
 `nabic` 與其程式碼產生器也使用下列衍生符號：
 
-| 符號 | 定義者 | 它是什麼 |
-|--------|-----------|------------|
-| Nabi 函式的 `<symbol>` | 定義該函式的單元 | 主體，採用帶有隱藏 `nabi_tls` 引數的 Nabi 慣例（[8.6.6](806-calling-convention.md#866-nabi-對-nabi-的呼叫慣例)） |
-| `<symbol>.c` | 定義沒有 `#[export_name]` 之 `extern "C"` 函式的單元（有的話則為匯出名稱） | 其 C 進入點（8.11.8） |
-| `<symbol>.v` | 每個取得該函式位址的目的檔，作為區域符號 | 函式值所呼叫的 thunk：沒有 `nabi_tls` 引數；它讀取區塊的位址並呼叫 `<symbol>`（[8.6.11](806-calling-convention.md#8611-函式指標的-abi)） |
-| `<static>.state`、`<static>.init` | 共用單元 | lazy static 的狀態位元組與初始化器（8.11.10） |
-| `_Y<pkg>_gctype.<hash>` | 單元建置中的共用單元 | 容納 GC 型別 id 的 `u32`（8.11.6） |
-| `nabi.scan.<hash>` | 共用單元，weak 且 hidden | ScanTable 的位元組，以其內容命名（[8.2.13](802-scan-table.md#8213-註冊時機)） |
-| `nabi.register_types`、`nabi.register_types.<lib>` | 共用單元 | GC 型別與 static 根的註冊（[8.2.13](802-scan-table.md#8213-註冊時機)） |
-| `nabi.any.<hash>` | `any` 分派器的單元；在函式庫中為 weak | `any` 方法分派器（[9.4.8](../009-tools/904-nabihir-bytecode.md#948-分開編譯的規則)） |
-| `nabi.str.<hash>` | 任何目的檔，作為區域符號 | 字串字面值的位元組，其後接一個 NUL 位元組 |
-| `nabi_tls` | 執行環境 | 執行緒區域區塊（[8.3](803-tls-slots.md)） |
+| 符號                                               | 定義者                                                                     | 它是什麼                                                                                                                                 |
+| -------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Nabi 函式的 `<symbol>`                             | 定義該函式的單元                                                           | 主體，採用帶有隱藏 `nabi_tls` 引數的 Nabi 慣例（[8.6.6](806-calling-convention.md#866-nabi-對-nabi-的呼叫慣例)）                         |
+| `<symbol>.c`                                       | 定義沒有 `#[export_name]` 之 `extern "C"` 函式的單元（有的話則為匯出名稱） | 其 C 進入點（8.11.8）                                                                                                                    |
+| `<symbol>.v`                                       | 每個取得該函式位址的目的檔，作為區域符號                                   | 函式值所呼叫的 thunk：沒有 `nabi_tls` 引數；它讀取區塊的位址並呼叫 `<symbol>`（[8.6.11](806-calling-convention.md#8611-函式指標的-abi)） |
+| `<static>.state`、`<static>.init`                  | 共用單元                                                                   | lazy static 的狀態位元組與初始化器（8.11.10）                                                                                            |
+| `_Y<pkg>_gctype.<hash>`                            | 單元建置中的共用單元                                                       | 容納 GC 型別 id 的 `u32`（8.11.6）                                                                                                       |
+| `nabi.scan.<hash>`                                 | 共用單元，weak 且 hidden                                                   | ScanTable 的位元組，以其內容命名（[8.2.13](802-scan-table.md#8213-註冊時機)）                                                            |
+| `nabi.register_types`、`nabi.register_types.<lib>` | 共用單元                                                                   | GC 型別與 static 根的註冊（[8.2.13](802-scan-table.md#8213-註冊時機)）                                                                   |
+| `nabi.any.<hash>`                                  | `any` 分派器的單元；在函式庫中為 weak                                      | `any` 方法分派器（[9.4.8](../009-tools/904-nabihir-bytecode.md#948-分開編譯的規則)）                                                     |
+| `nabi.str.<hash>`                                  | 任何目的檔，作為區域符號                                                   | 字串字面值的位元組，其後接一個 NUL 位元組                                                                                                |
+| `nabi_tls`                                         | 執行環境                                                                   | 執行緒區域區塊（[8.3](803-tls-slots.md)）                                                                                                |
 
 程式碼產生器自己產生的其他任何符號都是其目的檔的區域符號。`nabic` 自己的這類符號名稱以 `nabi.` 開頭（`nabi.i386.udivmod64`……）。
 
@@ -64,21 +64,21 @@
 
 每個 nabi-mir 型別的配置由目標固定，而輸入會給出每個型別的大小、對齊與欄位偏移（[9.11.6](../009-tools/911-mir-format.md#9116-型別)）。程式碼產生器原樣使用它們：
 
-| nabi-mir 型別 | 配置 |
-|---------------|--------|
-| `()` | 大小 0，對齊 1 |
-| `i8` `u8` `bool` `c_char` | 1 位元組；`bool` 是 0 或 1 |
-| `i16` `u16` | 2 位元組 |
-| `i32` `u32` `f32` `char` | 4 位元組；`char` 是 Unicode 純量值 |
-| `i64` `u64` `f64` | 8 位元組，對齊到目標的 `wide_align`（i686 Linux 上為 4，其他為 8） |
-| `isize` `usize`、GC 參照、函式指標、未解析的字組 | 一個指標寬度的字組 |
-| `str` | 兩個字組 `(ptr, len)`；`ptr` 可以指向 GC 物件內部 |
-| 元組、結構 | 依序排列各欄位的 C 配置；`#[repr(packed)]`：沒有填充，對齊 1；`#[repr(align(N))]`：至少 `N` |
-| `[T; N]` | `N` 個 `T` 大小的元素 |
-| `n` 個字組的 union | `n` 個字組，對齊到其對齊最大的變體，且至少對齊到一個字組 |
-| 和型別、列舉 | `(i32 tag, payload)` 或 niche 配置（[8.8.6](808-lowering-types.md#886-enum-的表示方式)、[8.8.8](808-lowering-types.md#888-和型別a--b的表示方式)） |
-| `any Tr` | `(u32 tag, payload word)`（[8.8.9](808-lowering-types.md#889-any-槽位的表示方式)） |
-| 函式值 | `(code, env)` |
+| nabi-mir 型別                                    | 配置                                                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `()`                                             | 大小 0，對齊 1                                                                                                                                    |
+| `i8` `u8` `bool` `c_char`                        | 1 位元組；`bool` 是 0 或 1                                                                                                                        |
+| `i16` `u16`                                      | 2 位元組                                                                                                                                          |
+| `i32` `u32` `f32` `char`                         | 4 位元組；`char` 是 Unicode 純量值                                                                                                                |
+| `i64` `u64` `f64`                                | 8 位元組，對齊到目標的 `wide_align`（i686 Linux 上為 4，其他為 8）                                                                                |
+| `isize` `usize`、GC 參照、函式指標、未解析的字組 | 一個指標寬度的字組                                                                                                                                |
+| `str`                                            | 兩個字組 `(ptr, len)`；`ptr` 可以指向 GC 物件內部                                                                                                 |
+| 元組、結構                                       | 依序排列各欄位的 C 配置；`#[repr(packed)]`：沒有填充，對齊 1；`#[repr(align(N))]`：至少 `N`                                                       |
+| `[T; N]`                                         | `N` 個 `T` 大小的元素                                                                                                                             |
+| `n` 個字組的 union                               | `n` 個字組，對齊到其對齊最大的變體，且至少對齊到一個字組                                                                                          |
+| 和型別、列舉                                     | `(i32 tag, payload)` 或 niche 配置（[8.8.6](808-lowering-types.md#886-enum-的表示方式)、[8.8.8](808-lowering-types.md#888-和型別a--b的表示方式)） |
+| `any Tr`                                         | `(u32 tag, payload word)`（[8.8.9](808-lowering-types.md#889-any-槽位的表示方式)）                                                                |
+| 函式值                                           | `(code, env)`                                                                                                                                     |
 
 除了 `s390x` 以外，所有目標都是小端序。GC 物件是 16 位元組的標頭（[8.1](801-object-header-abi.md)）後接其酬載；其大小如 [8.1.7](801-object-header-abi.md#817-標頭--酬載的總大小) 所述。
 
@@ -125,14 +125,14 @@
 
 Nabi 函式從它作為最後一個引數收到的位址，在其偏移上讀取 `nabi_tls` 槽位（[8.3.1](803-tls-slots.md#831-tls-槽位結構)）。從 Nabi 之外進入的程式碼（C 進入點、函式值 thunk、匯出的 Nabi 函式、`any` 分派器）計算該位址一次（[8.7.7](807-code-generation.md#877-tls-存取)）。存取序列，因而包括重定位，取決於目的檔格式：
 
-| 目標 | 模型 | `nabic` 使用的重定位 |
-|--------|-------|--------------------------|
-| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec，執行緒指標加上來自 GOT 槽位的偏移 | `R_X86_64_GOTTPOFF`、`R_AARCH64_TLSIE_*`、`R_386_TLS_GOTIE`、`R_ARM_TLS_IE32`、`R_RISCV_TLS_GOT_HI20`、`R_PPC64_GOT_TPREL16_*`、`R_390_TLS_IEENT` |
-| ELF riscv32（沒有作業系統） | local exec | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I` |
-| Mach-O arm64 | 執行緒區域變數描述子，經由其 getter 呼叫 | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12` |
-| COFF | 位於 `_tls_index` 的 TEB TLS 陣列，加上相對於區段的偏移 | `SECREL`（arm64：`SECREL_HIGH12A` / `_LOW12A`） |
-| 有執行緒的 wasm32 | `__tls_base` 加上偏移 | `R_WASM_MEMORY_ADDR_TLS_SLEB` |
-| 沒有執行緒的 wasm32 | 一般的 global | 記憶體位址 |
+| 目標                                                                | 模型                                                    | `nabic` 使用的重定位                                                                                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec，執行緒指標加上來自 GOT 槽位的偏移         | `R_X86_64_GOTTPOFF`、`R_AARCH64_TLSIE_*`、`R_386_TLS_GOTIE`、`R_ARM_TLS_IE32`、`R_RISCV_TLS_GOT_HI20`、`R_PPC64_GOT_TPREL16_*`、`R_390_TLS_IEENT` |
+| ELF riscv32（沒有作業系統）                                         | local exec                                              | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I`                                                                                                         |
+| Mach-O arm64                                                        | 執行緒區域變數描述子，經由其 getter 呼叫                | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12`                                                                                                     |
+| COFF                                                                | 位於 `_tls_index` 的 TEB TLS 陣列，加上相對於區段的偏移 | `SECREL`（arm64：`SECREL_HIGH12A` / `_LOW12A`）                                                                                                   |
+| 有執行緒的 wasm32                                                   | `__tls_base` 加上偏移                                   | `R_WASM_MEMORY_ADDR_TLS_SLEB`                                                                                                                     |
+| 沒有執行緒的 wasm32                                                 | 一般的 global                                           | 記憶體位址                                                                                                                                        |
 
 執行環境一律以靜態方式連結，因此這些模型就足夠了；在連結器能解析之處，程式碼產生器可以改用 general dynamic。
 
@@ -150,13 +150,13 @@ Nabi 程式中沒有任何東西會展開機器堆疊。
 - `throw` 以呼叫 `nabi_throw_site(at: str)` 記錄其位置；`nabic` 的程式碼產生器則改為把字面值的位址存入執行環境所讀取之由實作定義的槽位（[8.3.1](803-tls-slots.md#831-tls-槽位結構)），程式碼產生器只有搭配與它一起發行的執行環境時才可以這樣做。
 - panic 是對不回傳之函式（`nabi_panic_at`……）的呼叫；它結束行程，不執行任何 `finally`。程式碼產生器自己發出的檢查經由 `nabi_panic_at(msg, at)` panic，`at` 是正在執行之陳述式的位置（`path:line:col`），或在 `#[track_caller]` 函式中是其最後一個參數；執行環境依 [4.14.13](../004-functions/414-throws.md#41413-panic-與致命錯誤) 所示的方式印出它。檢查及其訊息：
 
-| 檢查 | 時機 | 訊息 |
-|-------|------|---------|
-| 整數 `+` `-` `*` 溢位 | 開啟溢位檢查、不是 `wrapping_*`、運算元不是常數安全的 | `attempt to add with overflow`、`attempt to subtract with overflow`、`attempt to multiply with overflow` |
-| 對最小值的整數取負 | 開啟溢位檢查 | `attempt to negate with overflow` |
-| 除法與餘數 | 一律 | `attempt to divide by zero`、`attempt to divide with overflow`、`attempt to calculate the remainder with a divisor of zero`、`attempt to calculate the remainder with overflow` |
-| 移位達寬度以上 | 一律 | `attempt to shift left with overflow`、`attempt to shift right with overflow` |
-| 陣列索引（`ArrayIndex`、`ArrayWrite`） | 一律，除非索引是範圍內的常數 | `index out of bounds` |
+| 檢查                                   | 時機                                                  | 訊息                                                                                                                                                                            |
+| -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 整數 `+` `-` `*` 溢位                  | 開啟溢位檢查、不是 `wrapping_*`、運算元不是常數安全的 | `attempt to add with overflow`、`attempt to subtract with overflow`、`attempt to multiply with overflow`                                                                        |
+| 對最小值的整數取負                     | 開啟溢位檢查                                          | `attempt to negate with overflow`                                                                                                                                               |
+| 除法與餘數                             | 一律                                                  | `attempt to divide by zero`、`attempt to divide with overflow`、`attempt to calculate the remainder with a divisor of zero`、`attempt to calculate the remainder with overflow` |
+| 移位達寬度以上                         | 一律                                                  | `attempt to shift left with overflow`、`attempt to shift right with overflow`                                                                                                   |
+| 陣列索引（`ArrayIndex`、`ArrayWrite`） | 一律，除非索引是範圍內的常數                          | `index out of bounds`                                                                                                                                                           |
 
 其他檢查（切片、`List`、`unwrap`）在 nabi-mir 中已經是呼叫。
 
@@ -166,12 +166,12 @@ Nabi 程式中沒有任何東西會展開機器堆疊。
 
 程式碼產生器以目標的格式寫出一個可重定位的目的檔，由 `nabic` 的連結器讀取（[9.2.14](../009-tools/902-aot-pipeline.md#9214-連結執行檔)）：
 
-| 格式 | 要求 |
-|--------|--------------|
-| ELF | `ET_REL`，目標 ABI 的機器與旗標（powerpc64le：ELFv2，`e_flags` 2；armv7：EABI5 硬體浮點；riscv：RVC，在 riscv64 上還有雙精度浮點 ABI）。64 位元目標：只用 RELA 重定位；32 位元：REL 或 RELA。沒有壓縮的已配置區段（`SHF_COMPRESSED` 偵錯區段會被捨棄）。一個不帶 `SHF_EXECINSTR` 的 `.note.GNU-stack` 區段 |
-| Mach-O | `MH_OBJECT`，僅限 arm64，`MH_SUBSECTIONS_VIA_SYMBOLS` |
-| COFF | 目標的機器；i686 的 C 名稱帶有 `_` 前綴；超過 65279 個區段時使用 `/bigobj` 格式 |
-| wasm | 遵循 WebAssembly 工具慣例（`linking` 區段第 2 版、`reloc.CODE` / `reloc.DATA`）的可重定位模組，從 `env` 匯入 `__linear_memory`、`__stack_pointer`、`__indirect_function_table`，以及有執行緒時的 `__tls_base`；每個函式的型別是其慣例所給出的型別，`nabi_tls` 位址是最後一個 `i32` 參數 |
+| 格式   | 要求                                                                                                                                                                                                                                                                                                       |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF    | `ET_REL`，目標 ABI 的機器與旗標（powerpc64le：ELFv2，`e_flags` 2；armv7：EABI5 硬體浮點；riscv：RVC，在 riscv64 上還有雙精度浮點 ABI）。64 位元目標：只用 RELA 重定位；32 位元：REL 或 RELA。沒有壓縮的已配置區段（`SHF_COMPRESSED` 偵錯區段會被捨棄）。一個不帶 `SHF_EXECINSTR` 的 `.note.GNU-stack` 區段 |
+| Mach-O | `MH_OBJECT`，僅限 arm64，`MH_SUBSECTIONS_VIA_SYMBOLS`                                                                                                                                                                                                                                                      |
+| COFF   | 目標的機器；i686 的 C 名稱帶有 `_` 前綴；超過 65279 個區段時使用 `/bigobj` 格式                                                                                                                                                                                                                            |
+| wasm   | 遵循 WebAssembly 工具慣例（`linking` 區段第 2 版、`reloc.CODE` / `reloc.DATA`）的可重定位模組，從 `env` 匯入 `__linear_memory`、`__stack_pointer`、`__indirect_function_table`，以及有執行緒時的 `__tls_base`；每個函式的型別是其慣例所給出的型別，`nabi_tls` 位址是最後一個 `i32` 參數                    |
 
 - 每個函式與每個資料物件都應當位於自己的區段（ELF）、COMDAT（COFF）、子區段（Mach-O）或自己的區段（wasm 的 segment）中：連結器會捨棄未被參照的部分，並在 `release` 建置中合併相同的函式（[9.2.15](../009-tools/902-aot-pipeline.md#9215-輸出)）。共用一個區段的東西會一起保留或捨棄，且絕不被合併。
 - 只能出現連結器能解析的重定位種類：`nabic` 的程式碼產生器所寫出的，以及工具鏈所附之執行環境函式庫與 C 函式庫中的。其他任何種類都是指出其名稱的連結錯誤（`unsupported relocation ..`）。
@@ -208,12 +208,12 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 **結束狀態。**
 
-| 狀態 | 意義 |
-|--------|---------|
-| `0` | 已寫出目的檔 |
-| `1` | 已在標準輸出上回報錯誤 |
-| `2` | 用法錯誤，或元件不讀取的輸入格式版本（它會指出兩個版本） |
-| `70` | 元件的內部錯誤 |
+| 狀態 | 意義                                                     |
+| ---- | -------------------------------------------------------- |
+| `0`  | 已寫出目的檔                                             |
+| `1`  | 已在標準輸出上回報錯誤                                   |
+| `2`  | 用法錯誤，或元件不讀取的輸入格式版本（它會指出兩個版本） |
+| `70` | 元件的內部錯誤                                           |
 
 `nabic` 把 `0` 與 `1` 以外的任何狀態，以及未印出錯誤的狀態 `1`，回報為 `E0127`，並指出元件、單元及其輸入檔。
 

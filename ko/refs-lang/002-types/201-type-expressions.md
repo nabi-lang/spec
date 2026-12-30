@@ -47,22 +47,22 @@ array_type  ::= "[" type_expr ";" const_expr "]"   // const_expr: 5.2
 
 형태별로 정리하면 다음과 같습니다.
 
-| 형태          | 예                                          |
-|---------------|---------------------------------------------|
-| 단순 이름     | `i32`, `bool`, `Point`                      |
-| 경로          | `core::time::Duration`                 |
-| 제네릭 적용   | `List<i32>`, `Dict<str, f64>`, `Pair<A, B>` |
-| 합 타입 (`\|`) | `i32 \| f32`, `T \| none`                     |
-| optional (`?`)  | `i32?`, `(i32 \| str)?`, `List<T>?`           |
-| 함수 타입     | `fn(i32, i32) -> i32`, `fn() -> T + Send`   |
-| 튜플 타입     | `(i32, str)`, `(i32,)`                      |
-| 배열 타입     | `[T; N]` (고정 크기)                        |
-| 동적 슬롯     | `any`, `any Error`, `any (Display + Hash)`  |
-| `none` / never | `none`, `!`                                |
-| `Self` 와 그 항목 | `Self`, `Self::Item`                     |
-| 한정 경로     | `<T as Iterator>::Item`                     |
-| 매크로 호출   | `name!(..)`, 타입으로 펼쳐짐 ([6.8.12](../006-meta-system/608-meta-blocks.md#6812-macro-형태)) |
-| const 인자    | `Buf<16>`, `Buf<-1>`, `Buf<{ N + 1 }>`      |
+| 형태              | 예                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| 단순 이름         | `i32`, `bool`, `Point`                                                                         |
+| 경로              | `core::time::Duration`                                                                         |
+| 제네릭 적용       | `List<i32>`, `Dict<str, f64>`, `Pair<A, B>`                                                    |
+| 합 타입 (`\|`)    | `i32 \| f32`, `T \| none`                                                                      |
+| optional (`?`)    | `i32?`, `(i32 \| str)?`, `List<T>?`                                                            |
+| 함수 타입         | `fn(i32, i32) -> i32`, `fn() -> T + Send`                                                      |
+| 튜플 타입         | `(i32, str)`, `(i32,)`                                                                         |
+| 배열 타입         | `[T; N]` (고정 크기)                                                                           |
+| 동적 슬롯         | `any`, `any Error`, `any (Display + Hash)`                                                     |
+| `none` / never    | `none`, `!`                                                                                    |
+| `Self` 와 그 항목 | `Self`, `Self::Item`                                                                           |
+| 한정 경로         | `<T as Iterator>::Item`                                                                        |
+| 매크로 호출       | `name!(..)`, 타입으로 펼쳐짐 ([6.8.12](../006-meta-system/608-meta-blocks.md#6812-macro-형태)) |
+| const 인자        | `Buf<16>`, `Buf<-1>`, `Buf<{ N + 1 }>`                                                         |
 
 각 형태의 정확한 의미는 아래에서 차례로 정의합니다.
 

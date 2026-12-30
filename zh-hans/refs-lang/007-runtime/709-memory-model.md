@@ -17,13 +17,13 @@
 
 `Atomic<T>`（[标准库 2.16.2](../../refs-standard-libraries/200-core/216-sync.md#2162-atomict无锁原子操作)）接受 C++20 的五种内存序，含义与 C++20 相同：
 
-| 内存序    | C++20                        | 含义 |
-|-----------|------------------------------|------|
-| `Relaxed` | `memory_order_relaxed`       | 原子的，并处于修改顺序中；不同步。 |
-| `Acquire` | `memory_order_acquire`       | 一次加载（或读-改-写的加载部分），与它所读取的释放操作同步。 |
-| `Release` | `memory_order_release`       | 一次存储（或读-改-写的存储部分），作为一个释放序列的开头。 |
-| `AcqRel`  | `memory_order_acq_rel`       | 同时具备两者的读-改-写。 |
-| `SeqCst`  | `memory_order_seq_cst`       | 对加载是获取，对存储是释放，并属于所有 `SeqCst` 操作的唯一全序。默认值。 |
+| 内存序    | C++20                  | 含义                                                                     |
+| --------- | ---------------------- | ------------------------------------------------------------------------ |
+| `Relaxed` | `memory_order_relaxed` | 原子的，并处于修改顺序中；不同步。                                       |
+| `Acquire` | `memory_order_acquire` | 一次加载（或读-改-写的加载部分），与它所读取的释放操作同步。             |
+| `Release` | `memory_order_release` | 一次存储（或读-改-写的存储部分），作为一个释放序列的开头。               |
+| `AcqRel`  | `memory_order_acq_rel` | 同时具备两者的读-改-写。                                                 |
+| `SeqCst`  | `memory_order_seq_cst` | 对加载是获取，对存储是释放，并属于所有 `SeqCst` 操作的唯一全序。默认值。 |
 
 失败的比较交换是一次带有其失败内存序的加载。每个操作的内存序类型只接受该操作可以采用的内存序（2.16.2），因此不存在 `consume` 和获取存储。同一对象上的原子操作永远不会撕裂，也永远不会彼此构成数据竞争，无论其内存序如何。
 
@@ -33,21 +33,21 @@ Nabi 没有独立的内存栅栏：每个内存序都附着在一个原子操作
 
 以下每一项都使较早的操作同步于较晚的操作，因此先序于前者的一切，都先行发生于后者之后（按先序关系）的一切。
 
-| 较早 | 较晚 |
-|------|------|
-| `Mutex` 解锁（守卫的释放） | 该 `Mutex` 下一次成功的加锁（`lock`、`try_lock`、`lock_async`） |
-| `RwLock` 写解锁 | 下一次 `read` / `write` 获取 |
-| `RwLock` 读解锁 | 下一次 `write` 获取 |
-| `Condvar::wait` 释放其锁 | 视同 `Mutex` 解锁；其重新加锁视同 `Mutex` 加锁 |
-| `Once::call_once` 的 `f` 返回 | 该 `Once` 的每次 `call_once` 返回，以及返回 `true` 的 `is_completed` |
-| 惰性初始化的 `static` 的初始化表达式完成 | 对该 `static` 的每次访问（[5.3.9](../005-modules/503-static.md#539-初始化式编译期或首次使用时)） |
-| 在通道上 `send` / `try_send` / `send_async` 一个值 | 接收该值的 `recv`（[标准库 2.17](../../refs-standard-libraries/200-core/217-channel.md)） |
-| `thread::spawn` / `Builder::spawn` | 新线程的第一步 |
-| 线程的最后一步 | 返回其结果的 `join`（或对其 `JoinHandle` 的 `await`）（[标准库 3.4](../../refs-standard-libraries/300-std/304-thread.md)） |
-| `task::spawn` / `spawn_blocking` | 该任务的第一步 |
-| 任务的最后一步 | 对其 `Task` 返回结果的 `await`（[标准库 2.18](../../refs-standard-libraries/200-core/218-task.md)） |
-| `par` 调用或 `par::scope` 的开始 | 其每个作业的第一步 |
-| 每个 `par` 作业的最后一步 | `par` 调用的返回，或作用域的结束（[标准库 2.19](../../refs-standard-libraries/200-core/219-par.md)） |
+| 较早                                               | 较晚                                                                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Mutex` 解锁（守卫的释放）                         | 该 `Mutex` 下一次成功的加锁（`lock`、`try_lock`、`lock_async`）                                                            |
+| `RwLock` 写解锁                                    | 下一次 `read` / `write` 获取                                                                                               |
+| `RwLock` 读解锁                                    | 下一次 `write` 获取                                                                                                        |
+| `Condvar::wait` 释放其锁                           | 视同 `Mutex` 解锁；其重新加锁视同 `Mutex` 加锁                                                                             |
+| `Once::call_once` 的 `f` 返回                      | 该 `Once` 的每次 `call_once` 返回，以及返回 `true` 的 `is_completed`                                                       |
+| 惰性初始化的 `static` 的初始化表达式完成           | 对该 `static` 的每次访问（[5.3.9](../005-modules/503-static.md#539-初始化式编译期或首次使用时)）                           |
+| 在通道上 `send` / `try_send` / `send_async` 一个值 | 接收该值的 `recv`（[标准库 2.17](../../refs-standard-libraries/200-core/217-channel.md)）                                  |
+| `thread::spawn` / `Builder::spawn`                 | 新线程的第一步                                                                                                             |
+| 线程的最后一步                                     | 返回其结果的 `join`（或对其 `JoinHandle` 的 `await`）（[标准库 3.4](../../refs-standard-libraries/300-std/304-thread.md)） |
+| `task::spawn` / `spawn_blocking`                   | 该任务的第一步                                                                                                             |
+| 任务的最后一步                                     | 对其 `Task` 返回结果的 `await`（[标准库 2.18](../../refs-standard-libraries/200-core/218-task.md)）                        |
+| `par` 调用或 `par::scope` 的开始                   | 其每个作业的第一步                                                                                                         |
+| 每个 `par` 作业的最后一步                          | `par` 调用的返回，或作用域的结束（[标准库 2.19](../../refs-standard-libraries/200-core/219-par.md)）                       |
 
 在参考库中，锁、`Once` 和通道都建立在 `SeqCst` 原子操作之上，因此上述顺序也属于 `SeqCst` 全序。`Atomic<i32>::wait` / `wake` 只负责阻塞和唤醒：它们本身不同步任何东西，`wait` 比较的值以该原子对象自身的内存序读取。
 

@@ -6,13 +6,13 @@ The `std::thread` module is the entry point for OS-level threads. As set out in 
 
 The following table indicates which to choose in which situation.
 
-| Situation                      | Recommendation                              |
-|--------------------------------|---------------------------------------------|
-| General concurrency / async I/O | `task::spawn` (lightweight)                |
-| CPU-bound computation          | `task::spawn` or `par::*` (work-stealing)   |
-| Blocking C library calls       | `thread::spawn` (avoids blocking the task scheduler) |
-| Where an OS thread API is required | `thread::spawn` (TLS, signal mask, etc.) |
-| Embedded / no-task             | `thread::spawn`                             |
+| Situation                          | Recommendation                                       |
+| ---------------------------------- | ---------------------------------------------------- |
+| General concurrency / async I/O    | `task::spawn` (lightweight)                          |
+| CPU-bound computation              | `task::spawn` or `par::*` (work-stealing)            |
+| Blocking C library calls           | `thread::spawn` (avoids blocking the task scheduler) |
+| Where an OS thread API is required | `thread::spawn` (TLS, signal mask, etc.)             |
+| Embedded / no-task                 | `thread::spawn`                                      |
 
 In short, tasks come first wherever they are light and expressive enough, and dropping down to threads is for places that must deal with OS resources directly.
 
@@ -169,11 +169,11 @@ The owned forms move values in and out: `set(v)` stores `v`, `replace(v)` stores
 
 Per-platform support:
 
-| Item            | linux/macos/windows   | wasm32-wasip2 / browser     | wasm32-wasip1-threads |
-|-----------------|-----------------------|---------------------------|---------------------|
-| `spawn`         | ✓                     | panics (`Unsupported` from `Builder::spawn`) | ✓    |
-| `Builder::spawn` | ✓                    | throws `Unsupported`      | ✓                   |
-| `local`         | ✓                     | ✓ (one thread)            | ✓                   |
-| `park`/`unpark` | futex / WaitOnAddress | ✓                         | ✓                   |
+| Item             | linux/macos/windows   | wasm32-wasip2 / browser                      | wasm32-wasip1-threads |
+| ---------------- | --------------------- | -------------------------------------------- | --------------------- |
+| `spawn`          | ✓                     | panics (`Unsupported` from `Builder::spawn`) | ✓                     |
+| `Builder::spawn` | ✓                     | throws `Unsupported`                         | ✓                     |
+| `local`          | ✓                     | ✓ (one thread)                               | ✓                     |
+| `park`/`unpark`  | futex / WaitOnAddress | ✓                                            | ✓                     |
 
 On `wasm32-wasip2` and in the browser there is one thread: `thread::current().name()` is `none`. On `wasm32-wasip1-threads`, `nabi_cpu_count()` and the available parallelism are 4, since WASI cannot report a core count.

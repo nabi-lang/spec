@@ -57,17 +57,17 @@ Global injector:
 
 遵循[关键字](../001-lexical/105-keywords.md)中尽量减少保留关键字的原则，调度器功能全部以库函数提供。
 
-| 库函数                  | 含义                                                                     |
-|-------------------------|--------------------------------------------------------------------------|
-| `task::spawn(fut)`      | 把 future 作为新任务压入队列。结果为 `Task<T>`。                         |
-| `task::yield_now()`     | 主动让出（`await`）。让其他就绪任务运行一次。                            |
-| `task::sleep(d)`        | 移入定时器队列。                                                         |
-| `task::race([...])`     | 最先完成的任务；其余任务被取消（await）。                                |
-| `task::join([...])`     | 直到全部完成（`List<Task<T>>`，await）。                                 |
-| `task::timeout(d, t)`   | 时间限制。超时则在 `try await` 处得到 `TimeoutError`。                   |
-| `thread::spawn(f)`      | 创建新的操作系统线程（1:1）。                                            |
-| `par::for_each(xs, f)`  | 并行 for-each（所有调用都完成后才返回）。   |
-| `par::scope { ... }`    | 并行作用域（尾随闭包）。                                                 |
+| 库函数                 | 含义                                                   |
+| ---------------------- | ------------------------------------------------------ |
+| `task::spawn(fut)`     | 把 future 作为新任务压入队列。结果为 `Task<T>`。       |
+| `task::yield_now()`    | 主动让出（`await`）。让其他就绪任务运行一次。          |
+| `task::sleep(d)`       | 移入定时器队列。                                       |
+| `task::race([...])`    | 最先完成的任务；其余任务被取消（await）。              |
+| `task::join([...])`    | 直到全部完成（`List<Task<T>>`，await）。               |
+| `task::timeout(d, t)`  | 时间限制。超时则在 `try await` 处得到 `TimeoutError`。 |
+| `thread::spawn(f)`     | 创建新的操作系统线程（1:1）。                          |
+| `par::for_each(xs, f)` | 并行 for-each（所有调用都完成后才返回）。              |
+| `par::scope { ... }`   | 并行作用域（尾随闭包）。                               |
 
 由于它们不是关键字，用户代码中可以自由使用 `spawn` 或 `race` 这样的标识符。
 

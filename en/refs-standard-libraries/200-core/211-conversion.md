@@ -8,12 +8,12 @@ The syntax of [refs-lang 2.14 Conversions](../../refs-lang/002-types/214-cast-an
 
 Nabi separates conversions into four kinds by **intent**. The user must state which kind applies each time.
 
-| Kind         | Method                              | Meaning                                    | On failure                  |
-|--------------|-------------------------------------|--------------------------------------------|-----------------------------|
-| **lossless** | `.into::<T>()`                      | zero information loss; always succeeds     | compile error (no `From` impl) |
-| **fallible** | `.try_into::<T>()`                  | may lose information; caller handles it    | throws the target's `TryFrom::Error` |
-| **saturate** | `.saturating_into::<T>()`           | out of range clamps to i32::MAX / MIN      | explicit saturate (user's choice) |
-| **bit**      | `.wrapping_into::<T>()` or `as T`   | bit reinterpretation: modular arithmetic / bit pattern  | explicit wrap (user's choice) |
+| Kind         | Method                            | Meaning                                                | On failure                           |
+| ------------ | --------------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| **lossless** | `.into::<T>()`                    | zero information loss; always succeeds                 | compile error (no `From` impl)       |
+| **fallible** | `.try_into::<T>()`                | may lose information; caller handles it                | throws the target's `TryFrom::Error` |
+| **saturate** | `.saturating_into::<T>()`         | out of range clamps to i32::MAX / MIN                  | explicit saturate (user's choice)    |
+| **bit**      | `.wrapping_into::<T>()` or `as T` | bit reinterpretation: modular arithmetic / bit pattern | explicit wrap (user's choice)        |
 
 Each kind's method name states the intent by itself. Writing `.into()` means **lossless** intent; writing `.saturating_into()` means **saturate** intent. The compiler does not guess the meaning.
 
@@ -204,16 +204,16 @@ let f2: f32 = 3.14f64 as f32;     // 3.14 → f32 (IEEE 754 narrowing)
 
 `as` behaves as follows.
 
-| Conversion                                         | Meaning                                            |
-|----------------------------------------------------|----------------------------------------------------|
-| integer → integer of the same width (signed/unsigned) | same bit pattern; only the sign interpretation changes  |
-| narrow integer → wide integer                      | sign-extend (signed) or zero-extend (unsigned)     |
-| wide integer → narrow integer                      | truncation (low bits only)                         |
-| integer → floating-point                           | to IEEE 754 representation (may lose precision)    |
-| floating-point → integer                           | truncate toward zero; out of range saturates to MIN/MAX, NaN → 0 (every optimization level) |
-| floating-point → floating-point of same/other width | IEEE 754 round                                    |
-| `u8` → `char`                                      | that code point (U+0000..=U+00FF)                  |
-| `char` → integer                                   | code point (truncated for a narrow integer)        |
+| Conversion                                            | Meaning                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| integer → integer of the same width (signed/unsigned) | same bit pattern; only the sign interpretation changes                                      |
+| narrow integer → wide integer                         | sign-extend (signed) or zero-extend (unsigned)                                              |
+| wide integer → narrow integer                         | truncation (low bits only)                                                                  |
+| integer → floating-point                              | to IEEE 754 representation (may lose precision)                                             |
+| floating-point → integer                              | truncate toward zero; out of range saturates to MIN/MAX, NaN → 0 (every optimization level) |
+| floating-point → floating-point of same/other width   | IEEE 754 round                                                                              |
+| `u8` → `char`                                         | that code point (U+0000..=U+00FF)                                                           |
+| `char` → integer                                      | code point (truncated for a narrow integer)                                                 |
 
 `as` to `char` works only from `u8`. Other integers / floating-point / `bool` / `c_char` are a type error; a wider value is converted with `char::from_u32(n)` (`char | none`) ([2.15.4](215-string.md)). `as` to `bool` works only from `bool`; compare instead (`x != 0`, `x != 0.0`).
 
@@ -248,48 +248,48 @@ The `From<U> for T` impls provided by the standard library are tabulated below (
 
 ### Integer → integer (signed)
 
-| from \ to | i8 | i16 | i32 | i64           | isize         | int |
-|-----------|----|-----|-----|---------------|---------------|-----|
-| `i8`      |    | ✓   | ✓   | ✓             | ✓             | ✓   |
-| `i16`     |    |     | ✓   | ✓             | ✓             | ✓   |
-| `i32`     |    |     |     | ✓             | ✓ (target≥32) | ✓   |
-| `i64`     |    |     |     |               |               | ✓   |
-| `isize`   |    |     |     | ✓ (target≤64) |               | ✓   |
+| from \ to | i8  | i16 | i32 | i64           | isize         | int |
+| --------- | --- | --- | --- | ------------- | ------------- | --- |
+| `i8`      |     | ✓   | ✓   | ✓             | ✓             | ✓   |
+| `i16`     |     |     | ✓   | ✓             | ✓             | ✓   |
+| `i32`     |     |     |     | ✓             | ✓ (target≥32) | ✓   |
+| `i64`     |     |     |     |               |               | ✓   |
+| `isize`   |     |     |     | ✓ (target≤64) |               | ✓   |
 
 ### Integer → integer (unsigned)
 
-| from \ to | u8 | u16 | u32 | u64           | usize         | int (always lossless) |
-|-----------|----|-----|-----|---------------|---------------|-----------------------|
-| `u8`      |    | ✓   | ✓   | ✓             | ✓             | ✓                     |
-| `u16`     |    |     | ✓   | ✓             | ✓             | ✓                     |
-| `u32`     |    |     |     | ✓             | ✓ (target≥32) | ✓                     |
-| `u64`     |    |     |     |               |               | ✓                     |
-| `usize`   |    |     |     | ✓ (target≤64) |               | ✓                     |
+| from \ to | u8  | u16 | u32 | u64           | usize         | int (always lossless) |
+| --------- | --- | --- | --- | ------------- | ------------- | --------------------- |
+| `u8`      |     | ✓   | ✓   | ✓             | ✓             | ✓                     |
+| `u16`     |     |     | ✓   | ✓             | ✓             | ✓                     |
+| `u32`     |     |     |     | ✓             | ✓ (target≥32) | ✓                     |
+| `u64`     |     |     |     |               |               | ✓                     |
+| `usize`   |     |     |     | ✓ (target≤64) |               | ✓                     |
 
 `u64` → `usize` and `i64` → `isize` have no `From`: they are narrowing on a 32-bit target, and a conversion that builds on one target must build on every target. Use `TryFrom<u64> for usize` / `TryFrom<i64> for isize` (`usize::try_from(n)`), which exist everywhere and never throw on a 64-bit target.
 
 ### Unsigned → signed (lossless only)
 
-| from \ to | i8 | i16 | i32 | i64 | isize | int |
-|-----------|----|-----|-----|-----|-------|-----|
-| `u8`      |    | ✓   | ✓   | ✓   | ✓     | ✓   |
-| `u16`     |    |     | ✓   | ✓   | ✓     | ✓   |
-| `u32`     |    |     |     | ✓   |       | ✓   |
-| `u64`     |    |     |     |     |       | ✓   |
+| from \ to | i8  | i16 | i32 | i64 | isize | int |
+| --------- | --- | --- | --- | --- | ----- | --- |
+| `u8`      |     | ✓   | ✓   | ✓   | ✓     | ✓   |
+| `u16`     |     |     | ✓   | ✓   | ✓     | ✓   |
+| `u32`     |     |     |     | ✓   |       | ✓   |
+| `u64`     |     |     |     |     |       | ✓   |
 
 A conversion from unsigned to a signed type of the same or smaller width (e.g. u32 → i32) is not guaranteed lossless, so `try_into` or `as` must be used. `isize` and `usize` are at least 32 bits on every supported target, so `u8` / `u16` → `isize` are lossless everywhere and have `From`, as `i8` / `i16` / `i32` → `isize` and `u8` / `u16` / `u32` → `usize` do. `u32` → `isize` is lossless only on a 64-bit target, so it is `TryFrom` only (`isize::try_from(n)`), as `u64` → `usize` is. A pair with `From` has no separate `TryFrom`.
 
 ### Integer → floating-point
 
-| from \ to | f32 | f64                         |
-|-----------|-----|-----------------------------|
-| `i8`      | ✓   | ✓                           |
-| `i16`     | ✓   | ✓                           |
-| `i32`     |     | ✓                           |
+| from \ to | f32 | f64                          |
+| --------- | --- | ---------------------------- |
+| `i8`      | ✓   | ✓                            |
+| `i16`     | ✓   | ✓                            |
+| `i32`     |     | ✓                            |
 | `i64`     |     | (no `From`: loses precision) |
-| `u8`      | ✓   | ✓                           |
-| `u16`     | ✓   | ✓                           |
-| `u32`     |     | ✓                           |
+| `u8`      | ✓   | ✓                            |
+| `u16`     | ✓   | ✓                            |
+| `u32`     |     | ✓                            |
 | `u64`     |     | (no `From`: loses precision) |
 
 f32 has a 24-bit mantissa and f64 a 53-bit mantissa, so losslessness holds only within that bit width. A wider integer converts with `as`, which rounds to the nearest value.
@@ -297,7 +297,7 @@ f32 has a 24-bit mantissa and f64 a 53-bit mantissa, so losslessness holds only 
 ### Between floating-point types
 
 | from \ to | f32 | f64 | float |
-|-----------|-----|-----|-------|
+| --------- | --- | --- | ----- |
 | `f32`     |     | ✓   | ✓     |
 | `f64`     |     |     | ✓     |
 
@@ -305,10 +305,10 @@ f64 → f32 is a narrowing conversion, so one of `try_into`, `saturating_into` o
 
 ### int / float and fixed primitives
 
-| from \ to | i32                   | i64             | f64                                             |
-|-----------|-----------------------|-----------------|-------------------------------------------------|
-| `int`     | `try_into` only       | `try_into` only | `to_f64`, `try_into`, `saturating_into` (round) |
-| `float`   | `try_into` (truncates) | `try_into`     | `to_f64`, `try_into`, `saturating_into` (round) |
+| from \ to | i32                    | i64             | f64                                             |
+| --------- | ---------------------- | --------------- | ----------------------------------------------- |
+| `int`     | `try_into` only        | `try_into` only | `to_f64`, `try_into`, `saturating_into` (round) |
+| `float`   | `try_into` (truncates) | `try_into`      | `to_f64`, `try_into`, `saturating_into` (round) |
 
 `From` is lossless with no exceptions, so `int` and `float` have no `From` into `f64`, and no `WrappingFrom` into `f64` / `f32` either (wrapping keeps the low bits, and a float has none): `x as f64` is a compile error that names `to_f64`. All three forms round to the nearest `f64` (ties to even) and differ only past `±f64::MAX`: `to_f64()` gives `±inf`, `try_into` throws `OverflowError` (the rule of `TryFrom<f64> for f32`), and `saturating_into` gives `±f64::MAX`. A `float` too small for `f64` becomes a subnormal or `±0` in all three.
 
@@ -372,29 +372,29 @@ let auto: i64 = (a + b).into();  // explicit From<i32> for i64 (lossless)
 
 ## 2.11.11. Comparison with other languages - design rationale
 
-| Language | Conversion model                                         | Difference from Nabi                                                               |
-|----------|----------------------------------------------------------|-----------------------------------------------------------------------------------|
-| Rust     | `From`/`Into` lossless, `as` wrap, `try_into` Result     | closest to Nabi; Nabi adds explicit `saturating_into`/`wrapping_into` methods       |
+| Language | Conversion model                                                   | Difference from Nabi                                                                                                           |
+| -------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Rust     | `From`/`Into` lossless, `as` wrap, `try_into` Result               | closest to Nabi; Nabi adds explicit `saturating_into`/`wrapping_into` methods                                                  |
 | Swift    | all integer conversions trap by default, `.init(clamping:)` opt-in | fixed-width arithmetic traps too (a panic in every profile); conversions are explicit methods instead of trapping initializers |
-| Julia    | `Int32(big)` traps, `convert` function family            | Nabi unifies on trait methods (`from`/`into`)                                      |
-| Python   | `int(x)`/`float(x)` functions, always arbitrary precision  | Nabi's `int` / `float` share the spirit; fixed primitives are a separate world   |
-| C        | implicit conversion (`int` → `long` automatically)       | Nabi explicitly rejects it, blocking silent type mixing                            |
+| Julia    | `Int32(big)` traps, `convert` function family                      | Nabi unifies on trait methods (`from`/`into`)                                                                                  |
+| Python   | `int(x)`/`float(x)` functions, always arbitrary precision          | Nabi's `int` / `float` share the spirit; fixed primitives are a separate world                                                 |
+| C        | implicit conversion (`int` → `long` automatically)                 | Nabi explicitly rejects it, blocking silent type mixing                                                                        |
 
 From this comparison, Nabi's key design decisions are: reject silent information loss (influenced by Rust); force expression of intent by making the four kinds (`into`, `try_into`, `saturating_into`, `as`) explicit; allow auto-From only in literal context and require explicit conversion for runtime values; and separate the auto-promotion of `int` / `float` from fixed primitives, a decision influenced by Python and Smalltalk.
 
 ## 2.11.12. Module mapping
 
-| Trait               | lang slot              | Standard library location |
-|---------------------|------------------------|---------------------------|
-| `From<U>`           | (none)                 | `core::convert`     |
-| `Into`              | (blanket impl)         | `core::convert`     |
-| `TryFrom<U>`        | (none)                 | `core::convert`     |
-| `TryInto`           | (blanket impl)         | `core::convert`     |
-| `SaturatingFrom<U>` | (none)                 | `core::convert`     |
-| `SaturatingInto`    | (blanket impl)         | `core::convert`     |
-| `WrappingFrom<U>`   | (none)                 | `core::convert`     |
-| `WrappingInto`      | (blanket impl)         | `core::convert`     |
-| `AsBytes`           | (none)                 | `core::convert`     |
+| Trait               | lang slot      | Standard library location |
+| ------------------- | -------------- | ------------------------- |
+| `From<U>`           | (none)         | `core::convert`           |
+| `Into`              | (blanket impl) | `core::convert`           |
+| `TryFrom<U>`        | (none)         | `core::convert`           |
+| `TryInto`           | (blanket impl) | `core::convert`           |
+| `SaturatingFrom<U>` | (none)         | `core::convert`           |
+| `SaturatingInto`    | (blanket impl) | `core::convert`           |
+| `WrappingFrom<U>`   | (none)         | `core::convert`           |
+| `WrappingInto`      | (blanket impl) | `core::convert`           |
+| `AsBytes`           | (none)         | `core::convert`           |
 
 Every lossless conversion impl between primitives carries `#[intrinsic("nabi.cast.FROM.TO")]`.
 

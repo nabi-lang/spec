@@ -184,18 +184,18 @@ fn add_assign(ref self, rhs: Rhs);
 
 基本型別的每個 `*Assign` 實作都帶有 `#[intrinsic("nabi.OP_assign.TYPE")]`。
 
-| 型別         | trait                                      | 行為                                        |
-|--------------|---------------------------------------------|-------------------------------------------------|
-| `i*`, `u*`   | 6 個算術 + 5 個位元（共 11 個 trait）        | `nabi.add_assign.i32`、`nabi.shl_assign.u32`…… |
-| `f32`, `f64` | 只有 6 個算術                           | `nabi.add_assign.f64`……                       |
-| `bool`       | `BitAndAssign`/`BitOrAssign`/`BitXorAssign` | `nabi.and_assign.bool`……                      |
-| `int`        | 算術 + 位元；`ShlAssign<u32>` / `ShrAssign<u32>` | 自動提升邏輯；以新值取代（不可變）  |
-| `float`      | 算術                                  | （同上：自動提升）                   |
-| `List<T>`    | `AddAssign<T>`, `AddAssign<List<T>>`        | `xs += x` 會 push `x`；`xs += ys` 就地 push `ys` 的每個元素 |
-| `str`        | `AddAssign<str>`, `AddAssign<char>`         | `s = s + t`：以新的 str 取代 `s`（str 不可變） |
-| `Dict<K,V>`  | `AddAssign<Dict<K,V>>`（`K: Hash`）          | 就地合併；共同的鍵以右側的值為準  |
-| `Set<T>`     | `AddAssign<T>`（`T: Hash`）                  | `s += x` 插入 `x`                            |
-| `Deque<T>`   | `AddAssign<T>`                              | `q += x` 把 `x` push 到尾端                 |
+| 型別         | trait                                            | 行為                                                        |
+| ------------ | ------------------------------------------------ | ----------------------------------------------------------- |
+| `i*`, `u*`   | 6 個算術 + 5 個位元（共 11 個 trait）            | `nabi.add_assign.i32`、`nabi.shl_assign.u32`……              |
+| `f32`, `f64` | 只有 6 個算術                                    | `nabi.add_assign.f64`……                                     |
+| `bool`       | `BitAndAssign`/`BitOrAssign`/`BitXorAssign`      | `nabi.and_assign.bool`……                                    |
+| `int`        | 算術 + 位元；`ShlAssign<u32>` / `ShrAssign<u32>` | 自動提升邏輯；以新值取代（不可變）                          |
+| `float`      | 算術                                             | （同上：自動提升）                                          |
+| `List<T>`    | `AddAssign<T>`, `AddAssign<List<T>>`             | `xs += x` 會 push `x`；`xs += ys` 就地 push `ys` 的每個元素 |
+| `str`        | `AddAssign<str>`, `AddAssign<char>`              | `s = s + t`：以新的 str 取代 `s`（str 不可變）              |
+| `Dict<K,V>`  | `AddAssign<Dict<K,V>>`（`K: Hash`）              | 就地合併；共同的鍵以右側的值為準                            |
+| `Set<T>`     | `AddAssign<T>`（`T: Hash`）                      | `s += x` 插入 `x`                                           |
+| `Deque<T>`   | `AddAssign<T>`                                   | `q += x` 把 `x` push 到尾端                                 |
 
 ```nabi
 let xs: List<i32> = [1];

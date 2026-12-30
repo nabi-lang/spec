@@ -103,13 +103,13 @@ struct GcPtr<T> { /* compiler-managed; roots traced automatically */ }
 struct Ptr<T>   { /* raw; no root tracking */ }
 ```
 
-| Aspect     | `GcPtr<T>`                    | `Ptr<T>`                                         |
-|------------|-------------------------------|--------------------------------------------------|
-| GC root    | **Traced automatically**      | **Not traced**                                   |
-| On move    | **Updated automatically**     | **Stale**                                        |
-| Used in    | Ordinary code (`List`/`Dict`/...) | unsafe + FFI only                            |
-| Created by | GC alloc (`List::new()` etc.) | `gc::pin().as_data_ptr()` or `alloc::alloc(layout)`   |
-| Valid for  | As long as the object is reachable | Only within the pin guard's scope           |
+| Aspect     | `GcPtr<T>`                         | `Ptr<T>`                                            |
+| ---------- | ---------------------------------- | --------------------------------------------------- |
+| GC root    | **Traced automatically**           | **Not traced**                                      |
+| On move    | **Updated automatically**          | **Stale**                                           |
+| Used in    | Ordinary code (`List`/`Dict`/...)  | unsafe + FFI only                                   |
+| Created by | GC alloc (`List::new()` etc.)      | `gc::pin().as_data_ptr()` or `alloc::alloc(layout)` |
+| Valid for  | As long as the object is reachable | Only within the pin guard's scope                   |
 
 Because the type system separates the two kinds, user code normally deals only with `GcPtr` (invisibly wrapped in `List<T>` etc.). `Ptr<T>` appears explicitly only after entering unsafe.
 
@@ -177,10 +177,10 @@ Every other pointer into a GC object, a list's buffer (`as_data_ptr`), a slice's
 
 Code that holds no raw pointer needs no pin:
 
-| Place            | Reason                                  |
-|------------------|-----------------------------------------|
-| Ordinary method calls | GcPtr is updated automatically; no raw ptr is created |
-| Operations between GcPtrs | All traced by the GC           |
+| Place                                      | Reason                                                     |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| Ordinary method calls                      | GcPtr is updated automatically; no raw ptr is created      |
+| Operations between GcPtrs                  | All traced by the GC                                       |
 | A `str` passed to an `extern "C"` function | The argument's root keeps the string in place for the call |
 
 ### A pinned `List` or `StrBuf` cannot grow
@@ -242,35 +242,35 @@ These container methods are the extraction API, valid for as long as the `Pinned
 
 Each item maps to GC runtime calls as follows.
 
-| Item             | Runtime call                   |
-|------------------|--------------------------------|
-| `Pinned<T>`      | `nabi_gc_pin` / `nabi_gc_unpin`  |
-| `pin<T>()`       | (same as above)                |
-| `collect()`      | `nabi_gc_collect`               |
-| `stats()`        | `nabi_gc_stats` (1.6.10)        |
-| `collect_young()` / `collect_young_within(ms)` | `nabi_gc_collect_young` / `nabi_gc_collect_young_within` (1.6.11) |
-| `set_pause_goal(ms)` | `nabi_gc_set_pause_goal` (1.6.12) |
-| `no_collect(f)`  | `nabi_gc_no_collect` (1.6.13)   |
-| `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit` (1.6.14) |
-| `Arena<T>`       | `nabi_gc_arena_epoch` (1.6.15)  |
-| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
-| `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
-| `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
-| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
-| `GcPtr<T>`       | shadow stack frame slot (compiler-emitted) |
-| `as_data_ptr` etc. | depends on each container's layout |
-| `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
-| growth check of a pinned buffer (1.6.5) | `nabi_gc_pinned` |
+| Item                                                | Runtime call                                                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Pinned<T>`                                         | `nabi_gc_pin` / `nabi_gc_unpin`                                                                          |
+| `pin<T>()`                                          | (same as above)                                                                                          |
+| `collect()`                                         | `nabi_gc_collect`                                                                                        |
+| `stats()`                                           | `nabi_gc_stats` (1.6.10)                                                                                 |
+| `collect_young()` / `collect_young_within(ms)`      | `nabi_gc_collect_young` / `nabi_gc_collect_young_within` (1.6.11)                                        |
+| `set_pause_goal(ms)`                                | `nabi_gc_set_pause_goal` (1.6.12)                                                                        |
+| `no_collect(f)`                                     | `nabi_gc_no_collect` (1.6.13)                                                                            |
+| `set_heap_limit(bytes)`                             | `nabi_gc_set_heap_limit` (1.6.14)                                                                        |
+| `Arena<T>`                                          | `nabi_gc_arena_epoch` (1.6.15)                                                                           |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16)                            |
+| `last_pauses()`                                     | `nabi_gc_last_pauses` (1.6.17)                                                                           |
+| `Frame`                                             | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
+| `heap_profile()`                                    | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19)                                            |
+| `GcPtr<T>`                                          | shadow stack frame slot (compiler-emitted)                                                               |
+| `as_data_ptr` etc.                                  | depends on each container's layout                                                                       |
+| `Weak<T>`                                           | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9)                                                          |
+| growth check of a pinned buffer (1.6.5)             | `nabi_gc_pinned`                                                                                         |
 
 ## 1.6.8. Comparison with other languages
 
-| Aspect           | Java JNI                       | .NET fixed             | Go 1.21 Pinner           | Nabi                       |
-|------------------|--------------------------------|------------------------|--------------------------|---------------------------|
-| pin API          | `Get*Critical`                 | `fixed (T* p = ...)`   | `runtime.Pinner`         | `bare::gc::pin(obj)`  |
-| RAII guard       | explicit `Release`             | block scope            | `defer pin.Unpin()`      | `using` block (automatic drop) |
-| Type separation  | **none** (all `jobject`)       | **none**               | **none** (all ptrs alike) | `GcPtr<T>` vs `Ptr<T>`   |
-| Expiry check after pin | **none**                 | compiler (block scope) | **none** (manual)        | type system + scope       |
-| Multiple pins    | overlapping OK                 | **restricted**         | overlapping OK           | overlapping OK (count)    |
+| Aspect                 | Java JNI                 | .NET fixed             | Go 1.21 Pinner            | Nabi                           |
+| ---------------------- | ------------------------ | ---------------------- | ------------------------- | ------------------------------ |
+| pin API                | `Get*Critical`           | `fixed (T* p = ...)`   | `runtime.Pinner`          | `bare::gc::pin(obj)`           |
+| RAII guard             | explicit `Release`       | block scope            | `defer pin.Unpin()`       | `using` block (automatic drop) |
+| Type separation        | **none** (all `jobject`) | **none**               | **none** (all ptrs alike) | `GcPtr<T>` vs `Ptr<T>`         |
+| Expiry check after pin | **none**                 | compiler (block scope) | **none** (manual)         | type system + scope            |
+| Multiple pins          | overlapping OK           | **restricted**         | overlapping OK            | overlapping OK (count)         |
 
 Nabi diverges from other languages at two main points.
 

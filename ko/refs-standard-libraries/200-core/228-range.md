@@ -24,17 +24,17 @@ pub trait Step: PartialOrd + Clone {
 
 ## 2.28.1. 트레잇 구현
 
-| 트레잇                | `Range`    | `RangeInclusive` | `RangeFrom` | `RangeTo` | `RangeToInclusive` | `RangeFull` |
-|-----------------------|------------|------------------|-------------|-----------|--------------------|-------------|
-| `Clone`               | `T: Clone` | `T: Clone`       | `T: Clone`  | `T: Clone`| `T: Clone`         | 예          |
-| `Copy`                | `T: Copy`  | 아니요           | 아니요      | 아니요    | 아니요             | 예          |
-| `PartialEq` / `Eq`    | `T`에서    | `T`에서          | `T`에서     | `T`에서   | `T`에서            | 예          |
-| `Hash`                | `T: Hash`  | `T: Hash`        | `T: Hash`   | `T: Hash` | `T: Hash`          | 예          |
-| `Debug`               | `T: Debug` | `T: Debug`       | `T: Debug`  | `T: Debug`| `T: Debug`         | 예          |
-| `Iterator`            | `T: Step`  | `T: Step`        | `T: Step`   | 아니요    | 아니요             | 아니요      |
-| `DoubleEndedIterator` | `T: Step`  | `T: Step`        | 아니요      | 아니요    | 아니요             | 아니요      |
-| `ExactSizeIterator`   | `T: Step`  | `T: Step`        | 아니요      | 아니요    | 아니요             | 아니요      |
-| `Contains<T>` (`in`)  | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | 모든 `T` |
+| 트레잇                | `Range`         | `RangeInclusive` | `RangeFrom`     | `RangeTo`       | `RangeToInclusive` | `RangeFull` |
+| --------------------- | --------------- | ---------------- | --------------- | --------------- | ------------------ | ----------- |
+| `Clone`               | `T: Clone`      | `T: Clone`       | `T: Clone`      | `T: Clone`      | `T: Clone`         | 예          |
+| `Copy`                | `T: Copy`       | 아니요           | 아니요          | 아니요          | 아니요             | 예          |
+| `PartialEq` / `Eq`    | `T`에서         | `T`에서          | `T`에서         | `T`에서         | `T`에서            | 예          |
+| `Hash`                | `T: Hash`       | `T: Hash`        | `T: Hash`       | `T: Hash`       | `T: Hash`          | 예          |
+| `Debug`               | `T: Debug`      | `T: Debug`       | `T: Debug`      | `T: Debug`      | `T: Debug`         | 예          |
+| `Iterator`            | `T: Step`       | `T: Step`        | `T: Step`       | 아니요          | 아니요             | 아니요      |
+| `DoubleEndedIterator` | `T: Step`       | `T: Step`        | 아니요          | 아니요          | 아니요             | 아니요      |
+| `ExactSizeIterator`   | `T: Step`       | `T: Step`        | 아니요          | 아니요          | 아니요             | 아니요      |
+| `Contains<T>` (`in`)  | `T: PartialOrd` | `T: PartialOrd`  | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd`    | 모든 `T`    |
 
 `RangeInclusive`의 동등 비교와 해시는 비공개 필드도 포함합니다. 그래서 끝까지 순회한 범위는 경계가 같은 새 범위와 같지 않습니다.
 
@@ -42,14 +42,14 @@ pub trait Step: PartialOrd + Clone {
 
 `x in r`은 `Contains::contains(r, x)`이고([2.3](203-ops.md)) `PartialOrd`만 필요합니다. 그래서 부동소수 범위는 순회하지 못해도 포함 여부는 검사합니다.
 
-| 범위     | `x in r`이 참인 경우       |
-|----------|----------------------------|
-| `a..b`   | `a <= x && x < b`          |
-| `a..=b`  | `a <= x && x <= b`         |
-| `a..`    | `a <= x`                   |
-| `..b`    | `x < b`                    |
-| `..=b`   | `x <= b`                   |
-| `..`     | 언제나                     |
+| 범위    | `x in r`이 참인 경우 |
+| ------- | -------------------- |
+| `a..b`  | `a <= x && x < b`    |
+| `a..=b` | `a <= x && x <= b`   |
+| `a..`   | `a <= x`             |
+| `..b`   | `x < b`              |
+| `..=b`  | `x <= b`             |
+| `..`    | 언제나               |
 
 정렬 컬렉션은 여섯 가지 중 무엇이든 키 범위로 받고([2.9.5c](209-collections.md)), `std::random`은 `Range`와 `RangeInclusive`에서 표본을 뽑습니다([3.9](../300-std/309-random.md)).
 

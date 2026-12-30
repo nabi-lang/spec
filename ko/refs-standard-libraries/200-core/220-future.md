@@ -218,30 +218,30 @@ impl<T, E> TryAsyncFuture<T, E> {
 
 각 항목의 모듈 위치와 lang slot / 역할은 다음과 같습니다. 항목마다 경로는 그 하나뿐입니다([0.1.6](../000-meta/001-tier-model.md#016-항목마다-경로-하나)).
 
-| 항목             | 모듈                | 역할                      |
-|------------------|---------------------|---------------------------|
-| `Future`         | `core::future` | `#[lang("future_trait")]` |
-| `Poll<T>`        | `core::future` | enum Ready/Pending        |
-| `Context`        | `core::future` | waker holder              |
-| `Waker`          | `core::future` | scheduler callback        |
-| `IntoFuture`     | `core::future` | 일반 트레잇(lang slot 없음) |
-| `AsyncFuture<T>` | `core::future` | `async fn` / `async { }`의 값 |
-| `TryAsyncFuture<T, E>` | `core::future` | 던지는 `async fn`의 값 |
-| `task::block_on` | `core::task`   | sync entry point          |
+| 항목                   | 모듈           | 역할                          |
+| ---------------------- | -------------- | ----------------------------- |
+| `Future`               | `core::future` | `#[lang("future_trait")]`     |
+| `Poll<T>`              | `core::future` | enum Ready/Pending            |
+| `Context`              | `core::future` | waker holder                  |
+| `Waker`                | `core::future` | scheduler callback            |
+| `IntoFuture`           | `core::future` | 일반 트레잇(lang slot 없음)   |
+| `AsyncFuture<T>`       | `core::future` | `async fn` / `async { }`의 값 |
+| `TryAsyncFuture<T, E>` | `core::future` | 던지는 `async fn`의 값        |
+| `task::block_on`       | `core::task`   | sync entry point              |
 
 ## 2.20.10. 다른 언어와 비교
 
 언어별 비동기 모델을 비교하면 다음과 같습니다.
 
-| 측면           | Rust                    | C#                 | Swift                  | Nabi                               |
-|----------------|-------------------------|--------------------|------------------------|-----------------------------------|
-| 모델           | poll-based              | callback (state)   | continuation           | poll-based (Rust 동형)            |
-| `async fn`     | ✓                       | ✓                  | ✓                      | ✓                                 |
-| `await`        | postfix `.await`        | prefix `await`     | prefix `await`         | prefix `await`                    |
-| 코루틴 구현    | 컴파일러 생성           | 컴파일러 생성      | 컴파일러 생성          | 컴파일러 상태 기계                |
-| Stackless      | ✓                       | ✓                  | ✓                      | ✓                                 |
-| 색깔 통일      | ✗ (sync/async 분리)     | ✗                  | ✗                      | ✗ (업계 표준을 따름)              |
-| await 일반화    | `Future` + 외부 라이브러리 | `Task<T>` 통일  | `Task` + AsyncSequence | `IntoFuture` 일반화              |
+| 측면         | Rust                       | C#               | Swift                  | Nabi                   |
+| ------------ | -------------------------- | ---------------- | ---------------------- | ---------------------- |
+| 모델         | poll-based                 | callback (state) | continuation           | poll-based (Rust 동형) |
+| `async fn`   | ✓                          | ✓                | ✓                      | ✓                      |
+| `await`      | postfix `.await`           | prefix `await`   | prefix `await`         | prefix `await`         |
+| 코루틴 구현  | 컴파일러 생성              | 컴파일러 생성    | 컴파일러 생성          | 컴파일러 상태 기계     |
+| Stackless    | ✓                          | ✓                | ✓                      | ✓                      |
+| 색깔 통일    | ✗ (sync/async 분리)        | ✗                | ✗                      | ✗ (업계 표준을 따름)   |
+| await 일반화 | `Future` + 외부 라이브러리 | `Task<T>` 통일   | `Task` + AsyncSequence | `IntoFuture` 일반화    |
 
 Nabi가 다른 점은 크게 두 가지입니다.
 

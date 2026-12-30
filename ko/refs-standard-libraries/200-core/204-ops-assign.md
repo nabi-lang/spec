@@ -184,18 +184,18 @@ fn add_assign(ref self, rhs: Rhs);
 
 원시 타입의 `*Assign` 구현에는 모두 `#[intrinsic("nabi.OP_assign.TYPE")]`이 붙습니다.
 
-| 타입         | 트레잇                                      | 동작                                            |
-|--------------|---------------------------------------------|-------------------------------------------------|
-| `i*`, `u*`   | 산술 6개 + 비트 5개 (11 트레잇)           | `nabi.add_assign.i32`, `nabi.shl_assign.u32`, ... |
-| `f32`, `f64` | 산술 6개만                                  | `nabi.add_assign.f64`, ...                       |
-| `bool`       | `BitAndAssign`/`BitOrAssign`/`BitXorAssign` | `nabi.and_assign.bool`, ...                      |
-| `int`        | 산술 + 비트; `ShlAssign<u32>` / `ShrAssign<u32>` | 자동 승격 로직, 새 값으로 교체(불변)            |
-| `float`      | 산술                                        | (위와 같음: 자동 승격)                          |
-| `List<T>`    | `AddAssign<T>`, `AddAssign<List<T>>`        | `xs += x`는 `x`를 넣음, `xs += ys`는 `ys`의 모든 원소를 제자리에서 넣음 |
-| `str`        | `AddAssign<str>`, `AddAssign<char>`         | `s = s + t`: 새 str이 `s`를 교체(str은 불변)  |
-| `Dict<K,V>`  | `AddAssign<Dict<K,V>>` (`K: Hash`)          | 제자리 병합, 겹치는 키는 오른쪽 값이 이김       |
-| `Set<T>`     | `AddAssign<T>` (`T: Hash`)                  | `s += x`는 `x`를 삽입                         |
-| `Deque<T>`   | `AddAssign<T>`                              | `q += x`는 `x`를 뒤에 넣음                    |
+| 타입         | 트레잇                                           | 동작                                                                    |
+| ------------ | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `i*`, `u*`   | 산술 6개 + 비트 5개 (11 트레잇)                  | `nabi.add_assign.i32`, `nabi.shl_assign.u32`, ...                       |
+| `f32`, `f64` | 산술 6개만                                       | `nabi.add_assign.f64`, ...                                              |
+| `bool`       | `BitAndAssign`/`BitOrAssign`/`BitXorAssign`      | `nabi.and_assign.bool`, ...                                             |
+| `int`        | 산술 + 비트; `ShlAssign<u32>` / `ShrAssign<u32>` | 자동 승격 로직, 새 값으로 교체(불변)                                    |
+| `float`      | 산술                                             | (위와 같음: 자동 승격)                                                  |
+| `List<T>`    | `AddAssign<T>`, `AddAssign<List<T>>`             | `xs += x`는 `x`를 넣음, `xs += ys`는 `ys`의 모든 원소를 제자리에서 넣음 |
+| `str`        | `AddAssign<str>`, `AddAssign<char>`              | `s = s + t`: 새 str이 `s`를 교체(str은 불변)                            |
+| `Dict<K,V>`  | `AddAssign<Dict<K,V>>` (`K: Hash`)               | 제자리 병합, 겹치는 키는 오른쪽 값이 이김                               |
+| `Set<T>`     | `AddAssign<T>` (`T: Hash`)                       | `s += x`는 `x`를 삽입                                                   |
+| `Deque<T>`   | `AddAssign<T>`                                   | `q += x`는 `x`를 뒤에 넣음                                              |
 
 ```nabi
 let xs: List<i32> = [1];

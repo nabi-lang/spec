@@ -24,12 +24,12 @@ These are the three forms of [generators](411-generators.md) and [async](412-asy
 
 The four forms relate as in the following table.
 
-| Form             | Call result                         | Meaning                    |
-|------------------|-------------------------------------|----------------------------|
-| `fn`             | `R`                                 | one value immediately      |
-| `async fn`       | `AsyncFuture<R>` | one value in the future    |
-| `yield fn`       | `GenIter<R>` | multiple values synchronously |
-| `async yield fn` | `AsyncStream<R>`   | multiple values over time  |
+| Form             | Call result      | Meaning                       |
+| ---------------- | ---------------- | ----------------------------- |
+| `fn`             | `R`              | one value immediately         |
+| `async fn`       | `AsyncFuture<R>` | one value in the future       |
+| `yield fn`       | `GenIter<R>`     | multiple values synchronously |
+| `async yield fn` | `AsyncStream<R>` | multiple values over time     |
 
 These are all combinations of two orthogonal dimensions: deferral (sync/async) and number of values (single/multiple).
 
@@ -150,11 +150,11 @@ Such an infinite stream is terminated when the consumer exits with `break` or th
 
 A standard library channel (`channel::channel()`, which returns a `Sender<T>` and a `Receiver<T>`) is also a mechanism that moves multiple values over time, but it differs from streams as follows.
 
-| Aspect                  | `Stream<Item = T>`              | channel (`Sender<T>` / `Receiver<T>`) |
-|-------------------------|---------------------------------|------------------------------------|
-| Definition              | result of an `async yield` function | library type                   |
-| Producer and consumer   | integrated in one function      | two separate endpoints             |
-| Many-to-many            | separate combination (merge, etc.) | natural (multiple senders)      |
+| Aspect                | `Stream<Item = T>`                  | channel (`Sender<T>` / `Receiver<T>`) |
+| --------------------- | ----------------------------------- | ------------------------------------- |
+| Definition            | result of an `async yield` function | library type                          |
+| Producer and consumer | integrated in one function          | two separate endpoints                |
+| Many-to-many          | separate combination (merge, etc.)  | natural (multiple senders)            |
 
 In short, `Stream` models one asynchronous computation producing values over time, while a channel models multiple concurrent tasks exchanging values. The two abstractions complement each other.
 

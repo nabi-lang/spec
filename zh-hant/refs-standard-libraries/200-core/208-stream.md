@@ -205,14 +205,14 @@ impl<T, E> TryStream for TryAsyncStream<T, E> {
 
 每個項目都定義在 `core::stream`（`Receiver<T>` 則在 `core::channel`），這是它唯一的路徑（[0.1.6](../000-meta/001-tier-model.md#016-每個項目只有一條路徑)）；沒有子模組。
 
-| 項目                          | 模組               | 形式                         |
-|-------------------------------|----------------------|------------------------------|
-| `Stream`                      | `core::stream`  | 基於輪詢                   |
-| `IntoStream`                  | `core::stream`  |                              |
-| `Receiver<T>`                 | `core::channel` | 實作 `Stream<Item = T>` |
-| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered` | `core::stream` | 配接器結構（實作 `Stream`） |
-| `merge`/`zip`/`select`        | `core::stream`  | `Merge`/`Zip`/`Select` 結構 |
-| `TryStream`、`from_results`、`TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream` | 可能失敗的串流（2.8.11） |
+| 項目                                                                                                   | 模組            | 形式                        |
+| ------------------------------------------------------------------------------------------------------ | --------------- | --------------------------- |
+| `Stream`                                                                                               | `core::stream`  | 基於輪詢                    |
+| `IntoStream`                                                                                           | `core::stream`  |                             |
+| `Receiver<T>`                                                                                          | `core::channel` | 實作 `Stream<Item = T>`     |
+| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered`                                   | `core::stream`  | 配接器結構（實作 `Stream`） |
+| `merge`/`zip`/`select`                                                                                 | `core::stream`  | `Merge`/`Zip`/`Select` 結構 |
+| `TryStream`、`from_results`、`TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream`  | 可能失敗的串流（2.8.11）    |
 
 ## 2.8.10. `Stream` 是否有 lang 槽位
 

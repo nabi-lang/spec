@@ -193,12 +193,12 @@ let status = try await child.wait_async();
 
 在建構器模式之上，標準函式庫加入了幾項現代的補強。各項的意義與效果如下：
 
-| 功能                    | 意義                          | 效果                    |
-|-------------------------|-------------------------------|-------------------------|
-| `posix_spawn` 快速路徑 | 以一個系統呼叫取代 fork+exec | 從龐大的行程更快啟動 |
-| `pidfd`（Linux 5.3+）    | 以 fd 而非 pid 追蹤    | 沒有競爭的訊號        |
-| 預設 `CLOEXEC`       | 每個 fd 自動設為 close-on-exec | 防止 fd 洩漏 |
-| `kill_on_drop`          | 在擁有者釋放處終止 | 防止行程洩漏  |
+| 功能                   | 意義                           | 效果                 |
+| ---------------------- | ------------------------------ | -------------------- |
+| `posix_spawn` 快速路徑 | 以一個系統呼叫取代 fork+exec   | 從龐大的行程更快啟動 |
+| `pidfd`（Linux 5.3+）  | 以 fd 而非 pid 追蹤            | 沒有競爭的訊號       |
+| 預設 `CLOEXEC`         | 每個 fd 自動設為 close-on-exec | 防止 fd 洩漏         |
+| `kill_on_drop`         | 在擁有者釋放處終止             | 防止行程洩漏         |
 
 這些決策一致地以減少 fd 洩漏、行程洩漏與訊號競爭為目標。
 
@@ -282,15 +282,15 @@ impl Drop for Pty { ... }                // releases on an error path
 
 各平台的支援：
 
-| 項目             | linux      | macos | windows         | wasi |
-|------------------|------------|-------|-----------------|------|
-| `Command::spawn` | ✓          | ✓     | ✓               | ✗    |
-| `posix_spawn`    | ✓          | ✓     | （CreateProcess） | ✗    |
-| `pidfd`          | linux 5.3+（`os::linux`） | ✗ | ✗         | ✗    |
-| `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
-| `process_group`  | ✓          | ✓     | 僅 `0`（工作物件） | ✗ |
-| `pty`            | ✓          | ✓     | 10 1809+（虛擬主控台） | ✗ |
-| 訊號處理常式   | ✓          | ✓     | （有限）       | ✗    |
-| `process::id()`  | ✓          | ✓     | ✓               | 觸發 panic（wasm32） |
+| 項目             | linux                     | macos | windows                | wasi                 |
+| ---------------- | ------------------------- | ----- | ---------------------- | -------------------- |
+| `Command::spawn` | ✓                         | ✓     | ✓                      | ✗                    |
+| `posix_spawn`    | ✓                         | ✓     | （CreateProcess）      | ✗                    |
+| `pidfd`          | linux 5.3+（`os::linux`） | ✗     | ✗                      | ✗                    |
+| `kill_on_drop`   | ✓                         | ✓     | ✓                      | ✗                    |
+| `process_group`  | ✓                         | ✓     | 僅 `0`（工作物件）     | ✗                    |
+| `pty`            | ✓                         | ✓     | 10 1809+（虛擬主控台） | ✗                    |
+| 訊號處理常式     | ✓                         | ✓     | （有限）               | ✗                    |
+| `process::id()`  | ✓                         | ✓     | ✓                      | 觸發 panic（wasm32） |
 
 在 wasm32 目標上，標示 ✗ 的項目會在執行時以 `IoErrorKind::Unsupported` 失敗。

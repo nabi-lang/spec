@@ -57,12 +57,12 @@ The latency of one cell is about 0.1 seconds, most of it spent in the front end 
 
 ## 9.6.6. Differences between JIT and AOT
 
-| Aspect      | JIT (REPL / Jupyter)                         | AOT                               |
-|-------------|----------------------------------------------|-----------------------------------|
-| Pipeline    | Same up to nabi-mir                           | Same                              |
-| Backend     | Nabi's code generator, loaded into the host  | Nabi's code generator (optimized above `-O0`), then `nabic`'s linker |
-| Unit        | Cell (libraries once per session)            | Package                           |
-| Result      | Host memory                                  | Executable / `.a`                 |
+| Aspect   | JIT (REPL / Jupyter)                        | AOT                                                                  |
+| -------- | ------------------------------------------- | -------------------------------------------------------------------- |
+| Pipeline | Same up to nabi-mir                         | Same                                                                 |
+| Backend  | Nabi's code generator, loaded into the host | Nabi's code generator (optimized above `-O0`), then `nabic`'s linker |
+| Unit     | Cell (libraries once per session)           | Package                                                              |
+| Result   | Host memory                                 | Executable / `.a`                                                    |
 
 The two engines share the same monomorphization, nabi-mir and code generator, and follow the same ABI, so their semantics are the same.
 

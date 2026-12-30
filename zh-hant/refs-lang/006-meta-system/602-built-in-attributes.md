@@ -66,13 +66,13 @@ struct Aligned { ... }
 enum Status { ... }
 ```
 
-| 引數                        | 意義                                                                                                 |
-|-----------------------------|------------------------------------------------------------------------------------------------------|
-| `C`                         | C [ABI](../000-meta/007-glossary.md#abi應用程式二進位介面) 配置：宣告順序、自然對齊。與預設的 `struct` 配置相同 |
-| `transparent`               | 恰好一個欄位，且沒有其他 `repr` 引數。與該欄位表示相同，並以它的方式跨越 C ABI |
-| `packed`                    | 忽略對齊而緊密封裝（僅限 [FFI](../000-meta/007-glossary.md#ffi外部函式介面)）。不能容納 GC 參照；與 `align(N)` 互斥 |
-| `align(N)`                  | 強制最小對齊為 N 位元組                                                                              |
-| `u8` 到 `u64` / `i8` 到 `i64` | `enum` 的標籤型別。32 位元以外的寬度只用於無欄位的列舉；帶資料的列舉接受 `i32` / `u32` |
+| 引數                          | 意義                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `C`                           | C [ABI](../000-meta/007-glossary.md#abi應用程式二進位介面) 配置：宣告順序、自然對齊。與預設的 `struct` 配置相同     |
+| `transparent`                 | 恰好一個欄位，且沒有其他 `repr` 引數。與該欄位表示相同，並以它的方式跨越 C ABI                                      |
+| `packed`                      | 忽略對齊而緊密封裝（僅限 [FFI](../000-meta/007-glossary.md#ffi外部函式介面)）。不能容納 GC 參照；與 `align(N)` 互斥 |
+| `align(N)`                    | 強制最小對齊為 N 位元組                                                                                             |
+| `u8` 到 `u64` / `i8` 到 `i64` | `enum` 的標籤型別。32 位元以外的寬度只用於無欄位的列舉；帶資料的列舉接受 `i32` / `u32`                              |
 
 沒有 `#[repr]` 時，[`struct`](../002-types/203-struct.md) 使用宣告順序與自然對齊（與 `repr(C)` 相同）；[`enum`](../002-types/204-enum.md) 與和型別的配置由編譯器決定（[2.7](../002-types/207-niche-optimization.md)）。
 
@@ -91,12 +91,12 @@ extern "C" { ... }
 
 `#[link(...)]` 指名 [`extern` 區塊](../005-modules/509-extern-block.md)所連結的外部函式庫；它附加在 `extern` 區塊上。
 
-| 引數形式                    | 意義                        |
-|-----------------------------|-----------------------------|
-| `"libname"`                 | 單純的函式庫名稱            |
-| `name = "..."`              | 函式庫名稱（鍵值）          |
-| `kind = "static" / "dylib" / "framework"` | 連結種類（`framework`：Apple 框架） |
-| `wasm_import_module = "m"` | wasm32：區塊的函式從核心模組 `m` 匯入；在其他地方忽略 |
+| 引數形式                                  | 意義                                                  |
+| ----------------------------------------- | ----------------------------------------------------- |
+| `"libname"`                               | 單純的函式庫名稱                                      |
+| `name = "..."`                            | 函式庫名稱（鍵值）                                    |
+| `kind = "static" / "dylib" / "framework"` | 連結種類（`framework`：Apple 框架）                   |
+| `wasm_import_module = "m"`                | wasm32：區塊的函式從核心模組 `m` 匯入；在其他地方忽略 |
 
 ### `#[link_name = "sym"]`
 
@@ -123,11 +123,11 @@ fn very_hot() { ... }
 fn never_inline() { ... }
 ```
 
-| 引數     | 意義                                          |
-|----------|-----------------------------------------------|
-| （無）   | 建議內嵌（由編譯器決定）                      |
-| `always` | 強制內嵌                                      |
-| `never`  | 禁止內嵌                                      |
+| 引數     | 意義                     |
+| -------- | ------------------------ |
+| （無）   | 建議內嵌（由編譯器決定） |
+| `always` | 強制內嵌                 |
+| `never`  | 禁止內嵌                 |
 
 `#[inline]` 只是最佳化提示；它不影響程式的意義。
 
@@ -258,59 +258,59 @@ fn strict_zone() { ... }
 
 每個 lint 依它找出的程式碼類別屬於六個群組之一，由該群組決定預設等級：`correctness`（deny：錯誤的程式碼）、`suspicious`（warn：很可能是失誤的程式碼）、`complexity`（warn：什麼也不做，或繞遠路做簡單事的程式碼）、`perf`（warn：執行時做多餘工作的程式碼）、`style`（warn：沒有照慣常方式寫的程式碼）、`pedantic`（allow：多數程式碼不需要的更嚴格檢查）。凡是接受 lint 名稱的地方都可以寫群組名稱，設定該群組所有 lint 的等級：`-W pedantic`、`#![deny(complexity)]`、`lints` 中的 `"perf": "deny"`，以及語言伺服器的 `lints` 設定。一個 lint 也可以屬於 `unused` 與 `nonstandard_style`。Since 欄是加入該 lint 的版本。
 
-| lint                     | Since   | 檢查                                                                |
-|--------------------------|---------|---------------------------------------------------------------------|
-| `unused_variables`       | 0.1.0   | 從未被讀取的區域變數或參數。被指派或以 `ref` 擷取（`[ref n]`）的 `ref` 參數算作已使用：寫入會到達呼叫者 |
-| `unused_imports`         | 0.1.0   | 模組從未使用其名稱的 `use`                                          |
-| `dead_code`              | 0.1.0   | 沒有任何人呼叫的非 `pub` 函式                                       |
-| `unused_fields`          | 0.1.9   | 沒有任何程式碼讀取的具名結構私有欄位（欄位存取或結構模式算讀取；寫入與結構字面值不算）。不檢查：`pub` 欄位、以 `_` 開頭的欄位、帶有 derive、`repr` 等可能讀取欄位之屬性的結構，以及反射描述的結構 |
-| `unreachable_code`       | 0.1.0   | 位於 `return` / `break` / `continue` / `throw` / `panic` 之後的陳述式 |
-| `unused_must_use`        | 0.1.0   | 捨棄 `#[must_use]` 函式的結果，或 `#[must_use]` 型別的值（[6.2.11](#6211-未使用的結果unused_resultdiscardablemust_use)） |
-| `unused_result`          | 0.1.0   | 值不是 `()`、`none` 或 `Never` 的運算式陳述式，除非它呼叫 `#[discardable]` 函式；要刻意捨棄值，請寫 `_ = expr;`（[6.2.11](#6211-未使用的結果unused_resultdiscardablemust_use)） |
-| `unused_doc_comments`    | 0.1.0   | 位於不會被撰寫文件之處（陳述式、match 分支、結構字面值或元組欄位、運算式）的文件註解；一般註解請用 `//` |
-| `ignored_error`          | 0.1.0   | 默默捨棄錯誤的 `try? f();` 陳述式；`let _ = try? f();` 標示刻意盡力而為的呼叫，不會被回報 |
-| `nan_comparison`         | 0.1.0   | 與 NaN 比較（一律為 false；`!=` 一律為 true）；請用 `.is_nan()`（deny） |
-| `bool_comparison`        | 0.1.0   | 把 `bool` 與 `true` / `false` 比較                                  |
-| `self_assignment`        | 0.1.0   | `x = x;`（deny）                                                    |
-| `while_true`             | 0.1.0   | 以 `while true` 取代 `loop`                                         |
-| `closed_type_switch`     | 0.1.0   | 後備路徑會 panic 的 `if T is ..` 鏈：封閉的型別集合適合用 trait     |
-| `deprecated`             | 0.1.0   | 使用 `#[deprecated]` 的函式、方法、欄位、型別、常數或 static（[6.2.7](#627-deprecated-不建議使用的標記)） |
-| `deprecated_safe`        | 0.1.0   | 在 `unsafe` 之外呼叫 `#[deprecated_safe]` 函式，或使用這種 static（[6.2.13](#6213-deprecated_safe-現在安全之後-unsafe)） |
-| `redundant_cast`         | 0.1.0   | `x` 已經是 `T` 時的 `x as T`                                        |
-| `redundant_clone`        | 0.1.0   | 對基本型別的值呼叫 `.clone()`                                       |
-| `non_snake_case`         | 0.1.0   | 不是 snake_case 的函式、區域變數、參數或模組名稱                    |
-| `non_camel_case_types`   | 0.1.0   | 不是 UpperCamelCase 的型別、trait 或變體名稱：不得以小寫字母開頭、不得有 `__`，`_` 只能位於沒有大小寫之分的字元之間（`V1_0`） |
-| `non_upper_case_globals` | 0.1.0   | 不是 UPPER_SNAKE_CASE 的 `const` / `static` 名稱                    |
-| `sup_path`               | 0.1.0   | 在行內 `mod name { }` 之外的 `sup::` 路徑或 `pub(sub)`；請寫從套件根開始的路徑（`pkg::a::b`，附註會指出它）或 `pub(pkg)`（[5.7](../005-modules/507-paths.md)） |
-| `local_use`              | 0.1.0   | 函式主體內的 `use`；請把它移到檔案頂端，與其他 `use` 項目放在一起（[5.5.8](../005-modules/505-use.md)） |
-| `confusable_idents`      | 0.1.0   | 彼此相似的識別字（[1.4](../001-lexical/104-identifiers.md)）        |
-| `hidden_chars`           | 0.1.0   | 直接寫在字串、字元字面值或註解中的不可見或未指派字元；請把它寫成 `\u{..}` 跳脫序列（[1.1.2](../001-lexical/101-source-files.md#112-字元編碼)） |
-| `missing_f_prefix`       | 0.1.0   | 含有 `{name}` 的一般字串字面值，而 `name` 是作用域內的區域變數：缺少 `f` 前綴 |
-| `literal_spread_mismatch` | 0.1.0   | 展開到固定參數卻無法填滿它們的 `List` 或 Dict 字面值：長度不同，或鍵沒有指稱剩下的參數（[4.2](../004-functions/402-parameters.md)）；該呼叫在執行時會 panic |
-| `assoc_type_shadowing`   | 0.1.0   | 與外部型別同名的關聯型別，它在其 trait 或 `impl` 內隱藏該外部型別（2.8.3） |
-| `plain_module_doc`       | 0.1.0   | 函式庫的根檔案，或公開模組（其路徑上每個模組都是 `pub`）的檔案，沒有 `//!` 文件卻以 `//` 行開頭：它們讀起來像模組的文件，但並不是（[9.10.8](../009-tools/910-nabi-frontend.md#nabi-doc產生文件)）；說明會顯示應寫的 `//!` 行 |
-| `missing_docs`           | 0.1.0   | 沒有 `///` 文件註解的 `pub` 項目、固有 impl 的 `pub` 方法、`pub` trait 的方法或行內 `pub mod`；`#[doc(hidden)]` 算作已撰寫文件，trait impl 的方法不受檢查（allow） |
-| `borrowed_ref_call`      | 0.1.9   | 在函式只借用的 `Drop` 參數（一般資料、未被保留、主體中別處未被讀取）上呼叫 `ref self` 方法：變更隨被呼叫端的副本一起遺失；改用 `ref x`（[stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop釋放時的清理)） |
-| `resize_while_iterating` | 0.1.0   | 走訪 `List` 的 `for x in xs`，其主體改變 `xs` 的長度（`push`、`remove`……），而同一區塊中其後沒有 `break`、`return` 或 `throw`：迴圈會看到新的長度（[3.13.3](../003-expressions/313-loop-expressions.md#3133-for以迭代器為基礎的重複)） |
-| `needless_bool`          | 0.1.14  | `if c { true } else { false }` 或反過來：這個 `if` 就是 `c`（或 `!c`），直接這樣寫。作為另一個 `if` 之 `else` 的 `if` 不受檢查 |
-| `identity_op`            | 0.1.14  | 整數上的 `x + 0`、`0 + x`、`x - 0`、`x * 1`、`1 * x` 或 `x / 1`：值就是 `x`，寫 `x`。浮點數（`-0.0 + 0` 是 `0.0`）與複合指定不受檢查 |
-| `needless_format`        | 0.1.14  | 只有一個 `{s}`、沒有格式說明、前後沒有文字的 `f"{s}"`，且 `s` 是 `str`：只是複製 `s`，寫 `s` |
-| `needless_return`        | 0.1.14  | 函式或方法主體（產生器除外）的最後一個陳述式是 `return x;`：以 `x` 結束主體；結尾寫 `return` 也是常見寫法（allow） |
-| `too_many_params`        | 0.1.14  | 沒有預設值的參數超過 7 個的函式或固有 impl 的方法（不計 `self`）；把它們放進結構，或給很少變動的參數預設值。trait 的方法不受檢查（allow） |
-| `unknown_cfg`            | 0.2.18  | 永不成立的 `cfg` 測試：任何目標都沒有的 `target_*` 鍵或值，或像是把已知名稱寫錯的旗標或鍵（[6.3.2](603-cfg.md#永不成立的測試)） |
+| lint                      | Since  | 檢查                                                                                                                                                                                                                                   |
+| ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unused_variables`        | 0.1.0  | 從未被讀取的區域變數或參數。被指派或以 `ref` 擷取（`[ref n]`）的 `ref` 參數算作已使用：寫入會到達呼叫者                                                                                                                                |
+| `unused_imports`          | 0.1.0  | 模組從未使用其名稱的 `use`                                                                                                                                                                                                             |
+| `dead_code`               | 0.1.0  | 沒有任何人呼叫的非 `pub` 函式                                                                                                                                                                                                          |
+| `unused_fields`           | 0.1.9  | 沒有任何程式碼讀取的具名結構私有欄位（欄位存取或結構模式算讀取；寫入與結構字面值不算）。不檢查：`pub` 欄位、以 `_` 開頭的欄位、帶有 derive、`repr` 等可能讀取欄位之屬性的結構，以及反射描述的結構                                      |
+| `unreachable_code`        | 0.1.0  | 位於 `return` / `break` / `continue` / `throw` / `panic` 之後的陳述式                                                                                                                                                                  |
+| `unused_must_use`         | 0.1.0  | 捨棄 `#[must_use]` 函式的結果，或 `#[must_use]` 型別的值（[6.2.11](#6211-未使用的結果unused_resultdiscardablemust_use)）                                                                                                               |
+| `unused_result`           | 0.1.0  | 值不是 `()`、`none` 或 `Never` 的運算式陳述式，除非它呼叫 `#[discardable]` 函式；要刻意捨棄值，請寫 `_ = expr;`（[6.2.11](#6211-未使用的結果unused_resultdiscardablemust_use)）                                                        |
+| `unused_doc_comments`     | 0.1.0  | 位於不會被撰寫文件之處（陳述式、match 分支、結構字面值或元組欄位、運算式）的文件註解；一般註解請用 `//`                                                                                                                                |
+| `ignored_error`           | 0.1.0  | 默默捨棄錯誤的 `try? f();` 陳述式；`let _ = try? f();` 標示刻意盡力而為的呼叫，不會被回報                                                                                                                                              |
+| `nan_comparison`          | 0.1.0  | 與 NaN 比較（一律為 false；`!=` 一律為 true）；請用 `.is_nan()`（deny）                                                                                                                                                                |
+| `bool_comparison`         | 0.1.0  | 把 `bool` 與 `true` / `false` 比較                                                                                                                                                                                                     |
+| `self_assignment`         | 0.1.0  | `x = x;`（deny）                                                                                                                                                                                                                       |
+| `while_true`              | 0.1.0  | 以 `while true` 取代 `loop`                                                                                                                                                                                                            |
+| `closed_type_switch`      | 0.1.0  | 後備路徑會 panic 的 `if T is ..` 鏈：封閉的型別集合適合用 trait                                                                                                                                                                        |
+| `deprecated`              | 0.1.0  | 使用 `#[deprecated]` 的函式、方法、欄位、型別、常數或 static（[6.2.7](#627-deprecated-不建議使用的標記)）                                                                                                                              |
+| `deprecated_safe`         | 0.1.0  | 在 `unsafe` 之外呼叫 `#[deprecated_safe]` 函式，或使用這種 static（[6.2.13](#6213-deprecated_safe-現在安全之後-unsafe)）                                                                                                               |
+| `redundant_cast`          | 0.1.0  | `x` 已經是 `T` 時的 `x as T`                                                                                                                                                                                                           |
+| `redundant_clone`         | 0.1.0  | 對基本型別的值呼叫 `.clone()`                                                                                                                                                                                                          |
+| `non_snake_case`          | 0.1.0  | 不是 snake_case 的函式、區域變數、參數或模組名稱                                                                                                                                                                                       |
+| `non_camel_case_types`    | 0.1.0  | 不是 UpperCamelCase 的型別、trait 或變體名稱：不得以小寫字母開頭、不得有 `__`，`_` 只能位於沒有大小寫之分的字元之間（`V1_0`）                                                                                                          |
+| `non_upper_case_globals`  | 0.1.0  | 不是 UPPER_SNAKE_CASE 的 `const` / `static` 名稱                                                                                                                                                                                       |
+| `sup_path`                | 0.1.0  | 在行內 `mod name { }` 之外的 `sup::` 路徑或 `pub(sub)`；請寫從套件根開始的路徑（`pkg::a::b`，附註會指出它）或 `pub(pkg)`（[5.7](../005-modules/507-paths.md)）                                                                         |
+| `local_use`               | 0.1.0  | 函式主體內的 `use`；請把它移到檔案頂端，與其他 `use` 項目放在一起（[5.5.8](../005-modules/505-use.md)）                                                                                                                                |
+| `confusable_idents`       | 0.1.0  | 彼此相似的識別字（[1.4](../001-lexical/104-identifiers.md)）                                                                                                                                                                           |
+| `hidden_chars`            | 0.1.0  | 直接寫在字串、字元字面值或註解中的不可見或未指派字元；請把它寫成 `\u{..}` 跳脫序列（[1.1.2](../001-lexical/101-source-files.md#112-字元編碼)）                                                                                         |
+| `missing_f_prefix`        | 0.1.0  | 含有 `{name}` 的一般字串字面值，而 `name` 是作用域內的區域變數：缺少 `f` 前綴                                                                                                                                                          |
+| `literal_spread_mismatch` | 0.1.0  | 展開到固定參數卻無法填滿它們的 `List` 或 Dict 字面值：長度不同，或鍵沒有指稱剩下的參數（[4.2](../004-functions/402-parameters.md)）；該呼叫在執行時會 panic                                                                            |
+| `assoc_type_shadowing`    | 0.1.0  | 與外部型別同名的關聯型別，它在其 trait 或 `impl` 內隱藏該外部型別（2.8.3）                                                                                                                                                             |
+| `plain_module_doc`        | 0.1.0  | 函式庫的根檔案，或公開模組（其路徑上每個模組都是 `pub`）的檔案，沒有 `//!` 文件卻以 `//` 行開頭：它們讀起來像模組的文件，但並不是（[9.10.8](../009-tools/910-nabi-frontend.md#nabi-doc產生文件)）；說明會顯示應寫的 `//!` 行           |
+| `missing_docs`            | 0.1.0  | 沒有 `///` 文件註解的 `pub` 項目、固有 impl 的 `pub` 方法、`pub` trait 的方法或行內 `pub mod`；`#[doc(hidden)]` 算作已撰寫文件，trait impl 的方法不受檢查（allow）                                                                     |
+| `borrowed_ref_call`       | 0.1.9  | 在函式只借用的 `Drop` 參數（一般資料、未被保留、主體中別處未被讀取）上呼叫 `ref self` 方法：變更隨被呼叫端的副本一起遺失；改用 `ref x`（[stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop釋放時的清理)）  |
+| `resize_while_iterating`  | 0.1.0  | 走訪 `List` 的 `for x in xs`，其主體改變 `xs` 的長度（`push`、`remove`……），而同一區塊中其後沒有 `break`、`return` 或 `throw`：迴圈會看到新的長度（[3.13.3](../003-expressions/313-loop-expressions.md#3133-for以迭代器為基礎的重複)） |
+| `needless_bool`           | 0.1.14 | `if c { true } else { false }` 或反過來：這個 `if` 就是 `c`（或 `!c`），直接這樣寫。作為另一個 `if` 之 `else` 的 `if` 不受檢查                                                                                                         |
+| `identity_op`             | 0.1.14 | 整數上的 `x + 0`、`0 + x`、`x - 0`、`x * 1`、`1 * x` 或 `x / 1`：值就是 `x`，寫 `x`。浮點數（`-0.0 + 0` 是 `0.0`）與複合指定不受檢查                                                                                                   |
+| `needless_format`         | 0.1.14 | 只有一個 `{s}`、沒有格式說明、前後沒有文字的 `f"{s}"`，且 `s` 是 `str`：只是複製 `s`，寫 `s`                                                                                                                                           |
+| `needless_return`         | 0.1.14 | 函式或方法主體（產生器除外）的最後一個陳述式是 `return x;`：以 `x` 結束主體；結尾寫 `return` 也是常見寫法（allow）                                                                                                                     |
+| `too_many_params`         | 0.1.14 | 沒有預設值的參數超過 7 個的函式或固有 impl 的方法（不計 `self`）；把它們放進結構，或給很少變動的參數預設值。trait 的方法不受檢查（allow）                                                                                              |
+| `unknown_cfg`             | 0.2.18 | 永不成立的 `cfg` 測試：任何目標都沒有的 `target_*` 鍵或值，或像是把已知名稱寫錯的旗標或鍵（[6.3.2](603-cfg.md#永不成立的測試)）                                                                                                        |
 
-| 群組                | 包含                                                                                         |
-|---------------------|----------------------------------------------------------------------------------------------|
-| `correctness`       | deny: `nan_comparison`、`self_assignment` |
+| 群組                | 包含                                                                                                                                                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `correctness`       | deny: `nan_comparison`、`self_assignment`                                                                                                                                                                                                                                                                      |
 | `suspicious`        | warn: `unreachable_code`、`unused_must_use`、`unused_result`、`ignored_error`、`closed_type_switch`、`deprecated`、`deprecated_safe`、`confusable_idents`、`hidden_chars`、`missing_f_prefix`、`literal_spread_mismatch`、`assoc_type_shadowing`、`borrowed_ref_call`、`resize_while_iterating`、`unknown_cfg` |
-| `complexity`        | warn: `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`bool_comparison`、`redundant_cast`、`needless_bool`、`identity_op` |
-| `perf`              | warn: `redundant_clone`、`needless_format` |
-| `style`             | warn: `while_true`、`non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use`、`unused_doc_comments`、`plain_module_doc` |
-| `pedantic`          | allow: `needless_return`、`missing_docs`、`too_many_params` |
-| `unused`            | `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`unreachable_code`、`unused_must_use`、`unused_result`、`unused_doc_comments` |
-| `nonstandard_style` | `non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use` |
-| `warnings`          | 每個等級為 warn 的 lint，包括之後版本加入的                                                  |
-| `all`               | 每個 lint，包括之後版本加入的                                                                |
+| `complexity`        | warn: `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`bool_comparison`、`redundant_cast`、`needless_bool`、`identity_op`                                                                                                                                                                  |
+| `perf`              | warn: `redundant_clone`、`needless_format`                                                                                                                                                                                                                                                                     |
+| `style`             | warn: `while_true`、`non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use`、`unused_doc_comments`、`plain_module_doc`                                                                                                                                                     |
+| `pedantic`          | allow: `needless_return`、`missing_docs`、`too_many_params`                                                                                                                                                                                                                                                    |
+| `unused`            | `unused_variables`、`unused_imports`、`dead_code`、`unused_fields`、`unreachable_code`、`unused_must_use`、`unused_result`、`unused_doc_comments`                                                                                                                                                              |
+| `nonstandard_style` | `non_snake_case`、`non_camel_case_types`、`non_upper_case_globals`、`sup_path`、`local_use`                                                                                                                                                                                                                    |
+| `warnings`          | 每個等級為 warn 的 lint，包括之後版本加入的                                                                                                                                                                                                                                                                    |
+| `all`               | 每個 lint，包括之後版本加入的                                                                                                                                                                                                                                                                                  |
 
 `warnings` 採用 rustc 的意義：deny 它（在 `lints` 中寫 `"warnings": "deny"`、`-D warnings` 或 `#![deny(warnings)]`）會把每個警告都變成錯誤，包括之後版本加入的 lint 與棄用。需要跨版本持續建置成功的專案，應固定其工具鏈（`nabi.nabion` 中的 `toolchain`，[9.10.6](../009-tools/910-nabi-frontend.md)）。每個 lint 的 Since 欄僅供參考。
 
@@ -446,25 +446,25 @@ pub fn wake_io(fd: i32) { .. }
 
 編譯器也辨識下列屬性。每一個都在其功能所在之處規定。
 
-| 屬性                           | 位置                          | 意義 |
-|--------------------------------|-------------------------------|---------|
-| `#[path("file.nabi")]`          | `mod name;`                   | 從該檔案而不是 `name.nabi` 載入模組（[5.4.6](../005-modules/504-modules.md#546-自訂路徑path)） |
-| `#![no_implicit_nabi]`          | 檔案（內部）                  | 為該檔案關閉隱含的 `use core::prelude::*;`（[stdlib 0.2.6](../../refs-standard-libraries/000-meta/002-import.md#026-停用no_implicit_nabi)） |
-| `#[export_name("sym")]`        | `extern "C"` / `extern "system"` fn | 以未修飾的符號 `sym` 匯出函式（在 wasm32 上是同名的 wasm 匯出）；是消除無法到達之函式時的根（[9.5.8](../009-tools/905-symbol-mangling.md)）。在一般函式上是錯誤（[5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-定義對外公開)） |
-| `#[export]`                    | `extern "C"` / `extern "system"` fn | 以函式自己的名稱進行的 `#[export_name]`（[5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-定義對外公開)） |
-| `#[on_panic(return = v)]`、`#[on_panic]` | `extern "C"` / `extern "system"` fn | 函式中的 panic 會被回報，然後函式回傳 `v`（整數、浮點數或 `bool` 字面值，null 指標為 `0`；沒有結果時不回傳任何東西），而不是中止行程（[5.9.10](../005-modules/509-extern-block.md#on_panic給-c-一個值而不是中止)） |
-| `#[errno]`                     | `extern "C"` / `extern "system"` 區塊或宣告 | 每次呼叫在回傳之後立即儲存 errno（在 Windows 上還有 `GetLastError`），供 `bare::ffi::errno()` 使用（[stdlib 1.7.11](../../refs-standard-libraries/100-bare/107-ffi.md#1711-errnoerrno-與-getlasterror)）；在 `extern "nabi"` 區塊與函式上是錯誤 |
-| `#[leaf]`                      | `extern "C"` / `extern "system"` 區塊或宣告 | 呼叫略過其周圍的停駐：成本較低，但函式既不得阻塞也不得回呼（[stdlib 1.7.1](../../refs-standard-libraries/100-bare/107-ffi.md#leaf短呼叫)）；在 `extern "nabi"` 區塊上是錯誤 |
-| `#[no_mangle]`                 | 函式                          | 讓函式免於命名與未使用函式的 lint。它不改變符號；那要用 `#[export_name]` |
-| `#[wit::export]`               | 函式、`pub struct`            | 實作 WIT 匯出：函式或資源（[stdlib 1.8](../../refs-standard-libraries/100-bare/108-wit.md)） |
-| `#[niche(..)]`                 | newtype 結構                  | 宣告該型別永不容納的值，用作 `T \| none` 的 niche（[2.7.4](../002-types/207-niche-optimization.md#274-選用的-nicheniche)） |
-| `#[display("text")]`          | `struct`、`enum`、列舉變體    | 以寫出 `f"text"` 實作 `Display`（[stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-衍生政策摘要)） |
-| `#[intrinsic("nabi.OP.TYPE")]`  | 僅限標準函式庫                | 把函式或方法繫結到編譯器運算；在使用者程式碼中是錯誤（[stdlib 0.3](../../refs-standard-libraries/000-meta/003-intrinsics.md)） |
-| `#[no_safepoint]`              | `extern "nabi"` 區塊           | 工具鏈內部：區塊的函式既不配置記憶體也不阻塞，因此對它們的呼叫不是安全點；在其他區塊上是錯誤（[5.9.2](../005-modules/509-extern-block.md#592-abi-指定符)） |
-| `#[sealed]`                    | `trait`                       | 只有定義它的套件能實作該 trait（[6.2.14](#6214-sealed-只在定義套件中實作)） |
-| `#[internal]`                  | 函式、方法、`const`、`static`、欄位 | 只由 `bare`、`core` 與 `std` 共用（[6.2.15](#6215-internal-由工具鏈的套件共用)） |
-| `#[runtime_attribute(name)]`   | `struct`                      | 宣告執行時屬性 `#[name(..)]`，保留在 `Inspect` 描述中（[6.10.8](610-reflection.md#6108-執行時屬性)） |
-| `#[inspect(skip)]`             | 欄位                          | 讓該欄位不出現在其型別的 `Inspect` 描述中（[6.10.7](610-reflection.md#6107-typeinfo型別的描述)） |
-| `#[renamed_from("old")]`       | 欄位                          | 在其描述中記錄該欄位先前的名稱（[6.10.8](610-reflection.md#6108-執行時屬性)） |
-| `#[available(macos = "13.0")]` | 函式、方法、`extern "objc"` 區塊的方法 | 該 API 需要的 macOS 版本：除非部署目標或外圍的 `if objc::available(macos: "13.0")` 涵蓋它，否則呼叫是錯誤（[stdlib 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-可用性與部署目標)） |
-| `#[objc::class(..)]`、`#[objc::protocol(..)]`、`#[objc::category(..)]`、`#[selector("..")]`、`#[returns_retained]`、`#[returns_not_retained]` | `extern "objc"` 區塊及其方法 | Objective-C 類別及其方法（[stdlib 1.10.2](../../refs-standard-libraries/100-bare/110-objc.md#1102-extern-objc-區塊)） |
+| 屬性                                                                                                                                          | 位置                                        | 意義                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[path("file.nabi")]`                                                                                                                        | `mod name;`                                 | 從該檔案而不是 `name.nabi` 載入模組（[5.4.6](../005-modules/504-modules.md#546-自訂路徑path)）                                                                                                                                                  |
+| `#![no_implicit_nabi]`                                                                                                                        | 檔案（內部）                                | 為該檔案關閉隱含的 `use core::prelude::*;`（[stdlib 0.2.6](../../refs-standard-libraries/000-meta/002-import.md#026-停用no_implicit_nabi)）                                                                                                     |
+| `#[export_name("sym")]`                                                                                                                       | `extern "C"` / `extern "system"` fn         | 以未修飾的符號 `sym` 匯出函式（在 wasm32 上是同名的 wasm 匯出）；是消除無法到達之函式時的根（[9.5.8](../009-tools/905-symbol-mangling.md)）。在一般函式上是錯誤（[5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-定義對外公開)）     |
+| `#[export]`                                                                                                                                   | `extern "C"` / `extern "system"` fn         | 以函式自己的名稱進行的 `#[export_name]`（[5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-定義對外公開)）                                                                                                                             |
+| `#[on_panic(return = v)]`、`#[on_panic]`                                                                                                      | `extern "C"` / `extern "system"` fn         | 函式中的 panic 會被回報，然後函式回傳 `v`（整數、浮點數或 `bool` 字面值，null 指標為 `0`；沒有結果時不回傳任何東西），而不是中止行程（[5.9.10](../005-modules/509-extern-block.md#on_panic給-c-一個值而不是中止)）                              |
+| `#[errno]`                                                                                                                                    | `extern "C"` / `extern "system"` 區塊或宣告 | 每次呼叫在回傳之後立即儲存 errno（在 Windows 上還有 `GetLastError`），供 `bare::ffi::errno()` 使用（[stdlib 1.7.11](../../refs-standard-libraries/100-bare/107-ffi.md#1711-errnoerrno-與-getlasterror)）；在 `extern "nabi"` 區塊與函式上是錯誤 |
+| `#[leaf]`                                                                                                                                     | `extern "C"` / `extern "system"` 區塊或宣告 | 呼叫略過其周圍的停駐：成本較低，但函式既不得阻塞也不得回呼（[stdlib 1.7.1](../../refs-standard-libraries/100-bare/107-ffi.md#leaf短呼叫)）；在 `extern "nabi"` 區塊上是錯誤                                                                     |
+| `#[no_mangle]`                                                                                                                                | 函式                                        | 讓函式免於命名與未使用函式的 lint。它不改變符號；那要用 `#[export_name]`                                                                                                                                                                        |
+| `#[wit::export]`                                                                                                                              | 函式、`pub struct`                          | 實作 WIT 匯出：函式或資源（[stdlib 1.8](../../refs-standard-libraries/100-bare/108-wit.md)）                                                                                                                                                    |
+| `#[niche(..)]`                                                                                                                                | newtype 結構                                | 宣告該型別永不容納的值，用作 `T \| none` 的 niche（[2.7.4](../002-types/207-niche-optimization.md#274-選用的-nicheniche)）                                                                                                                      |
+| `#[display("text")]`                                                                                                                          | `struct`、`enum`、列舉變體                  | 以寫出 `f"text"` 實作 `Display`（[stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-衍生政策摘要)）                                                                                                                       |
+| `#[intrinsic("nabi.OP.TYPE")]`                                                                                                                | 僅限標準函式庫                              | 把函式或方法繫結到編譯器運算；在使用者程式碼中是錯誤（[stdlib 0.3](../../refs-standard-libraries/000-meta/003-intrinsics.md)）                                                                                                                  |
+| `#[no_safepoint]`                                                                                                                             | `extern "nabi"` 區塊                        | 工具鏈內部：區塊的函式既不配置記憶體也不阻塞，因此對它們的呼叫不是安全點；在其他區塊上是錯誤（[5.9.2](../005-modules/509-extern-block.md#592-abi-指定符)）                                                                                      |
+| `#[sealed]`                                                                                                                                   | `trait`                                     | 只有定義它的套件能實作該 trait（[6.2.14](#6214-sealed-只在定義套件中實作)）                                                                                                                                                                     |
+| `#[internal]`                                                                                                                                 | 函式、方法、`const`、`static`、欄位         | 只由 `bare`、`core` 與 `std` 共用（[6.2.15](#6215-internal-由工具鏈的套件共用)）                                                                                                                                                                |
+| `#[runtime_attribute(name)]`                                                                                                                  | `struct`                                    | 宣告執行時屬性 `#[name(..)]`，保留在 `Inspect` 描述中（[6.10.8](610-reflection.md#6108-執行時屬性)）                                                                                                                                            |
+| `#[inspect(skip)]`                                                                                                                            | 欄位                                        | 讓該欄位不出現在其型別的 `Inspect` 描述中（[6.10.7](610-reflection.md#6107-typeinfo型別的描述)）                                                                                                                                                |
+| `#[renamed_from("old")]`                                                                                                                      | 欄位                                        | 在其描述中記錄該欄位先前的名稱（[6.10.8](610-reflection.md#6108-執行時屬性)）                                                                                                                                                                   |
+| `#[available(macos = "13.0")]`                                                                                                                | 函式、方法、`extern "objc"` 區塊的方法      | 該 API 需要的 macOS 版本：除非部署目標或外圍的 `if objc::available(macos: "13.0")` 涵蓋它，否則呼叫是錯誤（[stdlib 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-可用性與部署目標)）                                        |
+| `#[objc::class(..)]`、`#[objc::protocol(..)]`、`#[objc::category(..)]`、`#[selector("..")]`、`#[returns_retained]`、`#[returns_not_retained]` | `extern "objc"` 區塊及其方法                | Objective-C 類別及其方法（[stdlib 1.10.2](../../refs-standard-libraries/100-bare/110-objc.md#1102-extern-objc-區塊)）                                                                                                                           |

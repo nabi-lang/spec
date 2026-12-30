@@ -69,12 +69,12 @@ use std::time::SystemTime;
 
 The following dependencies are allowed.
 
-| Dependent   | May depend on                                             |
-|-------------|-----------------------------------------------------------|
-| `bare`  | the runtime ABI `extern "nabi"`                           |
-| `core`  | `bare`                                              |
-| `std`  | `core`, `bare`                                  |
-| User code   | `core` (implicit), `std` (explicit), `bare` (explicit) |
+| Dependent | May depend on                                          |
+| --------- | ------------------------------------------------------ |
+| `bare`    | the runtime ABI `extern "nabi"`                        |
+| `core`    | `bare`                                                 |
+| `std`     | `core`, `bare`                                         |
+| User code | `core` (implicit), `std` (explicit), `bare` (explicit) |
 
 Dependencies in the following directions are **forbidden**. The foundation (`core`) must not
 import `std`: the foundation must build on every target, and portability collapses the moment

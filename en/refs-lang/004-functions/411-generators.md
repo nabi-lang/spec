@@ -107,11 +107,11 @@ yield expr;                         // statement
 
 These four positions are clearly distinguished by context; the parser decides the form from the next token.
 
-| Token after `yield` | Meaning                                                                    |
-|---------------------|----------------------------------------------------------------------------|
-| `fn`                | declaration modifier                                                       |
-| `{`                 | [block](../000-meta/007-glossary.md#block) marker (expression position) |
-| `\|\|` or `\|`      | closure modifier                                                           |
+| Token after `yield`    | Meaning                                                                 |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `fn`                   | declaration modifier                                                    |
+| `{`                    | [block](../000-meta/007-glossary.md#block) marker (expression position) |
+| `\|\|` or `\|`         | closure modifier                                                        |
 | expression-start token | `yield` statement                                                       |
 
 ## 4.11.8. Interaction with the Iterator trait
