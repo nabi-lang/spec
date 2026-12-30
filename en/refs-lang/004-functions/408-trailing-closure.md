@@ -9,6 +9,7 @@ The grammar of trailing closures is:
 ```
 trailing_call   ::= primary "(" arg_list? ")" trailing_closure
                   | primary trailing_closure                    // 0-arg call
+                                                                // primary: also `x?.method`
 trailing_closure ::= ("|" closure_params? "|" ("->" type)?)? block
 ```
 

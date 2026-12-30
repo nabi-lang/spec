@@ -5,7 +5,9 @@ To express chaining and default handling concisely for `T | none` values of [sum
 ```
 optional_chain  ::= primary "?." identifier                       // optional field
                   | primary "?." int_literal                      // optional tuple field
-                  | primary "?." identifier "(" arg_list? ")"     // optional method
+                  | primary "?." identifier ("::" type_args)? "(" arg_list? ")" trailing_closure?
+                                                                  // optional method
+                  | primary "?." identifier ("::" type_args)? trailing_closure
 coalesce_expr   ::= expr "??" expr
 ```
 
