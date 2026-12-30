@@ -106,6 +106,21 @@ mod x25519 {                                        // crypto::x25519 (RFC 7748)
         fn to_bytes(self) -> [u8; 32];
     }
 }
+mod ecdh {                                          // crypto::ecdh (SP 800-56A; P-256, P-384)
+    struct PrivateKey {                             // in secret storage
+        fn from_bytes<B: AsBytes>(curve: EcCurve, bytes: B) throws (ValueError) -> PrivateKey;
+        fn curve(self) -> EcCurve;
+        fn public_key(self) -> PublicKey;
+        fn diffie_hellman(self, peer: PublicKey) throws (ValueError) -> Secret;   // the x coordinate
+        fn wipe(self);
+    }
+    impl Drop for PrivateKey; impl Debug for PrivateKey;   // PrivateKey { curve: P256, .. }
+    struct PublicKey {                              // Copy, Eq, Hash, Debug
+        fn from_sec1<B: AsBytes>(curve: EcCurve, bytes: B) throws (ValueError) -> PublicKey;   // 0x04 || x || y
+        fn curve(self) -> EcCurve;
+        fn to_sec1(self) -> List<u8>;
+    }
+}
 mod mlkem {                                         // crypto::mlkem (FIPS 203)
     const SHARED_KEY_LEN: usize = 32;
     struct DecapsulationKey768 {                    // in secret storage
@@ -128,6 +143,8 @@ mod mlkem {                                         // crypto::mlkem (FIPS 203)
 ```
 
 X25519 密钥为 32 字节（否则为 `ValueError`）；私钥在使用时进行钳制（clamp），对端的 u 坐标按 RFC 7748 第 5 节的规定读取（忽略第 255 位，≥ p 的值取模约简），因此小阶点或扭曲点不算错误：`diffie_hellman` 恰好在结果全为零时返回 `none`（RFC 7748 6.1）。ML-KEM 操作采用 FIPS 203 的确定性内部形式：调用方从随机源提供 32 字节的种子 `d`、`z` 和 `m`。解封装密钥由其种子构造（`from_seed`），或者以低层形式由其 2400 字节的扩展编码 `dk_PKE ‖ ek ‖ H(ek) ‖ z` 构造（`from_expanded_bytes`，FIPS 203 7.3），其中存储的 `H(ek)` 必须匹配（`ValueError`）。`EncapsulationKey768::from_bytes` 执行 FIPS 203 7.2 的输入检查（长度和模数，`ValueError`），`decapsulate` 执行 7.3 的密文长度检查；重新加密后与自身不一致的密文会得到隐式拒绝密钥，而不是错误。
+
+`ecdh` 用于只支持 NIST 曲线的对端；新协议应使用 `x25519`。私钥是大端标量 `1 <= d < n`，长度不超过曲线的大小（否则为 `ValueError`）；与曲线等长的随机字节超出范围的概率小于 2^-31，此时由调用方重新抽取。`PublicKey::from_sec1` 只接受曲线上坐标小于 p 的未压缩点，拒绝其他一切输入，因此结果绝不会是单位元。`diffie_hellman` 返回 x 坐标，为与曲线等宽的大端字节（32 或 48 字节，保留前导零）；对端密钥在另一条曲线上时抛出 `ValueError`。
 
 ## 2.21.4. 签名
 
@@ -197,7 +214,7 @@ ECDSA 签名密钥是大端标量 `1 <= d < n`，长度不超过曲线的大小�
 
 **状态**。`core::crypto` 和 `net::tls`（[3.2.5](../300-std/302-net.md#325-tlsnettls)）是实验性的：它们依据已发布的标准编写，以 NIST CAVP 和 Wycheproof 测试向量进行测试，并检查了不同机密输入之间的时间差异，但尚未经过独立的安全审计。在涉及真实机密的场合，它们不能替代经过审计的库。
 
-**常数时间**。在对机密进行的操作中，没有任何分支或内存索引依赖于机密数据：AES（加密和密钥编排）、GHASH、ChaCha20、Poly1305、标签比较、X25519、Ed25519 签名、ECDSA 签名和密钥派生、RSA 私钥操作、ML-KEM 密钥生成和解封装、HMAC、HKDF、PBKDF2、带密钥的 BLAKE2b 和 BLAKE3，以及第一遍前半部分的 Argon2id。Argon2id 是设计上唯一的例外：从第一遍的中间起，接下来读取哪个内存块取决于口令（[2.21.6](#2216-sha-1blake2bblake3pbkdf2argon2id)）。AES 采用位切片（bitsliced）实现（不查表）或在 CPU 的 AES 指令上运行，这些指令在设计上就是常数时间的，SHA-256 指令也是如此；GHASH 用稀疏操作数的整数乘积做乘法（无表），标量乘法通过扫描每个表项来读取其预计算表，求逆通过公开指数的幂运算（ECDSA、Ed25519）或定长二进制 GCD（RSA 盲化）完成，RSA 幂运算对每个指数位都在素数的完整宽度上做平方和乘法，ML-KEM 用乘法加移位而不是除法来约简，条件选择使用编译器无法证明为 0 或全 1 的掩码，因此编译器无法把它们变回分支。运行时间只取决于公开的值：长度、算法、曲线和密钥大小，以及本来就公开的结果（无法通过验证的标签或签名，超出范围的 RFC 6979 候选 nonce）。无论密文能否重新加密成功，ML-KEM 解封装都走同一条路径；隐式拒绝密钥通过掩码选出。
+**常数时间**。在对机密进行的操作中，没有任何分支或内存索引依赖于机密数据：AES（加密和密钥编排）、GHASH、ChaCha20、Poly1305、标签比较、X25519、ECDH、Ed25519 签名、ECDSA 签名和密钥派生、RSA 私钥操作、ML-KEM 密钥生成和解封装、HMAC、HKDF、PBKDF2、带密钥的 BLAKE2b 和 BLAKE3，以及第一遍前半部分的 Argon2id。Argon2id 是设计上唯一的例外：从第一遍的中间起，接下来读取哪个内存块取决于口令（[2.21.6](#2216-sha-1blake2bblake3pbkdf2argon2id)）。AES 采用位切片（bitsliced）实现（不查表）或在 CPU 的 AES 指令上运行，这些指令在设计上就是常数时间的，SHA-256 指令也是如此；GHASH 用稀疏操作数的整数乘积做乘法（无表），标量乘法通过扫描每个表项来读取其预计算表，求逆通过公开指数的幂运算（ECDSA、Ed25519）或定长二进制 GCD（RSA 盲化）完成，RSA 幂运算对每个指数位都在素数的完整宽度上做平方和乘法，ML-KEM 用乘法加移位而不是除法来约简，条件选择使用编译器无法证明为 0 或全 1 的掩码，因此编译器无法把它们变回分支。运行时间只取决于公开的值：长度、算法、曲线和密钥大小，以及本来就公开的结果（无法通过验证的标签或签名，超出范围的 RFC 6979 候选 nonce）。无论密文能否重新加密成功，ML-KEM 解封装都走同一条路径；隐式拒绝密钥通过掩码选出。
 
 这一保证有一些界限，实现会说明而不隐瞒：
 - 它假设目标的 32 × 32 → 64 位整数乘法及其移位和循环移位以常数时间运行（当前的 x86-64、AArch64、ARMv7-A 和 i686 核心如此；某些微控制器和较旧的嵌入式核心并非如此），在 wasm 目标上，它的可靠程度取决于引擎的代码生成；
@@ -208,19 +225,19 @@ ECDSA 签名密钥是大端标量 `1 <= d < n`，长度不超过曲线的大小�
 **内存中的密钥材料**。机密字节存放在*机密存储*中：这是收集器在大对象空间（[refs-lang 7.1.2](../../refs-lang/007-runtime/701-object-layout.md#712-内存空间)）中分配的缓冲区，从不移动或复制，并在释放内存之前用零覆盖。`Secret`（2.21）是它的公开形式。
 
 - `Secret` 的字节在堆中只存在于一个位置；交接给另一个线程（2.13.9）会在机密存储中生成第二个 `Secret`，按同样的规则擦除。这些字节会在 `wipe` 时、在 `using` 绑定释放该 `Secret` 时（直接释放或通过 drop glue），以及最迟在释放该缓冲区的那次回收时被零覆盖。清零使用优化器不得删除的存储操作。
-- 算法只在机密存储或局部变量中保存依赖于密钥的状态，从不放在普通堆对象中。这些状态包括 AES 轮密钥、GHASH 密钥和 ChaCha20 密钥（`Aead`），HMAC、HKDF 和 PBKDF2（填充后的密钥、链值、输出块），Argon2id 的内存，X25519 私钥以及 X25519 和 ML-KEM 的共享密钥，ML-KEM 解封装密钥及其机密多项式、种子和消息，Ed25519 的种子、扩展密钥和 nonce 哈希，ECDSA 标量，以及 RSA 的素数、CRT 指数和 `q^-1`。结果为密钥材料的函数返回 `Secret`。机密存储中的临时值会在函数返回之前擦除，除非函数抛出错误；这时由回收来擦除。
+- 算法只在机密存储或局部变量中保存依赖于密钥的状态，从不放在普通堆对象中。这些状态包括 AES 轮密钥、GHASH 密钥和 ChaCha20 密钥（`Aead`），HMAC、HKDF 和 PBKDF2（填充后的密钥、链值、输出块），Argon2id 的内存，X25519 和 ECDH 的私钥以及 X25519、ECDH 和 ML-KEM 的共享密钥，ML-KEM 解封装密钥及其机密多项式、种子和消息，Ed25519 的种子、扩展密钥和 nonce 哈希，ECDSA 标量，以及 RSA 的素数、CRT 指数和 `q^-1`。结果为密钥材料的函数返回 `Secret`。机密存储中的临时值会在函数返回之前擦除，除非函数抛出错误；这时由回收来擦除。
 - `net::tls`（[3.2.5](../300-std/302-net.md#325-tlsnettls)）把其流量、握手和恢复机密、记录密钥、密钥交换机密、票据 PSK 以及 Ed25519 / EC 私钥保存在机密存储中，并在 KeyUpdate 时、握手结束时和关闭时擦除它们。
 
 这一保证有一些界限，实现会说明而不隐瞒：
 
-- **寄存器和栈**。局部变量存放在寄存器和线程的栈上，不会被清除。这包括定长数组以及 `Digest`、`Hmac`、SHA-1、SHA-3、BLAKE2b、BLAKE3 和密码状态等结构体值，以及 X25519、Ed25519 和 ECDSA 的域元素和标量。编译器产生的溢出（spill）也不会被清除；栈槽只在栈被复用时才被覆盖。没有清除它们的代码生成；Rust 的 `zeroize`、Go 的 `crypto/subtle` 辅助函数和 libsodium 的 `sodium_memzero` 同样只能触及交给它们的内存，触及不到编译器产生的副本。
+- **寄存器和栈**。局部变量存放在寄存器和线程的栈上，不会被清除。这包括定长数组以及 `Digest`、`Hmac`、SHA-1、SHA-3、BLAKE2b、BLAKE3 和密码状态等结构体值，以及 X25519、ECDH、Ed25519 和 ECDSA 的域元素和标量。编译器产生的溢出（spill）也不会被清除；栈槽只在栈被复用时才被覆盖。没有清除它们的代码生成；Rust 的 `zeroize`、Go 的 `crypto/subtle` 辅助函数和 libsodium 的 `sodium_memzero` 同样只能触及交给它们的内存，触及不到编译器产生的副本。
 - **普通对象**。存储在堆对象中的值存在于该对象中：收集器可能在疏散（evacuation）期间复制它，并且不清除就释放它。这包括 `List` 元素、由 GC 持有的结构体字段、闭包环境，以及跨越挂起点的 `async` / 生成器帧（[refs-lang 7.8.2](../../refs-lang/007-runtime/708-coroutine.md#782-协程帧)）。把 `Secret` 的字节复制出来（`as_bytes().to_list()`、`str`、格式化）会产生普通副本。
 - **普通输入和输出**。不在保证范围内的有：以 `List<u8>` 或 `str` 传入的密钥、明文和密文、`Hmac` 和带密钥哈希的标签、`Digest` 输出，以及解码后的密钥文件（PEM / DER 解码会先生成普通列表，然后 `PrivateKey` 才复制密钥）。
 - **签名**。ECDSA 和 RSA 签名不在保证范围内：RFC 6979 状态和 `bignum` 的 limb 是普通列表，RSA 操作在普通列表上计算（`rsa::PrivateKey` 把其素数、CRT 指数和 `q^-1` 保存在机密存储中，并为每次操作重建模数）。
 - **未锁定在内存中**。机密存储没有锁定（`mlock` / `VirtualLock`）。它可能被写入交换区或休眠文件，并出现在核心转储和进程快照中。锁定以页为单位，受每进程限制（RLIMIT_MEMLOCK），也以页为单位解除，所以需要一个自己的页粒度分配器。
 - **进程退出和 wasm**。进程退出时释放的内存不会被擦除。在 wasm 目标上，宿主可以随时读取线性内存。
 
-**随机性**。算法把每个随机输入都作为参数接受；调用方从 `std::random`（3.9）即操作系统的 CSPRNG 获取它们。ML-KEM 种子、X25519 和 Ed25519 机密、ECDSA 私钥以及 PSS 盐必须是这种随机源的新鲜输出。
+**随机性**。算法把每个随机输入都作为参数接受；调用方从 `std::random`（3.9）即操作系统的 CSPRNG 获取它们。ML-KEM 种子、X25519 和 Ed25519 机密、ECDH 和 ECDSA 私钥以及 PSS 盐必须是这种随机源的新鲜输出。
 
 ## 2.21.6. SHA-1、BLAKE2b、BLAKE3、PBKDF2、Argon2id
 
