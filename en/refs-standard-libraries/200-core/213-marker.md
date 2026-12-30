@@ -148,8 +148,10 @@ trait Drop {
 A value whose type implements `Drop` is affine: it has one owner, and it is released once. A struct, tuple, enum or sum that holds one is affine too.
 
 - `let b = a` moves the value: `b` owns it, and using `a` afterwards is a compile error (E0133). Storing it into a struct, a tuple, an enum or a container, capturing it in a closure or an `async` block, and returning it move it the same way. A value of a variant that holds no such value (`Stdio::Piped`) holds nothing to move.
-- A call takes the value only when the callee keeps it: stores it, returns it, closes it, or passes it to a call that keeps it. Any other call borrows it, and the caller still owns it. An `async fn` call that is awaited at once is such a call too: the argument comes back to the caller when the `await` ends, unless the function's body keeps it. What comes back is the caller's own value, not the callee's copy: a stream the callee walked is where it was before the call (return it from the callee to go on from where it stopped). A call through a function value or a closure has no body to look into, so it takes the value. A borrowed struct is a copy: a `ref self` method the callee calls on it changes the callee's copy, not the caller's value, and the compiler warns (`borrowed_ref_call`) with help to take `ref x`.
+- A call takes the value only when the callee keeps it: stores it, returns it, closes it, or passes it to a call that keeps it. Any other call borrows it, and the caller still owns it. An `async fn` call that is awaited at once is such a call too: the argument comes back to the caller when the `await` ends, unless the function's body keeps it. What comes back is the caller's own value, not the callee's copy: a stream the callee walked is where it was before the call (return it from the callee to go on from where it stopped). A call through a variable bound once to a closure or a function runs that body, and the same rule holds. A call through any other function value has no body to look into, so it takes the value. A borrowed struct is a copy: a `ref self` method the callee calls on it changes the callee's copy, not the caller's value, and the compiler warns (`borrowed_ref_call`) with help to take `ref x`.
 - An element seen while iterating a container (`for x in list`) or read from one stays the container's.
+- A value a container gives up (`pop`, `remove`), one received from a channel (`recv`, `for x in rx`) and a task's or a thread's result belong to the one who took them. The old value `insert` returns is not followed: it is often the value being put back.
+- A value nothing names (`make().use()`, `use(make())`, a discarded `list.pop();`) belongs to the statement that made it, and is released where that ends. An argument of an `async fn` call that is not awaited at once is not: bind such a value to a name.
 - `clone()` (`try_clone()` for a `File`) makes an independent value with its own owner.
 - A stream adapter (`r.lines()`, `r.take(n)`, `l.incoming()`) is a scoped view of the stream, not a second owner: it stays in the owner's scope (E0139, [2.23.1](223-io.md#2231-read)); the `into_` forms (`r.into_lines()`) take the stream instead.
 - A part moves out of a struct only through `marker::replace(ref s.f, v)` or `marker::take(ref s.f)`, which leave a new value in its place.
@@ -237,7 +239,7 @@ let f = File::open(path);
 f.drop();                    // ERROR: calling Drop::drop directly is forbidden
 ```
 
-To close a resource early, expose a separate method such as `File::close()`.
+To close a resource early, expose a separate method such as `File::close()`. A method named `close`, `close_async`, `unmap` or `wipe` that takes `self` is the release itself: after it the value counts as released, and neither its own `drop` nor its fields' runs, so the method releases all that the value holds.
 
 The only exception is unsafe code inside `bare`. For example, `unsafe fn drop_in_place` ([1.3 mem](../100-bare/103-mem.md)) is a function for manual memory management. It runs the drop glue: the type's own `drop`, then its fields' in reverse declaration order, as above.
 
