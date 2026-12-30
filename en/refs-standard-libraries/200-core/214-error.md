@@ -34,14 +34,14 @@ for r in results {
 
 The choice follows a one-line rule: **use `throws` if the error must flow to the caller, and `Result` if the error must be kept to deal with later.**
 
-| Situation                                        | Tool                    | Reason                                    |
-|--------------------------------------------------|-------------------------|-------------------------------------------|
-| Operation that can fail (I/O, parse, lookup)     | `throws`                | `try` at every call site makes the flow visible |
-| API boundary / public                            | `throws (E)` / `throws` | error type exposed in the signature       |
-| Collecting parallel results, passing results to callbacks | `Result<T, E>`  | keeps the error as a value                |
-| Gathering several errors to report at once, caching results | `Result<T, E>` | stored as a value and handled later     |
-| Ignore failure, only the value is needed         | `try?`                  | received as `T \| none`                   |
-| Failure is a program bug                         | `try!`                  | panics on failure                         |
+| Situation                                                   | Tool                    | Reason                                          |
+| ----------------------------------------------------------- | ----------------------- | ----------------------------------------------- |
+| Operation that can fail (I/O, parse, lookup)                | `throws`                | `try` at every call site makes the flow visible |
+| API boundary / public                                       | `throws (E)` / `throws` | error type exposed in the signature             |
+| Collecting parallel results, passing results to callbacks   | `Result<T, E>`          | keeps the error as a value                      |
+| Gathering several errors to report at once, caching results | `Result<T, E>`          | stored as a value and handled later             |
+| Ignore failure, only the value is needed                    | `try?`                  | received as `T \| none`                         |
+| Failure is a program bug                                    | `try!`                  | panics on failure                               |
 
 ## 2.14.2. `Result<T, E>` - enum for holding
 
@@ -204,14 +204,14 @@ struct ZeroError;                     // core::num::niche; message()
 
 Each type implements `Error`, `Display`, `Debug`, `PartialEq`, `Eq` and `Clone`. Its `Display` is `message()`; `ParseError`'s puts the input first (`cannot parse "x7": invalid digit`). Where each error is thrown:
 
-| Type              | Thrown by                                                                  |
-|-------------------|----------------------------------------------------------------------------|
-| `TypeError`       | runtime cast failure, type check failure                                   |
-| `ValueError`      | general invalid value (parsers / APIs, etc.); what `throw "msg"` throws    |
-| `OverflowError`   | range exceeded in a checked conversion such as `try_into` (arithmetic overflow panics) |
-| `ParseError`      | parse failure such as `str → number` (NABION uses `NabionError`)             |
+| Type              | Thrown by                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TypeError`       | runtime cast failure, type check failure                                                                                                                                     |
+| `ValueError`      | general invalid value (parsers / APIs, etc.); what `throw "msg"` throws                                                                                                      |
+| `OverflowError`   | range exceeded in a checked conversion such as `try_into` (arithmetic overflow panics)                                                                                       |
+| `ParseError`      | parse failure such as `str → number` (NABION uses `NabionError`)                                                                                                             |
 | `ConversionError` | default for `TryFrom::Error`; failure of a non-numeric conversion ([2.11.4](211-conversion.md#2114-tryfromu-trait---fallible-conversion)); `try_from` of `NonNan` / `Finite` |
-| `ZeroError`       | 0 passed to `NonZero::try_from` ([2.2.2](202-non-zero.md#222-nonzerot---zero-forbidden)) |
+| `ZeroError`       | 0 passed to `NonZero::try_from` ([2.2.2](202-non-zero.md#222-nonzerot---zero-forbidden))                                                                                     |
 
 ### Fatal errors
 
@@ -413,22 +413,22 @@ if let n: i32 = r.ok() { process(n); }     // extracted as T | none
 
 The traits each error type implements:
 
-| Type                 | Display | Debug         | Error | Notes                          |
-|----------------------|---------|---------------|-------|--------------------------------|
-| `TypeError`          | ✓       | ✓             | ✓     |                                |
-| `ValueError`         | ✓       | ✓             | ✓     |                                |
-| `OverflowError`      | ✓       | ✓             | ✓     | range exceeded in a checked conversion |
-| `ParseError`         | ✓       | ✓             | ✓     |                                |
-| `ConversionError`    | ✓       | ✓             | ✓     | default `TryFrom::Error`       |
-| `ZeroError`          | ✓       | ✓             | ✓     | in `core::num::niche`     |
-| `FmtError`           | ✓       | ✓             | ✓     | a failed write ([2.10](210-fmt.md)) |
-| `Utf8Error`          | ✓       | ✓             | ✓     | the one UTF-8 error ([2.15](215-string.md)) |
-| `IoError`            | ✓       | ✓             | ✓     | std tier (target-dependent)    |
-| `StackOverflowError` | ✓       | ✓             | ✓     | Fatal: cannot be caught        |
-| `OutOfMemoryError`   | ✓       | ✓             | ✓     | Fatal: cannot be caught        |
-| `InternalError`      | ✓       | ✓             | ✓     | Fatal: on a compiler bug       |
+| Type                 | Display | Debug         | Error | Notes                                                                              |
+| -------------------- | ------- | ------------- | ----- | ---------------------------------------------------------------------------------- |
+| `TypeError`          | ✓       | ✓             | ✓     |                                                                                    |
+| `ValueError`         | ✓       | ✓             | ✓     |                                                                                    |
+| `OverflowError`      | ✓       | ✓             | ✓     | range exceeded in a checked conversion                                             |
+| `ParseError`         | ✓       | ✓             | ✓     |                                                                                    |
+| `ConversionError`    | ✓       | ✓             | ✓     | default `TryFrom::Error`                                                           |
+| `ZeroError`          | ✓       | ✓             | ✓     | in `core::num::niche`                                                              |
+| `FmtError`           | ✓       | ✓             | ✓     | a failed write ([2.10](210-fmt.md))                                                |
+| `Utf8Error`          | ✓       | ✓             | ✓     | the one UTF-8 error ([2.15](215-string.md))                                        |
+| `IoError`            | ✓       | ✓             | ✓     | std tier (target-dependent)                                                        |
+| `StackOverflowError` | ✓       | ✓             | ✓     | Fatal: cannot be caught                                                            |
+| `OutOfMemoryError`   | ✓       | ✓             | ✓     | Fatal: cannot be caught                                                            |
+| `InternalError`      | ✓       | ✓             | ✓     | Fatal: on a compiler bug                                                           |
 | `Result<T, E>`       | ✗       | ✓ (T,E:Debug) | ✗     | enum for holding; `Clone` / `PartialEq` / `Eq` / `Hash` when `T` and `E` have them |
-| `any Error`          | ✓       | ✓             | ✓     | constrained any, can chain     |
+| `any Error`          | ✓       | ✓             | ✓     | constrained any, can chain                                                         |
 
 `Display` provides a user-friendly message; for example, `TypeError::new("i32", "str")` reads ``"expected `i32`, found `str`"``. `Debug` shows the structure as is. Every error type in the table also implements `PartialEq`, `Eq` and `Clone` (0.5.10). An `any Error` value calls the `Display` / `Debug` / `source` of its actual type through the runtime tag.
 
@@ -436,14 +436,14 @@ The traits each error type implements:
 
 Compared with other major languages, Nabi's error model sits as follows.
 
-| Aspect           | Rust           | Swift                     | Java            | Nabi                                       |
-|------------------|----------------|---------------------------|-----------------|-------------------------------------------|
-| Base model       | `Result<T, E>` | `throws`                  | `throws`        | `throws`; `Result` is for holding         |
-| Call-site marker | `?`            | `try`                     | **none**        | `try` / `try?` / `try!`                   |
-| typed throws     | **none**       | `throws(E)` (single type) | `throws E1, E2` | `throws (E)` / `throws (A \| B)`          |
-| `?` operator     | `Result?`      | optional chaining         | **none**        | only for `T \| none`                      |
-| Option type      | `Option<T>`    | `Optional<T>`             | `Optional<T>`   | **none**: uses `T \| none`                |
-| Implementation   | return value   | return value (error register) | stack unwinding | return value `{ is_err, payload }`    |
-| panic            | `panic!`       | `fatalError`              | `Error`         | `panic_fn`: cannot be caught, exit code 101  |
+| Aspect           | Rust           | Swift                         | Java            | Nabi                                        |
+| ---------------- | -------------- | ----------------------------- | --------------- | ------------------------------------------- |
+| Base model       | `Result<T, E>` | `throws`                      | `throws`        | `throws`; `Result` is for holding           |
+| Call-site marker | `?`            | `try`                         | **none**        | `try` / `try?` / `try!`                     |
+| typed throws     | **none**       | `throws(E)` (single type)     | `throws E1, E2` | `throws (E)` / `throws (A \| B)`            |
+| `?` operator     | `Result?`      | optional chaining             | **none**        | only for `T \| none`                        |
+| Option type      | `Option<T>`    | `Optional<T>`                 | `Optional<T>`   | **none**: uses `T \| none`                  |
+| Implementation   | return value   | return value (error register) | stack unwinding | return value `{ is_err, payload }`          |
+| panic            | `panic!`       | `fatalError`                  | `Error`         | `panic_fn`: cannot be caught, exit code 101 |
 
 Nabi differs in three main ways. First, there is no `Option`; the sum type `T | none` takes its place, removing one type. Second, error propagation is unified under `throws` and `try`, and `Result` serves only to hold errors as values. Third, the typed sum throws `throws (A | B | C)` is more expressive than Swift's typed throws, which accepts only a single type.

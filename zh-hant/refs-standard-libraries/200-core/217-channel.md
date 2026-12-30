@@ -157,14 +157,14 @@ for await v in rx {
 
 每個型別與函式都定義在 `core::channel` 中，這是它們唯一的路徑（[0.1.6](../000-meta/001-tier-model.md#016-每個項目只有一條路徑)）：
 
-| 型別           | 模組               | 內部結構       |
-|----------------|----------------------|--------------------------|
-| `Sender<T>`    | `core::channel` | 原子參考計數 + 佇列 |
-| `Receiver<T>`  | `core::channel` | 佇列 + 停駐 |
-| `channel<T>()`, `channel_bounded<T>(cap)` | `core::channel` | 類似 Arc 的內部狀態 |
-| `SendError<T>`, `TrySendError<T>` | `core::channel` | 攜帶未送出值的錯誤 |
-| `Empty`, `Closed` | `core::channel` | `try_recv` 的結果 |
-| `ReceiverIter<T>` | `core::channel` | `for x in rx` 的迭代器 |
-| `RecvFuture<T>`, `SendFuture<T>` | `core::channel` | `recv_async` / `send_async` 的 future |
+| 型別                                      | 模組            | 內部結構                              |
+| ----------------------------------------- | --------------- | ------------------------------------- |
+| `Sender<T>`                               | `core::channel` | 原子參考計數 + 佇列                   |
+| `Receiver<T>`                             | `core::channel` | 佇列 + 停駐                           |
+| `channel<T>()`, `channel_bounded<T>(cap)` | `core::channel` | 類似 Arc 的內部狀態                   |
+| `SendError<T>`, `TrySendError<T>`         | `core::channel` | 攜帶未送出值的錯誤                    |
+| `Empty`, `Closed`                         | `core::channel` | `try_recv` 的結果                     |
+| `ReceiverIter<T>`                         | `core::channel` | `for x in rx` 的迭代器                |
+| `RecvFuture<T>`, `SendFuture<T>`          | `core::channel` | `recv_async` / `send_async` 的 future |
 
 在內部佇列方面，有界通道使用類似 Tokio mpsc 的環形緩衝區，無界通道則使用分段鏈結串列。有界通道的佇列是無鎖的；無界通道的分段串列則可能使用鎖。

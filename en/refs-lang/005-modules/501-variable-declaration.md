@@ -50,9 +50,9 @@ This blocks the pitfall common in Julia and Python where a typo silently creates
 
 ## 5.1.3. Deciding between new declaration and reassignment
 
-| Form              | Meaning                                                   |
-|-------------------|-----------------------------------------------------------|
-| `let name = ...;` | New declaration. A new binding in that scope.             |
+| Form              | Meaning                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `let name = ...;` | New declaration. A new binding in that scope.              |
 | `name = ...;`     | Reassignment. Writes again to the existing binding's slot. |
 
 Explicitness takes priority: a typo is a compile error.

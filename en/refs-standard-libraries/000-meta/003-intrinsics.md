@@ -128,11 +128,11 @@ This restriction prevents opening an escape hatch through which the compiler bac
 
 The intrinsic is only one of several magics that connect the compiler and the standard library; the following table summarizes the role of each.
 
-| Mechanism             | Purpose                                                          | Spec                                                                   |
-|-----------------------|------------------------------------------------------------------|------------------------------------------------------------------------|
-| `#[intrinsic("...")]` | Standard library method ↔ compiler backend PrimOp                | This document                                                          |
-| `#[lang(...)]`        | Standard library item ↔ compiler slot (none, iter, index, etc.)  | [refs-lang 6.4](../../refs-lang/006-meta-system/604-lang-magic.md)     |
-| `#[infix(...)]`       | Token ↔ standard library trait method                            | [refs-lang 6.7](../../refs-lang/006-meta-system/607-operator-magic.md) |
-| `#[literal(...)]`     | Literal form ↔ standard library handler                          | [refs-lang 6.5](../../refs-lang/006-meta-system/605-literal-magic.md)  |
+| Mechanism             | Purpose                                                         | Spec                                                                   |
+| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `#[intrinsic("...")]` | Standard library method ↔ compiler backend PrimOp               | This document                                                          |
+| `#[lang(...)]`        | Standard library item ↔ compiler slot (none, iter, index, etc.) | [refs-lang 6.4](../../refs-lang/006-meta-system/604-lang-magic.md)     |
+| `#[infix(...)]`       | Token ↔ standard library trait method                           | [refs-lang 6.7](../../refs-lang/006-meta-system/607-operator-magic.md) |
+| `#[literal(...)]`     | Literal form ↔ standard library handler                         | [refs-lang 6.5](../../refs-lang/006-meta-system/605-literal-magic.md)  |
 
 The four magics are mutually orthogonal. `#[intrinsic]` handles coupling with the compiler backend, while all the others handle coupling with the language syntax.

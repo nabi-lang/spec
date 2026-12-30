@@ -8,15 +8,15 @@ The wrappers are not in the prelude: name them through `num::niche::` or a `use 
 
 A `T | none` with a niche has the size of `T` ([refs-lang 2.7.2](../../refs-lang/002-types/207-niche-optimization.md#272-automatic-niches)). `none` is represented by the niche value; the actual bits are chosen by the implementation.
 
-| Type                     | `T \| none` size | Niche value of `none` |
-|--------------------------|-----------------|-----------------------|
-| `i32 \| none`             | 8 B (tag)       | none                  |
-| `NonZero<i32> \| none`    | 4 B             | 0                     |
-| `f64 \| none`             | 16 B (tag)      | none                  |
-| `NonNan<f64> \| none`     | 8 B             | NaN                   |
-| `Finite<f64> \| none`     | 8 B             | NaN, ±∞               |
-| `Positive<i32> \| none`   | 4 B             | negative values       |
-| `Positive<u32> \| none`   | 8 B (tag)       | none                  |
+| Type                    | `T \| none` size | Niche value of `none` |
+| ----------------------- | ---------------- | --------------------- |
+| `i32 \| none`           | 8 B (tag)        | none                  |
+| `NonZero<i32> \| none`  | 4 B              | 0                     |
+| `f64 \| none`           | 16 B (tag)       | none                  |
+| `NonNan<f64> \| none`   | 8 B              | NaN                   |
+| `Finite<f64> \| none`   | 8 B              | NaN, ±∞               |
+| `Positive<i32> \| none` | 4 B              | negative values       |
+| `Positive<u32> \| none` | 8 B (tag)        | none                  |
 
 When the niche value is 0 (`NonZero`), the payload bits are unchanged, so `NonZero<T> | none` crosses the C ABI as an integer in which 0 is `none`.
 
@@ -38,11 +38,11 @@ impl<T: NicheInt> NonZero<T> {
 
 Only integer types are accepted. Floating-point types use `NonNan` / `Finite`.
 
-| Operation                   | Result                                            |
-|-----------------------------|---------------------------------------------------|
-| `NonZero<T> * NonZero<T>`   | `NonZero<T>`. Panics if the product wraps to 0 (`NonZero::mul: the product wrapped to zero; use `checked_mul` on the values`, `#[track_caller]`) |
-| `NonZero<T> + - / NonZero<T>` | `T`                                             |
-| `T / NonZero<T>`            | `T`. No division by zero                          |
+| Operation                     | Result                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NonZero<T> * NonZero<T>`     | `NonZero<T>`. Panics if the product wraps to 0 (`NonZero::mul: the product wrapped to zero; use `checked_mul` on the values`, `#[track_caller]`) |
+| `NonZero<T> + - / NonZero<T>` | `T`                                                                                                                                              |
+| `T / NonZero<T>`              | `T`. No division by zero                                                                                                                         |
 
 `TryFrom<T>` throws `ZeroError` on 0. `ZeroError` is a unit struct defined in this module (`core::num::niche::ZeroError`) and implements `Error` ([2.14.4](214-error.md#2144-built-in-error-types)). `From<NonZero<T>> for T` is lossless.
 
@@ -125,18 +125,18 @@ let nz: NonZero<i32> = unsafe { NonZero::new_unchecked(n) };
 
 ## 2.2.8. Definition summary
 
-| Type          | Bound        | `#[niche]`                                 |
-|---------------|--------------|--------------------------------------------|
-| `NonZero<T>`  | `NicheInt`   | `0`                                        |
-| `Positive<T>` | `NicheInt`   | `T::MIN..=-1`                              |
-| `NonNan<F>`   | `NicheFloat` | `F::NAN`                                   |
-| `Finite<F>`   | `NicheFloat` | `F::NAN, F::INFINITY, F::NEG_INFINITY`     |
+| Type          | Bound        | `#[niche]`                             |
+| ------------- | ------------ | -------------------------------------- |
+| `NonZero<T>`  | `NicheInt`   | `0`                                    |
+| `Positive<T>` | `NicheInt`   | `T::MIN..=-1`                          |
+| `NonNan<F>`   | `NicheFloat` | `F::NAN`                               |
+| `Finite<F>`   | `NicheFloat` | `F::NAN, F::INFINITY, F::NEG_INFINITY` |
 
 ## 2.2.9. Comparison with other languages
 
-| Aspect       | Rust                          | Nabi                                   |
-|--------------|-------------------------------|---------------------------------------|
-| `NonZero<T>` | `NonZero<T>` (integers)       | `NonZero<T: NicheInt>`                |
-| `NonNan` / `Finite` | None (external crate)  | Built in                              |
-| Automatic niche | `Option<Box<T>>` = `Box<T>` | `T \| none`                            |
-| User niche   | Unstable attribute            | `#[niche(..)]`                         |
+| Aspect              | Rust                        | Nabi                   |
+| ------------------- | --------------------------- | ---------------------- |
+| `NonZero<T>`        | `NonZero<T>` (integers)     | `NonZero<T: NicheInt>` |
+| `NonNan` / `Finite` | None (external crate)       | Built in               |
+| Automatic niche     | `Option<Box<T>>` = `Box<T>` | `T \| none`            |
+| User niche          | Unstable attribute          | `#[niche(..)]`         |

@@ -275,13 +275,13 @@ Every subpattern of an or-pattern must bind variables of the same names with the
 
 ## 3.11.5. Summary of pattern positions
 
-| Position                    | Form                                          |
-|-----------------------------|-----------------------------------------------|
-| `match` arm                 | `match v { pattern => expr, ... }`            |
-| `if let`                    | `if let pattern = expr { ... } else { ... }`  |
-| `let-else`                  | `let pattern = expr else { ... };`            |
-| `let` destructuring         | `let pattern = expr;`                         |
-| `for` loop                  | `for pattern in iter { ... }`                 |
+| Position            | Form                                         |
+| ------------------- | -------------------------------------------- |
+| `match` arm         | `match v { pattern => expr, ... }`           |
+| `if let`            | `if let pattern = expr { ... } else { ... }` |
+| `let-else`          | `let pattern = expr else { ... };`           |
+| `let` destructuring | `let pattern = expr;`                        |
+| `for` loop          | `for pattern in iter { ... }`                |
 
 Which patterns each position allows is defined in that position's specification. Some positions allow refutable patterns; others allow only irrefutable patterns.
 

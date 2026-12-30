@@ -73,10 +73,10 @@ A `union` with `#[repr(C)]` is bit-compatible with C's `union` and is used in [F
 
 The two forms differ as follows.
 
-| Form                         | Used in     | Layout            | Bit compatibility         |
-|------------------------------|-------------|-------------------|---------------------------|
+| Form                         | Used in       | Layout           | Bit compatibility           |
+| ---------------------------- | ------------- | ---------------- | --------------------------- |
 | `union T { ... }`            | Ordinary code | Left to compiler | Guaranteed only within Nabi |
-| `#[repr(C)] union T { ... }` | FFI         | Same as C ABI     | Compatible with C code    |
+| `#[repr(C)] union T { ... }` | FFI           | Same as C ABI    | Compatible with C code      |
 
 ## 2.5.6. Visibility / duplicate definitions
 
@@ -96,11 +96,11 @@ type   Bar = i32 | f32;            // separate memory, tagged
 
 The differences in each aspect:
 
-| Aspect                         | `union`                          | Sum type (`A \| B`)            |
-|--------------------------------|----------------------------------|-------------------------------|
-| Tracks which field is active   | No                               | Tracked by tag                |
-| Conversion between fields      | Bit reinterpretation             | Variant change (value rebuilt) |
-| Memory use                     | Size of the largest field        | Tag + size of the largest variant |
-| Reading a field                | Requires `unsafe` (bit reinterpretation) | Safe, via patterns / `is` |
+| Aspect                       | `union`                                  | Sum type (`A \| B`)               |
+| ---------------------------- | ---------------------------------------- | --------------------------------- |
+| Tracks which field is active | No                                       | Tracked by tag                    |
+| Conversion between fields    | Bit reinterpretation                     | Variant change (value rebuilt)    |
+| Memory use                   | Size of the largest field                | Tag + size of the largest variant |
+| Reading a field              | Requires `unsafe` (bit reinterpretation) | Safe, via patterns / `is`         |
 
 The two serve completely different purposes: `union` provides different interpretations at the bit level, and a sum type expresses different kinds at the value level. They must not be confused.

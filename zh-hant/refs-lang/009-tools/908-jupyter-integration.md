@@ -32,13 +32,13 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 
 ### 通訊端頻道
 
-| 頻道        | 用途                                                       |
-|-------------|------------------------------------------------------------|
-| `shell`     | 請求（execute、kernel_info、complete、is_complete 等）     |
-| `iopub`     | 輸出與狀態廣播（status、stream、execute_result 等）        |
+| 頻道        | 用途                                                                 |
+| ----------- | -------------------------------------------------------------------- |
+| `shell`     | 請求（execute、kernel_info、complete、is_complete 等）               |
+| `iopub`     | 輸出與狀態廣播（status、stream、execute_result 等）                  |
 | `stdin`     | 供讀取 stdin 之儲存格使用的 `input_request` / `input_reply`（9.8.1） |
-| `control`   | interrupt、shutdown                                        |
-| `heartbeat` | 把收到的任何東西傳回去（echo）                             |
+| `control`   | interrupt、shutdown                                                  |
+| `heartbeat` | 把收到的任何東西傳回去（echo）                                       |
 
 ### 訊息格式
 
@@ -59,20 +59,20 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 
 ### 支援的訊息
 
-| 請求                   | 回覆                                                                                   |
-|------------------------|----------------------------------------------------------------------------------------|
-| `kernel_info_request`  | `language_info`，其 name 為 `nabi`、mimetype 為 `text/x-nabi`、file_extension 為 `.nabi`、codemirror_mode 與 pygments_lexer 為 `rust`（在前端認識 Nabi 之前用於語法標示）；`help_links` 指向文件（`https://docs.nabi-lang.org/latest/`）與本 REPL 章節；`banner` 為 REPL 的工具鏈行（[9.7.8](907-jit-cells.md#行編輯)）；`protocol_version` 為 `"5.3"` |
-| `execute_request`      | 見下文的「執行」                                                                       |
-| `is_complete_request`  | 依 REPL 的延續規則決定的 `complete` / `incomplete`；`indent` 是每個仍未關閉的括號四個空白 |
-| `complete_request`     | REPL 的補全候選項（9.8.5）                                                             |
-| `inspect_request`      | 對游標處的名稱回覆 `found: true` 並附上 `text/plain` 說明（9.8.6），否則為 `false`     |
-| `history_request`      | 這個核心所執行過的儲存格                                                               |
-| `comm_info_request`    | 工作階段開啟且尚未關閉的 comm，形如 `{ <comm_id>: { target_name } }`；帶有 `target_name` 時只列出該 target 的 |
-| `comm_open`            | 在 shell 上，無回覆。核心沒有 comm target：立即傳送 iopub `comm_close`                 |
-| `comm_msg`             | 在 shell 上，無回覆。排入佇列，等待工作階段 comm 上的 `recv`（見「comm」）             |
-| `comm_close`           | 在 shell 上，無回覆。關閉工作階段的 comm；尚未接收的訊息會被丟棄                       |
-| `shutdown_request`     | 在 shell 或 control 上。回覆之後結束                                                   |
-| `interrupt_request`    | 在 control 上（9.8.4）                                                                 |
+| 請求                  | 回覆                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kernel_info_request` | `language_info`，其 name 為 `nabi`、mimetype 為 `text/x-nabi`、file_extension 為 `.nabi`、codemirror_mode 與 pygments_lexer 為 `rust`（在前端認識 Nabi 之前用於語法標示）；`help_links` 指向文件（`https://docs.nabi-lang.org/latest/`）與本 REPL 章節；`banner` 為 REPL 的工具鏈行（[9.7.8](907-jit-cells.md#行編輯)）；`protocol_version` 為 `"5.3"` |
+| `execute_request`     | 見下文的「執行」                                                                                                                                                                                                                                                                                                                                       |
+| `is_complete_request` | 依 REPL 的延續規則決定的 `complete` / `incomplete`；`indent` 是每個仍未關閉的括號四個空白                                                                                                                                                                                                                                                              |
+| `complete_request`    | REPL 的補全候選項（9.8.5）                                                                                                                                                                                                                                                                                                                             |
+| `inspect_request`     | 對游標處的名稱回覆 `found: true` 並附上 `text/plain` 說明（9.8.6），否則為 `false`                                                                                                                                                                                                                                                                     |
+| `history_request`     | 這個核心所執行過的儲存格                                                                                                                                                                                                                                                                                                                               |
+| `comm_info_request`   | 工作階段開啟且尚未關閉的 comm，形如 `{ <comm_id>: { target_name } }`；帶有 `target_name` 時只列出該 target 的                                                                                                                                                                                                                                          |
+| `comm_open`           | 在 shell 上，無回覆。核心沒有 comm target：立即傳送 iopub `comm_close`                                                                                                                                                                                                                                                                                 |
+| `comm_msg`            | 在 shell 上，無回覆。排入佇列，等待工作階段 comm 上的 `recv`（見「comm」）                                                                                                                                                                                                                                                                             |
+| `comm_close`          | 在 shell 上，無回覆。關閉工作階段的 comm；尚未接收的訊息會被丟棄                                                                                                                                                                                                                                                                                       |
+| `shutdown_request`    | 在 shell 或 control 上。回覆之後結束                                                                                                                                                                                                                                                                                                                   |
+| `interrupt_request`   | 在 control 上（9.8.4）                                                                                                                                                                                                                                                                                                                                 |
 
 ### 執行
 
@@ -149,12 +149,12 @@ kernelspec 是下列目錄之下的 `kernels/nabi/kernel.json`。以 `--env <nam
 
 兩種介面在少數幾個方面不同，摘要如下。
 
-| 面向        | REPL              | Jupyter                      |
-|-------------|-------------------|------------------------------|
-| 輸入        | 一行 / 一個運算式 | 一個儲存格（多行）           |
-| 輸出        | 只有文字（`display(x)` 印出其 `text/plain`） | 文字，以及 `RichDisplay` 的各種 MIME 內容 |
-| stdin       | 終端機；經由管道時為空 | 帶有 `allow_stdin` 的 `input_request` |
-| 狀態        | 結束時捨棄        | 儲存格保留在筆記本檔案中     |
+| 面向  | REPL                                         | Jupyter                                   |
+| ----- | -------------------------------------------- | ----------------------------------------- |
+| 輸入  | 一行 / 一個運算式                            | 一個儲存格（多行）                        |
+| 輸出  | 只有文字（`display(x)` 印出其 `text/plain`） | 文字，以及 `RichDisplay` 的各種 MIME 內容 |
+| stdin | 終端機；經由管道時為空                       | 帶有 `allow_stdin` 的 `input_request`     |
+| 狀態  | 結束時捨棄                                   | 儲存格保留在筆記本檔案中                  |
 
 ## 9.8.8. 安全性 / 隔離
 

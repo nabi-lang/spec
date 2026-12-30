@@ -8,21 +8,21 @@ TLS 槽位是一個由執行環境定義並匯出的 `thread_local` 區塊 `nabi
 
 `p` 是以位元組計的指標寬度。
 
-| 偏移     | 槽位                        | 型別 | 意義                                    |
-|----------|-----------------------------|------|-----------------------------------------|
-| 0        | `nabi_tls_shadow_stack_top`  | ptr  | 影子堆疊鏈的開頭                        |
-| p        | `nabi_tls_tlab_cursor`       | ptr  | TLAB 中下一個配置位置                   |
-| 2p       | `nabi_tls_tlab_limit`        | ptr  | TLAB 的末端                             |
-| 3p       | `nabi_tls_wb_log_cursor`     | ptr  | 在寫入屏障記錄中的位置                  |
-| 4p       | `nabi_tls_wb_log_limit`      | ptr  | 寫入屏障記錄的末端                      |
-| 5p       | `nabi_tls_satb_cursor`       | ptr  | 在 SATB 緩衝區中的位置（並行標記期間）  |
-| 6p       | `nabi_tls_satb_limit`        | ptr  | SATB 緩衝區的末端                       |
-| 7p       | `nabi_tls_task_worker`       | ptr  | 這個執行緒的執行器工作者（GC 物件，若無則為 0） |
-| 8p       | `nabi_tls_stack_guard`       | [usize; 2] | `[lo, hi)`：在此範圍內的錯誤是這個執行緒的堆疊溢位（`[0, 0)` 表示未知，[8.5.7](805-extern-symbols.md#堆疊溢位)） |
-| 10p      | `nabi_tls_worker_id`         | u64  | 工作者 id                               |
-| 10p+8    | `nabi_tls_yield_flag`        | u8   | 是否要在安全點 `yield`                  |
-| 10p+9    | `nabi_tls_mutator_state`     | u8   | mutator 狀態                            |
-| 10p+12   | `nabi_tls_evac_flag`         | u8   | 並行疏散執行期間不為零：從堆積載入的參照要經過 `nabi_gc_lvb`（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)） |
+| 偏移   | 槽位                        | 型別       | 意義                                                                                                                              |
+| ------ | --------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | `nabi_tls_shadow_stack_top` | ptr        | 影子堆疊鏈的開頭                                                                                                                  |
+| p      | `nabi_tls_tlab_cursor`      | ptr        | TLAB 中下一個配置位置                                                                                                             |
+| 2p     | `nabi_tls_tlab_limit`       | ptr        | TLAB 的末端                                                                                                                       |
+| 3p     | `nabi_tls_wb_log_cursor`    | ptr        | 在寫入屏障記錄中的位置                                                                                                            |
+| 4p     | `nabi_tls_wb_log_limit`     | ptr        | 寫入屏障記錄的末端                                                                                                                |
+| 5p     | `nabi_tls_satb_cursor`      | ptr        | 在 SATB 緩衝區中的位置（並行標記期間）                                                                                            |
+| 6p     | `nabi_tls_satb_limit`       | ptr        | SATB 緩衝區的末端                                                                                                                 |
+| 7p     | `nabi_tls_task_worker`      | ptr        | 這個執行緒的執行器工作者（GC 物件，若無則為 0）                                                                                   |
+| 8p     | `nabi_tls_stack_guard`      | [usize; 2] | `[lo, hi)`：在此範圍內的錯誤是這個執行緒的堆疊溢位（`[0, 0)` 表示未知，[8.5.7](805-extern-symbols.md#堆疊溢位)）                  |
+| 10p    | `nabi_tls_worker_id`        | u64        | 工作者 id                                                                                                                         |
+| 10p+8  | `nabi_tls_yield_flag`       | u8         | 是否要在安全點 `yield`                                                                                                            |
+| 10p+9  | `nabi_tls_mutator_state`    | u8         | mutator 狀態                                                                                                                      |
+| 10p+12 | `nabi_tls_evac_flag`        | u8         | 並行疏散執行期間不為零：從堆積載入的參照要經過 `nabi_gc_lvb`（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)） |
 
 **ABI 契約**是區塊符號 `nabi_tls`，以及每個槽位的偏移、型別與意義。槽位名稱僅供參考；它們不是符號。該區塊以 8 對齊，至少 10p+13 位元組；最後一個 ABI 槽位之後可以接由實作定義的槽位。
 
@@ -43,14 +43,14 @@ TLS 槽位是一個由執行環境定義並匯出的 `thread_local` 區塊 `nabi
 
 每種作業系統與架構都有自己的 TLS 存取機制。
 
-| 平台           | 機制                                  |
-|----------------|---------------------------------------|
-| Linux x86_64   | 執行緒指標 `%fs:0` + 偏移             |
-| Linux aarch64  | 執行緒指標 `tpidr_el0` + 偏移         |
-| macOS aarch64  | TLV 描述子，透過其 getter 呼叫        |
-| Windows x86_64 | TEB（Thread Environment Block）在 `_tls_index` 的 TLS 陣列 + 偏移 |
-| `wasm32-wasip1-threads` | `__tls_base` 全域變數 + 偏移   |
-| 其他 WASM（沒有執行緒） | 該區塊是一般的全域變數       |
+| 平台                    | 機制                                                              |
+| ----------------------- | ----------------------------------------------------------------- |
+| Linux x86_64            | 執行緒指標 `%fs:0` + 偏移                                         |
+| Linux aarch64           | 執行緒指標 `tpidr_el0` + 偏移                                     |
+| macOS aarch64           | TLV 描述子，透過其 getter 呼叫                                    |
+| Windows x86_64          | TEB（Thread Environment Block）在 `_tls_index` 的 TLS 陣列 + 偏移 |
+| `wasm32-wasip1-threads` | `__tls_base` 全域變數 + 偏移                                      |
+| 其他 WASM（沒有執行緒） | 該區塊是一般的全域變數                                            |
 
 編譯器依目標與 TLS 模型發出適當的指令（8.3.8）。
 
@@ -109,12 +109,12 @@ write_barrier(p, q):
 
 mutator 目前的狀態。
 
-| 值    | 意義                          |
-|-------|-------------------------------|
-| `0`   | RUNNING。正常執行             |
-| `1`   | GC_COOPERATING。與 GC 協作中  |
-| `2`   | PARKED。在睡眠 / 等待中       |
-| `3` ~ | 保留                          |
+| 值    | 意義                         |
+| ----- | ---------------------------- |
+| `0`   | RUNNING。正常執行            |
+| `1`   | GC_COOPERATING。與 GC 協作中 |
+| `2`   | PARKED。在睡眠 / 等待中      |
+| `3` ~ | 保留                         |
 
 這個值用於 GC 週期的同步與安全點協作。
 

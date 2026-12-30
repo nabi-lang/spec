@@ -31,16 +31,16 @@ It may contain any Unicode code point, including line breaks as is. A string tha
 
 The following escape sequences are recognized.
 
-| Sequence   | Meaning                                                              |
-|------------|----------------------------------------------------------------------|
-| `\\`       | Backslash (`U+005C`)                                                 |
-| `\"`       | Double quote (`U+0022`)                                              |
-| `\'`       | Single quote (`U+0027`)                                              |
-| `\n`       | Line feed (`U+000A`)                                                 |
-| `\r`       | Carriage return (`U+000D`)                                           |
-| `\t`       | Tab (`U+0009`)                                                       |
-| `\0`       | NULL (`U+0000`)                                                      |
-| `\xHH`     | One byte (two hex digits; only the ASCII range `U+0000`-`U+007F`) |
+| Sequence   | Meaning                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `\\`       | Backslash (`U+005C`)                                                                             |
+| `\"`       | Double quote (`U+0022`)                                                                          |
+| `\'`       | Single quote (`U+0027`)                                                                          |
+| `\n`       | Line feed (`U+000A`)                                                                             |
+| `\r`       | Carriage return (`U+000D`)                                                                       |
+| `\t`       | Tab (`U+0009`)                                                                                   |
+| `\0`       | NULL (`U+0000`)                                                                                  |
+| `\xHH`     | One byte (two hex digits; only the ASCII range `U+0000`-`U+007F`)                                |
 | `\u{H...}` | Any Unicode scalar value (1-6 hex digits, at most `U+10FFFF`, not a surrogate `U+D800`-`U+DFFF`) |
 
 Hex digits inside `\u{...}` may be separated with `_` (e.g. `\u{1_F600}`). Any backslash sequence other than those listed above is a lexical error; an unknown escape is never silently left as its original characters. The error points at the escape itself and says what to write: a surrogate (`\u{D800}`, half of a UTF-16 pair) names the character's own code point instead, `\x80` and above in a string point to `\u{80}`, and a backslash before a character that needs no escape (`\%`) says to drop it.
@@ -132,25 +132,25 @@ type  := 'd' | 'g' | 's' | 'f' | 'b' | 'o' | 'x' | 'X' | 'e' | 'E' | '?' | '%'
 
 If `width` is present and `align` is not, numbers (integers and floating-point) are right-aligned and other types are left-aligned. When `<` `>` `^` is given (with a fill character), any type follows that alignment. An f-string is turned into formatting code at the stage where the types of the holes are known, so the alignment default and spec checking are determined by type. Holes are written in sequence into the buffer of a single `Formatter`, without creating an intermediate string per hole ([stdlib 2.10.1](../../refs-standard-libraries/200-core/210-fmt.md#2101-dispatch)).
 
-| Part         | Meaning                                                                                      |
-|--------------|----------------------------------------------------------------------------------------------|
-| `fill`       | Fill character (default space). Must be immediately followed by `align`                     |
-| `align`      | `<` left, `>` right, `^` center, `=` pad between sign and digits (numbers only)              |
-| `sign`       | `+` shows `+` for positives too, space shows a space for positives, `-` is the default (`-` for negatives only) |
-| `#`          | `0b` / `0o` / `0x` prefix for `b` / `o` / `x` / `X`; `g` keeps its trailing zeros; `?` pretty-prints (`{x:#?}`) |
-| `0`          | Zero-pad numbers (same as `=` alignment with fill `0`)                                       |
-| `grouping`   | Numbers only: `,` between groups of 3 integer digits (decimal forms only), `_` between groups of 3 (4 for `b` `o` `x` `X`) |
+| Part         | Meaning                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fill`       | Fill character (default space). Must be immediately followed by `align`                                                                    |
+| `align`      | `<` left, `>` right, `^` center, `=` pad between sign and digits (numbers only)                                                            |
+| `sign`       | `+` shows `+` for positives too, space shows a space for positives, `-` is the default (`-` for negatives only)                            |
+| `#`          | `0b` / `0o` / `0x` prefix for `b` / `o` / `x` / `X`; `g` keeps its trailing zeros; `?` pretty-prints (`{x:#?}`)                            |
+| `0`          | Zero-pad numbers (same as `=` alignment with fill `0`)                                                                                     |
+| `grouping`   | Numbers only: `,` between groups of 3 integer digits (decimal forms only), `_` between groups of 3 (4 for `b` `o` `x` `X`)                 |
 | `.precision` | Digits after the decimal point for floating-point (without conversion); maximum length (truncation) for strings etc.; ignored for integers |
 
-| `type`          | Applies to              | Meaning                                                           |
-|-----------------|-------------------------|-------------------------------------------------------------------|
-| (none), `d`, `s` | All types              | `Display`                                                         |
-| `g`             | Numbers                 | General format (`precision` significant digits)                  |
-| `f`             | Numbers                 | Fixed point (`precision` digits)                                  |
-| `b` `o` `x` `X` | Integers                | Base 2 / 8 / 16, at the width of the integer type (`{-1i8:x}` is `ff`) |
-| `e` `E`         | Integers, floating-point | Exponent notation                                                |
-| `?`             | All types               | `Debug`. May be combined with width / align                       |
-| `%`             | Numbers                 | Times 100 in the `f` form (6 places by default), then `%`        |
+| `type`           | Applies to               | Meaning                                                                |
+| ---------------- | ------------------------ | ---------------------------------------------------------------------- |
+| (none), `d`, `s` | All types                | `Display`                                                              |
+| `g`              | Numbers                  | General format (`precision` significant digits)                        |
+| `f`              | Numbers                  | Fixed point (`precision` digits)                                       |
+| `b` `o` `x` `X`  | Integers                 | Base 2 / 8 / 16, at the width of the integer type (`{-1i8:x}` is `ff`) |
+| `e` `E`          | Integers, floating-point | Exponent notation                                                      |
+| `?`              | All types                | `Debug`. May be combined with width / align                            |
+| `%`              | Numbers                  | Times 100 in the `f` form (6 places by default), then `%`              |
 
 `g` is the general format of C and Python: `precision` significant digits (6 when absent, 1 when 0), in exponent form when the exponent is below -4 or not below the precision, else fixed; trailing zeros and a bare `.` are dropped unless `#`. The exponent has a sign and at least two digits: `{1234.5678:.3g}` is `1.23e+03`, `{1e20:g}` is `1e+20`, `{0.0001:g}` is `0.0001`, `{1234567:g}` is `1.23457e+06`.
 

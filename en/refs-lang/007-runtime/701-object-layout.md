@@ -30,14 +30,14 @@ A `type_id` is stable for the lifetime of the process; the same type always has 
 
 Bits representing GC state.
 
-| Bit         | Meaning                                                                                 |
-|-------------|-----------------------------------------------------------------------------------------|
-| `mark`      | Whether reached in the current GC cycle                                                 |
-| `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit) (generation tracking)    |
+| Bit         | Meaning                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `mark`      | Whether reached in the current GC cycle                                                           |
+| `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit) (generation tracking)              |
 | `pinned`    | Marked as not movable, e.g. for [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) |
-| `forwarded` | Already evacuated to a new location (gc_word is the forwarding pointer)                 |
-| `large`     | [LOS](../000-meta/007-glossary.md#los-large-object-space) (Large Object Space) object   |
-| ...         | Additional bits are decided by the GC implementation                                    |
+| `forwarded` | Already evacuated to a new location (gc_word is the forwarding pointer)                           |
+| `large`     | [LOS](../000-meta/007-glossary.md#los-large-object-space) (Large Object Space) object             |
+| ...         | Additional bits are decided by the GC implementation                                              |
 
 The exact bit placement is decided by the GC implementation; the table only lists the kinds of bits semantically required.
 

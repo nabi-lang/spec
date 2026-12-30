@@ -6,13 +6,13 @@
 
 下表指出在何種情況下應選擇哪一種。
 
-| 情況                           | 建議                                        |
-|--------------------------------|---------------------------------------------|
-| 一般並行 / 非同步 I/O          | `task::spawn`（輕量）                       |
-| CPU 密集的計算                 | `task::spawn` 或 `par::*`（工作竊取）       |
-| 阻塞的 C 函式庫呼叫            | `thread::spawn`（避免阻塞任務排程器）       |
-| 需要作業系統執行緒 API 之處    | `thread::spawn`（TLS、訊號遮罩等）          |
-| 嵌入式 / 無任務                | `thread::spawn`                             |
+| 情況                        | 建議                                  |
+| --------------------------- | ------------------------------------- |
+| 一般並行 / 非同步 I/O       | `task::spawn`（輕量）                 |
+| CPU 密集的計算              | `task::spawn` 或 `par::*`（工作竊取） |
+| 阻塞的 C 函式庫呼叫         | `thread::spawn`（避免阻塞任務排程器） |
+| 需要作業系統執行緒 API 之處 | `thread::spawn`（TLS、訊號遮罩等）    |
+| 嵌入式 / 無任務             | `thread::spawn`                       |
 
 簡言之，凡是任務夠輕量、表達力也足夠之處，都以任務優先；降到執行緒層級，是為了必須直接處理作業系統資源的地方。
 
@@ -169,11 +169,11 @@ let all = SEEN.take();                   // the list itself, leaving []
 
 各平台的支援：
 
-| 項目            | linux/macos/windows   | wasm32-wasip2 / 瀏覽器    | wasm32-wasip1-threads |
-|-----------------|-----------------------|---------------------------|---------------------|
-| `spawn`         | ✓                     | 觸發 panic（`Builder::spawn` 回報 `Unsupported`） | ✓    |
-| `Builder::spawn` | ✓                    | 擲回 `Unsupported`        | ✓                   |
-| `local`         | ✓                     | ✓（單一執行緒）           | ✓                   |
-| `park`/`unpark` | futex / WaitOnAddress | ✓                         | ✓                   |
+| 項目             | linux/macos/windows   | wasm32-wasip2 / 瀏覽器                            | wasm32-wasip1-threads |
+| ---------------- | --------------------- | ------------------------------------------------- | --------------------- |
+| `spawn`          | ✓                     | 觸發 panic（`Builder::spawn` 回報 `Unsupported`） | ✓                     |
+| `Builder::spawn` | ✓                     | 擲回 `Unsupported`                                | ✓                     |
+| `local`          | ✓                     | ✓（單一執行緒）                                   | ✓                     |
+| `park`/`unpark`  | futex / WaitOnAddress | ✓                                                 | ✓                     |
 
 在 `wasm32-wasip2` 與瀏覽器中只有一個執行緒：`thread::current().name()` 為 `none`。在 `wasm32-wasip1-threads` 上，`nabi_cpu_count()` 與可用的平行度為 4，因為 WASI 無法回報核心數。

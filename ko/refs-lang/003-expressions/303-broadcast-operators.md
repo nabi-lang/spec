@@ -14,28 +14,28 @@ a .== b     →   <typeof(a) as DotEq<typeof(b)>>::dot_eq(a, b)
 
 [연산자 디스패치](301-operator-dispatch.md)에서 다룬 일반 매핑과 형태가 같고, 대상 트레잇만 다릅니다. 점-접두 연산자는 이름이 **Dot**으로 시작하는 별도의 트레잇 패밀리에 대응합니다. 대응 관계는 다음과 같습니다.
 
-| 점-접두 토큰 | 점 없는 형태      | 점-접두 트레잇  |
-|--------------|-------------------|-----------------|
-| `.+`         | `+` ↔ `Add`       | `DotAdd`        |
-| `.-`         | `-` ↔ `Sub`       | `DotSub`        |
-| `.*`         | `*` ↔ `Mul`       | `DotMul`        |
-| `.**`        | `**` ↔ `Pow`      | `DotPow`        |
-| `./`         | `/` ↔ `Div`       | `DotDiv`        |
-| `.%`         | `%` ↔ `Rem`       | `DotRem`        |
-| `.%%`        | `%%` ↔ `Modulo`   | `DotModulo`     |
-| `.==`        | `==` ↔ `PartialEq::eq` | `DotEq`    |
-| `.!=`        | `!=` ↔ `PartialEq::ne` | `DotNe`    |
-| `.<`         | `<` ↔ `PartialOrd::lt` | `DotLt`    |
-| `.>`         | `>` ↔ `PartialOrd::gt` | `DotGt`    |
-| `.<=`        | `<=` ↔ `PartialOrd::le` | `DotLe`   |
-| `.>=`        | `>=` ↔ `PartialOrd::ge` | `DotGe`   |
-| `.&&`        | `&&` (단축 평가)  | `DotLogicalAnd` |
-| `.\|\|`        | `\|\|` (단축 평가)  | `DotLogicalOr`  |
-| `.&`         | `&`               | `DotBitAnd`     |
-| `.\|`         | `\|`               | `DotBitOr`      |
-| `.^`         | `^`               | `DotBitXor`     |
-| `.<<`        | `<<`              | `DotShl`        |
-| `.>>`        | `>>`              | `DotShr`        |
+| 점-접두 토큰 | 점 없는 형태            | 점-접두 트레잇  |
+| ------------ | ----------------------- | --------------- |
+| `.+`         | `+` ↔ `Add`             | `DotAdd`        |
+| `.-`         | `-` ↔ `Sub`             | `DotSub`        |
+| `.*`         | `*` ↔ `Mul`             | `DotMul`        |
+| `.**`        | `**` ↔ `Pow`            | `DotPow`        |
+| `./`         | `/` ↔ `Div`             | `DotDiv`        |
+| `.%`         | `%` ↔ `Rem`             | `DotRem`        |
+| `.%%`        | `%%` ↔ `Modulo`         | `DotModulo`     |
+| `.==`        | `==` ↔ `PartialEq::eq`  | `DotEq`         |
+| `.!=`        | `!=` ↔ `PartialEq::ne`  | `DotNe`         |
+| `.<`         | `<` ↔ `PartialOrd::lt`  | `DotLt`         |
+| `.>`         | `>` ↔ `PartialOrd::gt`  | `DotGt`         |
+| `.<=`        | `<=` ↔ `PartialOrd::le` | `DotLe`         |
+| `.>=`        | `>=` ↔ `PartialOrd::ge` | `DotGe`         |
+| `.&&`        | `&&` (단축 평가)        | `DotLogicalAnd` |
+| `.\|\|`      | `\|\|` (단축 평가)      | `DotLogicalOr`  |
+| `.&`         | `&`                     | `DotBitAnd`     |
+| `.\|`        | `\|`                    | `DotBitOr`      |
+| `.^`         | `^`                     | `DotBitXor`     |
+| `.<<`        | `<<`                    | `DotShl`        |
+| `.>>`        | `>>`                    | `DotShr`        |
 
 이 트레잇의 정확한 시그니처와 이를 구현하는 타입은 표준 라이브러리가 정의합니다. 이 문서는 언어가 점-접두 토큰을 별도의 트레잇 패밀리로 풀어 쓴다는 사실만 다룹니다.
 

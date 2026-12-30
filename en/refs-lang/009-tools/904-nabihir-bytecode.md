@@ -56,12 +56,12 @@ NABIHIR file (little-endian):
 
 ## 9.4.4. Header and producer
 
-| Field         | Size | Meaning                                                      |
-|---------------|------|--------------------------------------------------------------|
-| `magic`       | 4    | `"NABH"`                                                     |
+| Field         | Size | Meaning                                                              |
+| ------------- | ---- | -------------------------------------------------------------------- |
+| `magic`       | 4    | `"NABH"`                                                             |
 | `version`     | u32  | Format version (`1`). Bumped when the layout or body content changes |
-| `flags`       | u32  | Reserved (0)                                                 |
-| `body_offset` | u32  | Start offset of the body                                     |
+| `flags`       | u32  | Reserved (0)                                                         |
+| `body_offset` | u32  | Start offset of the body                                             |
 
 The producer string is `nabic <version> (<compiler id>)`. The compiler id is a stamp of that `nabic` executable that changes whenever it is written or replaced: its size, modification time, inode and change time (`<size>-<mtime>-<inode>-<ctime>.<ctime_nsec>`, hexadecimal; on Windows the file id and creation time take the place of the inode and change time).
 
@@ -78,15 +78,15 @@ A PrefixVarInt, a variant of LEB128. The number of leading 1 bits of the first b
 
 ## 9.4.6. Meta
 
-| Field            | Meaning                                                                           |
-|------------------|-----------------------------------------------------------------------------------|
-| name             | The package's mount name. It appears in symbols, so it must equal `--extern <name>=` |
-| hash             | Package hash ([0.3.3](../000-meta/003-source-units.md#033-package-identifier)). The value used in symbol mangling. For the standard library package `nabi` it is a `pkg=hash;...` list, one entry per tier |
-| source dir       | The directory holding the package source at build time. The base for file paths in the body; downstream reads the body, not the disk |
-| gc type offset / count | This package's GC type id range `[offset, offset + count)` (9.4.8)          |
-| features         | The `feature` cfg values the package was built with. Downstream parses the body with the build's other cfg and these features |
-| deps             | The packages it was built with (`--extern` names), whose `pub` operator tokens its files lex |
-| sha256           | The full package hash, 64 hex digits, whose first 8 are `hash`; what module descriptors carry ([8.12.3](../008-abi/812-module-abi.md#8123-moduledesc)). Written since 0.1.14; a reader takes it only when the meta does not end before it, and an empty or missing value means unknown |
+| Field                  | Meaning                                                                                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| name                   | The package's mount name. It appears in symbols, so it must equal `--extern <name>=`                                                                                                                                                                                                   |
+| hash                   | Package hash ([0.3.3](../000-meta/003-source-units.md#033-package-identifier)). The value used in symbol mangling. For the standard library package `nabi` it is a `pkg=hash;...` list, one entry per tier                                                                             |
+| source dir             | The directory holding the package source at build time. The base for file paths in the body; downstream reads the body, not the disk                                                                                                                                                   |
+| gc type offset / count | This package's GC type id range `[offset, offset + count)` (9.4.8)                                                                                                                                                                                                                     |
+| features               | The `feature` cfg values the package was built with. Downstream parses the body with the build's other cfg and these features                                                                                                                                                          |
+| deps                   | The packages it was built with (`--extern` names), whose `pub` operator tokens its files lex                                                                                                                                                                                           |
+| sha256                 | The full package hash, 64 hex digits, whose first 8 are `hash`; what module descriptors carry ([8.12.3](../008-abi/812-module-abi.md#8123-moduledesc)). Written since 0.1.14; a reader takes it only when the meta does not end before it, and an empty or missing value means unknown |
 
 ## 9.4.7. Body
 
@@ -111,11 +111,11 @@ A root is a parameter index or `r` (the return value), then a `.`-separated fiel
 
 Last come the call summaries: what a call of a function whose code is in the archive does, so that an optimized downstream build need not treat it as able to do anything. Entries are sorted by function name (its item path, as downstream declares it); a function with nothing known has none, and neither has a generic instance (downstream makes its own) or an `any` dispatcher (the program's replaces it). Each fact holds of the archive's code:
 
-| Field        | Meaning |
-|--------------|---------|
+| Field        | Meaning                                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `flags`      | bit 0 `readonly`: writes no memory its caller can read (it may still allocate, reach a safepoint and panic); bit 1 `quiet`: never reaches a GC safepoint (no allocation, poll or blocking wait), so a call does not move objects; bit 2 `cold`: `#[cold]`, or never returns |
-| `keeps_none` | bit `i`: the value of parameter `i` is not stored, captured or passed where it may be kept, and lives on past the call only in the result if `returns` says so |
-| `returns`    | bit `i`: the result may be parameter `i`'s value or derived from it |
+| `keeps_none` | bit `i`: the value of parameter `i` is not stored, captured or passed where it may be kept, and lives on past the call only in the result if `returns` says so                                                                                                              |
+| `returns`    | bit `i`: the result may be parameter `i`'s value or derived from it                                                                                                                                                                                                         |
 
 Downstream reads them only above `-O0`. A `readonly` call clobbers no load, so values loaded before it are reused after it and loads move across it; a `quiet` call is no safepoint for its caller; a `cold` call marks its block as rarely run; a stack address passed in a `keeps_none` parameter does not escape. Panics are not moved: a call stays where it is.
 

@@ -114,16 +114,16 @@ using x = 42 { ... }   // ERROR (E0066): using requires a type implementing Drop
 
 ## 3.17.8. 与其他语言的比较
 
-| 语言     | 形式                          | 作用域单位   | 备注                                    |
-|----------|-------------------------------|--------------|-----------------------------------------|
-| Nabi      | `using x = try e { ... }`、`using x = e;` | 块 | 表达式，多重资源，与 `try` 集成 |
-| C#       | `using (var x = e) { ... }`   | 块           | 需要 `IDisposable`                      |
-| Java     | `try (var x = e) { ... }`     | try 块       | 需要 `AutoCloseable`，多重资源          |
-| Python   | `with x as f: ...`            | 块           | `__enter__` / `__exit__`                |
-| Swift    | `defer { x.close() }`         | 函数         | 必须显式书写                            |
-| Go       | `defer x.Close()`             | **函数**     | 不是块作用域                            |
-| Zig      | `defer x.close();`            | 块           | 有 `errdefer` 变体                      |
-| Rust     | （自动 RAII，无关键字）       | 块           | 无 GC；drop 点自动确定                  |
+| 语言   | 形式                                      | 作用域单位 | 备注                            |
+| ------ | ----------------------------------------- | ---------- | ------------------------------- |
+| Nabi   | `using x = try e { ... }`、`using x = e;` | 块         | 表达式，多重资源，与 `try` 集成 |
+| C#     | `using (var x = e) { ... }`               | 块         | 需要 `IDisposable`              |
+| Java   | `try (var x = e) { ... }`                 | try 块     | 需要 `AutoCloseable`，多重资源  |
+| Python | `with x as f: ...`                        | 块         | `__enter__` / `__exit__`        |
+| Swift  | `defer { x.close() }`                     | 函数       | 必须显式书写                    |
+| Go     | `defer x.Close()`                         | **函数**   | 不是块作用域                    |
+| Zig    | `defer x.close();`                        | 块         | 有 `errdefer` 变体              |
+| Rust   | （自动 RAII，无关键字）                   | 块         | 无 GC；drop 点自动确定          |
 
 Nabi 的 `using` 把 GC 语言（C#、Java、Python）的显式块模式，与作为表达式的可组合性、与 `try` 的集成以及多重资源的逆序释放结合在一起。
 

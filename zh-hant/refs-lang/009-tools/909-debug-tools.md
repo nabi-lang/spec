@@ -171,18 +171,18 @@ nabic build --message-format=json
 {"type":"error","code":"E0040","kind":"type","message":"...","spans":[{"file_name":"src/main.nabi","line_start":5,"col_start":10,"byte_start":71,"byte_end":76,"is_primary":true,"label":"...","line_end":5,"col_end":15}],"notes":["..."],"fixes":[],"help":["..."],"lint":null,"schema":1}
 ```
 
-| 欄位       | 意義                                                               |
-|------------|--------------------------------------------------------------------|
-| `type`     | `error` / `fatal` / `warning` / `note`                             |
-| `code`     | 錯誤碼，如 `E0040`（[錯誤碼](#錯誤碼)）                       |
-| `kind`     | 錯誤碼所屬的領域（`type`、`parse`……）                              |
-| `message`  | 訊息                                                               |
-| `spans`    | 位置清單。第一個元素是主要位置（`is_primary: true`）；其餘是次要位置 |
-| `notes`    | 附註字串的清單，不含說明項目                                       |
-| `fixes`    | 修正程式碼的編輯，每個都是一個檔案中的範圍，附上取代它的 `text` 與一個 `title`（見下文）；經常是空的 |
-| `help`     | 說明項目（人類格式的 `= help:` 行），不含 `help: ` 前綴            |
-| `lint`     | 警告或 lint 錯誤所屬的 lint（`unused_variables`），即 `#[allow(..)]` 與 `-A` 所接受的名稱（[6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-lint-控制)）；其他情況為 `null` |
-| `schema`   | 這個格式的版本，目前是 `1`                                         |
+| 欄位      | 意義                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`    | `error` / `fatal` / `warning` / `note`                                                                                                                                                                 |
+| `code`    | 錯誤碼，如 `E0040`（[錯誤碼](#錯誤碼)）                                                                                                                                                                |
+| `kind`    | 錯誤碼所屬的領域（`type`、`parse`……）                                                                                                                                                                  |
+| `message` | 訊息                                                                                                                                                                                                   |
+| `spans`   | 位置清單。第一個元素是主要位置（`is_primary: true`）；其餘是次要位置                                                                                                                                   |
+| `notes`   | 附註字串的清單，不含說明項目                                                                                                                                                                           |
+| `fixes`   | 修正程式碼的編輯，每個都是一個檔案中的範圍，附上取代它的 `text` 與一個 `title`（見下文）；經常是空的                                                                                                   |
+| `help`    | 說明項目（人類格式的 `= help:` 行），不含 `help: ` 前綴                                                                                                                                                |
+| `lint`    | 警告或 lint 錯誤所屬的 lint（`unused_variables`），即 `#[allow(..)]` 與 `-A` 所接受的名稱（[6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-lint-控制)）；其他情況為 `null` |
+| `schema`  | 這個格式的版本，目前是 `1`                                                                                                                                                                             |
 
 範圍有 `file_name`、`line_start`、`col_start`、`byte_start`、`byte_end`、`is_primary`、`label`、`line_end` 與 `col_end`。`line_end` / `col_end` 是範圍結束之處（恰好越過其最後一個字元的位置），與 `line_start` / `col_start` 一樣以碼位計算；手邊沒有原始碼文字時為 `null`。只知道檔案而不知道位置的診斷只有 `{"file_name": .., "is_primary": true}`。修正有 `file_name`、`line_start`、`col_start`、`byte_start`、`byte_end`、`text`、`title`（``convert with `as i32` ``）、`line_end` 與 `col_end`；語言伺服器把它作為快速修正提供（[9.9.13](#9913-lsp-伺服器)）。
 
@@ -198,157 +198,157 @@ nabic build --message-format=json
 
 標題完全依 `nabic --explain` 印出的樣子寫出。
 
-| 錯誤碼  | `kind`        | 標題                         |
-|---------|---------------|------------------------------|
-| `E0001` | `lexical` | unexpected character in source |
-| `E0002` | `lexical` | bidirectional control character in source |
-| `E0003` | `lexical` | malformed numeric literal |
-| `E0004` | `lexical` | literal out of range for its type |
-| `E0005` | `lexical` | unterminated literal or comment |
-| `E0006` | `lexical` | invalid escape in a literal |
-| `E0007` | `lexical` | a character literal holds one character |
-| `E0008` | `lexical` | malformed f-string |
-| `E0009` | `lexical` | name cannot be a raw identifier |
-| `E0010` | `parse` | unexpected token |
-| `E0011` | `parse` | nesting too deep |
-| `E0012` | `parse` | no longer reported |
-| `E0013` | `parse` | struct literal in a block head |
-| `E0014` | `parse` | modifiers out of order |
-| `E0015` | `parse` | doc comment documents nothing |
-| `E0016` | `parse` | visibility where it has no meaning |
-| `E0017` | `parse` | item in the wrong place |
-| `E0018` | `parse` | `return` with a value in top-level statements |
-| `E0019` | `parse` | operators that need parentheses |
-| `E0020` | `parse` | `return` in a trailing closure |
-| `E0021` | `parse` | reserved word used as a name |
-| `E0022` | `parse` | `let` without a value |
-| `E0023` | `parse` | invalid function signature |
-| `E0024` | `parse` | invalid generic parameters |
-| `E0025` | `parse` | unsupported ABI |
-| `E0026` | `resolve` | name defined more than once |
-| `E0027` | `resolve` | cannot find value or function |
-| `E0028` | `resolve` | cannot find type or trait |
-| `E0029` | `resolve` | cannot find enum variant |
-| `E0030` | `module` | unresolved import |
-| `E0031` | `resolve` | ambiguous name |
-| `E0032` | `module` | conflicting imports |
-| `E0033` | `module` | invalid re-export |
-| `E0034` | `visibility` | item is private |
-| `E0035` | `module` | module file problem |
-| `E0036` | `module` | invalid program entry point |
-| `E0037` | `module` | invalid dependency |
-| `E0038` | `resolve` | variable named like a nested function |
-| `E0039` | `resolve` | nested item uses an outer local |
-| `E0040` | `type` | mismatched types |
-| `E0041` | `type` | branches of different types |
-| `E0042` | `type` | type annotations needed |
-| `E0043` | `type` | no such field |
-| `E0044` | `type` | missing field in a literal |
-| `E0045` | `type` | field given more than once |
-| `E0046` | `type` | no such method or associated item |
-| `E0047` | `type` | item used in the wrong form |
-| `E0048` | `type` | wrong number of arguments |
-| `E0049` | `type` | invalid named argument |
-| `E0050` | `type` | `ref` parameter and argument mismatch |
-| `E0051` | `type` | invalid spread argument |
-| `E0052` | `type` | value is not callable |
-| `E0053` | `type` | invalid cast |
-| `E0054` | `type` | operator cannot be applied |
-| `E0055` | `type` | literal fits several types |
-| `E0056` | `type` | invalid indexing |
-| `E0057` | `type` | invalid assignment |
-| `E0058` | `type` | invalid closure capture |
-| `E0059` | `type` | keyword outside its context |
-| `E0060` | `type` | `let .. else` that does not diverge |
-| `E0061` | `type` | operation needs `unsafe` |
-| `E0062` | `type` | error not handled |
-| `E0063` | `type` | thrown value is not an `Error` |
-| `E0064` | `type` | optional operator on a value that is not optional |
-| `E0065` | `type` | lock guard not released by `using` |
-| `E0066` | `type` | `using` on a value without `Drop` |
-| `E0067` | `type` | block statement leaves a value |
-| `E0068` | `type` | value cannot be iterated |
-| `E0069` | `type` | trait bound not satisfied |
-| `E0070` | `type` | not a trait |
-| `E0071` | `type` | trait used as a type |
-| `E0072` | `type` | impl is missing a trait item |
-| `E0073` | `type` | impl item is not in the trait |
-| `E0074` | `type` | impl item does not match the trait |
-| `E0075` | `type` | conflicting implementations |
-| `E0076` | `type` | impl of a foreign trait for a foreign type |
-| `E0077` | `type` | supertrait not implemented |
-| `E0078` | `type` | impl not allowed |
-| `E0079` | `type` | cannot evaluate at compile time |
-| `E0080` | `type` | definition depends on itself |
-| `E0081` | `type` | invalid const generic argument |
-| `E0082` | `type` | wrong generic arguments |
-| `E0083` | `type` | invalid enum value |
-| `E0084` | `type` | invalid foreign-function use |
-| `E0085` | `type` | value cannot cross threads |
-| `E0086` | `type` | invalid union |
-| `E0087` | `type` | ambiguous associated item |
-| `E0088` | `type` | invalid format |
-| `E0089` | `type` | invalid compiler built-in call |
-| `E0090` | `type` | invalid coroutine use |
-| `E0091` | `type` | invalid broadcast |
-| `E0092` | `type` | `Drop::drop` called directly |
-| `E0093` | `type` | generic instantiation too deep |
-| `E0094` | `type` | invalid representation |
-| `E0095` | `type` | type too large |
-| `E0096` | `type` | `try` or `catch` that does nothing |
-| `E0097` | `type` | NABION value of the wrong shape |
-| `E0098` | `pattern` | non-exhaustive match |
-| `E0099` | `pattern` | unreachable match arm |
-| `E0100` | `pattern` | pattern does not fit the value's type |
-| `E0101` | `pattern` | wrong number of fields in a pattern |
-| `E0102` | `pattern` | or-pattern alternatives bind differently |
-| `E0103` | `pattern` | binding looks like a variant |
-| `E0104` | `pattern` | invalid rest pattern |
-| `E0105` | `handoff` | value used after it was handed over |
-| `E0106` | `handoff` | value used after its lock was released |
-| `E0107` | `handoff` | shared value handed over |
-| `E0108` | `meta` | cannot derive |
-| `E0109` | `meta` | malformed attribute |
-| `E0110` | `meta` | attribute on the wrong item |
-| `E0111` | `meta` | invalid `#[lang]` item |
-| `E0112` | `meta` | invalid operator declaration |
-| `E0113` | `meta` | invalid `#[keyword]` declaration |
-| `E0114` | `meta` | invalid literal handler |
-| `E0115` | `meta` | invalid `#[intrinsic]` |
-| `E0116` | `meta` | malformed macro definition |
-| `E0117` | `meta` | no macro rule matches |
-| `E0118` | `meta` | invalid meta template |
-| `E0119` | `meta` | invalid meta block |
-| `E0120` | `meta` | recursive expansion |
-| `E0121` | `meta` | invalid `cfg` predicate |
-| `E0122` | `meta` | file include failed |
-| `E0123` | `meta` | registered twice |
-| `E0124` | `meta` | meta name cannot be resolved |
-| `E0125` | `other` | cannot read or write a file |
-| `E0126` | `linkage` | link failed |
-| `E0127` | `linkage` | external tool failed |
-| `E0128` | `module` | invalid WIT |
-| `E0129` | `unsupported` | not supported by this backend |
-| `E0130` | `internal` | internal compiler error |
-| `E0131` | `lint` | lint |
-| `E0132` | `other` | invalid compiler option |
-| `E0133` | `handoff` | resource used after it was moved or closed |
-| `E0134` | `handoff` | resource not closed |
-| `E0135` | `resolve` | trait of the method not in scope |
-| `E0136` | `handoff` | thread-local value kept past `with` |
-| `E0137` | `handoff` | list view used after a resize |
-| `E0138` | `type` | `pub` function signature not written out |
-| `E0139` | `handoff` | stream view used past its stream |
-| `E0140` | `type` | assignment to a value that is not a place |
-| `E0141` | `resolve` | method generic parameter named like its impl's |
-| `E0142` | `type` | rows of an array literal differ in length |
-| `E0143` | `type` | multi-axis index on a type indexed along one axis |
-| `E0144` | `type` | integer raised to a negative power |
-| `E0145` | `type` | named `some` type not defined by its module |
-| `E0146` | `type` | named `some` type used as its concrete type |
-| `E0147` | `lexical` | invisible character in code |
-| `E0148` | `lexical` | character that only looks like a token |
-| `E0149` | `type` | change a running program cannot take |
+| 錯誤碼  | `kind`        | 標題                                              |
+| ------- | ------------- | ------------------------------------------------- |
+| `E0001` | `lexical`     | unexpected character in source                    |
+| `E0002` | `lexical`     | bidirectional control character in source         |
+| `E0003` | `lexical`     | malformed numeric literal                         |
+| `E0004` | `lexical`     | literal out of range for its type                 |
+| `E0005` | `lexical`     | unterminated literal or comment                   |
+| `E0006` | `lexical`     | invalid escape in a literal                       |
+| `E0007` | `lexical`     | a character literal holds one character           |
+| `E0008` | `lexical`     | malformed f-string                                |
+| `E0009` | `lexical`     | name cannot be a raw identifier                   |
+| `E0010` | `parse`       | unexpected token                                  |
+| `E0011` | `parse`       | nesting too deep                                  |
+| `E0012` | `parse`       | no longer reported                                |
+| `E0013` | `parse`       | struct literal in a block head                    |
+| `E0014` | `parse`       | modifiers out of order                            |
+| `E0015` | `parse`       | doc comment documents nothing                     |
+| `E0016` | `parse`       | visibility where it has no meaning                |
+| `E0017` | `parse`       | item in the wrong place                           |
+| `E0018` | `parse`       | `return` with a value in top-level statements     |
+| `E0019` | `parse`       | operators that need parentheses                   |
+| `E0020` | `parse`       | `return` in a trailing closure                    |
+| `E0021` | `parse`       | reserved word used as a name                      |
+| `E0022` | `parse`       | `let` without a value                             |
+| `E0023` | `parse`       | invalid function signature                        |
+| `E0024` | `parse`       | invalid generic parameters                        |
+| `E0025` | `parse`       | unsupported ABI                                   |
+| `E0026` | `resolve`     | name defined more than once                       |
+| `E0027` | `resolve`     | cannot find value or function                     |
+| `E0028` | `resolve`     | cannot find type or trait                         |
+| `E0029` | `resolve`     | cannot find enum variant                          |
+| `E0030` | `module`      | unresolved import                                 |
+| `E0031` | `resolve`     | ambiguous name                                    |
+| `E0032` | `module`      | conflicting imports                               |
+| `E0033` | `module`      | invalid re-export                                 |
+| `E0034` | `visibility`  | item is private                                   |
+| `E0035` | `module`      | module file problem                               |
+| `E0036` | `module`      | invalid program entry point                       |
+| `E0037` | `module`      | invalid dependency                                |
+| `E0038` | `resolve`     | variable named like a nested function             |
+| `E0039` | `resolve`     | nested item uses an outer local                   |
+| `E0040` | `type`        | mismatched types                                  |
+| `E0041` | `type`        | branches of different types                       |
+| `E0042` | `type`        | type annotations needed                           |
+| `E0043` | `type`        | no such field                                     |
+| `E0044` | `type`        | missing field in a literal                        |
+| `E0045` | `type`        | field given more than once                        |
+| `E0046` | `type`        | no such method or associated item                 |
+| `E0047` | `type`        | item used in the wrong form                       |
+| `E0048` | `type`        | wrong number of arguments                         |
+| `E0049` | `type`        | invalid named argument                            |
+| `E0050` | `type`        | `ref` parameter and argument mismatch             |
+| `E0051` | `type`        | invalid spread argument                           |
+| `E0052` | `type`        | value is not callable                             |
+| `E0053` | `type`        | invalid cast                                      |
+| `E0054` | `type`        | operator cannot be applied                        |
+| `E0055` | `type`        | literal fits several types                        |
+| `E0056` | `type`        | invalid indexing                                  |
+| `E0057` | `type`        | invalid assignment                                |
+| `E0058` | `type`        | invalid closure capture                           |
+| `E0059` | `type`        | keyword outside its context                       |
+| `E0060` | `type`        | `let .. else` that does not diverge               |
+| `E0061` | `type`        | operation needs `unsafe`                          |
+| `E0062` | `type`        | error not handled                                 |
+| `E0063` | `type`        | thrown value is not an `Error`                    |
+| `E0064` | `type`        | optional operator on a value that is not optional |
+| `E0065` | `type`        | lock guard not released by `using`                |
+| `E0066` | `type`        | `using` on a value without `Drop`                 |
+| `E0067` | `type`        | block statement leaves a value                    |
+| `E0068` | `type`        | value cannot be iterated                          |
+| `E0069` | `type`        | trait bound not satisfied                         |
+| `E0070` | `type`        | not a trait                                       |
+| `E0071` | `type`        | trait used as a type                              |
+| `E0072` | `type`        | impl is missing a trait item                      |
+| `E0073` | `type`        | impl item is not in the trait                     |
+| `E0074` | `type`        | impl item does not match the trait                |
+| `E0075` | `type`        | conflicting implementations                       |
+| `E0076` | `type`        | impl of a foreign trait for a foreign type        |
+| `E0077` | `type`        | supertrait not implemented                        |
+| `E0078` | `type`        | impl not allowed                                  |
+| `E0079` | `type`        | cannot evaluate at compile time                   |
+| `E0080` | `type`        | definition depends on itself                      |
+| `E0081` | `type`        | invalid const generic argument                    |
+| `E0082` | `type`        | wrong generic arguments                           |
+| `E0083` | `type`        | invalid enum value                                |
+| `E0084` | `type`        | invalid foreign-function use                      |
+| `E0085` | `type`        | value cannot cross threads                        |
+| `E0086` | `type`        | invalid union                                     |
+| `E0087` | `type`        | ambiguous associated item                         |
+| `E0088` | `type`        | invalid format                                    |
+| `E0089` | `type`        | invalid compiler built-in call                    |
+| `E0090` | `type`        | invalid coroutine use                             |
+| `E0091` | `type`        | invalid broadcast                                 |
+| `E0092` | `type`        | `Drop::drop` called directly                      |
+| `E0093` | `type`        | generic instantiation too deep                    |
+| `E0094` | `type`        | invalid representation                            |
+| `E0095` | `type`        | type too large                                    |
+| `E0096` | `type`        | `try` or `catch` that does nothing                |
+| `E0097` | `type`        | NABION value of the wrong shape                   |
+| `E0098` | `pattern`     | non-exhaustive match                              |
+| `E0099` | `pattern`     | unreachable match arm                             |
+| `E0100` | `pattern`     | pattern does not fit the value's type             |
+| `E0101` | `pattern`     | wrong number of fields in a pattern               |
+| `E0102` | `pattern`     | or-pattern alternatives bind differently          |
+| `E0103` | `pattern`     | binding looks like a variant                      |
+| `E0104` | `pattern`     | invalid rest pattern                              |
+| `E0105` | `handoff`     | value used after it was handed over               |
+| `E0106` | `handoff`     | value used after its lock was released            |
+| `E0107` | `handoff`     | shared value handed over                          |
+| `E0108` | `meta`        | cannot derive                                     |
+| `E0109` | `meta`        | malformed attribute                               |
+| `E0110` | `meta`        | attribute on the wrong item                       |
+| `E0111` | `meta`        | invalid `#[lang]` item                            |
+| `E0112` | `meta`        | invalid operator declaration                      |
+| `E0113` | `meta`        | invalid `#[keyword]` declaration                  |
+| `E0114` | `meta`        | invalid literal handler                           |
+| `E0115` | `meta`        | invalid `#[intrinsic]`                            |
+| `E0116` | `meta`        | malformed macro definition                        |
+| `E0117` | `meta`        | no macro rule matches                             |
+| `E0118` | `meta`        | invalid meta template                             |
+| `E0119` | `meta`        | invalid meta block                                |
+| `E0120` | `meta`        | recursive expansion                               |
+| `E0121` | `meta`        | invalid `cfg` predicate                           |
+| `E0122` | `meta`        | file include failed                               |
+| `E0123` | `meta`        | registered twice                                  |
+| `E0124` | `meta`        | meta name cannot be resolved                      |
+| `E0125` | `other`       | cannot read or write a file                       |
+| `E0126` | `linkage`     | link failed                                       |
+| `E0127` | `linkage`     | external tool failed                              |
+| `E0128` | `module`      | invalid WIT                                       |
+| `E0129` | `unsupported` | not supported by this backend                     |
+| `E0130` | `internal`    | internal compiler error                           |
+| `E0131` | `lint`        | lint                                              |
+| `E0132` | `other`       | invalid compiler option                           |
+| `E0133` | `handoff`     | resource used after it was moved or closed        |
+| `E0134` | `handoff`     | resource not closed                               |
+| `E0135` | `resolve`     | trait of the method not in scope                  |
+| `E0136` | `handoff`     | thread-local value kept past `with`               |
+| `E0137` | `handoff`     | list view used after a resize                     |
+| `E0138` | `type`        | `pub` function signature not written out          |
+| `E0139` | `handoff`     | stream view used past its stream                  |
+| `E0140` | `type`        | assignment to a value that is not a place         |
+| `E0141` | `resolve`     | method generic parameter named like its impl's    |
+| `E0142` | `type`        | rows of an array literal differ in length         |
+| `E0143` | `type`        | multi-axis index on a type indexed along one axis |
+| `E0144` | `type`        | integer raised to a negative power                |
+| `E0145` | `type`        | named `some` type not defined by its module       |
+| `E0146` | `type`        | named `some` type used as its concrete type       |
+| `E0147` | `lexical`     | invisible character in code                       |
+| `E0148` | `lexical`     | character that only looks like a token            |
+| `E0149` | `type`        | change a running program cannot take              |
 
 `kind` 的值有 `lexical`、`parse`、`resolve`、`visibility`、`module`、`type`、`pattern`、`handoff`（值的所有權與生命週期：交出之後的使用，[stdlib 2.13.9](../../refs-standard-libraries/200-core/213-marker.md#2139-send--sync執行緒邊界標記)；被移動或關閉之後使用的資源，或未關閉的資源，[stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop釋放時的清理)；保留超過 `with` 的執行緒區域值；超過其串流使用的串流檢視，[stdlib 2.23.1](../../refs-standard-libraries/200-core/223-io.md#2231-read)；在其串列調整大小之後使用的 `SliceMut`，[stdlib 2.9.7a](../../refs-standard-libraries/200-core/209-collections.md#297a-slicemutt可寫入檢視)）、`meta`、`linkage`、`unsupported`、`internal`、`other` 與 `lint`。
 
@@ -443,11 +443,11 @@ $2 = size=3 = {1, 2, 3}     # with the formatters (below)
 
 gdb 僅憑 DWARF 就只顯示和型別、列舉或 `any` 的作用中變體。lldb 沒有針對該單元之語言的外掛，會列出每個變體；其格式化器只顯示作用中的變體（其名稱作為摘要，其欄位作為子項目；裝箱的 `any` 酬載經由其 box 顯示）。在被指派之前讀取的值（殘留的槽位），在其長度不可能是它自己的長度之處顯示為 `<invalid>`，子項目最多顯示 10000 個。
 
-| 偵錯工具 | 檔案 | 載入方式 |
-|---|---|---|
-| lldb | `lib/nabi/lldb/nabi.py` | `nabic --print lldbinit` 印出 `command script import` 行 |
-| gdb | `lib/nabi/gdb/nabi.py` | `nabic --print gdbinit` 印出 `source` 行 |
-| Visual Studio、WinDbg、cdb | `lib/nabi/natvis/nabi.natvis` | `nabic --print natvis` 印出路徑 |
+| 偵錯工具                   | 檔案                          | 載入方式                                                 |
+| -------------------------- | ----------------------------- | -------------------------------------------------------- |
+| lldb                       | `lib/nabi/lldb/nabi.py`       | `nabic --print lldbinit` 印出 `command script import` 行 |
+| gdb                        | `lib/nabi/gdb/nabi.py`        | `nabic --print gdbinit` 印出 `source` 行                 |
+| Visual Studio、WinDbg、cdb | `lib/nabi/natvis/nabi.natvis` | `nabic --print natvis` 印出路徑                          |
 
 兩個 Python 格式化器都從 `lib/nabi/debug/layout.py` 讀取集合的配置，並把標準函式庫的 `/nabi/library` 原始碼路徑對應到工具鏈的函式庫原始碼。natvis 檔案在 `SortedDict` / `SortedSet` 的樹最多兩層深時（最多 1023 個項目）列出其內容，更大的則只顯示其大小；它沒有和型別的檢視（偵錯工具會顯示標籤與每個變體）。
 
@@ -486,13 +486,13 @@ nabi debug --check              # 印出將要啟動的偵錯工具後結束
 - **堆疊框架。** 框架名稱是偵錯資訊中的 Nabi 路徑（[上文](#dwarf-偵錯資訊)）；名稱中的 `_Y` 符號會被解修飾（9.9.3），Rust 雜湊會被去掉。執行期的框架（Rust 原始碼或沒有原始碼）標記為 `presentationHint: "subtle"`，其來源標記為 `deemphasize`，這樣編輯器顯示程式發生 panic 的 Nabi 框架。
 - **求值。** 請求轉交給偵錯工具。變數路徑（`p.x`）在兩者上都可求值；集合元素（`xs[1]`）只能透過 lldb 的格式化器求值。
 
-| | lldb（lldb-dap） | gdb 14+（DAP） |
-|---|---|---|
-| launch、attach、行中斷點與函式中斷點、step in / over / out | 是 | 是 |
-| `str`、`List`、`Dict` 及其他集合 | 摘要（`size=3`），元素作為子項 | 摘要，元素作為子項（映射的鍵與值交替作為子項） |
-| 結構體 | `{x:4, y:5}`，欄位作為子項 | 欄位作為子項 |
-| 和型別、列舉、`T \| none` | 作用中變體的名稱（`T \| none` 顯示其值），其欄位作為子項 | 作用中變體作為唯一的子項 |
-| 在 panic 處停止並給出訊息 | 是 | 是 |
+|                                                            | lldb（lldb-dap）                                         | gdb 14+（DAP）                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
+| launch、attach、行中斷點與函式中斷點、step in / over / out | 是                                                       | 是                                             |
+| `str`、`List`、`Dict` 及其他集合                           | 摘要（`size=3`），元素作為子項                           | 摘要，元素作為子項（映射的鍵與值交替作為子項） |
+| 結構體                                                     | `{x:4, y:5}`，欄位作為子項                               | 欄位作為子項                                   |
+| 和型別、列舉、`T \| none`                                  | 作用中變體的名稱（`T \| none` 顯示其值），其欄位作為子項 | 作用中變體作為唯一的子項                       |
+| 在 panic 處停止並給出訊息                                  | 是                                                       | 是                                             |
 
 平台：Linux 上使用 lldb-dap 或 gdb，macOS 上使用 lldb-dap（Xcode 命令列工具內附）。在 Windows 上，偵錯資訊是 PDB 中的 CodeView，`nabi debug` 會啟動 `PATH` 上找到的 lldb-dap（LLVM 的），但未經驗證；那裡支援的偵錯工具是配合 [natvis](#格式化器) 檔案的 Visual Studio 與 WinDbg。
 
@@ -543,47 +543,47 @@ perf report --stdio | nabi demangle
 
 執行環境讀取下列環境變數。
 
-| 變數                      | 效果                                                                         |
-|---------------------------|------------------------------------------------------------------------------|
-| `NABIR_GC_LOG=1`           | 每次回收在 stderr 印出一行：種類（minor / full）、暫停時間、標記數量與清除結果（存活位元組 之前 -> 之後），然後是以微秒表示的暫停各部分（到達安全點的時間、標記、清除、疏散）、執行緒數量，以及自回收器啟動以來的時間。並行的完整回收分別記錄其開始暫停（一次 minor 回收；其標記數量是 minor 的）與其結束暫停。到達安全點的時間是從停止請求到其他每個執行緒都靜止下來的等待時間：數值很長表示有執行緒拖住了停止，而不是回收很慢 |
-| `NABIR_GC_STATS=1`         | 結束時在 stderr 印出回收次數（minor / full）、暫停時間與回收器的 CPU 時間。第二行給出區塊數量 / 常駐大小 / 疏散次數 / 移動的位元組，第三行給出完整暫停、並行標記（以及由配置在暫停中完成的那些）、並行標記的 CPU 時間（標記執行緒與輔助執行緒的）與標記協助（[7.5.4](../007-runtime/705-concurrent-collection.md#754-配置與回收)）。然後是每種執行過的暫停（minor、full、並行開始、並行結束、疏散開始、疏散結束）一行：次數、p50 / p90 / p99（誤差在八分之一以內，來自直方圖）、最長與總暫停時間、最長與總到達安全點時間 |
-| `NABIR_GC_CONCURRENT=auto\|always\|off` | 完整回收的並行標記。`auto` 在老物件達 32 MiB 以上，或設定了暫停目標時適用（[7.5](../007-runtime/705-concurrent-collection.md)） |
-| `NABIR_GC_EVAC=always\|poison` | 測試用。每次完整回收都進行疏散（[7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)），並在每次並行標記之後進行一次並行疏散。`poison` 還讓每次 `NABIR_GC_STRESS` 回收都成為完整回收，並以 `0xa5` 填滿被移動物件在可用行中留下的位元組 |
-| `NABIR_GC_CONCURRENT_EVAC=on\|off` | 以 `-C gc-load-barrier` 建置之程式中的並行疏散（預設 `on`）；`off` 只在 stop-the-world 的完整回收中疏散（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)） |
-| `NABIR_GC_YOUNG=<bytes>`   | 年輕代預算：兩次回收之間確切交出的位元組數（預設：每個配置中的執行緒 8 MiB，介於 32 MiB 到 128 MiB；若老位元組更多，則與老位元組一樣多，最多 512 MiB；大部分物件存活期間則較少）（[7.2.8](../007-runtime/702-allocation.md#728-gc-觸發)） |
-| `NABIR_GC_WORKERS=<n>`     | 在 stop-the-world 暫停中於回收器旁、在並行標記中於標記執行緒旁一起標記，並在疏散後修正參照的輔助執行緒（預設：第一個之外每個上線的 CPU 一個，最多 7 個；`0`：無）（[7.3.3](../007-runtime/703-gc-algorithm.md#733-標記步驟)） |
-| `NABIR_GC_STRESS=N`        | 測試用。每 N 次配置回收一次；一旦自上次完整回收以來已配置了老世代的十六分之一，其中每 8 次就有一次是完整回收 |
-| `NABIR_HEAP_DUMP=on_oom`   | OOM 時，在 stderr 印出總量、依位元組排序的前 32 種型別，以及最大的 32 個大型物件。盡力而為：它不配置任何東西，也不取得任何鎖。格式由執行環境定義 |
-| `NABIR_HEAP_PROFILE=<file>` | 每當存活的堆積比上次寫出時成長五分之一，就把堆積剖析寫到 `<file>`，因此檔案保存的是堆積接近最大時的狀態；`nabi inspect <file>` 會印出它（9.9.14）。以 `--heap-profile` 建置的程式帶有型別名稱。配置位置在 x86_64 與 arm64 上記錄。該檔案屬於一個行程：以 `std::process` 啟動的子行程不會得到此變數，除非以 `Command::env` 設定 |
-| `NABIR_WORKERS=<n>`        | 執行器工作者的數量 N（預設：上線的 CPU 數）（[7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-選項)） |
-| `NABIR_THREAD_PER_CORE=1`  | thread-per-core：任務固定在其工作者上，不竊取（7.6.8） |
-| `NABIR_DYNAMIC_WORKERS=1`  | 閒置的工作者會停駐，並在每個作用中的工作者都忙碌時被取回（[7.7.8](../007-runtime/707-io-and-timer.md#778-工作者數量的動態調整)） |
+| 變數                                    | 效果                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NABIR_GC_LOG=1`                        | 每次回收在 stderr 印出一行：種類（minor / full）、暫停時間、標記數量與清除結果（存活位元組 之前 -> 之後），然後是以微秒表示的暫停各部分（到達安全點的時間、標記、清除、疏散）、執行緒數量，以及自回收器啟動以來的時間。並行的完整回收分別記錄其開始暫停（一次 minor 回收；其標記數量是 minor 的）與其結束暫停。到達安全點的時間是從停止請求到其他每個執行緒都靜止下來的等待時間：數值很長表示有執行緒拖住了停止，而不是回收很慢                                                                                          |
+| `NABIR_GC_STATS=1`                      | 結束時在 stderr 印出回收次數（minor / full）、暫停時間與回收器的 CPU 時間。第二行給出區塊數量 / 常駐大小 / 疏散次數 / 移動的位元組，第三行給出完整暫停、並行標記（以及由配置在暫停中完成的那些）、並行標記的 CPU 時間（標記執行緒與輔助執行緒的）與標記協助（[7.5.4](../007-runtime/705-concurrent-collection.md#754-配置與回收)）。然後是每種執行過的暫停（minor、full、並行開始、並行結束、疏散開始、疏散結束）一行：次數、p50 / p90 / p99（誤差在八分之一以內，來自直方圖）、最長與總暫停時間、最長與總到達安全點時間 |
+| `NABIR_GC_CONCURRENT=auto\|always\|off` | 完整回收的並行標記。`auto` 在老物件達 32 MiB 以上，或設定了暫停目標時適用（[7.5](../007-runtime/705-concurrent-collection.md)）                                                                                                                                                                                                                                                                                                                                                                                          |
+| `NABIR_GC_EVAC=always\|poison`          | 測試用。每次完整回收都進行疏散（[7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)），並在每次並行標記之後進行一次並行疏散。`poison` 還讓每次 `NABIR_GC_STRESS` 回收都成為完整回收，並以 `0xa5` 填滿被移動物件在可用行中留下的位元組                                                                                                                                                                                                                                                                      |
+| `NABIR_GC_CONCURRENT_EVAC=on\|off`      | 以 `-C gc-load-barrier` 建置之程式中的並行疏散（預設 `on`）；`off` 只在 stop-the-world 的完整回收中疏散（[7.5.5](../007-runtime/705-concurrent-collection.md#755-並行疏散)）                                                                                                                                                                                                                                                                                                                                             |
+| `NABIR_GC_YOUNG=<bytes>`                | 年輕代預算：兩次回收之間確切交出的位元組數（預設：每個配置中的執行緒 8 MiB，介於 32 MiB 到 128 MiB；若老位元組更多，則與老位元組一樣多，最多 512 MiB；大部分物件存活期間則較少）（[7.2.8](../007-runtime/702-allocation.md#728-gc-觸發)）                                                                                                                                                                                                                                                                                |
+| `NABIR_GC_WORKERS=<n>`                  | 在 stop-the-world 暫停中於回收器旁、在並行標記中於標記執行緒旁一起標記，並在疏散後修正參照的輔助執行緒（預設：第一個之外每個上線的 CPU 一個，最多 7 個；`0`：無）（[7.3.3](../007-runtime/703-gc-algorithm.md#733-標記步驟)）                                                                                                                                                                                                                                                                                            |
+| `NABIR_GC_STRESS=N`                     | 測試用。每 N 次配置回收一次；一旦自上次完整回收以來已配置了老世代的十六分之一，其中每 8 次就有一次是完整回收                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `NABIR_HEAP_DUMP=on_oom`                | OOM 時，在 stderr 印出總量、依位元組排序的前 32 種型別，以及最大的 32 個大型物件。盡力而為：它不配置任何東西，也不取得任何鎖。格式由執行環境定義                                                                                                                                                                                                                                                                                                                                                                         |
+| `NABIR_HEAP_PROFILE=<file>`             | 每當存活的堆積比上次寫出時成長五分之一，就把堆積剖析寫到 `<file>`，因此檔案保存的是堆積接近最大時的狀態；`nabi inspect <file>` 會印出它（9.9.14）。以 `--heap-profile` 建置的程式帶有型別名稱。配置位置在 x86_64 與 arm64 上記錄。該檔案屬於一個行程：以 `std::process` 啟動的子行程不會得到此變數，除非以 `Command::env` 設定                                                                                                                                                                                           |
+| `NABIR_WORKERS=<n>`                     | 執行器工作者的數量 N（預設：上線的 CPU 數）（[7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-選項)）                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `NABIR_THREAD_PER_CORE=1`               | thread-per-core：任務固定在其工作者上，不竊取（7.6.8）                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `NABIR_DYNAMIC_WORKERS=1`               | 閒置的工作者會停駐，並在每個作用中的工作者都忙碌時被取回（[7.7.8](../007-runtime/707-io-and-timer.md#778-工作者數量的動態調整)）                                                                                                                                                                                                                                                                                                                                                                                         |
 
 未設定或為空的變數採用其預設值。所列值以外的值會在 stderr 上印出一行警告，指出該變數、該值與可接受的值，而該變數採用其預設值。
 
 ## 9.9.9. REPL / Jupyter 偵錯
 
-| 輔助                 | 效果                                                                 |
-|----------------------|----------------------------------------------------------------------|
-| `<expr>?`            | 對運算式求值並印出其 `Debug` 形式（[9.7.7](907-jit-cells.md#977-視覺化--輸出)） |
-| `it`                 | 運算式儲存格最後顯示的值；使用者的 `it` 勝出（[9.7.7](907-jit-cells.md#977-視覺化--輸出)） |
-| `:type <expr>`、`:t` | 印出運算式的靜態型別（不執行它）                                     |
-| `:doc <name>`        | 印出名稱的簽章與文件註解，即 Jupyter `inspect_request` 的文字（[9.8.6](908-jupyter-integration.md#986-inspect_request說明)）；方法寫成 `:doc xs.len`。套件路徑（`json::parse`、`regex::Regex`、`regex::Regex::new`、`List::new`）指名其定義所在的項目，經由套件根的重新匯出亦然，無論是否泛型；工作階段之外的套件與在儲存格中是相同的錯誤（`` `units` is not in this session; `:add units` adds it ``）。套件（`:doc json`）印出其 `//!` 文件，套件或模組接著印出其項目（`items: ..`）。範例程式碼會縮排，不含其隱藏（`# `）行 |
-| `:time <expr>`       | 把運算式作為儲存格求值，並在 stderr 上印出每個階段的時間（與 `NABI_REPL_TIME=1` 相同）以及總時間 |
-| `:vars`              | 以 `name: type` 列出繫結，然後是各項目的簽章，再來是套件（`packages: json 0.1.0, ..`，工作階段擁有全部官方套件時以 `(all official)` 結尾） |
-| `:load <file>`       | 把程式載入執行中的工作階段（[9.7.10](907-jit-cells.md#9710-載入程式repl-path)）；其項目取代同名的項目。由 `:save` 寫出的指令碼會一個一個地再次執行其儲存格 |
-| `:reload`            | 再次載入最後載入的程式                                               |
-| `:edit`              | 以 `$VISUAL` 或 `$EDITOR`（否則為 `vi`；在 Windows 上為 `notepad`）開啟一個暫存檔，然後把其內容作為儲存格執行；失敗的儲存格之後，下一次 `:edit` 會再次開啟該文字 |
-| `:save <file>`       | 把工作階段寫成指令碼：各項目，然後是已執行的儲存格，依輸入時的樣子；再次宣告的名稱在那裡也是重新宣告（[5.1.4](../005-modules/501-variable-declaration.md#514-同一作用域中的重新宣告)）。只有在之後的儲存格讀取 `it` 之處才宣告它。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每個儲存格之前有一行 `// :cell`：`:load` 該指令碼會一個一個地再次執行儲存格，因此再次宣告的名稱保留其最後的繫結；`nabi run` 把它當作程式執行。儲存格中沒寫 `try` 就執行的拋出呼叫會補上 `nabi run` 所需的 `try`（`try f()`），並告知補了幾處：`` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
-| `:opt [<level>]`     | 印出，或為之後的儲存格設定，最佳化等級（`0`、`1`、`2`、`3`、`s`，與 `-O` 相同） |
-| `:reset`             | 把工作階段重設為其初始狀態（會再次插入函式庫路徑的 `use`）           |
-| `:add <dep> ..`      | 新增相依套件（`nabi install` 到目前的環境，或在套件的工作階段中 `nabi add`），並把它們附加到工作階段（[9.10.5](910-nabi-frontend.md#9105-環境)）；沒有引數時顯示 `:add json` 與其他形式 |
-| `:remove <name> ..`  | 移除它們（`nabi uninstall`，或在套件的工作階段中 `nabi remove`）；之後的儲存格不再看到它們 |
-| `:deps`              | 以 `name version` 列出套件，然後是只有它們使用的套件，再來是僅在此工作階段中的套件（`in this session only: ..`，`--packages`） |
-| `:help`、`:h`        | 列出每個指令與別名                                                   |
-| `:quit`、`:q`、`:exit` | 結束（輸入結束也會結束）                                           |
-| `exit`、`quit`、`exit()`、`quit()` | 單獨位於儲存格中時結束；除非工作階段定義了該名稱（繫結、項目或 `use`），此時以定義為準 |
-| `NABI_REPL_TIME=1`    | 每個儲存格的各階段耗時，以及新編譯的函式數量 / 從先前儲存格重複使用的函式數量（[9.6.4](906-jit-engine.md#964-重複使用函式庫程式碼)） |
+| 輔助                               | 效果                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<expr>?`                          | 對運算式求值並印出其 `Debug` 形式（[9.7.7](907-jit-cells.md#977-視覺化--輸出)）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `it`                               | 運算式儲存格最後顯示的值；使用者的 `it` 勝出（[9.7.7](907-jit-cells.md#977-視覺化--輸出)）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:type <expr>`、`:t`               | 印出運算式的靜態型別（不執行它）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `:doc <name>`                      | 印出名稱的簽章與文件註解，即 Jupyter `inspect_request` 的文字（[9.8.6](908-jupyter-integration.md#986-inspect_request說明)）；方法寫成 `:doc xs.len`。套件路徑（`json::parse`、`regex::Regex`、`regex::Regex::new`、`List::new`）指名其定義所在的項目，經由套件根的重新匯出亦然，無論是否泛型；工作階段之外的套件與在儲存格中是相同的錯誤（`` `units` is not in this session; `:add units` adds it ``）。套件（`:doc json`）印出其 `//!` 文件，套件或模組接著印出其項目（`items: ..`）。範例程式碼會縮排，不含其隱藏（`# `）行                                                                                              |
+| `:time <expr>`                     | 把運算式作為儲存格求值，並在 stderr 上印出每個階段的時間（與 `NABI_REPL_TIME=1` 相同）以及總時間                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `:vars`                            | 以 `name: type` 列出繫結，然後是各項目的簽章，再來是套件（`packages: json 0.1.0, ..`，工作階段擁有全部官方套件時以 `(all official)` 結尾）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:load <file>`                     | 把程式載入執行中的工作階段（[9.7.10](907-jit-cells.md#9710-載入程式repl-path)）；其項目取代同名的項目。由 `:save` 寫出的指令碼會一個一個地再次執行其儲存格                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:reload`                          | 再次載入最後載入的程式                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `:edit`                            | 以 `$VISUAL` 或 `$EDITOR`（否則為 `vi`；在 Windows 上為 `notepad`）開啟一個暫存檔，然後把其內容作為儲存格執行；失敗的儲存格之後，下一次 `:edit` 會再次開啟該文字                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `:save <file>`                     | 把工作階段寫成指令碼：各項目，然後是已執行的儲存格，依輸入時的樣子；再次宣告的名稱在那裡也是重新宣告（[5.1.4](../005-modules/501-variable-declaration.md#514-同一作用域中的重新宣告)）。只有在之後的儲存格讀取 `it` 之處才宣告它。第一行是 `// nabi repl session (:save); :load replays it cell by cell`，每個儲存格之前有一行 `// :cell`：`:load` 該指令碼會一個一個地再次執行儲存格，因此再次宣告的名稱保留其最後的繫結；`nabi run` 把它當作程式執行。儲存格中沒寫 `try` 就執行的拋出呼叫會補上 `nabi run` 所需的 `try`（`try f()`），並告知補了幾處：`` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
+| `:opt [<level>]`                   | 印出，或為之後的儲存格設定，最佳化等級（`0`、`1`、`2`、`3`、`s`，與 `-O` 相同）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `:reset`                           | 把工作階段重設為其初始狀態（會再次插入函式庫路徑的 `use`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:add <dep> ..`                    | 新增相依套件（`nabi install` 到目前的環境，或在套件的工作階段中 `nabi add`），並把它們附加到工作階段（[9.10.5](910-nabi-frontend.md#9105-環境)）；沒有引數時顯示 `:add json` 與其他形式                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `:remove <name> ..`                | 移除它們（`nabi uninstall`，或在套件的工作階段中 `nabi remove`）；之後的儲存格不再看到它們                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `:deps`                            | 以 `name version` 列出套件，然後是只有它們使用的套件，再來是僅在此工作階段中的套件（`in this session only: ..`，`--packages`）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `:help`、`:h`                      | 列出每個指令與別名                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `:quit`、`:q`、`:exit`             | 結束（輸入結束也會結束）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `exit`、`quit`、`exit()`、`quit()` | 單獨位於儲存格中時結束；除非工作階段定義了該名稱（繫結、項目或 `use`），此時以定義為準                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `NABI_REPL_TIME=1`                 | 每個儲存格的各階段耗時，以及新編譯的函式數量 / 從先前儲存格重複使用的函式數量（[9.6.4](906-jit-engine.md#964-重複使用函式庫程式碼)）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 要查看儲存格的 nabi-mir，請把相同的程式碼放進 `main.nabi`，並使用 `nabic build --emit=mir`（9.9.1）。
 
@@ -648,11 +648,11 @@ nabic build --message-format=json --no-color > build.log
 {"schema":1,"type":"summary","kind":"test","result":"failed","passed":2,"failed":1,"ignored":1,"filtered_out":0,"ms":120.4}
 ```
 
-| `type`    | 欄位                                                                |
-|-----------|---------------------------------------------------------------------|
+| `type`    | 欄位                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `case`    | `name`；`result`：`ok`、`failed`、`ignored`（`#[ignore]` 測試或文件區塊、沒有量測到任何東西的基準測試）或 `timeout`（在其時間限制被終止的測試）；`ms`，其行程的實際耗時；`reason`，有的話（失敗的原因，或忽略的原因）。`result` 為 `ok` 的基準測試還有 `median_ns`、`mad_ns`、`samples`、`outliers`、`gc`、`bytes` 與 `items`，與 `#nabibench` 行相同（[9.1.2](901-nabic-cli.md#nabic-bench基準測試)） |
-| `summary` | `result`（`ok` 或 `failed`）、`ms`，以及各計數：測試為 `passed`、`failed`、`ignored`、`filtered_out`；基準測試為 `run`、`failed`、`ignored`、`filtered_out` |
-| `listed`  | `--list` 所保留之每個案例的 `name`，被忽略的測試還有 `ignored`（`true`）；之後沒有摘要（[9.10.1](910-nabi-frontend.md#9101-子指令與全域選項)） |
+| `summary` | `result`（`ok` 或 `failed`）、`ms`，以及各計數：測試為 `passed`、`failed`、`ignored`、`filtered_out`；基準測試為 `run`、`failed`、`ignored`、`filtered_out`                                                                                                                                                                                                                                            |
+| `listed`  | `--list` 所保留之每個案例的 `name`，被忽略的測試還有 `ignored`（`true`）；之後沒有摘要（[9.10.1](910-nabi-frontend.md#9101-子指令與全域選項)）                                                                                                                                                                                                                                                         |
 
 每個 harness 的案例之後都有一個摘要，因此兩個根檔案都有的套件在其函式庫的執行通過時會有兩個摘要。紀錄以它們自己的編號（目前是 `1`）遵循 JSON 診斷的 `schema` 規則（[9.9.4](#994-診斷--錯誤訊息)）：讀取者忽略它不認識的欄位。有 `--message-format=json` 時，建置的診斷是同一個 stdout 上的 JSON 行；它們的 `type`（`error`、`warning`……）把它們與紀錄區分開來。
 
@@ -720,12 +720,12 @@ end_of_record
 
 [`nabic` CLI 介面](901-nabic-cli.md)的結束碼定義如下。
 
-| 碼    | 意義             |
-|-------|------------------|
-| `0`   | 成功             |
-| `1`   | 使用者程式碼錯誤 |
-| `2`   | CLI 錯誤         |
-| `70`  | nabic 內部 panic |
+| 碼   | 意義             |
+| ---- | ---------------- |
+| `0`  | 成功             |
+| `1`  | 使用者程式碼錯誤 |
+| `2`  | CLI 錯誤         |
+| `70` | nabic 內部 panic |
 
 `nabic test` 建置 harness；它不執行測試。`nabi test` 執行它們，若有任何失敗則以 `1` 結束。每個測試都在獨立的行程中執行，因此測試的 panic（`101`）不會變成執行器的 `101`。
 

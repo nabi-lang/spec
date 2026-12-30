@@ -81,11 +81,11 @@ async fn fetch_async(addr: str) throws (IoError) -> List<u8> {
 
 等待就緒是**執行環境的責任**（[refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)）。使用者程式碼不需要知道執行的是哪個後端。
 
-| 平台            | 後端                        |
-|-----------------|-----------------------------|
-| Linux           | epoll（邊緣觸發）           |
-| macOS / FreeBSD | kqueue（`EV_CLEAR`）        |
-| Windows         | IOCP                        |
+| 平台            | 後端                                                                        |
+| --------------- | --------------------------------------------------------------------------- |
+| Linux           | epoll（邊緣觸發）                                                           |
+| macOS / FreeBSD | kqueue（`EV_CLEAR`）                                                        |
+| Windows         | IOCP                                                                        |
 | WASI            | `wasi:io/poll`（`wasm32-wasip2`）、`poll_oneoff`（`wasm32-wasip1-threads`） |
 
 ### 3. TLS 在 std 內，HTTP 在外
@@ -162,20 +162,20 @@ fn load_config() throws (ConfigError) -> Config {
 
 各平台的模組可用性：
 
-| 模組                | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32（瀏覽器） |
-|---------------------|---------------------|---------------|---------------------|------------------|
-| `std::fs`      | ✓                   | ✓（以能力為基礎） | ✓（以能力為基礎）  | ✗（每個呼叫皆為 `Unsupported`） |
-| `std::net`     | ✓（+ TLS 1.3, 1.2） | ✓（`wasi:sockets`） | 由主機傳入的監聽器 | ✗（請用 `fetch`） |
-| `std::time`    | ✓                   | ✓             | ✓                   | ✓（Date.now）    |
-| `std::thread`  | ✓                   | 單一執行緒（`Builder::spawn` 為 `Unsupported`） | ✓（wasi-threads） | 單一執行緒（`Builder::spawn` 為 `Unsupported`） |
-| `std::env`     | ✓                   | ✓             | ✓                   | ✗                |
-| `std::process` | ✓                   | ✗             | ✗                   | ✗                |
-| `std::path`    | ✓                   | ✓             | ✓                   | ✓                |
-| `std::nabion`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::random`  | ✓                   | ✓（`random_get`） | ✓（`random_get`） | ✓（`crypto.getRandomValues`，3.9） |
-| `std::wit`     | 空                  | ✓             | ✓                   | 空               |
-| `std::os`      | 僅限其作業系統（3.10） | 不存在     | 不存在              | 不存在           |
-| `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::terminal` | ✓                  | 無終端機（3.14） | 無終端機（3.14） | 無終端機（3.14） |
+| 模組            | linux/macos/windows    | wasm32-wasip2                                   | wasm32-wasip1-threads | wasm32（瀏覽器）                                |
+| --------------- | ---------------------- | ----------------------------------------------- | --------------------- | ----------------------------------------------- |
+| `std::fs`       | ✓                      | ✓（以能力為基礎）                               | ✓（以能力為基礎）     | ✗（每個呼叫皆為 `Unsupported`）                 |
+| `std::net`      | ✓（+ TLS 1.3, 1.2）    | ✓（`wasi:sockets`）                             | 由主機傳入的監聽器    | ✗（請用 `fetch`）                               |
+| `std::time`     | ✓                      | ✓                                               | ✓                     | ✓（Date.now）                                   |
+| `std::thread`   | ✓                      | 單一執行緒（`Builder::spawn` 為 `Unsupported`） | ✓（wasi-threads）     | 單一執行緒（`Builder::spawn` 為 `Unsupported`） |
+| `std::env`      | ✓                      | ✓                                               | ✓                     | ✗                                               |
+| `std::process`  | ✓                      | ✗                                               | ✗                     | ✗                                               |
+| `std::path`     | ✓                      | ✓                                               | ✓                     | ✓                                               |
+| `std::nabion`   | ✓                      | ✓                                               | ✓                     | ✓                                               |
+| `std::random`   | ✓                      | ✓（`random_get`）                               | ✓（`random_get`）     | ✓（`crypto.getRandomValues`，3.9）              |
+| `std::wit`      | 空                     | ✓                                               | ✓                     | 空                                              |
+| `std::os`       | 僅限其作業系統（3.10） | 不存在                                          | 不存在                | 不存在                                          |
+| `std::panic`    | ✓                      | ✓                                               | ✓                     | ✓                                               |
+| `std::terminal` | ✓                      | 無終端機（3.14）                                | 無終端機（3.14）      | 無終端機（3.14）                                |
 
 ✗ 表示模組可以建置，但其操作在執行時以 `IoErrorKind::Unsupported` 失敗；並非在編譯時不存在。`os::unix`、`os::linux` 與 `os::windows` 是例外：它們只存在於各自的目標上。`wit` 在任何地方都存在，但只有在 WASI 目標上才有項目（「空」）。在瀏覽器中，stdout / stderr 送往主機的主控台，stdin 則處於 EOF。各模組規格的可用性一節會更詳細地說明各平台的行為。

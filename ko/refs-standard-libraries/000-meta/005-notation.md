@@ -21,7 +21,7 @@ trait Add<Rhs = Self> {
 메서드가 여럿인 트레잇은 다음과 같이 표로도 요약합니다.
 
 | 메서드 | 시그니처                       | 의미      |
-|--------|--------------------------------|-----------|
+| ------ | ------------------------------ | --------- |
 | `add`  | `fn(self, rhs: Rhs) -> Output` | 산술 덧셈 |
 | `sub`  | `fn(self, rhs: Rhs) -> Output` | 산술 뺄셈 |
 
@@ -94,11 +94,11 @@ let z = x + y;        //→ 4.0 (f64)
 
 함수는 실패를 한 통로로만 알리며, 통로는 실패의 성격으로 정합니다.
 
-| 실패 | 통로 | 예 |
-|---|---|---|
-| 원인이 하나뿐인 평범한 "답 없음" | `-> T \| none` | `List::get`, `Iterator::find`, `Path::parent`, `Path::strip_prefix`, `checked_*`, `char::from_u32`, `NonZero::new` |
-| 입력, 환경, I/O 때문이거나, 호출자가 구별할 수 있는 원인이 여럿인 실패 | `throws (E)` | `FromStr::from_str`, `str::from_utf8`, `Int::parse_radix`, `FormatSpec::parse`, `ClientConfig::new`, `fs`와 `net`의 연산 |
-| 호출자가 먼저 쉽게 확인할 수 있는 호출자의 버그 | panic, `#[track_caller]` | 범위를 벗어난 연산자 인덱스, 2..=36 밖의 진법, 0인 chunk 크기 |
+| 실패                                                                   | 통로                     | 예                                                                                                                       |
+| ---------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| 원인이 하나뿐인 평범한 "답 없음"                                       | `-> T \| none`           | `List::get`, `Iterator::find`, `Path::parent`, `Path::strip_prefix`, `checked_*`, `char::from_u32`, `NonZero::new`       |
+| 입력, 환경, I/O 때문이거나, 호출자가 구별할 수 있는 원인이 여럿인 실패 | `throws (E)`             | `FromStr::from_str`, `str::from_utf8`, `Int::parse_radix`, `FormatSpec::parse`, `ClientConfig::new`, `fs`와 `net`의 연산 |
+| 호출자가 먼저 쉽게 확인할 수 있는 호출자의 버그                        | panic, `#[track_caller]` | 범위를 벗어난 연산자 인덱스, 2..=36 밖의 진법, 0인 chunk 크기                                                            |
 
 1. **짝을 두지 않습니다.** 실패 통로만 다른 두 함수는 없습니다. `try? f()`가 모든 던지는 호출의 `T | none` 형태이므로([refs-lang 3.14.3](../../refs-lang/003-expressions/314-error-control-flow.md)), 라이브러리에는 던지는 함수의 `_or_none` 짝도, panic하는 짝도 없습니다.
 2. **sentinel 값을 쓰지 않습니다.** 결과는 실패를 자기 타입의 값(`0`, `-1`, `""`)으로 나타내지 않습니다. `T | none`을 돌려주거나 던집니다.
@@ -123,22 +123,22 @@ let z = x + y;        //→ 4.0 (f64)
 
 표준 라이브러리의 모든 이름은 이 표를 따릅니다. 표에 어긋나는 이름은 라이브러리의 결함이지 선례가 아닙니다.
 
-| 종류 | 규칙 |
-|---|---|
-| 생성자 | `new`(필수 인자), `with_<x>`(인자 하나 더), `from_<src>`(변환, `Formatter::from_sink`), 특별한 값은 `empty()` / `zeroed()`. 단위 생성자는 단위 이름(`Duration::secs(n)`, `ms`, `ns`). `List::filled(n, x)`(n개 복사)와 `BinaryHeap::by_ordering(cmp)`는 이름 붙은 예외. `to_<x>`는 쓰지 않음 |
-| 변환 | `as_`는 비용 없는 뷰, `to_`는 새로 소유하는 값(비용 있음), `into_`는 소비. 문자열 타입이 `str`이므로 `to_str`, `read_to_str`, `from_str`이고 `to_string`은 쓰지 않음 |
-| 수 변환 | 손실 없는 변환과 검사하는 변환은 `From` / `TryFrom` / `SaturatingFrom` / `WrappingFrom`으로만. 고유 `to_<num>`은 손실 있는 반올림(`to_f64`)에만 쓰고, `Int` / `Float`에는 `TryFrom` 옆에 검사하는 `to_<num>() -> T \| none`도 둠([2.1.2](../200-core/201-numbers.md)). Rust처럼 `Ipv4Addr::to_bits` / `from_bits`는 `From<Ipv4Addr> for u32`, `From<u32> for Ipv4Addr` 옆에 둠 |
-| 게터 | `get_` 접두사 없음. `get`은 키나 인덱스로 찾을 때, 또는 래퍼의 값(`NonZero::get`)에만. 이름 붙은 예외는 guard의 `get_clone()` 하나로, 범위가 정해진 `get()` 옆의 깊은 복사본([2.16](../200-core/216-sync.md)) |
-| 술어 | `is_` / `has_`, 또는 Rust에서 굳은 단어(`success`, `readonly`) |
-| 세터 | `set_<x>(ref self, ..)`는 unit을 돌려줌. 핸들(파일, 소켓, 커서, 리더)은 OS 상태나 공유 상태를 바꾸므로 세터가 `self`를 받음(`File::set_len`, `TcpStream::set_nodelay`, `Cursor::set_position`). 빌더는 필드 이름을 그대로 쓰고 `Self`를 돌려줌 |
-| 크기 | `len`은 컨테이너의 원소 수나 바이트 수, `<x>_len`은 길이 속성, `count`는 센 것(`count_ones`), `size`는 메모리 크기 |
-| 추가 / 제거 | 양 끝은 `push` / `pop`, 키나 인덱스는 `insert` / `remove`, 여럿은 `extend`, `clear`, `retain`, 꺼내 옮기기는 `take` |
-| 순회 | `iter()`는 `<Type>Iter`를 돌려줌(`BinaryHeap::iter`는 `HeapIter`). 다른 순회 메서드는 정의한 모듈에서 메서드 이름의 CamelCase를 돌려줌(아래). 단 `Iterator::inspect`는 `InspectIter`를 돌려줌(`Inspect`는 2.12의 리플렉션 트레잇). 소유하는 스트림 어댑터(`into_lines`, `into_bytes`, `into_split`, `into_take`, 그 `_async` 형태, `into_incoming`)는 뷰의 타입을 감싼 `io::Owned<V, R>`를 돌려줌([2.23.1](../200-core/223-io.md#2231-read)) |
-| 리플렉션 | 접미사 없는 형태는 타입의 답(`T::type_name()`, `T::size()`), `_of_val` 형태는 실행 중 값의 답(`x.type_name_of_val()`, `x.size_of_val()`, `x.field_names_of_val()`) |
-| async | `<name>_async`는 막히는 `<name>`의 짝. `async_` 접두사는 쓰지 않음 |
-| 약어 | 풀어 씀. 정해진 집합만 예외: `len`, `fd`, `io`, `utf8`, `ns` / `us` / `ms` / `secs` / `mins`, `tls`, `der` / `pem`, `mmap`, `pid`, `alpn`, `ocsp`, `dns`, 그리고 Rust에서 굳은 줄임말 `addr`, `dir`, `temp`, `exe`, `env`, `var` / `vars`, `args`, `arg`, `ty`, `os`, `std`(`Stdio`), `ptr`, `buf`, `recv`, `ttl`, `subsec`, 수학 이름 `abs`, `rem`, `ln`, `exp`, `cbrt`, `min` / `max` |
-| 상수 | `SCREAMING_SNAKE`. 상수와 짝을 이루는 함수는 두지 않음(`f64::INFINITY`) |
-| 모듈 | 단수 명사나 영역 이름(`fs`, `net`, `iter`). `collections`와 `ops`는 복수 그대로 |
+| 종류        | 규칙                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 생성자      | `new`(필수 인자), `with_<x>`(인자 하나 더), `from_<src>`(변환, `Formatter::from_sink`), 특별한 값은 `empty()` / `zeroed()`. 단위 생성자는 단위 이름(`Duration::secs(n)`, `ms`, `ns`). `List::filled(n, x)`(n개 복사)와 `BinaryHeap::by_ordering(cmp)`는 이름 붙은 예외. `to_<x>`는 쓰지 않음                                                                                                                                                 |
+| 변환        | `as_`는 비용 없는 뷰, `to_`는 새로 소유하는 값(비용 있음), `into_`는 소비. 문자열 타입이 `str`이므로 `to_str`, `read_to_str`, `from_str`이고 `to_string`은 쓰지 않음                                                                                                                                                                                                                                                                         |
+| 수 변환     | 손실 없는 변환과 검사하는 변환은 `From` / `TryFrom` / `SaturatingFrom` / `WrappingFrom`으로만. 고유 `to_<num>`은 손실 있는 반올림(`to_f64`)에만 쓰고, `Int` / `Float`에는 `TryFrom` 옆에 검사하는 `to_<num>() -> T \| none`도 둠([2.1.2](../200-core/201-numbers.md)). Rust처럼 `Ipv4Addr::to_bits` / `from_bits`는 `From<Ipv4Addr> for u32`, `From<u32> for Ipv4Addr` 옆에 둠                                                               |
+| 게터        | `get_` 접두사 없음. `get`은 키나 인덱스로 찾을 때, 또는 래퍼의 값(`NonZero::get`)에만. 이름 붙은 예외는 guard의 `get_clone()` 하나로, 범위가 정해진 `get()` 옆의 깊은 복사본([2.16](../200-core/216-sync.md))                                                                                                                                                                                                                                |
+| 술어        | `is_` / `has_`, 또는 Rust에서 굳은 단어(`success`, `readonly`)                                                                                                                                                                                                                                                                                                                                                                               |
+| 세터        | `set_<x>(ref self, ..)`는 unit을 돌려줌. 핸들(파일, 소켓, 커서, 리더)은 OS 상태나 공유 상태를 바꾸므로 세터가 `self`를 받음(`File::set_len`, `TcpStream::set_nodelay`, `Cursor::set_position`). 빌더는 필드 이름을 그대로 쓰고 `Self`를 돌려줌                                                                                                                                                                                               |
+| 크기        | `len`은 컨테이너의 원소 수나 바이트 수, `<x>_len`은 길이 속성, `count`는 센 것(`count_ones`), `size`는 메모리 크기                                                                                                                                                                                                                                                                                                                           |
+| 추가 / 제거 | 양 끝은 `push` / `pop`, 키나 인덱스는 `insert` / `remove`, 여럿은 `extend`, `clear`, `retain`, 꺼내 옮기기는 `take`                                                                                                                                                                                                                                                                                                                          |
+| 순회        | `iter()`는 `<Type>Iter`를 돌려줌(`BinaryHeap::iter`는 `HeapIter`). 다른 순회 메서드는 정의한 모듈에서 메서드 이름의 CamelCase를 돌려줌(아래). 단 `Iterator::inspect`는 `InspectIter`를 돌려줌(`Inspect`는 2.12의 리플렉션 트레잇). 소유하는 스트림 어댑터(`into_lines`, `into_bytes`, `into_split`, `into_take`, 그 `_async` 형태, `into_incoming`)는 뷰의 타입을 감싼 `io::Owned<V, R>`를 돌려줌([2.23.1](../200-core/223-io.md#2231-read)) |
+| 리플렉션    | 접미사 없는 형태는 타입의 답(`T::type_name()`, `T::size()`), `_of_val` 형태는 실행 중 값의 답(`x.type_name_of_val()`, `x.size_of_val()`, `x.field_names_of_val()`)                                                                                                                                                                                                                                                                           |
+| async       | `<name>_async`는 막히는 `<name>`의 짝. `async_` 접두사는 쓰지 않음                                                                                                                                                                                                                                                                                                                                                                           |
+| 약어        | 풀어 씀. 정해진 집합만 예외: `len`, `fd`, `io`, `utf8`, `ns` / `us` / `ms` / `secs` / `mins`, `tls`, `der` / `pem`, `mmap`, `pid`, `alpn`, `ocsp`, `dns`, 그리고 Rust에서 굳은 줄임말 `addr`, `dir`, `temp`, `exe`, `env`, `var` / `vars`, `args`, `arg`, `ty`, `os`, `std`(`Stdio`), `ptr`, `buf`, `recv`, `ttl`, `subsec`, 수학 이름 `abs`, `rem`, `ln`, `exp`, `cbrt`, `min` / `max`                                                      |
+| 상수        | `SCREAMING_SNAKE`. 상수와 짝을 이루는 함수는 두지 않음(`f64::INFINITY`)                                                                                                                                                                                                                                                                                                                                                                      |
+| 모듈        | 단수 명사나 영역 이름(`fs`, `net`, `iter`). `collections`와 `ops`는 복수 그대로                                                                                                                                                                                                                                                                                                                                                              |
 
 순회 타입. `str`: `chars()` -> `Chars`, `bytes()` -> `Bytes`, `char_indices()` -> `CharIndices`, `lines()` -> `Lines`, `split()` -> `Split`, `splitn()` -> `SplitN`, `rsplit()` -> `RSplit`, `rsplitn()` -> `RSplitN`, `split_whitespace()` -> `SplitWhitespace`, `match_indices()` -> `MatchIndices`. `Dict`: `keys()` -> `Keys`, `values()` -> `Values`. `List` / `Slice`: `windows()` -> `slice::Windows`, `chunks()` -> `slice::Chunks`(어댑터 `iter::Windows` / `iter::Chunks`와 나란히). `Receiver::iter()` -> `ReceiverIter`. 두 모듈이 같은 끝 이름을 쓰면 모듈과 함께 적습니다(`slice::Windows`, `str::Bytes`).
 
@@ -146,12 +146,12 @@ let z = x + y;        //→ 4.0 (f64)
 
 표준 라이브러리의 모든 공개 타입은 자기 부류의 트레잇을 구현합니다.
 
-| 타입 부류 | 구현하는 트레잇 |
-|---|---|
-| 모든 공개 타입 | `Debug` |
+| 타입 부류                                                 | 구현하는 트레잇                                                                                                       |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 모든 공개 타입                                            | `Debug`                                                                                                               |
 | 값 타입(주소, 경로, id, 시간, 종류, 알고리즘, 범위, 스펙) | `Clone`, `PartialEq`; 같음이 전체적이면 `Eq`; `Eq`이면 `Hash`; 값에 순서가 있으면 `PartialOrd` / `Ord`; 작으면 `Copy` |
-| 빈 값이나 0이 분명한 타입 | `Default` |
-| 텍스트 같은 타입 | `Display` |
+| 빈 값이나 0이 분명한 타입                                 | `Default`                                                                                                             |
+| 텍스트 같은 타입                                          | `Display`                                                                                                             |
 
 부류별 `Debug` 출력은 다음과 같습니다.
 
@@ -162,25 +162,25 @@ let z = x + y;        //→ 4.0 (f64)
 
 `Dict` 키와 `Set` 원소로 쓰고, 비교하고, 정렬하는 라이브러리 타입의 값 트레잇입니다.
 
-| 타입 | 트레잇 |
-|---|---|
-| `Path` | `Clone`, `Eq`, `Hash`, `PartialOrd`, `Ord`(텍스트 순), `Default`(빈 경로), `Display`(텍스트) |
-| `Ipv4Addr`, `Ipv6Addr` | `Clone`, `Copy`, `Eq`, `Hash`, `PartialOrd`, `Ord` |
-| `IpAddr` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Domain`, `SocketType`, `Protocol`, `Access`, `TlsVersion` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `SocketAddr`, `SocketAddrV4`, `SocketAddrV6` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Ordering` | `Clone`, `Copy`, `Hash`, `PartialOrd`, `Ord`(`Less < Equal < Greater`) |
-| `IoErrorKind` | `Clone`, `Copy`, `Eq`, `Hash`, `Display`(`not found`) |
-| `TlsErrorKind`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm` | `Hash` |
-| `Signal`, `FileType`, `JoinErrorKind` | `Clone`, `Copy`, `Eq`, `Hash` |
-| `Component`, `RawStr`, `RawPath` | `Clone`, `Eq`, `Hash` |
-| `SeekFrom`, `Shutdown`, `Alignment`, `Sign`, `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `ThreadId` | `Clone`, `Copy`, `Eq`, `Hash`, `Debug` |
-| `Permissions`, `Layout`, `ExitStatus` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash` |
-| `CStr`, `CString`, `Certificate`(DER 바이트 기준), `FormatSpec` | `Clone`, `PartialEq`, `Eq`, `Hash` |
-| `Range` | `Debug`, `Hash` |
-| `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull` | `Clone`, `PartialEq`, `Eq`, `Hash`, `Debug` |
-| `Duration`(`ZERO`), `StrBuf`(빈 값), `FormatSpec`(`FormatSpec::new()`) | `Default` |
+| 타입                                                                                           | 트레잇                                                                                       |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Path`                                                                                         | `Clone`, `Eq`, `Hash`, `PartialOrd`, `Ord`(텍스트 순), `Default`(빈 경로), `Display`(텍스트) |
+| `Ipv4Addr`, `Ipv6Addr`                                                                         | `Clone`, `Copy`, `Eq`, `Hash`, `PartialOrd`, `Ord`                                           |
+| `IpAddr`                                                                                       | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                          |
+| `Domain`, `SocketType`, `Protocol`, `Access`, `TlsVersion`                                     | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                          |
+| `SocketAddr`, `SocketAddrV4`, `SocketAddrV6`                                                   | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                          |
+| `Ordering`                                                                                     | `Clone`, `Copy`, `Hash`, `PartialOrd`, `Ord`(`Less < Equal < Greater`)                       |
+| `IoErrorKind`                                                                                  | `Clone`, `Copy`, `Eq`, `Hash`, `Display`(`not found`)                                        |
+| `TlsErrorKind`, `CipherSuite`, `AeadAlgorithm`, `EcCurve`, `HashAlgorithm`                     | `Hash`                                                                                       |
+| `Signal`, `FileType`, `JoinErrorKind`                                                          | `Clone`, `Copy`, `Eq`, `Hash`                                                                |
+| `Component`, `RawStr`, `RawPath`                                                               | `Clone`, `Eq`, `Hash`                                                                        |
+| `SeekFrom`, `Shutdown`, `Alignment`, `Sign`, `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`, `Debug`                                          |
+| `ThreadId`                                                                                     | `Clone`, `Copy`, `Eq`, `Hash`, `Debug`                                                       |
+| `Permissions`, `Layout`, `ExitStatus`                                                          | `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`                                                   |
+| `CStr`, `CString`, `Certificate`(DER 바이트 기준), `FormatSpec`                                | `Clone`, `PartialEq`, `Eq`, `Hash`                                                           |
+| `Range`                                                                                        | `Debug`, `Hash`                                                                              |
+| `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`                      | `Clone`, `PartialEq`, `Eq`, `Hash`, `Debug`                                                  |
+| `Duration`(`ZERO`), `StrBuf`(빈 값), `FormatSpec`(`FormatSpec::new()`)                         | `Default`                                                                                    |
 
 `#[non_exhaustive]`([refs-lang 6.2.10](../../refs-lang/006-meta-system/602-built-in-attributes.md))는 변형이 늘 수 있는 공개 enum과 필드가 늘 수 있는 옵션 레코드에 붙습니다. 정의한 패키지 밖에서 이런 enum을 `match`하려면 `_` 갈래가 있어야 하고, 구조체 패턴에는 `..`가 있어야 합니다.
 
@@ -197,25 +197,25 @@ let z = x + y;        //→ 4.0 (f64)
 
 스트림 연산의 짝은 타입마다 따로 둔 메서드가 아니라 트레잇에서 옵니다. `Read`, `BufRead`, `Write`, `Seek`, `Close`를 구현하는 타입은 `AsyncRead`, `AsyncBufRead`, `AsyncWrite`, `AsyncSeek`, `AsyncClose`를 구현해서 `read_async`, `fill_buf_async`, `write_async`, `flush_async`, `seek_async`, `close_async`를 얻습니다([2.23.5](../200-core/223-io.md#2235-async-트레잇)). 스트림 입출력이 아닌 연산만 고유 `_async` 메서드입니다. 열기와 연결(`open_async`, `connect_async`), `accept_async`, `shutdown_async`, 데이터그램과 fd 넘기기 호출, TLS 제어, 프로세스 대기(`wait_async`, `output_async`, `status_async`)가 그렇습니다.
 
-| 타입 | async 트레잇 | 고유 짝 |
-|---|---|---|
-| `File` | `AsyncRead`, `AsyncWrite`, `AsyncSeek`, `AsyncClose` | `open_async`와 다른 열기 함수, `sync_all_async`, `set_len_async`, `metadata_async`, `lock_exclusive_async`, `lock_shared_async`(`unlock`은 기다리지 않음) |
-| `TcpStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `peek_async` |
-| `TcpListener` | `AsyncClose` | `accept_async` |
-| `UdpSocket` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async` |
-| `Socket` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `accept_async`, `shutdown_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async` |
-| `UnixStream` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`) |
-| `UnixListener` | `AsyncClose` | `accept_async` |
-| `UnixDatagram` | `AsyncClose` | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`) |
-| `tls::Client`, `tls::Server` | `AsyncRead`, `AsyncWrite`, `AsyncClose` | `new_async`, `with_config_async`, `with_stream_async`, `close_notify_async`, `key_update_async` |
-| `net::ReadHalf<T>` | `AsyncRead`, `AsyncClose` | `shutdown_async` |
-| `net::WriteHalf<T>` | `AsyncWrite`, `AsyncClose` | `shutdown_async`, `key_update_async` (TLS) |
-| `ChildStdin` | `AsyncWrite`, `AsyncClose` | |
-| `ChildStdout`, `ChildStderr` | `AsyncRead`, `AsyncClose` | |
-| `Child` | | `wait_async` |
-| `Command` | | `output_async`, `status_async` |
-| `BufReader`, `BufWriter`, `LineWriter`, `Cursor` | 안쪽 스트림을 따름([2.23.6](../200-core/223-io.md#2236-버퍼와-cursor)) | |
-| `io::Owned<V, R>`, `io::Chain<A, B>` | `AsyncClose`는 reader를 따름(`R`, `A`와 `B`)([2.23.5](../200-core/223-io.md#2235-async-트레잇)) | |
+| 타입                                             | async 트레잇                                                                                    | 고유 짝                                                                                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `File`                                           | `AsyncRead`, `AsyncWrite`, `AsyncSeek`, `AsyncClose`                                            | `open_async`와 다른 열기 함수, `sync_all_async`, `set_len_async`, `metadata_async`, `lock_exclusive_async`, `lock_shared_async`(`unlock`은 기다리지 않음) |
+| `TcpStream`                                      | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                         | `connect_async`, `shutdown_async`, `peek_async`                                                                                                           |
+| `TcpListener`                                    | `AsyncClose`                                                                                    | `accept_async`                                                                                                                                            |
+| `UdpSocket`                                      | `AsyncClose`                                                                                    | `connect_async`, `send_async`, `recv_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async`                                          |
+| `Socket`                                         | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                         | `connect_async`, `accept_async`, `shutdown_async`, `send_to_async`, `recv_from_async`, `peek_async`, `peek_from_async`                                    |
+| `UnixStream`                                     | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                         | `connect_async`, `shutdown_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`)                                                     |
+| `UnixListener`                                   | `AsyncClose`                                                                                    | `accept_async`                                                                                                                                            |
+| `UnixDatagram`                                   | `AsyncClose`                                                                                    | `connect_async`, `send_async`, `recv_async`, `send_with_fd_async`, `recv_with_fd_async` (unix, `UnixSocketExt`)                                           |
+| `tls::Client`, `tls::Server`                     | `AsyncRead`, `AsyncWrite`, `AsyncClose`                                                         | `new_async`, `with_config_async`, `with_stream_async`, `close_notify_async`, `key_update_async`                                                           |
+| `net::ReadHalf<T>`                               | `AsyncRead`, `AsyncClose`                                                                       | `shutdown_async`                                                                                                                                          |
+| `net::WriteHalf<T>`                              | `AsyncWrite`, `AsyncClose`                                                                      | `shutdown_async`, `key_update_async` (TLS)                                                                                                                |
+| `ChildStdin`                                     | `AsyncWrite`, `AsyncClose`                                                                      |                                                                                                                                                           |
+| `ChildStdout`, `ChildStderr`                     | `AsyncRead`, `AsyncClose`                                                                       |                                                                                                                                                           |
+| `Child`                                          |                                                                                                 | `wait_async`                                                                                                                                              |
+| `Command`                                        |                                                                                                 | `output_async`, `status_async`                                                                                                                            |
+| `BufReader`, `BufWriter`, `LineWriter`, `Cursor` | 안쪽 스트림을 따름([2.23.6](../200-core/223-io.md#2236-버퍼와-cursor))                          |                                                                                                                                                           |
+| `io::Owned<V, R>`, `io::Chain<A, B>`             | `AsyncClose`는 reader를 따름(`R`, `A`와 `B`)([2.23.5](../200-core/223-io.md#2235-async-트레잇)) |                                                                                                                                                           |
 
 `Sender`의 `close`는 I/O가 아니므로 짝이 없습니다. `File`과 `Dir`의 짝은 `ref self`를 받고, `close_async`만 핸들을 소비합니다.
 
@@ -225,25 +225,25 @@ let z = x + y;        //→ 4.0 (f64)
 
 결과에 순서가 있는 함수는 그 순서를 밝힙니다.
 
-| 항목 | 순서 |
-|---|---|
-| `Dict`, `Set`과 그 반복자 | 삽입 순서 |
-| `Set::union`, `Set::symmetric_difference` | `self`에서 온 멤버를 그 순서대로, 이어서 `other`에만 있는 멤버를 그 순서대로 |
-| `Set::intersection`, `Set::difference` | `self`의 순서 |
-| `fs::walk` | 깊이 우선 전위 순서(디렉터리가 그 항목보다 먼저), 각 디렉터리의 항목은 이름순 |
-| `net::resolve`, `net::resolve_async` | 시스템 리졸버의 순서, 선호하는 주소가 먼저 |
-| `env::vars`, `env::vars_os` | OS가 환경을 담아 둔 순서, 정렬하지 않음 |
-| `task::race` | 먼저 끝난 task가 이기고, 같은 깨어남에서 끝난 것으로 보이면 인덱스가 가장 작은 것이 이김. 나머지는 취소됨 |
-| `task::select` | 목록 순서로 poll, 동시면 인덱스가 작은 쪽 |
+| 항목                                      | 순서                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Dict`, `Set`과 그 반복자                 | 삽입 순서                                                                                                 |
+| `Set::union`, `Set::symmetric_difference` | `self`에서 온 멤버를 그 순서대로, 이어서 `other`에만 있는 멤버를 그 순서대로                              |
+| `Set::intersection`, `Set::difference`    | `self`의 순서                                                                                             |
+| `fs::walk`                                | 깊이 우선 전위 순서(디렉터리가 그 항목보다 먼저), 각 디렉터리의 항목은 이름순                             |
+| `net::resolve`, `net::resolve_async`      | 시스템 리졸버의 순서, 선호하는 주소가 먼저                                                                |
+| `env::vars`, `env::vars_os`               | OS가 환경을 담아 둔 순서, 정렬하지 않음                                                                   |
+| `task::race`                              | 먼저 끝난 task가 이기고, 같은 깨어남에서 끝난 것으로 보이면 인덱스가 가장 작은 것이 이김. 나머지는 취소됨 |
+| `task::select`                            | 목록 순서로 poll, 동시면 인덱스가 작은 쪽                                                                 |
 
 `#[must_use]`([refs-lang 6.2.11](../../refs-lang/006-meta-system/602-built-in-attributes.md#6211-쓰지-않은-결과-unused_result-discardable-must_use))는 다음에 붙습니다. 타입에는 값을 어떻게 쓰는지 알려 주는 메시지가 붙습니다.
 
-| 종류 | 항목 |
-|---|---|
-| 반복자 | `str`(`Chars`, `CharIndices`, `Split`, `Lines` 등), `List`(`ListIter`), `Slice`(`SliceIter`, `Windows`, `Chunks`), `SliceMut`(`SliceMutIter`), `Dict`(`Keys`, `Values`, `DictIter`), `Set`(`SetIter`), `Deque`(`DequeIter`), `BinaryHeap`(`HeapIter`), `Receiver`(`ReceiverIter`)의 반복자, `iter` 어댑터와 `TryIterator` 어댑터(`TryMap`, `MapErr`, `Results` 등), `GenIter`, `TryGenIter`, `env::Vars`, `env::VarsOs`, `fs::ReadDir`, `fs::Walk`, `io::Lines`, `io::Split`, `io::Bytes`, `net::Incoming`, `path::Components`, `path::Ancestors` |
-| 스트림 | `AsyncStream`, `TryAsyncStream`, `stream` 어댑터와 조합자, `TryStream` 어댑터, `io::BytesStream`, `io::LinesStream`, `fs::ReadDirStream` |
-| future | `async fn` 호출이나 `async` 블록의 값, `LockFuture`, `ReadFuture`, `WriteFuture`, `CondvarWait`, `RecvFuture`, `SendFuture`, `task::Join`, `SelectFuture` |
-| 빌더와 결과 | `process::Command`, `thread::Builder`, `thread::JoinHandle`, `Result` |
-| 함수 | `str`와 `Path`의 값 메서드, 모든 `Duration` 함수와 `Instant`, `SystemTime`, `BootTime`의 산술(`duration_since`, `checked_add`, `checked_sub`), `Iterator`, `DoubleEndedIterator`, `TryIterator`의 순수한 종결 메서드(`find`, `rfind`, `min`, `max`, `min_by_key`, `max_by_key`, `reduce`, `last`, `position`), `Set::union`, `intersection`, `difference`, `symmetric_difference`, 정수와 부동소수점 기본 타입, `Int`, `Float`의 모든 메서드 |
+| 종류        | 항목                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 반복자      | `str`(`Chars`, `CharIndices`, `Split`, `Lines` 등), `List`(`ListIter`), `Slice`(`SliceIter`, `Windows`, `Chunks`), `SliceMut`(`SliceMutIter`), `Dict`(`Keys`, `Values`, `DictIter`), `Set`(`SetIter`), `Deque`(`DequeIter`), `BinaryHeap`(`HeapIter`), `Receiver`(`ReceiverIter`)의 반복자, `iter` 어댑터와 `TryIterator` 어댑터(`TryMap`, `MapErr`, `Results` 등), `GenIter`, `TryGenIter`, `env::Vars`, `env::VarsOs`, `fs::ReadDir`, `fs::Walk`, `io::Lines`, `io::Split`, `io::Bytes`, `net::Incoming`, `path::Components`, `path::Ancestors` |
+| 스트림      | `AsyncStream`, `TryAsyncStream`, `stream` 어댑터와 조합자, `TryStream` 어댑터, `io::BytesStream`, `io::LinesStream`, `fs::ReadDirStream`                                                                                                                                                                                                                                                                                                                                                                                                          |
+| future      | `async fn` 호출이나 `async` 블록의 값, `LockFuture`, `ReadFuture`, `WriteFuture`, `CondvarWait`, `RecvFuture`, `SendFuture`, `task::Join`, `SelectFuture`                                                                                                                                                                                                                                                                                                                                                                                         |
+| 빌더와 결과 | `process::Command`, `thread::Builder`, `thread::JoinHandle`, `Result`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 함수        | `str`와 `Path`의 값 메서드, 모든 `Duration` 함수와 `Instant`, `SystemTime`, `BootTime`의 산술(`duration_since`, `checked_add`, `checked_sub`), `Iterator`, `DoubleEndedIterator`, `TryIterator`의 순수한 종결 메서드(`find`, `rfind`, `min`, `max`, `min_by_key`, `max_by_key`, `reduce`, `last`, `position`), `Set::union`, `intersection`, `difference`, `symmetric_difference`, 정수와 부동소수점 기본 타입, `Int`, `Float`의 모든 메서드                                                                                                      |
 
 `spawn`과 `spawn_blocking`이 돌려주는 `Task`는 `#[must_use]`가 아닙니다. 기다리든 말든 작업은 실행됩니다. 가드에는 표시가 필요 없습니다. 문장에서 `MutexGuard`를 버리면 에러입니다. `#[discardable]` 함수는 refs-lang 6.2.11에 나온 것들입니다.

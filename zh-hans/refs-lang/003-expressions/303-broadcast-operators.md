@@ -14,28 +14,28 @@ a .== b     →   <typeof(a) as DotEq<typeof(b)>>::dot_eq(a, b)
 
 这与[运算符分派](301-operator-dispatch.md)中普通映射的形式相同，只有目标 trait 不同。点前缀运算符映射到另一个名称以 **Dot** 开头的 trait 族，如下所示。
 
-| 点前缀词法单元 | 不带点的形式      | 点前缀 trait       |
-|--------------------|-------------------|--------------------|
-| `.+`         | `+` ↔ `Add`       | `DotAdd`        |
-| `.-`         | `-` ↔ `Sub`       | `DotSub`        |
-| `.*`         | `*` ↔ `Mul`       | `DotMul`        |
-| `.**`        | `**` ↔ `Pow`      | `DotPow`        |
-| `./`         | `/` ↔ `Div`       | `DotDiv`        |
-| `.%`         | `%` ↔ `Rem`       | `DotRem`        |
-| `.%%`        | `%%` ↔ `Modulo`   | `DotModulo`     |
-| `.==`        | `==` ↔ `PartialEq::eq` | `DotEq`    |
-| `.!=`        | `!=` ↔ `PartialEq::ne` | `DotNe`    |
-| `.<`         | `<` ↔ `PartialOrd::lt` | `DotLt`    |
-| `.>`         | `>` ↔ `PartialOrd::gt` | `DotGt`    |
-| `.<=`        | `<=` ↔ `PartialOrd::le` | `DotLe`   |
-| `.>=`        | `>=` ↔ `PartialOrd::ge` | `DotGe`   |
-| `.&&`        | `&&`（短路）      | `DotLogicalAnd` |
-| `.\|\|`        | `\|\|`（短路）      | `DotLogicalOr`  |
-| `.&`         | `&`               | `DotBitAnd`     |
-| `.\|`         | `\|`               | `DotBitOr`      |
-| `.^`         | `^`               | `DotBitXor`     |
-| `.<<`        | `<<`              | `DotShl`        |
-| `.>>`        | `>>`              | `DotShr`        |
+| 点前缀词法单元 | 不带点的形式            | 点前缀 trait    |
+| -------------- | ----------------------- | --------------- |
+| `.+`           | `+` ↔ `Add`             | `DotAdd`        |
+| `.-`           | `-` ↔ `Sub`             | `DotSub`        |
+| `.*`           | `*` ↔ `Mul`             | `DotMul`        |
+| `.**`          | `**` ↔ `Pow`            | `DotPow`        |
+| `./`           | `/` ↔ `Div`             | `DotDiv`        |
+| `.%`           | `%` ↔ `Rem`             | `DotRem`        |
+| `.%%`          | `%%` ↔ `Modulo`         | `DotModulo`     |
+| `.==`          | `==` ↔ `PartialEq::eq`  | `DotEq`         |
+| `.!=`          | `!=` ↔ `PartialEq::ne`  | `DotNe`         |
+| `.<`           | `<` ↔ `PartialOrd::lt`  | `DotLt`         |
+| `.>`           | `>` ↔ `PartialOrd::gt`  | `DotGt`         |
+| `.<=`          | `<=` ↔ `PartialOrd::le` | `DotLe`         |
+| `.>=`          | `>=` ↔ `PartialOrd::ge` | `DotGe`         |
+| `.&&`          | `&&`（短路）            | `DotLogicalAnd` |
+| `.\|\|`        | `\|\|`（短路）          | `DotLogicalOr`  |
+| `.&`           | `&`                     | `DotBitAnd`     |
+| `.\|`          | `\|`                    | `DotBitOr`      |
+| `.^`           | `^`                     | `DotBitXor`     |
+| `.<<`          | `<<`                    | `DotShl`        |
+| `.>>`          | `>>`                    | `DotShr`        |
 
 这些 trait 的确切签名以及哪些类型实现它们，由标准库定义。本文档只负责语言把点前缀词法单元脱糖到一个独立 trait 族这一事实。
 

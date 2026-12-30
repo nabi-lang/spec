@@ -81,11 +81,11 @@ async fn fetch_async(addr: str) throws (IoError) -> List<u8> {
 
 준비 대기(readiness)는 **런타임의 책임**입니다([refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)). 사용자 코드는 어떤 백엔드가 돌아가는지 몰라도 됩니다.
 
-| 플랫폼          | 백엔드                      |
-|-----------------|-----------------------------|
-| Linux           | epoll (edge-triggered)      |
-| macOS / FreeBSD | kqueue (`EV_CLEAR`)         |
-| Windows         | IOCP                        |
+| 플랫폼          | 백엔드                                                                    |
+| --------------- | ------------------------------------------------------------------------- |
+| Linux           | epoll (edge-triggered)                                                    |
+| macOS / FreeBSD | kqueue (`EV_CLEAR`)                                                       |
+| Windows         | IOCP                                                                      |
 | WASI            | `wasi:io/poll` (`wasm32-wasip2`), `poll_oneoff` (`wasm32-wasip1-threads`) |
 
 ### 3. std의 TLS: HTTP는 제외
@@ -162,20 +162,20 @@ fn load_config() throws (ConfigError) -> Config {
 
 플랫폼별 모듈 가용성은 다음과 같습니다.
 
-| 모듈                | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32 (browser) |
-|---------------------|---------------------|---------------|---------------------|------------------|
-| `std::fs`      | ✓                   | ✓ (cap-based) | ✓ (cap-based)       | ✗ (모든 호출이 `Unsupported`) |
-| `std::net`     | ✓ (+ TLS 1.3, 1.2)  | ✓ (`wasi:sockets`) | 호스트가 넘긴 listener만 | ✗ (`fetch` 사용) |
-| `std::time`    | ✓                   | ✓             | ✓                   | ✓ (Date.now)     |
-| `std::thread`  | ✓                   | 스레드 하나 (`Builder::spawn` `Unsupported`) | ✓ (wasi-threads) | 스레드 하나 (`Builder::spawn` `Unsupported`) |
-| `std::env`     | ✓                   | ✓             | ✓                   | ✗                |
-| `std::process` | ✓                   | ✗             | ✗                   | ✗                |
-| `std::path`    | ✓                   | ✓             | ✓                   | ✓                |
-| `std::nabion`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::random`  | ✓                   | ✓ (`random_get`) | ✓ (`random_get`) | ✓ (`crypto.getRandomValues`, 3.9) |
-| `std::wit`     | 비어 있음           | ✓             | ✓                   | 비어 있음        |
-| `std::os`      | 해당 OS만 (3.10)    | 없음          | 없음                | 없음             |
-| `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::terminal` | ✓                  | 터미널 없음(3.14) | 터미널 없음(3.14) | 터미널 없음(3.14) |
+| 모듈            | linux/macos/windows | wasm32-wasip2                                | wasm32-wasip1-threads    | wasm32 (browser)                             |
+| --------------- | ------------------- | -------------------------------------------- | ------------------------ | -------------------------------------------- |
+| `std::fs`       | ✓                   | ✓ (cap-based)                                | ✓ (cap-based)            | ✗ (모든 호출이 `Unsupported`)                |
+| `std::net`      | ✓ (+ TLS 1.3, 1.2)  | ✓ (`wasi:sockets`)                           | 호스트가 넘긴 listener만 | ✗ (`fetch` 사용)                             |
+| `std::time`     | ✓                   | ✓                                            | ✓                        | ✓ (Date.now)                                 |
+| `std::thread`   | ✓                   | 스레드 하나 (`Builder::spawn` `Unsupported`) | ✓ (wasi-threads)         | 스레드 하나 (`Builder::spawn` `Unsupported`) |
+| `std::env`      | ✓                   | ✓                                            | ✓                        | ✗                                            |
+| `std::process`  | ✓                   | ✗                                            | ✗                        | ✗                                            |
+| `std::path`     | ✓                   | ✓                                            | ✓                        | ✓                                            |
+| `std::nabion`   | ✓                   | ✓                                            | ✓                        | ✓                                            |
+| `std::random`   | ✓                   | ✓ (`random_get`)                             | ✓ (`random_get`)         | ✓ (`crypto.getRandomValues`, 3.9)            |
+| `std::wit`      | 비어 있음           | ✓                                            | ✓                        | 비어 있음                                    |
+| `std::os`       | 해당 OS만 (3.10)    | 없음                                         | 없음                     | 없음                                         |
+| `std::panic`    | ✓                   | ✓                                            | ✓                        | ✓                                            |
+| `std::terminal` | ✓                   | 터미널 없음(3.14)                            | 터미널 없음(3.14)        | 터미널 없음(3.14)                            |
 
 ✗는 모듈은 빌드되지만 그 연산이 실행 중에 `IoErrorKind::Unsupported`로 실패한다는 뜻입니다. 컴파일 타임에 모듈이 없다는 뜻이 아닙니다. 예외는 `os::unix`, `os::linux`, `os::windows`로, 해당 타깃에만 있습니다. `wit`는 어디에나 있지만 항목은 WASI 타깃에만 있습니다("비어 있음"). 브라우저에서 stdout / stderr는 호스트 콘솔로 가고 stdin은 EOF입니다. 플랫폼별 동작은 각 모듈 사양의 가용성 절에 더 자세히 있습니다.

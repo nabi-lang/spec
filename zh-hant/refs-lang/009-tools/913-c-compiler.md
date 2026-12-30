@@ -29,13 +29,13 @@ cmake -DCMAKE_C_COMPILER=nabicc -B build
 
 C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一個所寫的程式都能編譯，而較新的語法（`_Static_assert`、`typeof`、`[[attributes]]`、作為關鍵字的 `bool`、二進位字面值、數字分隔符）不論標準為何都會被接受。`-std=` 選擇程式經由其巨集所看到的標準：
 
-| `-std=` | `__STDC_VERSION__` |
-|---------|--------------------|
-| `c89`、`c90`、`gnu89`、`gnu90`（也包括 `-ansi`） | 未定義 |
-| `c99`、`gnu99` | `199901L` |
-| `c11`、`gnu11` | `201112L` |
-| `c17`、`c18`、`gnu17`、`gnu18` | `201710L` |
-| `c23`、`c2x`、`gnu23`、`gnu2x` | `202311L` |
+| `-std=`                                          | `__STDC_VERSION__` |
+| ------------------------------------------------ | ------------------ |
+| `c89`、`c90`、`gnu89`、`gnu90`（也包括 `-ansi`） | 未定義             |
+| `c99`、`gnu99`                                   | `199901L`          |
+| `c11`、`gnu11`                                   | `201112L`          |
+| `c17`、`c18`、`gnu17`、`gnu18`                   | `201710L`          |
+| `c23`、`c2x`、`gnu23`、`gnu2x`                   | `202311L`          |
 
 也接受 `iso9899:<year>` 的拼法。預設為 `gnu17`。`c` 形式（不是 `gnu`）還會定義 `__STRICT_ANSI__`。其他任何標準都是錯誤，錯誤訊息會列出這些標準。
 
@@ -47,57 +47,57 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 
 下列構造是位於其 `file:line:col` 的錯誤。每個錯誤都會說明應改寫成什麼。在 `inline` 或 `static` 函式的主體中，只有在該單元呼叫該函式時才是錯誤：沒有任何程式碼使用的標頭檔 inline 函式（C 函式庫的 SIMD `wmemchr`、`cpuid` 輔助函式）不會阻止建置。
 
-| 構造 | 改寫為 |
-|-----------|---------------|
-| 行內組合語言（`asm`、`__asm__`），但空的屏障（`asm("")`、`asm volatile("" ::: "memory")`）以及不帶運算元的單獨自旋提示（`"pause"`、`"yield"`、`"nop"`）除外，它們會編譯為什麼都沒有 | 以 C 撰寫的程式碼，或選擇函式庫可攜程式碼路徑的巨集 |
-| 標籤的位址（`&&label`）與計算式 `goto *p` | `switch` |
-| 不是區塊範圍物件的可變長度陣列：在 `typedef`、轉型或 `sizeof(T)` 中，作為 `static` 或 `extern` 物件，位於指標之後（`int (*p)[n]`），或作為內層大小可變的參數（`int a[n][m]`） | 區塊範圍陣列（`int a[n][m];`），或以 `a[i * m + j]` 索引的扁平指標 |
-| 帶初始化式或對齊超過 16 位元組的可變長度陣列 | 以迴圈或 `memset` 填入陣列；`aligned_alloc` 與 `free` |
-| 越過可變長度陣列的宣告跳入其範圍的 `goto` | 把標籤放在宣告之前，或把陣列放進獨立的區塊 |
-| 對齊超過 128 位元的 `__builtin_alloca_with_align` | `alloca`，其記憶體以 16 位元組對齊 |
-| 在 C 沒有此型別的目標（32 位元目標）上的 `__int128` 與 `unsigned __int128`；在 x86-64 與 AArch64 以外的目標上作為參數或結果；經 `...` 傳遞、用於 `switch` 或傳給內建函式 | 兩個 64 位元的半部，或指向該值的指標；`if` .. `else if`；運算子 |
-| 區塊中沒有 `static` 的執行緒區域變數；同時有帶與不帶 `_Thread_local` 宣告的變數；靜態初始化式中執行緒區域變數的位址 | `static _Thread_local`；每個宣告都用相同的 `_Thread_local`；在執行時取位址 |
-| 對 `_Complex` 值的算術（`__real__`、`__imag__`、運算子） | 放在兩個變數中的實部與虛部 |
-| `long double` 比 `double` 寬之處的 `long double` 值（x86 與 x86-64 Linux 與 FreeBSD 上的 80 位元 x87；aarch64、riscv64、powerpc64le 與 s390x Linux、Android、riscv32 與 wasm32 上的 128 位元） | `double`（許多函式庫接受 `-DLONGDOUBLE_TYPE=double` 之類的選項） |
-| 對 `_Float16`、`__fp16` 與 `__bf16` 的算術 | 先轉換為 `float` |
-| Windows 結構化例外處理（`__try`、`__except`、`__finally`、`__leave`） | 不使用它建置的函式庫（sqlite：`-DSQLITE_OMIT_SEH`） |
-| 向量型別（`__attribute__((vector_size(N)))`、`__m128`、`float32x4_t`、SVE 型別） | 函式庫的純量程式碼路徑（其 `NO_SIMD` / `NO_SSE` 選項） |
-| `__builtin_frame_address`、`__builtin_return_address` 以及 9.13.4 未列出的內建函式 | 以 C 撰寫的運算，或 C 函式庫的函式 |
-| K&R 風格的定義（`int f(a, b) int a; ..`） | 原型：`int f(int a, int b)` |
-| 隱含的 `int`（`static x;`） | 型別：`static int x;` |
-| 呼叫未宣告的函式 | 宣告它之標頭檔的 `#include`，或在呼叫之前寫出其原型 |
+| 構造                                                                                                                                                                                           | 改寫為                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 行內組合語言（`asm`、`__asm__`），但空的屏障（`asm("")`、`asm volatile("" ::: "memory")`）以及不帶運算元的單獨自旋提示（`"pause"`、`"yield"`、`"nop"`）除外，它們會編譯為什麼都沒有            | 以 C 撰寫的程式碼，或選擇函式庫可攜程式碼路徑的巨集                        |
+| 標籤的位址（`&&label`）與計算式 `goto *p`                                                                                                                                                      | `switch`                                                                   |
+| 不是區塊範圍物件的可變長度陣列：在 `typedef`、轉型或 `sizeof(T)` 中，作為 `static` 或 `extern` 物件，位於指標之後（`int (*p)[n]`），或作為內層大小可變的參數（`int a[n][m]`）                  | 區塊範圍陣列（`int a[n][m];`），或以 `a[i * m + j]` 索引的扁平指標         |
+| 帶初始化式或對齊超過 16 位元組的可變長度陣列                                                                                                                                                   | 以迴圈或 `memset` 填入陣列；`aligned_alloc` 與 `free`                      |
+| 越過可變長度陣列的宣告跳入其範圍的 `goto`                                                                                                                                                      | 把標籤放在宣告之前，或把陣列放進獨立的區塊                                 |
+| 對齊超過 128 位元的 `__builtin_alloca_with_align`                                                                                                                                              | `alloca`，其記憶體以 16 位元組對齊                                         |
+| 在 C 沒有此型別的目標（32 位元目標）上的 `__int128` 與 `unsigned __int128`；在 x86-64 與 AArch64 以外的目標上作為參數或結果；經 `...` 傳遞、用於 `switch` 或傳給內建函式                       | 兩個 64 位元的半部，或指向該值的指標；`if` .. `else if`；運算子            |
+| 區塊中沒有 `static` 的執行緒區域變數；同時有帶與不帶 `_Thread_local` 宣告的變數；靜態初始化式中執行緒區域變數的位址                                                                            | `static _Thread_local`；每個宣告都用相同的 `_Thread_local`；在執行時取位址 |
+| 對 `_Complex` 值的算術（`__real__`、`__imag__`、運算子）                                                                                                                                       | 放在兩個變數中的實部與虛部                                                 |
+| `long double` 比 `double` 寬之處的 `long double` 值（x86 與 x86-64 Linux 與 FreeBSD 上的 80 位元 x87；aarch64、riscv64、powerpc64le 與 s390x Linux、Android、riscv32 與 wasm32 上的 128 位元） | `double`（許多函式庫接受 `-DLONGDOUBLE_TYPE=double` 之類的選項）           |
+| 對 `_Float16`、`__fp16` 與 `__bf16` 的算術                                                                                                                                                     | 先轉換為 `float`                                                           |
+| Windows 結構化例外處理（`__try`、`__except`、`__finally`、`__leave`）                                                                                                                          | 不使用它建置的函式庫（sqlite：`-DSQLITE_OMIT_SEH`）                        |
+| 向量型別（`__attribute__((vector_size(N)))`、`__m128`、`float32x4_t`、SVE 型別）                                                                                                               | 函式庫的純量程式碼路徑（其 `NO_SIMD` / `NO_SSE` 選項）                     |
+| `__builtin_frame_address`、`__builtin_return_address` 以及 9.13.4 未列出的內建函式                                                                                                             | 以 C 撰寫的運算，或 C 函式庫的函式                                         |
+| K&R 風格的定義（`int f(a, b) int a; ..`）                                                                                                                                                      | 原型：`int f(int a, int b)`                                                |
+| 隱含的 `int`（`static x;`）                                                                                                                                                                    | 型別：`static int x;`                                                      |
+| 呼叫未宣告的函式                                                                                                                                                                               | 宣告它之標頭檔的 `#include`，或在呼叫之前寫出其原型                        |
 
 在 Apple 目標、Windows 與 32 位元 Arm 上，由於目標的 C ABI 讓它是 64 位元，`long double` 就是 `double`；在那裡它會以 `double` 編譯。
 
 被拒絕的選項與輸入：
 
-| 選項或輸入 | 錯誤 |
-|-----------------|-------|
-| `-shared` | `nabi cc` 連結執行檔；請以 `ar` 建置靜態函式庫（或對套件執行 `nabi build`） |
-| `.s`、`.S` 或 `.asm` 原始碼 | `nabi cc` 不進行組譯；請以 C 撰寫該函式，或連結在別處建置的目的檔 |
-| C++ 或 Objective-C 原始碼（`.cc`、`.cpp`、`.cxx`、`.C`、`.m`、`.mm`），或語言不是 `c`、`c-header` 或 `none` 的 `-x` | `nabi cc` 只編譯 C；C++ 與 Objective-C 需要它們自己的編譯器 |
+| 選項或輸入                                                                                                          | 錯誤                                                                        |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `-shared`                                                                                                           | `nabi cc` 連結執行檔；請以 `ar` 建置靜態函式庫（或對套件執行 `nabi build`） |
+| `.s`、`.S` 或 `.asm` 原始碼                                                                                         | `nabi cc` 不進行組譯；請以 C 撰寫該函式，或連結在別處建置的目的檔           |
+| C++ 或 Objective-C 原始碼（`.cc`、`.cpp`、`.cxx`、`.C`、`.m`、`.mm`），或語言不是 `c`、`c-header` 或 `none` 的 `-x` | `nabi cc` 只編譯 C；C++ 與 Objective-C 需要它們自己的編譯器                 |
 
 ## 9.13.4. 內建函式
 
 這些內建函式不需要宣告就能編譯。每個都帶有 `__builtin_` 前綴（`__builtin_expect`）；最後幾列中的名稱有它們自己的前綴。
 
-| 內建函式 | 意義 |
-|---------|---------|
-| `va_start`、`va_arg`、`va_end`、`va_copy` | 依目標之 C ABI 的可變引數，與 `<stdarg.h>` 使用它們的方式相同。在沒有 `...` 的函式中使用 `va_start` 是錯誤 |
-| `expect`、`expect_with_probability` | 該值；提示會被忽略 |
-| `assume`、`assume_aligned`、`prefetch` | 該值，或什麼都沒有；對程式碼沒有影響 |
-| `unreachable` | 若到達則為未定義行為 |
-| `trap`、`debugtrap`（也包括 `__debugbreak`） | 以 trap 指令停止程式 |
-| `constant_p` | 對整數或浮點數常數為 `1`，否則為 `0` |
-| `object_size`、`dynamic_object_size` | 未知：type `0` 與 `1` 為 `(size_t)-1`，type `2` 與 `3` 為 `0` |
-| `clz`、`ctz`、`popcount`（各自帶有 `l` 與 `ll`）、`bswap16`、`bswap32`、`bswap64` | 位元計數與位元組交換 |
-| `huge_val`、`inf`、`nan`、`nans`（各自帶有 `f` 與 `l`） | 浮點數常數 |
-| `isnan`、`isinf`、`isinf_sign`、`isfinite`、`isnormal`、`signbit`、`fpclassify`、`isgreater`、`isgreaterequal`、`isless`、`islessequal`、`islessgreater`、`isunordered` | 分類與比較，供 `<math.h>` 巨集使用 |
-| `add_overflow`、`sub_overflow`、`mul_overflow` 以及帶型別的形式（`sadd_overflow`、`umulll_overflow`……） | 存入回繞結果並回傳是否溢位的算術 |
-| 記憶體、字串與數學函式（`memcpy`、`memset`、`strlen`、`strcmp`、`malloc`、`abs`、`sqrt`、`sin`、`pow`、`fabsf`……） | 對 C 函式庫中去掉前綴之同名函式的呼叫 |
-| 強化版呼叫（`__builtin___memcpy_chk`、`__builtin___snprintf_chk`……） | 對一般函式（`memcpy`、`snprintf`）的呼叫：物件大小未知（見上文），因此檢查一定會通過 |
-| `alloca`、`alloca_with_align`（還有 `_alloca`，以及經 `<alloca.h>` 的 `alloca`） | 存活到函式返回的記憶體，以 16 位元組對齊（9.13.6） |
-| `offsetof`（`__builtin_offsetof`） | 成員的偏移，一個常數運算式 |
+| 內建函式                                                                                                                                                                                            | 意義                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `va_start`、`va_arg`、`va_end`、`va_copy`                                                                                                                                                           | 依目標之 C ABI 的可變引數，與 `<stdarg.h>` 使用它們的方式相同。在沒有 `...` 的函式中使用 `va_start` 是錯誤                                                        |
+| `expect`、`expect_with_probability`                                                                                                                                                                 | 該值；提示會被忽略                                                                                                                                                |
+| `assume`、`assume_aligned`、`prefetch`                                                                                                                                                              | 該值，或什麼都沒有；對程式碼沒有影響                                                                                                                              |
+| `unreachable`                                                                                                                                                                                       | 若到達則為未定義行為                                                                                                                                              |
+| `trap`、`debugtrap`（也包括 `__debugbreak`）                                                                                                                                                        | 以 trap 指令停止程式                                                                                                                                              |
+| `constant_p`                                                                                                                                                                                        | 對整數或浮點數常數為 `1`，否則為 `0`                                                                                                                              |
+| `object_size`、`dynamic_object_size`                                                                                                                                                                | 未知：type `0` 與 `1` 為 `(size_t)-1`，type `2` 與 `3` 為 `0`                                                                                                     |
+| `clz`、`ctz`、`popcount`（各自帶有 `l` 與 `ll`）、`bswap16`、`bswap32`、`bswap64`                                                                                                                   | 位元計數與位元組交換                                                                                                                                              |
+| `huge_val`、`inf`、`nan`、`nans`（各自帶有 `f` 與 `l`）                                                                                                                                             | 浮點數常數                                                                                                                                                        |
+| `isnan`、`isinf`、`isinf_sign`、`isfinite`、`isnormal`、`signbit`、`fpclassify`、`isgreater`、`isgreaterequal`、`isless`、`islessequal`、`islessgreater`、`isunordered`                             | 分類與比較，供 `<math.h>` 巨集使用                                                                                                                                |
+| `add_overflow`、`sub_overflow`、`mul_overflow` 以及帶型別的形式（`sadd_overflow`、`umulll_overflow`……）                                                                                             | 存入回繞結果並回傳是否溢位的算術                                                                                                                                  |
+| 記憶體、字串與數學函式（`memcpy`、`memset`、`strlen`、`strcmp`、`malloc`、`abs`、`sqrt`、`sin`、`pow`、`fabsf`……）                                                                                  | 對 C 函式庫中去掉前綴之同名函式的呼叫                                                                                                                             |
+| 強化版呼叫（`__builtin___memcpy_chk`、`__builtin___snprintf_chk`……）                                                                                                                                | 對一般函式（`memcpy`、`snprintf`）的呼叫：物件大小未知（見上文），因此檢查一定會通過                                                                              |
+| `alloca`、`alloca_with_align`（還有 `_alloca`，以及經 `<alloca.h>` 的 `alloca`）                                                                                                                    | 存活到函式返回的記憶體，以 16 位元組對齊（9.13.6）                                                                                                                |
+| `offsetof`（`__builtin_offsetof`）                                                                                                                                                                  | 成員的偏移，一個常數運算式                                                                                                                                        |
 | `__atomic_*`、`__sync_*`、`__c11_atomic_*`、`_InterlockedIncrement`、`_InterlockedDecrement`、`_InterlockedExchange`、`_InterlockedExchangeAdd`、`_InterlockedCompareExchange`、`_ReadWriteBarrier` | 具有各內建函式之意義的載入、存入、交換、比較並交換以及取值並運算；對最多兩個指標大小的 2 的冪次大小，`__atomic_is_lock_free` / `__atomic_always_lock_free` 為 `1` |
 
 `__func__`、`__FUNCTION__` 與 `__PRETTY_FUNCTION__` 是外圍函式的名稱。
@@ -107,34 +107,34 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 
 ## 9.13.5. 選項
 
-| 選項 | 意義 |
-|--------|---------|
-| `-c` | 把每個原始碼編譯為目的檔；不連結 |
-| `-S` | 把每個原始碼編譯為組合語言文字（`<stem>.s`） |
-| `-E` | 只進行前置處理，輸出到標準輸出或 `-o` |
-| `-o <file>` | 輸出。搭配 `-c`、`-S` 或 `-E` 時只接受一個原始碼 |
-| `-I <dir>`、`-isystem <dir>`、`-iquote <dir>`、`-idirafter <dir>` | 標頭檔搜尋目錄，搜尋方式與 gcc 相同 |
-| `-include <file>` | 在原始碼之前讀取 `<file>` |
-| `--sysroot <dir>`、`-isysroot <dir>` | 目標的標頭檔與 C 函式庫（9.13.7） |
-| `-nostdinc`、`-nostdlibinc`、`-nobuiltininc` | 排除系統標頭檔、C 函式庫的標頭檔或內建標頭檔 |
-| `-D <name>[=<value>]`、`-U <name>` | 定義或移除巨集 |
-| `-Wp,<opts>` | 本表中的前置處理器選項，以逗號分隔 |
-| `-std=<std>` | 標準（9.13.2） |
-| `-O0`、`-O1`、`-O2`、`-O3`、`-Os`、`-Oz` | 最佳化等級（預設 `-O0`）；`-O` 是 `-O1`，`-Og` 是 `-O1`，`-Ofast` 是 `-O3` |
-| `-g`、`-g0` | 開啟或關閉偵錯資訊（`-ggdb`、`-g2`、`-g3`、`-gdwarf*`、`-gcodeview` 會開啟它） |
-| `-l<lib>`、`-L<dir>`、`-Wl,<opts>` | 連結用的函式庫、函式庫目錄與連結器選項 |
-| `-M`、`-MM` | 印出原始碼及其所讀取之標頭檔的 make 規則，不進行編譯；`-MM` 排除系統標頭檔 |
-| `-MD`、`-MMD` | 在編譯時把該規則寫到 `<output or stem>.d`；`-MMD` 排除系統標頭檔 |
-| `-MF <file>` | 把規則寫到 `<file>` |
-| `-MT <target>`、`-MQ <target>` | 規則的目標（可重複）；預設為目的檔 |
-| `-MP` | 為每個標頭檔加上一條空規則，讓被刪除的標頭檔不會讓 make 停止 |
-| `--target=<triple>`、`-target <triple>` | 為另一個目標編譯（9.13.7） |
-| `-x c` | 不論副檔名為何，把之後的輸入當作 C 讀取 |
-| `-dumpmachine` | 印出目標的 C 三元組 |
-| `-dumpversion`、`-dumpfullversion` | 印出工具鏈的版本 |
-| `--version` | 印出 `nabicc <version>`；有 `-v` 時，還會印出 `host: <triple>` |
-| `-v` | 詳細模式（搭配 `--version`） |
-| `--help`、`-h` | 印出用法 |
+| 選項                                                              | 意義                                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `-c`                                                              | 把每個原始碼編譯為目的檔；不連結                                               |
+| `-S`                                                              | 把每個原始碼編譯為組合語言文字（`<stem>.s`）                                   |
+| `-E`                                                              | 只進行前置處理，輸出到標準輸出或 `-o`                                          |
+| `-o <file>`                                                       | 輸出。搭配 `-c`、`-S` 或 `-E` 時只接受一個原始碼                               |
+| `-I <dir>`、`-isystem <dir>`、`-iquote <dir>`、`-idirafter <dir>` | 標頭檔搜尋目錄，搜尋方式與 gcc 相同                                            |
+| `-include <file>`                                                 | 在原始碼之前讀取 `<file>`                                                      |
+| `--sysroot <dir>`、`-isysroot <dir>`                              | 目標的標頭檔與 C 函式庫（9.13.7）                                              |
+| `-nostdinc`、`-nostdlibinc`、`-nobuiltininc`                      | 排除系統標頭檔、C 函式庫的標頭檔或內建標頭檔                                   |
+| `-D <name>[=<value>]`、`-U <name>`                                | 定義或移除巨集                                                                 |
+| `-Wp,<opts>`                                                      | 本表中的前置處理器選項，以逗號分隔                                             |
+| `-std=<std>`                                                      | 標準（9.13.2）                                                                 |
+| `-O0`、`-O1`、`-O2`、`-O3`、`-Os`、`-Oz`                          | 最佳化等級（預設 `-O0`）；`-O` 是 `-O1`，`-Og` 是 `-O1`，`-Ofast` 是 `-O3`     |
+| `-g`、`-g0`                                                       | 開啟或關閉偵錯資訊（`-ggdb`、`-g2`、`-g3`、`-gdwarf*`、`-gcodeview` 會開啟它） |
+| `-l<lib>`、`-L<dir>`、`-Wl,<opts>`                                | 連結用的函式庫、函式庫目錄與連結器選項                                         |
+| `-M`、`-MM`                                                       | 印出原始碼及其所讀取之標頭檔的 make 規則，不進行編譯；`-MM` 排除系統標頭檔     |
+| `-MD`、`-MMD`                                                     | 在編譯時把該規則寫到 `<output or stem>.d`；`-MMD` 排除系統標頭檔               |
+| `-MF <file>`                                                      | 把規則寫到 `<file>`                                                            |
+| `-MT <target>`、`-MQ <target>`                                    | 規則的目標（可重複）；預設為目的檔                                             |
+| `-MP`                                                             | 為每個標頭檔加上一條空規則，讓被刪除的標頭檔不會讓 make 停止                   |
+| `--target=<triple>`、`-target <triple>`                           | 為另一個目標編譯（9.13.7）                                                     |
+| `-x c`                                                            | 不論副檔名為何，把之後的輸入當作 C 讀取                                        |
+| `-dumpmachine`                                                    | 印出目標的 C 三元組                                                            |
+| `-dumpversion`、`-dumpfullversion`                                | 印出工具鏈的版本                                                               |
+| `--version`                                                       | 印出 `nabicc <version>`；有 `-v` 時，還會印出 `host: <triple>`                 |
+| `-v`                                                              | 詳細模式（搭配 `--version`）                                                   |
+| `--help`、`-h`                                                    | 印出用法                                                                       |
 
 `--target` 接受 Nabi 的目標名稱（`nabi --print target-list`，[0.6](../000-meta/006-platform-targets.md)），以及 clang 與 gcc 為它們所接受的三元組：`x86_64-linux-gnu` 是 `x86_64-unknown-linux-gnu`，`arm64-apple-macos` 是 `aarch64-apple-darwin`，`aarch64-linux-musl` 是 `aarch64-unknown-linux-musl`，`i386-linux-gnu` 是 `i686-unknown-linux-gnu`，`armv7-linux-gnueabihf` 是 `armv7-unknown-linux-gnueabihf`，`armv7-linux-musleabihf` 是 `armv7-unknown-linux-musleabihf`，`riscv64-linux-gnu` 是 `riscv64gc-unknown-linux-gnu`。不屬於這些的名稱是錯誤。
 
@@ -162,15 +162,15 @@ C89、C99、C11、C17 與 C23 被當作一種方言讀取：為其中任何一�
 
 標頭檔與 C 函式庫來自目標：
 
-| 目標 | 標頭檔 | C 函式庫 |
-|--------|---------|-----------|
-| Apple | macOS SDK：`SDKROOT`，否則為 Xcode 的或 Command Line Tools 的 | libSystem |
-| Linux、glibc | 工具鏈為該目標提供的 sysroot `lib/nabi/targets/<target>/sysroot`：來自與其所連結之 C 執行環境（[9.2.14](902-aot-pipeline.md#9214-連結執行檔)）相同之固定版本 Debian 套件的 glibc 2.36 標頭檔 | 隨附的 glibc 連結 stub |
-| Linux、musl | 目前尚未隨附 sysroot：在 musl 主機上使用主機自己的，否則使用 `--sysroot <dir>` | 隨附的 musl |
-| Windows | 在 Windows 主機上，Windows SDK 的 UCRT 標頭檔與 Visual Studio 的 C 標頭檔：`INCLUDE`，否則為 `vswhere` 所找到的最新 Visual Studio 與 Windows SDK | UCRT，經由工具鏈自己的匯入函式庫與啟動程式碼；不連結任何 MSVC 函式庫 |
-| wasm32 | wasi-libc 的標頭檔，作為該目標的 sysroot 隨附 | 隨附的 wasi-libc |
-| Android | Android NDK 的 sysroot（與連結時相同的方式尋找，[0.6.1](../000-meta/006-platform-targets.md#android)），使用其針對該目標的目錄 | bionic：NDK 中該 API 等級的 crt 目的檔與函式庫 |
-| riscv32（沒有作業系統） | 只有獨立式標頭檔（見下文） | 無 |
+| 目標                    | 標頭檔                                                                                                                                                                                       | C 函式庫                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Apple                   | macOS SDK：`SDKROOT`，否則為 Xcode 的或 Command Line Tools 的                                                                                                                                | libSystem                                                            |
+| Linux、glibc            | 工具鏈為該目標提供的 sysroot `lib/nabi/targets/<target>/sysroot`：來自與其所連結之 C 執行環境（[9.2.14](902-aot-pipeline.md#9214-連結執行檔)）相同之固定版本 Debian 套件的 glibc 2.36 標頭檔 | 隨附的 glibc 連結 stub                                               |
+| Linux、musl             | 目前尚未隨附 sysroot：在 musl 主機上使用主機自己的，否則使用 `--sysroot <dir>`                                                                                                               | 隨附的 musl                                                          |
+| Windows                 | 在 Windows 主機上，Windows SDK 的 UCRT 標頭檔與 Visual Studio 的 C 標頭檔：`INCLUDE`，否則為 `vswhere` 所找到的最新 Visual Studio 與 Windows SDK                                             | UCRT，經由工具鏈自己的匯入函式庫與啟動程式碼；不連結任何 MSVC 函式庫 |
+| wasm32                  | wasi-libc 的標頭檔，作為該目標的 sysroot 隨附                                                                                                                                                | 隨附的 wasi-libc                                                     |
+| Android                 | Android NDK 的 sysroot（與連結時相同的方式尋找，[0.6.1](../000-meta/006-platform-targets.md#android)），使用其針對該目標的目錄                                                               | bionic：NDK 中該 API 等級的 crt 目的檔與函式庫                       |
+| riscv32（沒有作業系統） | 只有獨立式標頭檔（見下文）                                                                                                                                                                   | 無                                                                   |
 
 當目標就是主機，而工具鏈沒有為它隨附 sysroot 時，使用主機的 `/usr/include`。不屬於這些任何一種的目標是錯誤，錯誤訊息會指出缺少的目錄以及 `--sysroot <dir>`。`--sysroot <dir>`（或 `-isysroot <dir>`）會覆寫此表：改為搜尋其下的標頭檔（`usr/include`，在 Linux 上搭配目標的 multiarch 目錄；在 wasm32 上為 `include`）。
 
@@ -193,14 +193,14 @@ Package {
 }
 ```
 
-| 欄位 | 意義 |
-|-------|---------|
-| `sources` | C 檔案，相對於清單 |
-| `include` | 標頭檔目錄，相對於清單（`-I`）；接著是套件之 `Dep::system` 函式庫的目錄 |
-| `define` | 巨集（`-D<name>=<value>`）；空值會把巨集定義為空 |
-| `std` | 標準：`c89`、`c99`、`c11`、`c17`、`c23` 或其 `gnu` 版本（預設 `gnu17`） |
-| `flags` | 其他選項：只限 `-O*`、`-g`、`-W*`、`-f*`（不包括 `-flto`）與 `-m*` |
-| `target` | 只用於該目標的建置：目標名稱或 `cfg(..)`；`c` 可以是區塊的清單，建置合併其目標符合的區塊（[9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)） |
+| 欄位      | 意義                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources` | C 檔案，相對於清單                                                                                                                                   |
+| `include` | 標頭檔目錄，相對於清單（`-I`）；接著是套件之 `Dep::system` 函式庫的目錄                                                                              |
+| `define`  | 巨集（`-D<name>=<value>`）；空值會把巨集定義為空                                                                                                     |
+| `std`     | 標準：`c89`、`c99`、`c11`、`c17`、`c23` 或其 `gnu` 版本（預設 `gnu17`）                                                                              |
+| `flags`   | 其他選項：只限 `-O*`、`-g`、`-W*`、`-f*`（不包括 `-flto`）與 `-m*`                                                                                   |
+| `target`  | 只用於該目標的建置：目標名稱或 `cfg(..)`；`c` 可以是區塊的清單，建置合併其目標符合的區塊（[9.10.3](910-nabi-frontend.md#9103-nabinabion--nabilock)） |
 
 內建編譯器以建置的最佳化等級（`-O0`，或有 `--release` 時為 `-O2`，或所給出的 `-O`）編譯每個原始碼；`flags` 中的 `-O` 會取代它。目的檔放到 `target/<profile>/c/<package>/`，只有其輸入（它以及它所讀取的標頭檔）或選項改變的原始碼才會重新編譯。它們在套件被連結的任何地方都與套件一起連結：連結進其執行檔與測試 harness，以及相依於它之套件的執行檔。其 Nabi 程式碼經由 `extern "C"` 區塊（[5.9](../005-modules/509-extern-block.md)）呼叫 C 函式；`--target` 也會為該目標編譯 C。
 

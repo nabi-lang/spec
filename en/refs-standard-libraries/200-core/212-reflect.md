@@ -6,9 +6,9 @@ The `core::reflect` module provides the authoritative signatures for runtime typ
 
 Reflection is split into two levels of traits.
 
-| Trait     | Automatic / opt-in            | Provides                          | Where used                                         |
-|-----------|-------------------------------|-----------------------------------|----------------------------------------------------|
-| `Reflect` | **automatic** (every type)    | type_name / size / align          | a `core` trait, in scope everywhere (rarely used) |
+| Trait     | Automatic / opt-in            | Provides                                                  | Where used                                                       |
+| --------- | ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `Reflect` | **automatic** (every type)    | type_name / size / align                                  | a `core` trait, in scope everywhere (rarely used)                |
 | `Inspect` | opt-in (`#[derive(Inspect)]`) | field_names / fields / variant_name / get_field / methods | trait available through the implicit prelude, derive is explicit |
 
 The split into automatic and opt-in controls binary size. If every struct carried field reflection metadata, the binary would grow; the opt-in scheme generates the metadata only for the types that need it.
@@ -225,23 +225,23 @@ A bare expression uses `Display`, else `Debug`, and a trailing `?` uses `Debug`.
 
 ## 2.12.5. Module mapping
 
-| Item               | Location                                          | Mechanism                         |
-|--------------------|---------------------------------------------------|-----------------------------------|
-| `Reflect` (automatic) | compiler + `core::reflect`                | type info table, attached to the binary  |
-| `Inspect` derive   | `core::reflect` + meta block `#[impl_derive]` | code generation from template tokens |
-| `MethodInfo`       | `core::reflect`                              | plain struct                      |
-| `FieldInfo`       | `core::reflect`                              | compiler field table (instantiated types) |
-| `any` type         | compiler built-in                                 | type tag + payload                |
+| Item                  | Location                                      | Mechanism                                 |
+| --------------------- | --------------------------------------------- | ----------------------------------------- |
+| `Reflect` (automatic) | compiler + `core::reflect`                    | type info table, attached to the binary   |
+| `Inspect` derive      | `core::reflect` + meta block `#[impl_derive]` | code generation from template tokens      |
+| `MethodInfo`          | `core::reflect`                               | plain struct                              |
+| `FieldInfo`           | `core::reflect`                               | compiler field table (instantiated types) |
+| `any` type            | compiler built-in                             | type tag + payload                        |
 
 ## 2.12.6. Comparison with other languages
 
-| Aspect              | Rust                         | Java               | Python              | Nabi                                         |
-|---------------------|------------------------------|--------------------|---------------------|---------------------------------------------|
-| Type name           | `std::any::type_name::<T>()` | `getClass()`       | `type(x).__name__`  | `x.type_name_of_val()` method                   |
-| Field introspection | **none** (libraries such as `bincode`) | Reflection API | `vars(x)` `getattr` | `x.get_field(name)` (opt-in)          |
-| Runtime dispatch    | `dyn Trait` (vtable)         | automatic          | automatic           | sum type tag + `any` / `any Trait` (opt-in) |
-| Automatic impl      | **none**                     | every object       | every object        | `Reflect` automatic, `Inspect` opt-in       |
-| Memory cost         | 0                            | metadata for every class | dict for every object | only `Reflect` automatic (opt-in split) |
+| Aspect              | Rust                                   | Java                     | Python                | Nabi                                        |
+| ------------------- | -------------------------------------- | ------------------------ | --------------------- | ------------------------------------------- |
+| Type name           | `std::any::type_name::<T>()`           | `getClass()`             | `type(x).__name__`    | `x.type_name_of_val()` method               |
+| Field introspection | **none** (libraries such as `bincode`) | Reflection API           | `vars(x)` `getattr`   | `x.get_field(name)` (opt-in)                |
+| Runtime dispatch    | `dyn Trait` (vtable)                   | automatic                | automatic             | sum type tag + `any` / `any Trait` (opt-in) |
+| Automatic impl      | **none**                               | every object             | every object          | `Reflect` automatic, `Inspect` opt-in       |
+| Memory cost         | 0                                      | metadata for every class | dict for every object | only `Reflect` automatic (opt-in split)     |
 
 Nabi differs in two main ways. First, the two-level split provides the lightweight `Reflect` automatically and the heavyweight `Inspect` as opt-in. This is more memory-efficient than the all-automatic model of Java or Python and more ergonomic than Rust's all-manual model. Second, for method consistency there are **no** global functions such as `typeof(x)`; all introspection is provided in method form.
 

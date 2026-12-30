@@ -32,23 +32,23 @@ extern "C" {
 
 支援的 ABI：
 
-| ABI        | 意義                                                                             |
-|------------|----------------------------------------------------------------------------------|
-| `"C"`      | 平台的 C ABI。無論符號名稱為何都相同。                                           |
-| `"system"` | 作業系統的系統呼叫 ABI。在某些平台上與 `"C"` 不同（例如 Win32 的 `stdcall`）。   |
-| `"nabi"`    | 執行環境（`nabir`）的 ABI。見下文。                                               |
+| ABI        | 意義                                                                                                                                                                                                                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"C"`      | 平台的 C ABI。無論符號名稱為何都相同。                                                                                                                                                                                                                                                  |
+| `"system"` | 作業系統的系統呼叫 ABI。在某些平台上與 `"C"` 不同（例如 Win32 的 `stdcall`）。                                                                                                                                                                                                          |
+| `"nabi"`   | 執行環境（`nabir`）的 ABI。見下文。                                                                                                                                                                                                                                                     |
 | `"objc"`   | Apple 目標上的 Objective-C 類別及其方法（[stdlib 1.10](../../refs-standard-libraries/100-bare/110-objc.md)）；`ffi::objc::import { "AppKit/AppKit.h" }` 從 SDK 的標頭檔寫出這些區塊（[stdlib 1.10.12](../../refs-standard-libraries/100-bare/110-objc.md#11012-標頭檔ffiobjcimport)）。 |
 
 在 `"system"` 與 `"C"` 相同的目標上（除 32 位元 x86 Windows 之外的每個支援目標），`"system"` 就是 `"C"`。在 32 位元 x86 Windows 上它是 stdcall（[5.9.10](#5910-extern-fn-定義對外公開)）。
 
 `extern "nabi"` 是工具鏈所宣告之執行環境函式的 ABI；這些宣告是工具鏈套件的私有項目（大部分位於 `core::rt`；`bare` 宣告它自己使用的那些）。在 `extern "nabi"` 區塊上的 `#[no_safepoint]` 宣告其函式既不配置記憶體也不阻塞；對它們的呼叫不是安全點。它是工具鏈內部的屬性，用在 `extern "C"` 區塊上是錯誤。
 
-| 值                              | 在 `extern "nabi"` 下的傳遞方式            |
-|---------------------------------|------------------------------------------|
-| `str`                           | 兩個字組 `(ptr, len)`                    |
-| `fn` 值                         | `{code, env}`（[8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn函式值的-c-abi-形式)） |
-| `extern "C" fn(..)` 參數        | 沒有 env 的 C 函式指標                   |
-| 其他任何東西                    | 原樣的值（與 C ABI 相同）                |
+| 值                       | 在 `extern "nabi"` 下的傳遞方式                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `str`                    | 兩個字組 `(ptr, len)`                                                                      |
+| `fn` 值                  | `{code, env}`（[8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn函式值的-c-abi-形式)） |
+| `extern "C" fn(..)` 參數 | 沒有 env 的 C 函式指標                                                                     |
+| 其他任何東西             | 原樣的值（與 C ABI 相同）                                                                  |
 
 > [!NOTE]
 > `"Rust"` 等其他語言的 ABI 通常不穩定，不是 `extern` 的目標。與其他語言介接，只能透過雙方都同意的穩定 ABI（通常是 `"C"`）。
@@ -124,19 +124,19 @@ let home = match unsafe { getenv("HOME") } {
 
 在 `extern "C"` 與 `extern "system"` 區塊的參數、結果與 `static` 中，以及 `extern "C" fn` 定義中，其他任何型別都是錯誤。檢查在解析後的型別上進行，因此能看穿別名（`type S = str;`）、泛型實例、欄位或陣列元素。每個錯誤都會說明應改寫成什麼：
 
-| 型別 | 原因 | 改寫成 |
-|------|-----|---------------|
-| GC 型別（`List`、`Dict`、閉包、`any`、容納其中之一的結構） | 在 C 持有它時，回收器可能移動或釋放它 | 基本型別、`CPtr<T>` 與長度，或由它們組成的結構；以 `gc::pin` 釘選並以 `p.as_data_ptr()` 與 `xs.len()` 傳遞的 `List<T>` |
-| 作為結果的 `str`，或 `extern "C" fn` 定義中的 `str` | 位元組屬於 C（見上文）；C 傳遞的是 `char*` | `ConstPtr<c_char> \| none`，以 `CStr::from_ptr` 複製 |
-| `char` | C 沒有四位元組的字元 | `u32` 與 `char::from_u32` |
-| 元組 | C 沒有元組 | `struct` |
-| 一般列舉 | 其配置由編譯器決定 | `#[repr(i32)]`，或由程式比對的 `i32` |
-| 帶資料的列舉 | C 沒有帶標籤的列舉 | 由標籤與 `union` 組成的結構 |
-| 陣列參數或結果 | C 以指標傳遞陣列 | `ConstPtr<T>`（`addr_of(xs)`），或放在結構中的陣列 |
-| 其他和型別（`i32 \| none`） | 只有 null 指標有 C 形式 | `ConstPtr<T> \| none`，或值加上旗標 |
-| 宣告參數以外的 nabi `fn` 值 | 它是函式加上其擷取 | 由具名 `extern "C" fn` 建立的 `extern "C" fn(..)` |
-| `Mask<T, N>` | 沒有 C 型別 | 整數的 `Simd`（`mask.select(Simd::splat(1), Simd::splat(0))`） |
-| 以值傳遞、容納 `Simd` 的結構 | 聚合型別中的 C 向量不會被傳遞 | 指向該結構的指標 |
+| 型別                                                       | 原因                                       | 改寫成                                                                                                                 |
+| ---------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| GC 型別（`List`、`Dict`、閉包、`any`、容納其中之一的結構） | 在 C 持有它時，回收器可能移動或釋放它      | 基本型別、`CPtr<T>` 與長度，或由它們組成的結構；以 `gc::pin` 釘選並以 `p.as_data_ptr()` 與 `xs.len()` 傳遞的 `List<T>` |
+| 作為結果的 `str`，或 `extern "C" fn` 定義中的 `str`        | 位元組屬於 C（見上文）；C 傳遞的是 `char*` | `ConstPtr<c_char> \| none`，以 `CStr::from_ptr` 複製                                                                   |
+| `char`                                                     | C 沒有四位元組的字元                       | `u32` 與 `char::from_u32`                                                                                              |
+| 元組                                                       | C 沒有元組                                 | `struct`                                                                                                               |
+| 一般列舉                                                   | 其配置由編譯器決定                         | `#[repr(i32)]`，或由程式比對的 `i32`                                                                                   |
+| 帶資料的列舉                                               | C 沒有帶標籤的列舉                         | 由標籤與 `union` 組成的結構                                                                                            |
+| 陣列參數或結果                                             | C 以指標傳遞陣列                           | `ConstPtr<T>`（`addr_of(xs)`），或放在結構中的陣列                                                                     |
+| 其他和型別（`i32 \| none`）                                | 只有 null 指標有 C 形式                    | `ConstPtr<T> \| none`，或值加上旗標                                                                                    |
+| 宣告參數以外的 nabi `fn` 值                                | 它是函式加上其擷取                         | 由具名 `extern "C" fn` 建立的 `extern "C" fn(..)`                                                                      |
+| `Mask<T, N>`                                               | 沒有 C 型別                                | 整數的 `Simd`（`mask.select(Simd::splat(1), Simd::splat(0))`）                                                         |
+| 以值傳遞、容納 `Simd` 的結構                               | 聚合型別中的 C 向量不會被傳遞              | 指向該結構的指標                                                                                                       |
 
 訊息會指出參數與型別：`` parameter `xs` of extern function `f` has type `List<i64>`, which C cannot hold: the collector may move or free it ``。對 `List<T>` 而言，說明就是應寫的呼叫：`` help: C takes a list as a pointer and a length: declare `ptr: ConstPtr<i64>, len: usize`, and pass `p.as_data_ptr()` and `xs.len()` from `let p = gc::pin(xs);` (`bare::gc`) ``。若目標的 C 沒有 `_Float16`、沒有 `__bf16`，或沒有該大小的向量，錯誤會在為該目標產生程式碼時出現，並附帶同類的說明。編譯器無法檢查它看不到的東西：C 一方是否以相同型別宣告相同的函式，仍由程式負責確保。各型別的呼叫慣例定義於[呼叫慣例](../008-abi/806-calling-convention.md)。
 
@@ -305,12 +305,12 @@ panic 與該函式之間的框架會被略過。它們的 `Drop` 不會執行，
 
 每一種誤用都是錯誤，錯誤訊息會說明應寫什麼：
 
-| 情況 | 訊息 |
-|------|---------|
+| 情況                         | 訊息                                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 不是數字、`bool` 或 `0` 的值 | `` `#[on_panic]` on `count`: only a number, a `bool` or `0` (a null pointer) can be returned; write `#[on_panic(return = -1)]` with a value of the result type `` |
-| 為沒有結果的函式給出值 | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone `` |
-| 有結果的函式沒有給出值 | `` `#[on_panic]` on `half`: a function with a result needs the value it returns `` |
-| 不是 `extern "C"` 的函式 | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` `` |
+| 為沒有結果的函式給出值       | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone ``                                                                                |
+| 有結果的函式沒有給出值       | `` `#[on_panic]` on `half`: a function with a result needs the value it returns ``                                                                                |
+| 不是 `extern "C"` 的函式     | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` ``                                                            |
 
 呼叫外部函式與對外公開函式，一起構成 FFI 的兩個方向。
 

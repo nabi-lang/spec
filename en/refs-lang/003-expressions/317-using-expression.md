@@ -114,16 +114,16 @@ This restriction ensures only meaningful resources are bound with `using`, rulin
 
 ## 3.17.8. Comparison with other languages
 
-| Language | Form                          | Scope unit   | Notes                                   |
-|----------|-------------------------------|--------------|-----------------------------------------|
-| Nabi      | `using x = try e { ... }`, `using x = e;` | block | expression, multiple resources, `try` integration |
-| C#       | `using (var x = e) { ... }`   | block        | requires `IDisposable`                  |
-| Java     | `try (var x = e) { ... }`     | try block    | requires `AutoCloseable`, multiple resources |
-| Python   | `with x as f: ...`            | block        | `__enter__` / `__exit__`                |
-| Swift    | `defer { x.close() }`         | function     | must be written explicitly              |
-| Go       | `defer x.Close()`             | **function** | not block-scoped                        |
-| Zig      | `defer x.close();`            | block        | `errdefer` variant                      |
-| Rust     | (automatic RAII, no keyword)  | block        | no GC; drop point determined automatically  |
+| Language | Form                                      | Scope unit   | Notes                                             |
+| -------- | ----------------------------------------- | ------------ | ------------------------------------------------- |
+| Nabi     | `using x = try e { ... }`, `using x = e;` | block        | expression, multiple resources, `try` integration |
+| C#       | `using (var x = e) { ... }`               | block        | requires `IDisposable`                            |
+| Java     | `try (var x = e) { ... }`                 | try block    | requires `AutoCloseable`, multiple resources      |
+| Python   | `with x as f: ...`                        | block        | `__enter__` / `__exit__`                          |
+| Swift    | `defer { x.close() }`                     | function     | must be written explicitly                        |
+| Go       | `defer x.Close()`                         | **function** | not block-scoped                                  |
+| Zig      | `defer x.close();`                        | block        | `errdefer` variant                                |
+| Rust     | (automatic RAII, no keyword)              | block        | no GC; drop point determined automatically        |
 
 Nabi's `using` combines the explicit block pattern of GC languages (C#, Java, Python) with composability as an expression, `try` integration, and reverse-order release of multiple resources.
 

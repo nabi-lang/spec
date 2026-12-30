@@ -35,11 +35,11 @@ This is a two-instruction fast path plus one branch, and the branch almost alway
 
 The compiler emits safepoint polls at the following sites.
 
-| Site                  | Reason                    |
-|-----------------------|---------------------------|
-| Function entry (or before the first safepoint of each path) | Can cooperate with the GC right after a call |
-| Loop back-edge        | Prevents an infinite loop from blocking the GC |
-| Right after a function call (optional) | Cooperate immediately if the call was long |
+| Site                                                        | Reason                                         |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| Function entry (or before the first safepoint of each path) | Can cooperate with the GC right after a call   |
+| Loop back-edge                                              | Prevents an infinite loop from blocking the GC |
+| Right after a function call (optional)                      | Cooperate immediately if the call was long     |
 
 The detailed emission policy is up to the compiler; this specification guarantees only the following minimum frequency.
 

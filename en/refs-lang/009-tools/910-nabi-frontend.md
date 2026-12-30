@@ -6,23 +6,23 @@ A package without dependencies builds by file conventions alone, without a manif
 
 ## 9.10.1. Subcommands and global options
 
-| Subcommand                                                        | Action                                  |
-|-------------------------------------------------------------------|-----------------------------------------|
-| `new`, `init`                                                     | Create a package (9.10.2)               |
-| `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`   | Dependencies (9.10.4)                   |
-| `search`, `publish`, `yank`, `owner`, `login`, `logout`           | Registry packages (9.10.4a)             |
-| `env`                                                             | Environments (9.10.5)                   |
-| `component`                                                       | Optional parts: the official packages, for builds without a network, and the LLVM code generator (9.10.4a) |
-| `toolchain`, `cache`                                              | Toolchain and its build cache (9.10.6)  |
-| `install`, `uninstall`                                            | Libraries for the REPL / Jupyter, and executables (9.10.5a) |
-| `build`, `check`, `emit`                                          | Delegated to `nabic` with dependencies attached |
-| `test`, `bench`                                                   | `nabic` builds the harness with dependencies attached; `nabi` runs it ([9.1](901-nabic-cli.md)) |
-| `run`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc`        | Tools, with dependencies attached (9.10.8) |
-| `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | Tools, without dependencies (9.10.8) |
-| `watch`                                                           | Rerun a command when the package changes (9.10.8) |
-| `cc`                                                              | The C compiler `nabicc`, with the arguments unchanged ([9.13](913-c-compiler.md)) |
-| `version`, `help`                                                 | Version; help (below)                   |
-| (none)                                                            | Same as `nabi repl`: starts the REPL     |
+| Subcommand                                                              | Action                                                                                                     |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `new`, `init`                                                           | Create a package (9.10.2)                                                                                  |
+| `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`         | Dependencies (9.10.4)                                                                                      |
+| `search`, `publish`, `yank`, `owner`, `login`, `logout`                 | Registry packages (9.10.4a)                                                                                |
+| `env`                                                                   | Environments (9.10.5)                                                                                      |
+| `component`                                                             | Optional parts: the official packages, for builds without a network, and the LLVM code generator (9.10.4a) |
+| `toolchain`, `cache`                                                    | Toolchain and its build cache (9.10.6)                                                                     |
+| `install`, `uninstall`                                                  | Libraries for the REPL / Jupyter, and executables (9.10.5a)                                                |
+| `build`, `check`, `emit`                                                | Delegated to `nabic` with dependencies attached                                                            |
+| `test`, `bench`                                                         | `nabic` builds the harness with dependencies attached; `nabi` runs it ([9.1](901-nabic-cli.md))            |
+| `run`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc`            | Tools, with dependencies attached (9.10.8)                                                                 |
+| `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | Tools, without dependencies (9.10.8)                                                                       |
+| `watch`                                                                 | Rerun a command when the package changes (9.10.8)                                                          |
+| `cc`                                                                    | The C compiler `nabicc`, with the arguments unchanged ([9.13](913-c-compiler.md))                          |
+| `version`, `help`                                                       | Version; help (below)                                                                                      |
+| (none)                                                                  | Same as `nabi repl`: starts the REPL                                                                       |
 
 A delegated subcommand runs the `nabic` subcommand of the same name; a tool runs in `nabi`'s own process, with the compiler linked in (9.10.8). For both, `nabi` consumes only its own global options (`--env` / `--offline` / `--locked` / `--frozen` / `--cwd` / `--color`, anywhere before `--`), passes the remaining arguments to the compiler unchanged, and adds the following. For `test` and `bench`, `nabi` has `nabic` build the harness (`--emit-harness`) rather than run it, then runs the harness itself ([9.1](901-nabic-cli.md)); the runner is not part of the compiler, and its options (below) are `nabi`'s.
 
@@ -82,15 +82,15 @@ The path of a delegated command or a tool is its first argument that is neither 
 
 The global options of `nabi` are:
 
-| Option           | Meaning                                                           |
-|------------------|-------------------------------------------------------------------|
-| `--env <name>`   | Work in that named environment (the REPL, Jupyter, `nabi install`); an error on a command that works on a package ([9.10.5](#9105-environments)) |
-| `--offline`      | Do not use the network. git dependencies must be in the cache     |
-| `--locked`       | If `nabi.lock` would need to change, do not change it and fail (for CI) |
-| `--frozen`       | `--locked` and `--offline` together                               |
-| `--cwd <dir>`    | Change directory before running                                   |
-| `-q`, `--quiet`  | Reduce output                                                     |
-| `-v`, `--verbose` | More output (also passed to `nabic`)                              |
+| Option                         | Meaning                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--env <name>`                 | Work in that named environment (the REPL, Jupyter, `nabi install`); an error on a command that works on a package ([9.10.5](#9105-environments))              |
+| `--offline`                    | Do not use the network. git dependencies must be in the cache                                                                                                 |
+| `--locked`                     | If `nabi.lock` would need to change, do not change it and fail (for CI)                                                                                       |
+| `--frozen`                     | `--locked` and `--offline` together                                                                                                                           |
+| `--cwd <dir>`                  | Change directory before running                                                                                                                               |
+| `-q`, `--quiet`                | Reduce output                                                                                                                                                 |
+| `-v`, `--verbose`              | More output (also passed to `nabic`)                                                                                                                          |
 | `--color <when>`, `--no-color` | `auto`, `always` or `never`: colour, decided as for `nabic` ([9.1.5](901-nabic-cli.md#915-global-options)); passed to the `nabic` it runs as `--color=<when>` |
 
 Global options may also follow the subcommand: `nabi new app -q` is `nabi -q new app`.
@@ -226,13 +226,13 @@ Package {
 - A field `nabi` does not know is a warning with `file:line:col` (`` unknown field `licence` is ignored; did you mean `license`? ``, naming the field meant when the name is close to one or is another word for it: `dependencies` names `deps`, `dev_dependencies` names `dev_deps`, `desc` names `description`, `doc` and `docs` name `documentation`), and the manifest is read without it; `nabi publish` sends it on in `meta` as written (9.10.4a), so a newer registry can use it.
 - Errors: unknown `Dep` kinds / named arguments, duplicates, `features` that break the rules of 9.10.4c, package names violating the rules, syntax that is not NABION, anything other than a single `Package { .. }`, trailing tokens. Diagnostics show the location with `file:line:col` and a caret.
 
-| Dependency source | Form                                                         | Pinned in `nabi.lock` |
-|-------------------|--------------------------------------------------------------|----------------------|
-| path        | `Dep::path(".."[, version: "req"])` (path relative to the manifest) | No (always current content) |
-| git         | `Dep::git("url")`, optionally one of `rev:` / `tag:` / `branch:` | Commit and tree hash |
-| registry    | `Dep::version("req"[, registry: "url"])` or the string `"req"` ([9.10.4a](#9104a-registry-packages)) | Version, commit, tree hash (with the index, never a mirror) |
-| native      | `Dep::native("req")` / `Dep::native(url:, sha256:)` ([9.10.4b](#9104b-native-packages)) | Version and entry SHA-256 (index); none (the hash pins it) |
-| system      | `Dep::system(..)` / `Dep::framework()` ([9.10.4b](#9104b-native-packages)) | No (found on each build) |
+| Dependency source | Form                                                                                                 | Pinned in `nabi.lock`                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| path              | `Dep::path(".."[, version: "req"])` (path relative to the manifest)                                  | No (always current content)                                 |
+| git               | `Dep::git("url")`, optionally one of `rev:` / `tag:` / `branch:`                                     | Commit and tree hash                                        |
+| registry          | `Dep::version("req"[, registry: "url"])` or the string `"req"` ([9.10.4a](#9104a-registry-packages)) | Version, commit, tree hash (with the index, never a mirror) |
+| native            | `Dep::native("req")` / `Dep::native(url:, sha256:)` ([9.10.4b](#9104b-native-packages))              | Version and entry SHA-256 (index); none (the hash pins it)  |
+| system            | `Dep::system(..)` / `Dep::framework()` ([9.10.4b](#9104b-native-packages))                           | No (found on each build)                                    |
 
 Nabi has no build scripts: no code from a package runs at build time. C libraries come in as prebuilt native packages, as libraries installed on the machine, or as C sources nabicc compiles (`c`, [9.13.8](913-c-compiler.md#9138-c-sources-of-a-package)), all declared in the manifest (9.10.4b).
 
@@ -280,13 +280,13 @@ Lock {
 }
 ```
 
-| Field     | Meaning                                                              |
-|-----------|----------------------------------------------------------------------|
-| `version` | In `Lock`, the lock format version (`1`); in `Locked`, registry packages only: the resolved version |
-| `name`    | The package's name (the `deps` key, or its `package` when renamed)   |
+| Field     | Meaning                                                                                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` | In `Lock`, the lock format version (`1`); in `Locked`, registry packages only: the resolved version                                                                               |
+| `name`    | The package's name (the `deps` key, or its `package` when renamed)                                                                                                                |
 | `source`  | For git, the `Dep::git(..)` exactly as written in `nabi.nabion`; for registry packages, `Dep::registry("<index url>")`: the index, never the mirror it was fetched from (9.10.4a) |
-| `commit`  | The resolved commit (40 hex digits)                                  |
-| `tree`    | The git tree hash of that commit. Used to verify the cached checkout |
+| `commit`  | The resolved commit (40 hex digits)                                                                                                                                               |
+| `tree`    | The git tree hash of that commit. Used to verify the cached checkout                                                                                                              |
 
 - The `source` of `Locked` is `Dep::git(..)` or `Dep::registry(..)`.
 - A missing `packages` field is read as an empty list.
@@ -370,12 +370,12 @@ The index is fetched as for resolution; `--offline` uses the cached one, and one
 
 It lists the packages that are behind: `compatible` or `latest` newer than the locked version, or the locked version yanked. `--all` lists every registry package of the lock. The table goes to standard output, its columns separated by two spaces:
 
-| Column       | Contents |
-|--------------|----------|
-| `name`       | The package |
-| `locked`     | The version `nabi.lock` pins, followed by ` (yanked)` when it is yanked |
-| `compatible` | As above; `-` when there is none |
-| `latest`     | As above; `-` when there is none |
+| Column       | Contents                                                                 |
+| ------------ | ------------------------------------------------------------------------ |
+| `name`       | The package                                                              |
+| `locked`     | The version `nabi.lock` pins, followed by ` (yanked)` when it is yanked  |
+| `compatible` | As above; `-` when there is none                                         |
+| `latest`     | As above; `-` when there is none                                         |
 | `kind`       | `direct` when the root's `deps` or `dev_deps` name it, else `transitive` |
 
 ```
@@ -431,16 +431,16 @@ Vendor {
 }
 ```
 
-| Field     | Meaning |
-|-----------|---------|
-| `name`    | The package's name |
-| `version` | Registry packages only: the version |
-| `source`  | The index url of a registry package; the repository url of a git package |
-| `commit`  | The commit, as in `nabi.lock` |
-| `tree`    | The git tree hash of that commit, as in `nabi.lock` |
+| Field     | Meaning                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| `name`    | The package's name                                                                                             |
+| `version` | Registry packages only: the version                                                                            |
+| `source`  | The index url of a registry package; the repository url of a git package                                       |
+| `commit`  | The commit, as in `nabi.lock`                                                                                  |
+| `tree`    | The git tree hash of that commit, as in `nabi.lock`                                                            |
 | `dir`     | The copy's directory in the vendor directory: a single name, not starting with `.` (anything else is an error) |
-| `sha256`  | The SHA-256 of the copy's files (below) |
-| `entry`   | Registry packages only: the index line it was resolved from ([9.10.4a Index format](#index-format)) |
+| `sha256`  | The SHA-256 of the copy's files (below)                                                                        |
+| `entry`   | Registry packages only: the index line it was resolved from ([9.10.4a Index format](#index-format))            |
 
 - The SHA-256 of a copy's files is that of one line `<path>\0<sha256>\n` per file, sorted by path, where `<path>` is relative to the copy with `/` as the separator and `<sha256>` is the file's SHA-256 in 64 lowercase hex digits. `.git` directories are left out.
 - A missing `packages` is an empty list; fields `nabi` does not know in `Vendor` are skipped.
@@ -449,16 +449,16 @@ Vendor {
 
 Fetched git sources are kept in `$NABI_HOME/cache/` and shared by all projects.
 
-| Path                                       | Contents                                                |
-|--------------------------------------------|---------------------------------------------------------|
-| `cache/git/db/<repo>-<hash>/`              | Bare clone of the repository (one per url)              |
-| `cache/registry/db/<repo>-<hash>/`         | Bare clone of a registry index (one per index)            |
-| `cache/registry/sparse/<name>-<hash>/`     | Files of a sparse index as last served, their `ETag` / `Last-Modified` under `.meta/` (9.10.4a) |
-| `cache/registry/src/<sha256>/`             | A registry package's files from the registry's archive with that SHA-256 (9.10.4a); never fetched again |
-| `cache/git/checkouts/<commit>/`            | Checkout of a commit. Verified by tree hash before use, and re-extracted if different |
-| `cache/scripts/<hash>/`                    | `nabi.lock` and `target/` of a script; `<hash>` covers the script's path and the path and block of every file it reaches ([9.10.7](#9107-inline-manifest-for-single-file-scripts)) |
-| `cache/native/<sha256>/`                   | A native archive, unpacked after its SHA-256 matched; never fetched again (9.10.4b) |
-| `cache/native/meta/<sha256>.nabion`         | A `Dep::native(url:)` file                              |
+| Path                                   | Contents                                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cache/git/db/<repo>-<hash>/`          | Bare clone of the repository (one per url)                                                                                                                                         |
+| `cache/registry/db/<repo>-<hash>/`     | Bare clone of a registry index (one per index)                                                                                                                                     |
+| `cache/registry/sparse/<name>-<hash>/` | Files of a sparse index as last served, their `ETag` / `Last-Modified` under `.meta/` (9.10.4a)                                                                                    |
+| `cache/registry/src/<sha256>/`         | A registry package's files from the registry's archive with that SHA-256 (9.10.4a); never fetched again                                                                            |
+| `cache/git/checkouts/<commit>/`        | Checkout of a commit. Verified by tree hash before use, and re-extracted if different                                                                                              |
+| `cache/scripts/<hash>/`                | `nabi.lock` and `target/` of a script; `<hash>` covers the script's path and the path and block of every file it reaches ([9.10.7](#9107-inline-manifest-for-single-file-scripts)) |
+| `cache/native/<sha256>/`               | A native archive, unpacked after its SHA-256 matched; never fetched again (9.10.4b)                                                                                                |
+| `cache/native/meta/<sha256>.nabion`    | A `Dep::native(url:)` file                                                                                                                                                         |
 
 ## 9.10.4a. Registry packages
 
@@ -468,14 +468,14 @@ A package published to a registry is a **registry package**. The default registr
 
 Same as Cargo.
 
-| Requirement              | Meaning                                         |
-|--------------------------|-------------------------------------------------|
-| `1.2.3`, `^1.2.3`        | `>=1.2.3, <2.0.0` (`^0.2.3` is `<0.3.0`, `^0.0.3` is `<0.0.4`) |
-| `~1.2.3`                 | `>=1.2.3, <1.3.0`                               |
-| `=1.2.3`                 | Exactly                                         |
-| `>=` `>` `<` `<=`        | Comparison                                      |
-| `*`, `1.*`, `1.2.x`      | Wildcard                                        |
-| `>=1.2, <1.5`            | Comma means all must be satisfied               |
+| Requirement         | Meaning                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `1.2.3`, `^1.2.3`   | `>=1.2.3, <2.0.0` (`^0.2.3` is `<0.3.0`, `^0.0.3` is `<0.0.4`) |
+| `~1.2.3`            | `>=1.2.3, <1.3.0`                                              |
+| `=1.2.3`            | Exactly                                                        |
+| `>=` `>` `<` `<=`   | Comparison                                                     |
+| `*`, `1.*`, `1.2.x` | Wildcard                                                       |
+| `>=1.2, <1.5`       | Comma means all must be satisfied                              |
 
 A pre-release version (`1.3.0-beta.1`) matches only when the requirement names a pre-release of the same major.minor.patch.
 
@@ -510,12 +510,12 @@ Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
 
 The root of the index repository has a `config.nabion`, `Config { api: "<url>" }`: the base URL of the registry's API (`https://packages.nabi-lang.org` for the default registry). It must be `https://`, except `http://127.0.0.1` and `http://localhost`. A package is one file at the shard path of its published lowercase name (`-` kept as is).
 
-| Name length | Path                     |
-|-------------|--------------------------|
-| 1           | `1/a`                    |
-| 2           | `2/ab`                   |
-| 3           | `3/a/abc`                |
-| 4 or more   | `ab/cd/abcd..`           |
+| Name length | Path           |
+| ----------- | -------------- |
+| 1           | `1/a`          |
+| 2           | `2/ab`         |
+| 3           | `3/a/abc`      |
+| 4 or more   | `ab/cd/abcd..` |
 
 Each line of the file is one version, as single-line NABION in canonical form. Older versions come first. A line holds only what resolution needs, with the manifest's field names; the descriptive fields go to the registry API (`meta`, below).
 
@@ -523,20 +523,20 @@ Each line of the file is one version, as single-line NABION in canonical form. O
 Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", kind: "normal" }], source: Dep::git("https://example.com/json.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" }
 ```
 
-| Field       | Meaning |
-|-------------|---------|
-| `name`      | The package's name as published |
-| `version`   | Its version |
-| `deps`      | Dependencies: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
-| `features`  | Optional: the features (9.10.4c) |
-| `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `path`      | Optional: the package's directory in the repository, `/`-separated (below) |
-| `tree`      | The git tree hash of the package's directory at that commit |
-| `archive`   | Optional, written by the registry: the SHA-256 (64 lowercase hex digits) of the source archive it keeps of the package's directory at that commit |
-| `yanked`    | Whether it is yanked |
-| `nabi_version` | The oldest toolchain that builds it, `x.y.z` (9.10.3) |
-| `links`     | Optional: the native library it links (9.10.3) |
-| `official`  | Optional, written by the registry: `true` for a package the Nabi project publishes (below) |
+| Field          | Meaning                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | The package's name as published                                                                                                                   |
+| `version`      | Its version                                                                                                                                       |
+| `deps`         | Dependencies: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }`                                        |
+| `features`     | Optional: the features (9.10.4c)                                                                                                                  |
+| `source`       | `Dep::git("<url>", rev: "<commit>")`                                                                                                              |
+| `path`         | Optional: the package's directory in the repository, `/`-separated (below)                                                                        |
+| `tree`         | The git tree hash of the package's directory at that commit                                                                                       |
+| `archive`      | Optional, written by the registry: the SHA-256 (64 lowercase hex digits) of the source archive it keeps of the package's directory at that commit |
+| `yanked`       | Whether it is yanked                                                                                                                              |
+| `nabi_version` | The oldest toolchain that builds it, `x.y.z` (9.10.3)                                                                                             |
+| `links`        | Optional: the native library it links (9.10.3)                                                                                                    |
+| `official`     | Optional, written by the registry: `true` for a package the Nabi project publishes (below)                                                        |
 
 - The `kind` in `deps` is `"normal"`, `"dev"` or `"native"`; `registry` is optional. A renamed dependency has `name` the code name and `package` the package's name; a target-specific one has `target` as in the manifest, which the client evaluates for each build (9.10.3).
 - A package with features has `features: { "<name>": ["<entry>", ..] }` after `deps`, checked as in 9.10.4c. A `normal` dependency may have `optional: true`, `features: [..]` and `default_features: false` (written only when not the default); `dev` / `native` ones may not be optional, and native ones have no features. `nabi publish` writes them from `nabi.nabion`; resolution reads them from the entry. After checkout the entry's `features` must equal those of the package's `nabi.nabion` at that commit (in any order); otherwise it is an error.
@@ -629,13 +629,13 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   A failure is a 4xx / 5xx status with `Error { message: ".." }`, whose message `nabi` reports; 401 means the token is not valid. `nabi` skips reply fields it does not know.
 - `meta` holds what describes a package and does not take part in resolution, from the manifest (9.10.3) and the package. Fields without a value are left out.
 
-  | Field | From |
-  |-------|------|
-  | `description`, `license`, `license_file`, `authors`, `homepage`, `documentation`, `repository`, `readme` (the path), `keywords`, `categories`, `include`, `exclude`, `publish`, `metadata`, `links`, `default_run` | The manifest's fields of the same names |
-  | `has_lib` | Whether the package has `src/lib.nabi` |
-  | `bin_names` | Its executables: `[<name>]` with `src/main.nabi`, else `[]` |
-  | `readme_content` | The text of the readme (9.10.3), at most 524288 bytes; a longer one is an error at `nabi publish` |
-  | `size` | The packed size: the bytes of the files at HEAD the package holds (`include` / `exclude`, 9.10.3) |
+  | Field                                                                                                                                                                                                              | From                                                                                              |
+  | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+  | `description`, `license`, `license_file`, `authors`, `homepage`, `documentation`, `repository`, `readme` (the path), `keywords`, `categories`, `include`, `exclude`, `publish`, `metadata`, `links`, `default_run` | The manifest's fields of the same names                                                           |
+  | `has_lib`                                                                                                                                                                                                          | Whether the package has `src/lib.nabi`                                                            |
+  | `bin_names`                                                                                                                                                                                                        | Its executables: `[<name>]` with `src/main.nabi`, else `[]`                                       |
+  | `readme_content`                                                                                                                                                                                                   | The text of the readme (9.10.3), at most 524288 bytes; a longer one is an error at `nabi publish` |
+  | `size`                                                                                                                                                                                                             | The packed size: the bytes of the files at HEAD the package holds (`include` / `exclude`, 9.10.3) |
 
   Manifest fields `nabi` does not know are sent in `meta` as written, so a newer registry can store them. For `publish --native`, `meta` is the file's `description`, `license` and `repository`.
 - The registry API needs a token; an `--index-dir` checkout needs none. The token for the default registry is `NABI_REGISTRY_TOKEN` if set and non-empty, else the one `nabi login` saved. For another index it is the one `nabi login --registry <url>` saved; `NABI_REGISTRY_TOKEN` is never sent there (set, it warns once: ``NABI_REGISTRY_TOKEN goes only to https://github.com/nabi-lang/packages-index; for <url> run `nabi login --registry <url>` ``). Without a token, it is an error "run `nabi login` first" (``run `nabi login --registry <url>` first`` for another index).
@@ -737,12 +737,12 @@ The system libraries of every package in the graph are linked, one per name; a r
 
 A package declares features in `features`, a dict from feature name to the list of what the feature enables. Names are `[a-z0-9][a-z0-9_-]*`, words that say what they are (`http1`, `http2`, `tls`). Each entry is one of:
 
-| Entry       | Enables                                                              |
-|-------------|----------------------------------------------------------------------|
-| `<f>`       | Feature `f` of this package                                          |
-| `dep:<d>`   | The optional dependency `d`                                          |
-| `<d>/<f>`   | Feature `f` of dependency `d`, and `d` itself if it is optional      |
-| `<d>?/<f>`  | Feature `f` of the optional dependency `d`, only if something else enables `d` |
+| Entry      | Enables                                                                        |
+| ---------- | ------------------------------------------------------------------------------ |
+| `<f>`      | Feature `f` of this package                                                    |
+| `dep:<d>`  | The optional dependency `d`                                                    |
+| `<d>/<f>`  | Feature `f` of dependency `d`, and `d` itself if it is optional                |
+| `<d>?/<f>` | Feature `f` of the optional dependency `d`, only if something else enables `d` |
 
 - `default` is an ordinary feature that is on unless turned off: `--no-default-features` for the package being built, `default_features: false` on a dependency.
 - An optional dependency (`optional: true`) is in the build only when a `dep:<d>` or `<d>/<f>` entry of an enabled feature enables it. There is no implicit feature of its name, and it is an error if no entry enables it.
@@ -765,11 +765,11 @@ Environments replace conda / venv. There is no activation step.
 
 ### Where dependencies come from
 
-| Compiled as | Dependencies | Lock | Prebuilt into |
-|---|---|---|---|
-| A package | its `nabi.nabion` `deps` (`dev_deps` for test / bench) | `<package>/nabi.lock` | `<package>/target/<profile>/deps/` |
-| A script | the merged `deps` of the `//! nabion` blocks of it and of the files its `mod`s load | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/` |
-| The REPL / Jupyter outside a package | the active environment's installed libraries | the environment's | the environment's `target/` |
+| Compiled as                          | Dependencies                                                                        | Lock                             | Prebuilt into                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| A package                            | its `nabi.nabion` `deps` (`dev_deps` for test / bench)                              | `<package>/nabi.lock`            | `<package>/target/<profile>/deps/` |
+| A script                             | the merged `deps` of the `//! nabion` blocks of it and of the files its `mod`s load | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/`     |
+| The REPL / Jupyter outside a package | the active environment's installed libraries                                        | the environment's                | the environment's `target/`        |
 
 ```
 nabi env create <name>
@@ -1040,19 +1040,19 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 
 `nabi fix` checks the package as `nabi lint` does and applies the fixes the findings carry: a finding of a lint, or a compiler warning, with exactly one edit (a diagnostic with several alternatives is left to the editor's quick fixes). It checks again and repeats while edits are found, at most 8 rounds; an edit overlapping another of the same round waits for the next. Only files of the package are changed; the dependencies' and the standard library's never. The lints with a fix:
 
-| Lint | Fix |
-|------|-----|
-| `unused_variables` | a `let` name gets `_` in front (`let _y = 2;`) |
-| `unused_imports` | the `use` is deleted when it imports only that name and is alone on its line, with no attribute above it |
-| `bool_comparison` | `x == true` becomes `x`, `x == false` / `x != true` become `!x` (`!(x)` around an operator) |
-| `while_true` | `while true` becomes `loop` |
-| `redundant_cast` | `x as T` becomes `x` |
-| `redundant_clone` | `.clone()` is deleted |
-| `missing_f_prefix` | the string gets the `f` prefix |
-| `needless_bool` | the `if` becomes `c`, or `!c` (`!(c)` around an operator) |
-| `identity_op` | `x + 0` and the like become `x`, when `x` needs no parentheses added |
-| `needless_format` | `f"{s}"` becomes `s` (`(s)` around an operator) |
-| `needless_return` | `return x;` becomes `x` |
+| Lint               | Fix                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `unused_variables` | a `let` name gets `_` in front (`let _y = 2;`)                                                           |
+| `unused_imports`   | the `use` is deleted when it imports only that name and is alone on its line, with no attribute above it |
+| `bool_comparison`  | `x == true` becomes `x`, `x == false` / `x != true` become `!x` (`!(x)` around an operator)              |
+| `while_true`       | `while true` becomes `loop`                                                                              |
+| `redundant_cast`   | `x as T` becomes `x`                                                                                     |
+| `redundant_clone`  | `.clone()` is deleted                                                                                    |
+| `missing_f_prefix` | the string gets the `f` prefix                                                                           |
+| `needless_bool`    | the `if` becomes `c`, or `!c` (`!(c)` around an operator)                                                |
+| `identity_op`      | `x + 0` and the like become `x`, when `x` needs no parentheses added                                     |
+| `needless_format`  | `f"{s}"` becomes `s` (`(s)` around an operator)                                                          |
+| `needless_return`  | `return x;` becomes `x`                                                                                  |
 
 The lint levels (`-A` / `-W` / `-D`, the manifest's `lints`, attributes) choose what is reported and so what is fixed: `nabi fix -A unused_imports` keeps the unused imports. When the package is in a git work tree with uncommitted changes under its directory, `nabi fix` refuses (``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``); `--allow-dirty` fixes anyway. Outside git there is no such check. `--diff` prints the edits of the first round as `nabi fmt --diff` does and writes nothing. An error that no fix resolves stops it with exit code `1` and ``N errors to fix by hand first; nothing was changed`` (after a round: ``the files fixed so far are kept``). It ends with `Fixed <file> (N fixes)` for each changed file, or `<name>: nothing to fix`.
 
@@ -1216,32 +1216,32 @@ Api {
 }
 ```
 
-| Field | Meaning |
-|-------|---------|
-| `Api.format_version` | `1`. A later layout that removes a field or changes what one means has another number; fields may be added without one |
-| `Api.package` | The manifest's `name` (`my-pkg`) |
-| `Api.version` | The manifest's `version`; `""` without one |
-| `Api.toolchain` | The version of the `nabi` that wrote the file |
-| `Api.modules` | The public modules, the root first, then each module's public children by name, depth first |
-| `Module.path` | The module path as code spells it (`my_pkg::geo`) |
-| `Module.file` | Its source file, relative to the package directory, `/`-separated; an inline module's is the file it is written in |
-| `Module.doc` | Its doc |
-| `Module.items` | Its items, in the order the page lists them |
-| `Module.impls` | The inherent impls of types declared elsewhere, each an `Item` of kind `impl` named after the type |
-| `Module.children` | The names of its public child modules |
-| `Item.kind` | `fn`, `struct` (unions too), `enum`, `trait`, `type`, `const`, `static` or `use`; `impl` in `impls` |
-| `Item.name` | Its name; of a `use`, its tree as written (`buffer::{BufReader, LineWriter as Lines}`) |
-| `Item.sig` | Its signature as written; under the new name for a renamed re-export |
-| `Item.doc` | Its doc; for an item shown under a `pub use`, the `pub use`'s doc first, a blank line, then the item's |
-| `Item.line` | The 1-based line of its declaration, after its attributes and doc comments; `0` when not known |
-| `Item.file` | Its source file when it is not the module's (an item shown under a `pub use`); else `""` |
-| `Item.origin` | For an item shown under a `pub use`, the module that declares it and its name there (`my_pkg::buffer::LineWriter`); else `""` |
-| `Item.members` | Public fields, variants, trait items, and the public methods and constants of its inherent impls, each a `Member` |
-| `Item.traits` | Its trait implementations, as `impl Trait for Type` headers |
-| `Item.uses` | Of a `use`: each name it brings in that is not shown inline, as `Use { path, name }`; `path` is absolute when it names a documented module or item, else as written, and a glob's ends in `::*` |
-| `Item.skip` | Of a `use`: the names it brings in that are shown inline instead |
-| `Member.name`, `.sig`, `.doc`, `.line` | As for an item |
-| `Member.file` | Its source file when it is not its item's (a method of an `impl` written in another module); else `""` |
+| Field                                  | Meaning                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Api.format_version`                   | `1`. A later layout that removes a field or changes what one means has another number; fields may be added without one                                                                          |
+| `Api.package`                          | The manifest's `name` (`my-pkg`)                                                                                                                                                                |
+| `Api.version`                          | The manifest's `version`; `""` without one                                                                                                                                                      |
+| `Api.toolchain`                        | The version of the `nabi` that wrote the file                                                                                                                                                   |
+| `Api.modules`                          | The public modules, the root first, then each module's public children by name, depth first                                                                                                     |
+| `Module.path`                          | The module path as code spells it (`my_pkg::geo`)                                                                                                                                               |
+| `Module.file`                          | Its source file, relative to the package directory, `/`-separated; an inline module's is the file it is written in                                                                              |
+| `Module.doc`                           | Its doc                                                                                                                                                                                         |
+| `Module.items`                         | Its items, in the order the page lists them                                                                                                                                                     |
+| `Module.impls`                         | The inherent impls of types declared elsewhere, each an `Item` of kind `impl` named after the type                                                                                              |
+| `Module.children`                      | The names of its public child modules                                                                                                                                                           |
+| `Item.kind`                            | `fn`, `struct` (unions too), `enum`, `trait`, `type`, `const`, `static` or `use`; `impl` in `impls`                                                                                             |
+| `Item.name`                            | Its name; of a `use`, its tree as written (`buffer::{BufReader, LineWriter as Lines}`)                                                                                                          |
+| `Item.sig`                             | Its signature as written; under the new name for a renamed re-export                                                                                                                            |
+| `Item.doc`                             | Its doc; for an item shown under a `pub use`, the `pub use`'s doc first, a blank line, then the item's                                                                                          |
+| `Item.line`                            | The 1-based line of its declaration, after its attributes and doc comments; `0` when not known                                                                                                  |
+| `Item.file`                            | Its source file when it is not the module's (an item shown under a `pub use`); else `""`                                                                                                        |
+| `Item.origin`                          | For an item shown under a `pub use`, the module that declares it and its name there (`my_pkg::buffer::LineWriter`); else `""`                                                                   |
+| `Item.members`                         | Public fields, variants, trait items, and the public methods and constants of its inherent impls, each a `Member`                                                                               |
+| `Item.traits`                          | Its trait implementations, as `impl Trait for Type` headers                                                                                                                                     |
+| `Item.uses`                            | Of a `use`: each name it brings in that is not shown inline, as `Use { path, name }`; `path` is absolute when it names a documented module or item, else as written, and a glob's ends in `::*` |
+| `Item.skip`                            | Of a `use`: the names it brings in that are shown inline instead                                                                                                                                |
+| `Member.name`, `.sig`, `.doc`, `.line` | As for an item                                                                                                                                                                                  |
+| `Member.file`                          | Its source file when it is not its item's (a method of an `impl` written in another module); else `""`                                                                                          |
 
 #### `--sandbox`
 

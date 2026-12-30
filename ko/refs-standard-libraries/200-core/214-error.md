@@ -34,14 +34,14 @@ for r in results {
 
 어느 쪽을 쓸지는 한 줄 규칙으로 정합니다. **에러가 호출자에게 흘러가야 하면 `throws`를, 에러를 나중에 다루려고 보관해야 하면 `Result`를 씁니다.**
 
-| 상황                                      | 사용할 도구             | 이유                                 |
-|-------------------------------------------|-------------------------|--------------------------------------|
+| 상황                                      | 사용할 도구             | 이유                                |
+| ----------------------------------------- | ----------------------- | ----------------------------------- |
 | 실패할 수 있는 연산 (I/O, 파싱, 조회)     | `throws`                | 호출 지점마다 `try`로 흐름이 드러남 |
-| API 경계 / 공개 API                       | `throws (E)` / `throws` | 시그니처에 에러 타입 노출            |
-| 병렬 실행 결과 수집, 콜백으로 결과 전달   | `Result<T, E>`          | 에러를 값으로 보관                   |
-| 여러 에러를 모아 한꺼번에 보고, 결과 캐시 | `Result<T, E>`          | 값으로 저장하고 나중에 처리          |
+| API 경계 / 공개 API                       | `throws (E)` / `throws` | 시그니처에 에러 타입 노출           |
+| 병렬 실행 결과 수집, 콜백으로 결과 전달   | `Result<T, E>`          | 에러를 값으로 보관                  |
+| 여러 에러를 모아 한꺼번에 보고, 결과 캐시 | `Result<T, E>`          | 값으로 저장하고 나중에 처리         |
 | 실패를 무시하고 값만 필요                 | `try?`                  | `T \| none`으로 받음                |
-| 실패가 곧 프로그램 버그                   | `try!`                  | 실패하면 panic                       |
+| 실패가 곧 프로그램 버그                   | `try!`                  | 실패하면 panic                      |
 
 ## 2.14.2. `Result<T, E>`: 보관용 enum
 
@@ -204,14 +204,14 @@ struct ZeroError;                     // core::num::niche; message()
 
 각 타입은 `Error`, `Display`, `Debug`, `PartialEq`, `Eq`, `Clone`을 구현합니다. `Display`는 `message()`이며, `ParseError`만 input을 앞에 붙입니다(`cannot parse "x7": invalid digit`). 각 에러를 던지는 자리는 다음과 같습니다.
 
-| 타입            | 던지는 자리                                                                |
-|-----------------|----------------------------------------------------------------------------|
-| `TypeError`     | 런타임 캐스트 실패, 타입 검사 실패                                         |
-| `ValueError`    | 일반적인 잘못된 값 (파서 / API 등). `throw "msg"`가 던지는 값            |
-| `OverflowError` | `try_into` 등 검사하는 변환의 범위 초과 (산술 오버플로는 panic)            |
-| `ParseError`    | `str → number` 등 파싱 실패 (NABION은 `NabionError`)                                         |
+| 타입              | 던지는 자리                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TypeError`       | 런타임 캐스트 실패, 타입 검사 실패                                                                                                                          |
+| `ValueError`      | 일반적인 잘못된 값 (파서 / API 등). `throw "msg"`가 던지는 값                                                                                               |
+| `OverflowError`   | `try_into` 등 검사하는 변환의 범위 초과 (산술 오버플로는 panic)                                                                                             |
+| `ParseError`      | `str → number` 등 파싱 실패 (NABION은 `NabionError`)                                                                                                        |
 | `ConversionError` | `TryFrom::Error`의 기본값. 숫자가 아닌 변환의 실패 ([2.11.4](211-conversion.md#2114-tryfromu-트레잇-실패할-수-있는-변환)), `NonNan` / `Finite`의 `try_from` |
-| `ZeroError`     | `NonZero::try_from`에 0 ([2.2.2](202-non-zero.md#222-nonzerot-0-금지))     |
+| `ZeroError`       | `NonZero::try_from`에 0 ([2.2.2](202-non-zero.md#222-nonzerot-0-금지))                                                                                      |
 
 ### fatal 에러
 
@@ -413,22 +413,22 @@ if let n: i32 = r.ok() { process(n); }     // T | none 으로 추출
 
 각 에러 타입이 구현하는 트레잇은 다음과 같습니다.
 
-| 타입                 | Display | Debug         | Error | 비고                       |
-|----------------------|---------|---------------|-------|----------------------------|
-| `TypeError`          | ✓       | ✓             | ✓     |                            |
-| `ValueError`         | ✓       | ✓             | ✓     |                            |
-| `OverflowError`      | ✓       | ✓             | ✓     | 검사하는 변환의 범위 초과  |
-| `ParseError`         | ✓       | ✓             | ✓     |                            |
-| `ConversionError`    | ✓       | ✓             | ✓     | 기본 `TryFrom::Error`      |
-| `ZeroError`          | ✓       | ✓             | ✓     | `core::num::niche`에 있음 |
-| `FmtError`           | ✓       | ✓             | ✓     | 실패한 쓰기 ([2.10](210-fmt.md)) |
-| `Utf8Error`          | ✓       | ✓             | ✓     | 하나뿐인 UTF-8 에러 ([2.15](215-string.md)) |
-| `IoError`            | ✓       | ✓             | ✓     | std 계층 (타깃 의존)       |
-| `StackOverflowError` | ✓       | ✓             | ✓     | Fatal: 잡을 수 없음        |
-| `OutOfMemoryError`   | ✓       | ✓             | ✓     | Fatal: 잡을 수 없음        |
-| `InternalError`      | ✓       | ✓             | ✓     | Fatal: 컴파일러 버그일 때  |
+| 타입                 | Display | Debug         | Error | 비고                                                                  |
+| -------------------- | ------- | ------------- | ----- | --------------------------------------------------------------------- |
+| `TypeError`          | ✓       | ✓             | ✓     |                                                                       |
+| `ValueError`         | ✓       | ✓             | ✓     |                                                                       |
+| `OverflowError`      | ✓       | ✓             | ✓     | 검사하는 변환의 범위 초과                                             |
+| `ParseError`         | ✓       | ✓             | ✓     |                                                                       |
+| `ConversionError`    | ✓       | ✓             | ✓     | 기본 `TryFrom::Error`                                                 |
+| `ZeroError`          | ✓       | ✓             | ✓     | `core::num::niche`에 있음                                             |
+| `FmtError`           | ✓       | ✓             | ✓     | 실패한 쓰기 ([2.10](210-fmt.md))                                      |
+| `Utf8Error`          | ✓       | ✓             | ✓     | 하나뿐인 UTF-8 에러 ([2.15](215-string.md))                           |
+| `IoError`            | ✓       | ✓             | ✓     | std 계층 (타깃 의존)                                                  |
+| `StackOverflowError` | ✓       | ✓             | ✓     | Fatal: 잡을 수 없음                                                   |
+| `OutOfMemoryError`   | ✓       | ✓             | ✓     | Fatal: 잡을 수 없음                                                   |
+| `InternalError`      | ✓       | ✓             | ✓     | Fatal: 컴파일러 버그일 때                                             |
 | `Result<T, E>`       | ✗       | ✓ (T,E:Debug) | ✗     | 보관용 enum, `T`와 `E`가 가지면 `Clone` / `PartialEq` / `Eq` / `Hash` |
-| `any Error`          | ✓       | ✓             | ✓     | 제약 붙은 any, 사슬 가능   |
+| `any Error`          | ✓       | ✓             | ✓     | 제약 붙은 any, 사슬 가능                                              |
 
 `Display`는 사용자가 읽기 좋은 메시지를 냅니다. 예를 들어 `TypeError::new("i32", "str")`는 ``"expected `i32`, found `str`"``입니다. `Debug`는 구조를 그대로 보여 줍니다. 표의 에러 타입은 모두 `PartialEq`, `Eq`, `Clone`도 구현합니다(0.5.10). `any Error` 값은 런타임 태그로 실제 타입의 `Display` / `Debug` / `source`를 호출합니다.
 
@@ -436,14 +436,14 @@ if let n: i32 = r.ok() { process(n); }     // T | none 으로 추출
 
 다른 주요 언어와 비교하면 Nabi의 에러 모델은 다음과 같습니다.
 
-| 측면           | Rust           | Swift                   | Java            | Nabi                                    |
-|----------------|----------------|-------------------------|-----------------|----------------------------------------|
+| 측면           | Rust           | Swift                   | Java            | Nabi                                  |
+| -------------- | -------------- | ----------------------- | --------------- | ------------------------------------- |
 | 기본 모델      | `Result<T, E>` | `throws`                | `throws`        | `throws`, `Result`는 보관용           |
-| 호출 지점 표시 | `?`            | `try`                   | **없음**        | `try` / `try?` / `try!`                |
-| typed throws   | **없음**       | `throws(E)` (단일 타입) | `throws E1, E2` | `throws (E)` / `throws (A \| B)`       |
-| `?` 연산자     | `Result?`      | optional chaining       | **없음**        | `T \| none` 전용                       |
-| Option 타입    | `Option<T>`    | `Optional<T>`           | `Optional<T>`   | **없음**: `T \| none` 사용             |
-| 구현 방식      | 반환값         | 반환값 (에러 레지스터)  | 스택 unwinding  | 반환값 `{ is_err, payload }`           |
-| panic          | `panic!`       | `fatalError`            | `Error`         | `panic_fn`: catch 불가, 종료 코드 101  |
+| 호출 지점 표시 | `?`            | `try`                   | **없음**        | `try` / `try?` / `try!`               |
+| typed throws   | **없음**       | `throws(E)` (단일 타입) | `throws E1, E2` | `throws (E)` / `throws (A \| B)`      |
+| `?` 연산자     | `Result?`      | optional chaining       | **없음**        | `T \| none` 전용                      |
+| Option 타입    | `Option<T>`    | `Optional<T>`           | `Optional<T>`   | **없음**: `T \| none` 사용            |
+| 구현 방식      | 반환값         | 반환값 (에러 레지스터)  | 스택 unwinding  | 반환값 `{ is_err, payload }`          |
+| panic          | `panic!`       | `fatalError`            | `Error`         | `panic_fn`: catch 불가, 종료 코드 101 |
 
 Nabi는 크게 세 가지가 다릅니다. 첫째, `Option`이 없고 그 자리를 합 타입 `T | none`이 대신하므로 타입이 하나 줄어듭니다. 둘째, 에러 전파는 `throws`와 `try` 하나로 통일하고, `Result`는 에러를 값으로 담아 두는 역할만 맡습니다. 셋째, 타입 합 throws인 `throws (A | B | C)`는 단일 타입만 받는 Swift의 typed throws보다 표현력이 높습니다.

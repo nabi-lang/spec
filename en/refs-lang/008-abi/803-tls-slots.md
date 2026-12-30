@@ -8,21 +8,21 @@ The TLS slots are one `thread_local` block, `nabi_tls`, defined and exported by 
 
 `p` is the pointer width in bytes.
 
-| Offset   | Slot                        | Type | Meaning                                 |
-|----------|-----------------------------|------|-----------------------------------------|
-| 0        | `nabi_tls_shadow_stack_top`  | ptr  | Head of the shadow stack chain          |
-| p        | `nabi_tls_tlab_cursor`       | ptr  | Next allocation position in the TLAB    |
-| 2p       | `nabi_tls_tlab_limit`        | ptr  | End of the TLAB                         |
-| 3p       | `nabi_tls_wb_log_cursor`     | ptr  | Position in the write barrier log       |
-| 4p       | `nabi_tls_wb_log_limit`      | ptr  | End of the write barrier log            |
-| 5p       | `nabi_tls_satb_cursor`       | ptr  | Position in the SATB buffer (during concurrent mark) |
-| 6p       | `nabi_tls_satb_limit`        | ptr  | End of the SATB buffer                  |
-| 7p       | `nabi_tls_task_worker`       | ptr  | This thread's executor worker (GC object, 0 if none) |
-| 8p       | `nabi_tls_stack_guard`       | [usize; 2] | `[lo, hi)`: a fault in this range is a stack overflow of this thread (`[0, 0)` means unknown, [8.5.7](805-extern-symbols.md#stack-overflow)) |
-| 10p      | `nabi_tls_worker_id`         | u64  | Worker id                               |
-| 10p+8    | `nabi_tls_yield_flag`        | u8   | Whether to `yield` at a safepoint       |
-| 10p+9    | `nabi_tls_mutator_state`     | u8   | Mutator state                           |
-| 10p+12   | `nabi_tls_evac_flag`         | u8   | Nonzero while a concurrent evacuation runs: references loaded from the heap go through `nabi_gc_lvb` ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation)) |
+| Offset | Slot                        | Type       | Meaning                                                                                                                                                                               |
+| ------ | --------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | `nabi_tls_shadow_stack_top` | ptr        | Head of the shadow stack chain                                                                                                                                                        |
+| p      | `nabi_tls_tlab_cursor`      | ptr        | Next allocation position in the TLAB                                                                                                                                                  |
+| 2p     | `nabi_tls_tlab_limit`       | ptr        | End of the TLAB                                                                                                                                                                       |
+| 3p     | `nabi_tls_wb_log_cursor`    | ptr        | Position in the write barrier log                                                                                                                                                     |
+| 4p     | `nabi_tls_wb_log_limit`     | ptr        | End of the write barrier log                                                                                                                                                          |
+| 5p     | `nabi_tls_satb_cursor`      | ptr        | Position in the SATB buffer (during concurrent mark)                                                                                                                                  |
+| 6p     | `nabi_tls_satb_limit`       | ptr        | End of the SATB buffer                                                                                                                                                                |
+| 7p     | `nabi_tls_task_worker`      | ptr        | This thread's executor worker (GC object, 0 if none)                                                                                                                                  |
+| 8p     | `nabi_tls_stack_guard`      | [usize; 2] | `[lo, hi)`: a fault in this range is a stack overflow of this thread (`[0, 0)` means unknown, [8.5.7](805-extern-symbols.md#stack-overflow))                                          |
+| 10p    | `nabi_tls_worker_id`        | u64        | Worker id                                                                                                                                                                             |
+| 10p+8  | `nabi_tls_yield_flag`       | u8         | Whether to `yield` at a safepoint                                                                                                                                                     |
+| 10p+9  | `nabi_tls_mutator_state`    | u8         | Mutator state                                                                                                                                                                         |
+| 10p+12 | `nabi_tls_evac_flag`        | u8         | Nonzero while a concurrent evacuation runs: references loaded from the heap go through `nabi_gc_lvb` ([7.5.5](../007-runtime/705-concurrent-collection.md#755-concurrent-evacuation)) |
 
 The **ABI contract** is the block symbol `nabi_tls` and each slot's offset, type and meaning. Slot names are for reference only; they are not symbols. The block is 8-aligned and at least 10p+13 bytes; implementation-defined slots may follow the last ABI slot.
 
@@ -43,14 +43,14 @@ The **ABI contract** is the block symbol `nabi_tls` and each slot's offset, type
 
 Each OS and architecture has its own TLS access mechanism.
 
-| Platform       | Mechanism                             |
-|----------------|---------------------------------------|
-| Linux x86_64   | thread pointer `%fs:0` + offset       |
-| Linux aarch64  | thread pointer `tpidr_el0` + offset   |
-| macOS aarch64  | TLV descriptor, called through its getter |
-| Windows x86_64 | TEB (Thread Environment Block) TLS array at `_tls_index` + offset |
-| `wasm32-wasip1-threads` | `__tls_base` global + offset   |
-| other WASM (no threads) | the block is a plain global  |
+| Platform                | Mechanism                                                         |
+| ----------------------- | ----------------------------------------------------------------- |
+| Linux x86_64            | thread pointer `%fs:0` + offset                                   |
+| Linux aarch64           | thread pointer `tpidr_el0` + offset                               |
+| macOS aarch64           | TLV descriptor, called through its getter                         |
+| Windows x86_64          | TEB (Thread Environment Block) TLS array at `_tls_index` + offset |
+| `wasm32-wasip1-threads` | `__tls_base` global + offset                                      |
+| other WASM (no threads) | the block is a plain global                                       |
 
 The compiler emits the appropriate instructions per target and TLS model (8.3.8).
 
@@ -109,12 +109,12 @@ The two slots point to a per-thread log chunk of 512 words (4 KiB on 64-bit targ
 
 The mutator's current state.
 
-| Value | Meaning                       |
-|-------|-------------------------------|
-| `0`   | RUNNING. Normal execution     |
+| Value | Meaning                                 |
+| ----- | --------------------------------------- |
+| `0`   | RUNNING. Normal execution               |
 | `1`   | GC_COOPERATING. Cooperating with the GC |
-| `2`   | PARKED. In sleep / wait       |
-| `3` ~ | Reserved                      |
+| `2`   | PARKED. In sleep / wait                 |
+| `3` ~ | Reserved                                |
 
 This value is used for GC cycle synchronization and safepoint cooperation.
 

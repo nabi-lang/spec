@@ -175,11 +175,11 @@ by_value(a);                      // a = 5 (unchanged)
 by_ref(ref a);                    // a = 10
 ```
 
-| Aspect                                   | Pass by value (default) | Pass by `ref` (`ref`) |
-|------------------------------------------|-------------------------|-----------------------|
-| Effect of reassignment in the parameter  | local only              | caller's variable     |
-| Explicit call token                      | none                    | `ref` required        |
-| Visual signal                            | ordinary call           | marks possible change |
+| Aspect                                  | Pass by value (default) | Pass by `ref` (`ref`) |
+| --------------------------------------- | ----------------------- | --------------------- |
+| Effect of reassignment in the parameter | local only              | caller's variable     |
+| Explicit call token                     | none                    | `ref` required        |
+| Visual signal                           | ordinary call           | marks possible change |
 
 ## 4.7.9. Structs and reference handles
 
@@ -192,11 +192,11 @@ fn fill(xs: List<i32>) { xs.push(1); }      // same List: the caller sees it
 fn reset(ref xs: List<i32>) { xs = []; }    // the caller's variable holds a new List
 ```
 
-| Scenario                                          | Keyword needed                  |
-|---------------------------------------------------|---------------------------------|
-| Change a field of the caller's struct             | `ref`                           |
-| Change elements of a collection                   | ordinary pass by value suffices |
-| Make the caller's variable hold another value     | `ref`                           |
+| Scenario                                      | Keyword needed                  |
+| --------------------------------------------- | ------------------------------- |
+| Change a field of the caller's struct         | `ref`                           |
+| Change elements of a collection               | ordinary pass by value suffices |
+| Make the caller's variable hold another value | `ref`                           |
 
 ## 4.7.10. `ref` on two bindings at once
 

@@ -10,17 +10,17 @@ The supported targets are built in: `nabic --print target-list` lists them, and 
 
 This group covers the major architectures of Linux, macOS and Windows, including musl variants for static binaries, and FreeBSD.
 
-| Target                       | Notes                                      |
-|------------------------------|--------------------------------------------|
-| `x86_64-unknown-linux-gnu`   | Primary Linux server / desktop             |
-| `aarch64-apple-darwin`       | macOS Apple Silicon                        |
-| `x86_64-apple-darwin`        | macOS on Intel Macs                        |
+| Target                       | Notes                                            |
+| ---------------------------- | ------------------------------------------------ |
+| `x86_64-unknown-linux-gnu`   | Primary Linux server / desktop                   |
+| `aarch64-apple-darwin`       | macOS Apple Silicon                              |
+| `x86_64-apple-darwin`        | macOS on Intel Macs                              |
 | `aarch64-unknown-linux-gnu`  | ARM servers (AWS Graviton, Raspberry Pi 5, etc.) |
-| `x86_64-pc-windows-msvc`     | Windows desktop                            |
-| `aarch64-pc-windows-msvc`    | Windows ARM                                |
-| `x86_64-unknown-linux-musl`  | Alpine / `static` binary                   |
-| `aarch64-unknown-linux-musl` | Same, ARM                                  |
-| `x86_64-unknown-freebsd`     | FreeBSD 14                                 |
+| `x86_64-pc-windows-msvc`     | Windows desktop                                  |
+| `aarch64-pc-windows-msvc`    | Windows ARM                                      |
+| `x86_64-unknown-linux-musl`  | Alpine / `static` binary                         |
+| `aarch64-unknown-linux-musl` | Same, ARM                                        |
+| `x86_64-unknown-freebsd`     | FreeBSD 14                                       |
 
 ### `x86_64-apple-darwin`
 
@@ -28,11 +28,11 @@ This group covers the major architectures of Linux, macOS and Windows, including
 
 ### Other 64-bit Linux
 
-| Target                          | Notes                                |
-|---------------------------------|--------------------------------------|
-| `riscv64gc-unknown-linux-gnu`   | 64-bit RISC-V Linux                  |
-| `powerpc64le-unknown-linux-gnu` | IBM Power, little-endian             |
-| `s390x-unknown-linux-gnu`       | IBM Z; big-endian                    |
+| Target                          | Notes                    |
+| ------------------------------- | ------------------------ |
+| `riscv64gc-unknown-linux-gnu`   | 64-bit RISC-V Linux      |
+| `powerpc64le-unknown-linux-gnu` | IBM Power, little-endian |
+| `s390x-unknown-linux-gnu`       | IBM Z; big-endian        |
 
 `powerpc64le-unknown-linux-gnu` and `s390x-unknown-linux-gnu` are tested under qemu-user only (see Testing below), not yet on the hardware they are for. A build for one of them (`build`, `run`, `test` or `bench`, of `nabic` or `nabi`) prints one note, `` note: target `<name>` (<what>) is tested under qemu only, not yet on real hardware ``, where `<what>` is `64-bit POWER Linux` or `IBM Z Linux`. `-q` leaves it out; `check` and `--print` do not print it.
 
@@ -40,11 +40,11 @@ This group covers the major architectures of Linux, macOS and Windows, including
 
 Three WebAssembly targets are supported, covering browser-based and server-side execution. WASI sockets (preview 2 components only) and WASI threads (a preview 1 core-module proposal) cannot be combined in one module today, so server-side WASM has two targets.
 
-| Target                   | Notes                            |
-|--------------------------|----------------------------------|
+| Target                   | Notes                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `wasm32-unknown-unknown` | Browser environment; `target_os = "unknown"` ([6.3.2](../006-meta-system/603-cfg.md)). Runs in the JS host `nabi.mjs` (in a browser or node), on the event loop where the engine has JSPI; `std::js` calls JS functions and `fetch` ([stdlib 3.17](../../refs-standard-libraries/300-std/317-js.md)) |
-| `wasm32-wasip2` | Server-side WASM: a WASI preview 2 component. `wasi:sockets` networking; no threads (`thread::spawn` panics; `thread::Builder::spawn` throws `Unsupported`) |
-| `wasm32-wasip1-threads` | Server-side WASM with threads: a WASI preview 1 core module using wasi-threads (shared memory). Networking only on listeners the host passes in; connect / bind / DNS throw `Unsupported` |
+| `wasm32-wasip2`          | Server-side WASM: a WASI preview 2 component. `wasi:sockets` networking; no threads (`thread::spawn` panics; `thread::Builder::spawn` throws `Unsupported`)                                                                                                                                          |
+| `wasm32-wasip1-threads`  | Server-side WASM with threads: a WASI preview 1 core module using wasi-threads (shared memory). Networking only on listeners the host passes in; connect / bind / DNS throw `Unsupported`                                                                                                            |
 
 > [!NOTE]
 > wasmtime removed wasi-threads after v46 (WAMR's iwasm and wasmer still implement it), so `wasm32-wasip1-threads` will depend on WASI shared-everything-threads in the future.
@@ -55,19 +55,19 @@ These names follow the rest of the ecosystem, where `wasm32-wasi` means WASI pre
 
 For embedded and legacy environments still in active use, the following four 32-bit targets are supported.
 
-| Target                          | Notes                                |
-|---------------------------------|--------------------------------------|
-| `i686-unknown-linux-gnu`        | 32-bit x86 Linux                     |
-| `i686-pc-windows-msvc`          | 32-bit Windows                       |
-| `armv7-unknown-linux-gnueabihf` | 32-bit ARM Linux, hard float (Raspberry Pi 2 to 4 on a 32-bit OS, etc.) |
-| `armv7-unknown-linux-musleabihf` | Same, musl: a `static` binary |
+| Target                           | Notes                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `i686-unknown-linux-gnu`         | 32-bit x86 Linux                                                        |
+| `i686-pc-windows-msvc`           | 32-bit Windows                                                          |
+| `armv7-unknown-linux-gnueabihf`  | 32-bit ARM Linux, hard float (Raspberry Pi 2 to 4 on a 32-bit OS, etc.) |
+| `armv7-unknown-linux-musleabihf` | Same, musl: a `static` binary                                           |
 
 ### Mobile
 
-| Target                  | Notes                                     |
-|-------------------------|-------------------------------------------|
-| `aarch64-apple-ios`     | iPhones and iPads, iOS 13.4 and later     |
-| `aarch64-apple-ios-sim` | iOS simulator on Apple Silicon Macs       |
+| Target                  | Notes                                 |
+| ----------------------- | ------------------------------------- |
+| `aarch64-apple-ios`     | iPhones and iPads, iOS 13.4 and later |
+| `aarch64-apple-ios-sim` | iOS simulator on Apple Silicon Macs   |
 
 `aarch64-apple-ios-sim` (the iOS simulator on Apple silicon Macs) builds for iOS 13.4 and later, the first iOS whose loader reads chained fixups, the format Apple's linker writes: `IPHONEOS_DEPLOYMENT_TARGET`, or `deployment_target: { ios: "16.0" }` in nabi.nabion ([9.10](../009-tools/910-nabi-frontend.md)), raises the version, and an older one is an error that names the oldest. Linking needs Xcode's iOS SDK: `SDKROOT`, else the `iPhoneSimulator` SDK of the developer directory (`DEVELOPER_DIR`, else what `xcode-select` names); without one the build says to install Xcode. An `SDKROOT` that is another platform's SDK (a macOS one for an iOS target, as its `SDKSettings.json` or directory name says) is passed over with a note, and the developer directory's SDK is used. Objects and executables name their platform (`LC_BUILD_VERSION`: the iOS simulator), and the linker refuses an object built for another Apple platform. The baseline CPU is `apple-m1`. `target_os` is `"ios"` and `target_abi` is `"sim"` ([6.3.2](../006-meta-system/603-cfg.md)). Executables are signed ad hoc, and the simulator runs them: `nabi run`, `nabi test` and `nabi bench` run one through the target's `simrun.sh`, which runs `xcrun simctl spawn` on the booted device (or the device `NABI_SIM_DEVICE` names) and passes every environment variable on as `SIMCTL_CHILD_<name>`, the only ones `simctl` hands the program. An app's Nabi code is a library that Xcode links: `--crate-type=staticlib` ([9.3.3](../009-tools/903-package-archive.md#933-static-and-shared-libraries)) builds one archive with the package, its dependencies and the runtime, and Swift reads its module map (`import <name>`). `--crate-type=plugin` and `--hot` work on the simulator; the REPL does not run there. The maintainers run the simulator corpora on their own machines.
 
@@ -75,9 +75,9 @@ The text below applies only to the device target, `aarch64-apple-ios` (iPhones a
 
 ### Android
 
-| Target                  | Notes                                     |
-|-------------------------|-------------------------------------------|
-| `aarch64-linux-android` | Android arm64 (devices), API level 29 and later |
+| Target                  | Notes                                             |
+| ----------------------- | ------------------------------------------------- |
+| `aarch64-linux-android` | Android arm64 (devices), API level 29 and later   |
 | `x86_64-linux-android`  | Android x86-64 (emulator), API level 29 and later |
 
 These targets build executables and shared libraries (`--crate-type=cdylib`, which `System.loadLibrary` loads) for Android 10 (API level 29) and later; packaging them into an app is the Android build's job. API level 29 is the lowest because bionic, Android's C library, runs ELF thread-local storage only from there, and the runtime keeps each thread's state in it. `ANDROID_PLATFORM=<n>` (or `android-<n>`, as the NDK's own build tools take it) builds for a later level; a level below 29 is an error that says to write `ANDROID_PLATFORM=29` or higher. A link takes the C runtime objects and bionic's libraries of that level from the Android NDK, which is not part of the toolchain: `ANDROID_NDK_HOME`, else `ANDROID_NDK_ROOT`, else the newest `ndk/<version>` of the Android SDK (`ANDROID_HOME`, else `ANDROID_SDK_ROOT`, else Android Studio's place for it). Without an NDK, the error says where it looked and to set `ANDROID_NDK_HOME`; an NDK without the level's libraries is an error that names the levels it has. `nabicc` takes bionic's headers from the same NDK ([9.13.7](../009-tools/913-c-compiler.md#9137-headers-and-c-library)). `target_os` is `"android"` and `target_env` is absent. The kernel is Linux, so what `std` has under `target_os = "linux"` (`std::os::linux`, the `open` flags, ...) is there on Android too. An executable is a PIE for `/system/bin/linker64`. `aarch64-linux-android` builds for the arm64 Android ABI and for pages of up to 64 KiB; `x86_64-linux-android` for the x86_64 one, `x86-64-v2` (SSE4.2, POPCNT), and for pages of up to 16 KiB. An app's process runs under a seccomp filter that kills it for system calls bionic does not make, so the runtime makes none of its own there: `ChildExt::pidfd` throws (`ENOSYS`), `Metadata::created` throws `Unsupported`, and a copy from file to file goes through `sendfile`. Before Android 14 (API level 34) bionic's `posix_spawn` cannot change the child's directory, so a `Command` with `current_dir` forks and execs there.
@@ -92,22 +92,22 @@ Because 32-bit targets are supported, the specification as a whole is defined to
 
 CI builds and tests the supported targets as the table below shows. The levels are `nabic` opt levels, and the corpora are the compiler's end-to-end and differential test suites.
 
-| Target | Every pull request | Merge queue (required to merge) | Nightly |
-|---|---|---|---|
-| `x86_64-unknown-linux-gnu` | all tests, corpora at `-O0` | all tests, corpora at `-O0` | all tests; corpora at `-O0`, `-O1`, `-O2`, `-O3`, `-Os` and `-O2 -g`; GC stress at `-O2` |
-| `x86_64-pc-windows-msvc` | all tests, corpora at `-O0` | all tests, corpora at `-O0` | all tests; corpora at `-O0` and `-O2` |
-| `aarch64-apple-darwin` | | all tests, corpora at `-O0` | all tests; corpora at `-O0`, `-O1`, `-O2`, `-O3`, `-Os` and `-O2 -g` |
-| `aarch64-unknown-linux-gnu` | | all tests, corpora at `-O0` | all tests; corpora at `-O0` and `-O2`; GC stress at `-O2` |
-| `aarch64-pc-windows-msvc` | | | all tests; corpora at `-O0` and `-O2`, with the arm64 toolchain and with the x64 one under emulation |
-| `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | | | corpora at `-O0` and `-O2` on a host that runs the target |
-| `i686-pc-windows-msvc` | | | corpora at `-O0`, `-O2` and `-O2 -g` |
-| `i686-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` |
-| `armv7-unknown-linux-gnueabihf` | | | corpora at `-O0` and `-O2` under qemu-user |
-| `riscv64gc-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` on riscv64 hardware, and under qemu-user |
-| `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu` | | | corpora at `-O0` and `-O2` under qemu-user |
-| `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` | | | corpora at `-O0` and `-O2` under wasmtime and node |
-| `x86_64-apple-darwin` | | | corpora at `-O0` and `-O2` on an Intel Mac |
-| `x86_64-unknown-freebsd` | | | corpora at `-O2` in a FreeBSD 14 virtual machine |
+| Target                                                             | Every pull request          | Merge queue (required to merge) | Nightly                                                                                              |
+| ------------------------------------------------------------------ | --------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `x86_64-unknown-linux-gnu`                                         | all tests, corpora at `-O0` | all tests, corpora at `-O0`     | all tests; corpora at `-O0`, `-O1`, `-O2`, `-O3`, `-Os` and `-O2 -g`; GC stress at `-O2`             |
+| `x86_64-pc-windows-msvc`                                           | all tests, corpora at `-O0` | all tests, corpora at `-O0`     | all tests; corpora at `-O0` and `-O2`                                                                |
+| `aarch64-apple-darwin`                                             |                             | all tests, corpora at `-O0`     | all tests; corpora at `-O0`, `-O1`, `-O2`, `-O3`, `-Os` and `-O2 -g`                                 |
+| `aarch64-unknown-linux-gnu`                                        |                             | all tests, corpora at `-O0`     | all tests; corpora at `-O0` and `-O2`; GC stress at `-O2`                                            |
+| `aarch64-pc-windows-msvc`                                          |                             |                                 | all tests; corpora at `-O0` and `-O2`, with the arm64 toolchain and with the x64 one under emulation |
+| `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`          |                             |                                 | corpora at `-O0` and `-O2` on a host that runs the target                                            |
+| `i686-pc-windows-msvc`                                             |                             |                                 | corpora at `-O0`, `-O2` and `-O2 -g`                                                                 |
+| `i686-unknown-linux-gnu`                                           |                             |                                 | corpora at `-O0` and `-O2`                                                                           |
+| `armv7-unknown-linux-gnueabihf`                                    |                             |                                 | corpora at `-O0` and `-O2` under qemu-user                                                           |
+| `riscv64gc-unknown-linux-gnu`                                      |                             |                                 | corpora at `-O0` and `-O2` on riscv64 hardware, and under qemu-user                                  |
+| `powerpc64le-unknown-linux-gnu`, `s390x-unknown-linux-gnu`         |                             |                                 | corpora at `-O0` and `-O2` under qemu-user                                                           |
+| `wasm32-wasip2`, `wasm32-wasip1-threads`, `wasm32-unknown-unknown` |                             |                                 | corpora at `-O0` and `-O2` under wasmtime and node                                                   |
+| `x86_64-apple-darwin`                                              |                             |                                 | corpora at `-O0` and `-O2` on an Intel Mac                                                           |
+| `x86_64-unknown-freebsd`                                           |                             |                                 | corpora at `-O2` in a FreeBSD 14 virtual machine                                                     |
 
 A change merges only when the merge queue run passes. A failing nightly job opens an issue. The other 64-bit Linux targets are tested only in the nightly run: `riscv64gc-unknown-linux-gnu` on hardware and under qemu-user, the others under qemu-user. The other combinations of target and opt level are run on the maintainers' own test machines before a release, not in CI; `armv7-unknown-linux-gnueabihf` and `armv7-unknown-linux-musleabihf` run there natively, at every level, on an arm64 machine whose CPU also runs 32-bit ARM code (Neoverse N1); `aarch64-linux-android` is tested only before a release, its corpora at `-O0` and `-O2` inside an app on arm64 phones, and so is `aarch64-apple-ios`, on an iPhone; `x86_64-linux-android` is tested only there, in the Android emulator, and `aarch64-apple-ios-sim` in the iOS simulator. `wasm32-unknown-unknown` runs its corpora at `-O0` and `-O2` there in Chromium, Firefox and WebKit too, each program in a dedicated Worker of a page. There, too, the WASI targets run on runtimes besides wasmtime, corpora at `-O0` and `-O2`: `wasm32-wasip2` under jco (the component transpiled to JavaScript, on Node.js), `wasm32-wasip1-threads` under WAMR's iwasm and under wasmer. A component's exports are called under jco too, and a case one of these runtimes cannot run (a bug or gap of the runtime) is skipped there.
 
@@ -115,9 +115,9 @@ A change merges only when the merge queue run passes. A failing nightly job open
 
 The targets below are built in, but not yet tested on the hardware they are for, so they are not supported. Each is to be supported in a later release, and then moves to 0.6.1. `--target` with one of their names (to `nabic`, `nabicc` or `nabi`, `--print target-spec` too) is an error that says the target is in progress and what to build for now; `nabic --print target-list` leaves them out.
 
-| Target | Why it is in progress | For now |
-|--------|-----------------------|---------|
-| `riscv32imac-unknown-none-elf` (RISC-V embedded, no operating system) | tested under qemu-riscv32; not yet on a board | none |
+| Target                                                                | Why it is in progress                         | For now |
+| --------------------------------------------------------------------- | --------------------------------------------- | ------- |
+| `riscv32imac-unknown-none-elf` (RISC-V embedded, no operating system) | tested under qemu-riscv32; not yet on a board | none    |
 
 Their code stays in the toolchain while they are tested. The maintainers build them with `NABI_IN_PROGRESS_TARGETS=1` in the environment, which lets `--target` and `--print target-list` take them. It is a switch for testing the toolchain, not part of Nabi: it promises nothing, and may change or go away in any release. What this page says of these targets describes them as they build now.
 
@@ -129,12 +129,12 @@ Their code stays in the toolchain while they are tested. The maintainers build t
 
 Every other target is not supported. `--target` with its name is an unknown target ([9.1.2](../009-tools/901-nabic-cli.md#912-core-subcommands)). For the names below the error says why, and what to use instead where there is something.
 
-| Target | Instead |
-|--------|---------|
-| `arm-unknown-linux-gnueabi` (ARMv6, soft float: Raspberry Pi Zero / 1) | none |
-| `armv7-linux-androideabi` (32-bit Android) | `aarch64-linux-android` (0.6.1), on 64-bit devices |
-| `thumbv6m-none-eabi`, `thumbv7m-none-eabi`, `thumbv7em-none-eabi`, `thumbv7em-none-eabihf`, `thumbv8m.main-none-eabi`, `thumbv8m.main-none-eabihf` (Cortex-M) | none |
-| `x86_64-apple-ios` (iOS simulator on Intel Macs) | `aarch64-apple-ios-sim` (0.6.1), on an Apple Silicon Mac |
+| Target                                                                                                                                                        | Instead                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `arm-unknown-linux-gnueabi` (ARMv6, soft float: Raspberry Pi Zero / 1)                                                                                        | none                                                     |
+| `armv7-linux-androideabi` (32-bit Android)                                                                                                                    | `aarch64-linux-android` (0.6.1), on 64-bit devices       |
+| `thumbv6m-none-eabi`, `thumbv7m-none-eabi`, `thumbv7em-none-eabi`, `thumbv7em-none-eabihf`, `thumbv8m.main-none-eabi`, `thumbv8m.main-none-eabihf` (Cortex-M) | none                                                     |
+| `x86_64-apple-ios` (iOS simulator on Intel Macs)                                                                                                              | `aarch64-apple-ios-sim` (0.6.1), on an Apple Silicon Mac |
 
 ## 0.6.4. SIMD
 
@@ -148,18 +148,18 @@ Every target is described by one target specification; the compiler, the linker 
 
 `nabic --print target-spec [--target=<t>]` prints a target's specification in that form, so a custom target usually starts as a copy of a built-in one. A custom file must give every field; an unknown field is an error. A custom target's runtime and, where the target ships one, its C library come from `lib/nabi/targets/<name>/` of the toolchain; without that directory, a build that links fails naming it.
 
-| Field | Meaning |
-|-------|---------|
-| `c_target`, `deployment_target` | The target triple as clang takes it (`NABI_CC`, and the C front end of `nabi bindgen`); the minimum OS version appended to it (Mach-O; `MACOSX_DEPLOYMENT_TARGET` overrides on macOS, `IPHONEOS_DEPLOYMENT_TARGET` on iOS; Android: the API level, `ANDROID_PLATFORM` overrides) |
-| `arch`, `os`, `env`, `abi`, `family`, `endian`, `pointer_width` | The `target_*` cfg values ([6.3.2](../006-meta-system/603-cfg.md)); an empty `env` / `abi` / `family` sets no key. `abi` is `"sim"` on an Apple simulator, else empty |
-| `vendor` | Informational |
-| `wide_align`, `max_atomic_width`, `c_abi` | `i64` / `u64` / `f64` alignment, the widest atomic, the C calling convention ([8.6.3](../008-abi/806-calling-convention.md)) |
-| `cpu`, `features` | The default CPU and features in clang's names (the SIMD baseline of 0.6.4) |
-| `object_format`, `linker`, `pre_link_args`, `crt_objects`, `late_link_args` | Object format (`ObjectFormat::MachO`, `Elf`, `Coff`, `Wasm`); what `nabic`'s linker makes (`Linker::MachO`, `Elf`, `Coff`, `Wasm`, or `WasmComponent`: a wasm module made into a WASI preview 2 component), which also sets the command-line style of the link arguments; the target's own linker arguments; C runtime objects; arguments or files after the inputs |
-| `dynamic_linking`, `dynamic_loader`, `libc` | Shared-library support, the ELF interpreter, the C library and whether it ships with the toolchain |
-| `rust_target` | The Rust target the runtime is built for |
-| `exe_suffix`, `staticlib_prefix` / `staticlib_suffix`, `dylib_prefix` / `dylib_suffix`, `c_symbol_prefix` | File and symbol naming |
-| `stack_size`, `stack_probes`, `threads` | The main thread's stack, stack probing, thread support |
-| `native_backend`, `repl` | The code generator takes the target; the REPL host runs on it |
+| Field                                                                                                     | Meaning                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `c_target`, `deployment_target`                                                                           | The target triple as clang takes it (`NABI_CC`, and the C front end of `nabi bindgen`); the minimum OS version appended to it (Mach-O; `MACOSX_DEPLOYMENT_TARGET` overrides on macOS, `IPHONEOS_DEPLOYMENT_TARGET` on iOS; Android: the API level, `ANDROID_PLATFORM` overrides)                                                                                    |
+| `arch`, `os`, `env`, `abi`, `family`, `endian`, `pointer_width`                                           | The `target_*` cfg values ([6.3.2](../006-meta-system/603-cfg.md)); an empty `env` / `abi` / `family` sets no key. `abi` is `"sim"` on an Apple simulator, else empty                                                                                                                                                                                               |
+| `vendor`                                                                                                  | Informational                                                                                                                                                                                                                                                                                                                                                       |
+| `wide_align`, `max_atomic_width`, `c_abi`                                                                 | `i64` / `u64` / `f64` alignment, the widest atomic, the C calling convention ([8.6.3](../008-abi/806-calling-convention.md))                                                                                                                                                                                                                                        |
+| `cpu`, `features`                                                                                         | The default CPU and features in clang's names (the SIMD baseline of 0.6.4)                                                                                                                                                                                                                                                                                          |
+| `object_format`, `linker`, `pre_link_args`, `crt_objects`, `late_link_args`                               | Object format (`ObjectFormat::MachO`, `Elf`, `Coff`, `Wasm`); what `nabic`'s linker makes (`Linker::MachO`, `Elf`, `Coff`, `Wasm`, or `WasmComponent`: a wasm module made into a WASI preview 2 component), which also sets the command-line style of the link arguments; the target's own linker arguments; C runtime objects; arguments or files after the inputs |
+| `dynamic_linking`, `dynamic_loader`, `libc`                                                               | Shared-library support, the ELF interpreter, the C library and whether it ships with the toolchain                                                                                                                                                                                                                                                                  |
+| `rust_target`                                                                                             | The Rust target the runtime is built for                                                                                                                                                                                                                                                                                                                            |
+| `exe_suffix`, `staticlib_prefix` / `staticlib_suffix`, `dylib_prefix` / `dylib_suffix`, `c_symbol_prefix` | File and symbol naming                                                                                                                                                                                                                                                                                                                                              |
+| `stack_size`, `stack_probes`, `threads`                                                                   | The main thread's stack, stack probing, thread support                                                                                                                                                                                                                                                                                                              |
+| `native_backend`, `repl`                                                                                  | The code generator takes the target; the REPL host runs on it                                                                                                                                                                                                                                                                                                       |
 
 A specification has a stable hash; every build cache keys on it.

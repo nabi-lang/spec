@@ -8,12 +8,12 @@
 
 `std::plugin`에 닿는 프로그램이 호스트이며, 따로 선언할 것은 없습니다. 호스트는 런타임 전체를 남기고 자기 Nabi 심벌을 내보내기 테이블에 적습니다. 이것은 호스트만 가지므로 플러그인을 로드하지 않는 프로그램에는 비용이 없습니다.
 
-| | cdylib | plugin |
-|-|--------|--------|
-| 로드하는 쪽 | 아무 C 호스트 | Nabi 프로그램 |
-| 런타임 | 자기 사본, 로드될 때 시작 | 호스트의 것 |
-| 인터페이스 | `pub extern "C" fn`, `#[repr(C)]` 타입 | 모든 `pub fn`, 모든 Nabi 값 |
-| GC 힙, 스케줄러, static | 따로 | 호스트와 공유 |
+|                         | cdylib                                 | plugin                      |
+| ----------------------- | -------------------------------------- | --------------------------- |
+| 로드하는 쪽             | 아무 C 호스트                          | Nabi 프로그램               |
+| 런타임                  | 자기 사본, 로드될 때 시작              | 호스트의 것                 |
+| 인터페이스              | `pub extern "C" fn`, `#[repr(C)]` 타입 | 모든 `pub fn`, 모든 Nabi 값 |
+| GC 힙, 스케줄러, static | 따로                                   | 호스트와 공유               |
 
 ## 9.12.2. 빌드
 
@@ -73,28 +73,28 @@ Package {
 
 toolchain 빌드를 넘어 안정적인 플러그인 ABI는 없습니다. 한 프로세스의 모든 모듈은 같은 toolchain 빌드에서 나와야 합니다. 디스크립터의 `toolchain`은 컴파일러 id이며 정확히 비교합니다(`` the plugin was built by nabic 0.1.3 (a1b2c3), this program by nabic 0.1.4 (d4e5f6); rebuild the plugin with this program's toolchain ``).
 
-| `PluginError` | 언제 | 메시지가 알려 주는 할 일 |
-|---|---|---|
-| `NotFound` | 경로에 파일이 없음 | `nabi build`가 쓴 파일을 줄 것 |
-| `NotAPlugin` | Nabi 디스크립터가 없는 파일 | 패키지를 `lib: { kind: "plugin" }`으로 빌드하거나, C 라이브러리는 `bare::ffi`로 로드할 것 |
-| `Toolchain` / `Target` | 다른 컴파일러 id / 타깃 | 플러그인을 다시 빌드할 것 |
-| `MissingPackages` | 프로세스에 없는 `needs`의 패키지 | 프로그램에 추가하거나 플러그인에서 `bundle: true` |
-| `MissingSymbols` | 아무도 제공하지 않는 임포트 | 프로그램의 패키지에 대해 플러그인을 빌드할 것 |
-| `Layout` | 한 키에 두 레이아웃 | 둘을 같은 기능으로 빌드할 것 |
-| `NoSuchItem` | 경로에 `pub fn` / static이 없음 | 비슷한 이름. 구체적인 함수를 내보낼 것 |
-| `WrongType` | 다른 시그니처 | 써야 할 타입 |
-| `NotLoaded` | 언로드된 플러그인 | 다시 로드할 것 |
-| `Os` | 시스템 로더 실패 | 그 메시지 |
+| `PluginError`          | 언제                             | 메시지가 알려 주는 할 일                                                                  |
+| ---------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `NotFound`             | 경로에 파일이 없음               | `nabi build`가 쓴 파일을 줄 것                                                            |
+| `NotAPlugin`           | Nabi 디스크립터가 없는 파일      | 패키지를 `lib: { kind: "plugin" }`으로 빌드하거나, C 라이브러리는 `bare::ffi`로 로드할 것 |
+| `Toolchain` / `Target` | 다른 컴파일러 id / 타깃          | 플러그인을 다시 빌드할 것                                                                 |
+| `MissingPackages`      | 프로세스에 없는 `needs`의 패키지 | 프로그램에 추가하거나 플러그인에서 `bundle: true`                                         |
+| `MissingSymbols`       | 아무도 제공하지 않는 임포트      | 프로그램의 패키지에 대해 플러그인을 빌드할 것                                             |
+| `Layout`               | 한 키에 두 레이아웃              | 둘을 같은 기능으로 빌드할 것                                                              |
+| `NoSuchItem`           | 경로에 `pub fn` / static이 없음  | 비슷한 이름. 구체적인 함수를 내보낼 것                                                    |
+| `WrongType`            | 다른 시그니처                    | 써야 할 타입                                                                              |
+| `NotLoaded`            | 언로드된 플러그인                | 다시 로드할 것                                                                            |
+| `Os`                   | 시스템 로더 실패                 | 그 메시지                                                                                 |
 
 ## 9.12.7. 타깃
 
-| 타깃 | 파일 | 상태 |
-|---|---|---|
-| aarch64-apple-darwin | `MH_DYLIB`, 설치 이름 `@rpath/lib<name>.dylib`, ad hoc 서명, `_nabi_module`만 내보냄 | 지원. hardened runtime 호스트가 남이 서명한 플러그인을 로드하려면 `disable-library-validation` 권한이 필요합니다 |
-| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu | `ET_DYN`, `nabi_module`만 내보냄 | 지원 |
-| x86_64-pc-windows-msvc, aarch64-pc-windows-msvc | `nabi_module`을 내보내고 자기 엔트리를 가진 DLL. `LoadLibraryExW`로 로드 | 지원. 로드된 DLL 파일은 잠깁니다 |
-| *-linux-musl | | 오류. C 라이브러리가 정적으로 링크되어 코드를 로드할 수 없습니다(`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``) |
-| wasm32-* | | 오류: `` `--crate-type=plugin` needs a native target ``. `std::plugin`에 닿는 wasm 프로그램도 같은 식으로 링크에 실패합니다(`` on wasm, build one program: make the plugin's package an ordinary dependency ``) |
-| 그 밖의 타깃 | | 아직 링크하지 않음 |
+| 타깃                                                                                                                                                                                            | 파일                                                                                 | 상태                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aarch64-apple-darwin                                                                                                                                                                            | `MH_DYLIB`, 설치 이름 `@rpath/lib<name>.dylib`, ad hoc 서명, `_nabi_module`만 내보냄 | 지원. hardened runtime 호스트가 남이 서명한 플러그인을 로드하려면 `disable-library-validation` 권한이 필요합니다                                                                                                |
+| x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu | `ET_DYN`, `nabi_module`만 내보냄                                                     | 지원                                                                                                                                                                                                            |
+| x86_64-pc-windows-msvc, aarch64-pc-windows-msvc                                                                                                                                                 | `nabi_module`을 내보내고 자기 엔트리를 가진 DLL. `LoadLibraryExW`로 로드             | 지원. 로드된 DLL 파일은 잠깁니다                                                                                                                                                                                |
+| *-linux-musl                                                                                                                                                                                    |                                                                                      | 오류. C 라이브러리가 정적으로 링크되어 코드를 로드할 수 없습니다(`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``)                                                      |
+| wasm32-*                                                                                                                                                                                        |                                                                                      | 오류: `` `--crate-type=plugin` needs a native target ``. `std::plugin`에 닿는 wasm 프로그램도 같은 식으로 링크에 실패합니다(`` on wasm, build one program: make the plugin's package an ordinary dependency ``) |
+| 그 밖의 타깃                                                                                                                                                                                    |                                                                                      | 아직 링크하지 않음                                                                                                                                                                                              |
 
 `NABI_CC`로는 플러그인과 호스트를 링크할 수 없습니다. 임포트 스텁과 테이블을 만드는 Nabi 자체 링커가 필요합니다.

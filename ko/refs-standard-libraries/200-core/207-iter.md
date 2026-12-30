@@ -292,16 +292,16 @@ trait Step: PartialOrd + Clone {
 
 표준 라이브러리는 모든 정수 타입과 `char`에 `Step`을 구현합니다.
 
-| 타입                 | 구현     | 비고                                                 |
-|----------------------|----------|------------------------------------------------------|
-| `i8`..`i64`, `isize` | **있음** | 오버플로 시 `forward_checked`가 `none` 반환         |
-| `u8`..`u64`, `usize` | **있음** | 언더플로 시 `backward_checked`가 `none` 반환        |
-| `i128`, `u128`       | **있음** | (위와 같음)                                          |
+| 타입                 | 구현     | 비고                                                                     |
+| -------------------- | -------- | ------------------------------------------------------------------------ |
+| `i8`..`i64`, `isize` | **있음** | 오버플로 시 `forward_checked`가 `none` 반환                              |
+| `u8`..`u64`, `usize` | **있음** | 언더플로 시 `backward_checked`가 `none` 반환                             |
+| `i128`, `u128`       | **있음** | (위와 같음)                                                              |
 | `int`                | **있음** | 끝을 넘는 일이 없음. `steps_between`은 `usize::MAX`를 넘으면 `none` 반환 |
-| `char`               | **있음** | 코드 포인트 진행, 서로게이트(`0xD800..=0xDFFF`) 건너뜀 |
-| `bool`               | **없음** | 표준 라이브러리 구현 없음                            |
-| `f32`, `f64`         | **없음** | `Range<f64>`는 반복자가 아님: 단계가 모호            |
-| `float`              | **없음** | (위와 같음)                                          |
+| `char`               | **있음** | 코드 포인트 진행, 서로게이트(`0xD800..=0xDFFF`) 건너뜀                   |
+| `bool`               | **없음** | 표준 라이브러리 구현 없음                                                |
+| `f32`, `f64`         | **없음** | `Range<f64>`는 반복자가 아님: 단계가 모호                                |
+| `float`              | **없음** | (위와 같음)                                                              |
 
 사용자 정의 타입에는 `impl Step for MyType`을 자유롭게 추가해도 됩니다. 그러면 바로 `Range<MyType>`을 쓸 수 있습니다.
 
@@ -439,14 +439,14 @@ let v: List<i32> = (0..5).collect();
 
 컬렉션별 `IntoIterator` 구현은 다음과 같습니다.
 
-| 컬렉션              | `Item` 타입 | 동작                                      |
-|---------------------|-------------|-------------------------------------------|
-| `List<T>`           | `T`         | 첫 원소부터 마지막까지 순서대로           |
-| `Dict<K, V>`        | `(K, V)`    | 삽입 순서                                 |
-| `Set<T>`            | `T`         | 삽입 순서                                 |
-| `Tuple<A, B, C>`    | (특수)      | 반복자 **만들지 않음**, 패턴 매칭 사용    |
-| `Range<T>`          | `T`         | 시작부터 end-1까지                      |
-| `Slice<T>`          | `T`         | 뷰의 시작부터 끝까지                     |
+| 컬렉션           | `Item` 타입 | 동작                                   |
+| ---------------- | ----------- | -------------------------------------- |
+| `List<T>`        | `T`         | 첫 원소부터 마지막까지 순서대로        |
+| `Dict<K, V>`     | `(K, V)`    | 삽입 순서                              |
+| `Set<T>`         | `T`         | 삽입 순서                              |
+| `Tuple<A, B, C>` | (특수)      | 반복자 **만들지 않음**, 패턴 매칭 사용 |
+| `Range<T>`       | `T`         | 시작부터 end-1까지                     |
+| `Slice<T>`       | `T`         | 뷰의 시작부터 끝까지                   |
 
 ### Dict / Set의 순회 순서
 
@@ -545,16 +545,16 @@ impl<T, E> TryIterator for TryGenIter<T, E> {
 트레잇별 lang slot과 표준 라이브러리 위치는 다음과 같습니다.
 
 | 항목                  | lang slot             | 표준 라이브러리 위치 |
-|-----------------------|-----------------------|----------------------|
-| `Iterator` 트레잇     | `iterator_trait`      | `core::iter`    |
-| `IntoIterator` 트레잇 | `into_iterator_trait` | `core::iter`    |
-| `Step` 트레잇         | (없음)                | `core::range`   |
-| `FromIterator` 트레잇 | (없음)                | `core::iter`    |
-| `DoubleEndedIterator` | (없음)                | `core::iter`    |
-| `ExactSizeIterator`   | (없음)                | `core::iter`    |
-| `TryIterator` 트레잇  | `try_iterator_trait`  | `core::iter`    |
-| `Range<T>`            | `range_type`          | `core::range`   |
-| 나머지 범위 타입 5종  | (없음)                | `core::range`   |
+| --------------------- | --------------------- | -------------------- |
+| `Iterator` 트레잇     | `iterator_trait`      | `core::iter`         |
+| `IntoIterator` 트레잇 | `into_iterator_trait` | `core::iter`         |
+| `Step` 트레잇         | (없음)                | `core::range`        |
+| `FromIterator` 트레잇 | (없음)                | `core::iter`         |
+| `DoubleEndedIterator` | (없음)                | `core::iter`         |
+| `ExactSizeIterator`   | (없음)                | `core::iter`         |
+| `TryIterator` 트레잇  | `try_iterator_trait`  | `core::iter`         |
+| `Range<T>`            | `range_type`          | `core::range`        |
+| 나머지 범위 타입 5종  | (없음)                | `core::range`        |
 
 원시 타입 자체에는 `Iterator` 구현이 없습니다. i32는 `for`의 대상이 아닙니다. 컬렉션과 Range만 대상입니다.
 
@@ -627,25 +627,25 @@ trait TryIterator {
 
 ### 변환
 
-| 원래 | 결과 | 형태 |
-|---|---|---|
-| `TryIterator` | `Iterator<Item = Result<T, E>>` | `it.results()` |
-| `IntoIterator<Item = Result<T, E>>` | `TryIterator<Item = T, Error = E>` | `iter::from_results(xs)` (`FromResults<I, T, E>`) |
-| 일반 `IntoIterator` | 던지지 않는 `TryIterator<Error = E>` | `iter::infallible::<E, J>(xs)` (`Infallible<J::IntoIter, E>`) |
-| 함수 | `TryIterator` | `iter::try_from_fn(f)`, `f: fn() throws (E) -> (T \| none)` (`TryFromFn<T, E>`) |
-| 제너레이터 | `TryIterator` | `yield fn .. throws (E) -> T`는 `TryGenIter<T, E>`(2.7.10a) |
+| 원래                                | 결과                                 | 형태                                                                            |
+| ----------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------- |
+| `TryIterator`                       | `Iterator<Item = Result<T, E>>`      | `it.results()`                                                                  |
+| `IntoIterator<Item = Result<T, E>>` | `TryIterator<Item = T, Error = E>`   | `iter::from_results(xs)` (`FromResults<I, T, E>`)                               |
+| 일반 `IntoIterator`                 | 던지지 않는 `TryIterator<Error = E>` | `iter::infallible::<E, J>(xs)` (`Infallible<J::IntoIter, E>`)                   |
+| 함수                                | `TryIterator`                        | `iter::try_from_fn(f)`, `f: fn() throws (E) -> (T \| none)` (`TryFromFn<T, E>`) |
+| 제너레이터                          | `TryIterator`                        | `yield fn .. throws (E) -> T`는 `TryGenIter<T, E>`(2.7.10a)                     |
 
 `results()`는 에러 뒤에도 `next`를 계속 부릅니다. 그래서 이어 가는 원천의 에러는 모두 `Err` 항목이 되고, 에러 뒤에 끝나는 원천은 그 `Err`를 마지막으로 줍니다. `iter::from_results`는 `Err` 항목마다 던지고 계속 진행합니다.
 
 ### 형태
 
-| 층 | 형태 |
-|---|---|
-| 직접 진행 | `while let x: T = try it.next() { .. }` |
-| 건너뛰고 계속 | `for r in it.results() { match r { Result::Ok(x) => .., Result::Err(e) => .. } }` |
-| 루프 | `try for x in it { .. }` |
-| 파이프라인 | `let ns: List<i64> = try lines.filter(\|l\| !l.is_empty()).map(\|l\| try i64::from_str(l) catch _ { 0 }).collect();` |
-| 직접 구현 | `yield fn .. throws (E) -> T { .. }` 또는 `impl TryIterator for ..` |
+| 층            | 형태                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 직접 진행     | `while let x: T = try it.next() { .. }`                                                                              |
+| 건너뛰고 계속 | `for r in it.results() { match r { Result::Ok(x) => .., Result::Err(e) => .. } }`                                    |
+| 루프          | `try for x in it { .. }`                                                                                             |
+| 파이프라인    | `let ns: List<i64> = try lines.filter(\|l\| !l.is_empty()).map(\|l\| try i64::from_str(l) catch _ { 0 }).collect();` |
+| 직접 구현     | `yield fn .. throws (E) -> T { .. }` 또는 `impl TryIterator for ..`                                                  |
 
 ```nabi
 fn total(path: str) throws (IoError | ParseError) -> i64 {

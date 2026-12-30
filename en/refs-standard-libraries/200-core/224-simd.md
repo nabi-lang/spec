@@ -39,31 +39,31 @@ pub struct Mask<T, const N: usize> { /* private: [T; N] */ }
 
 ## 2.24.2. Building, loading and storing
 
-| Function | Meaning |
-|---|---|
-| `Simd::splat(x)` | every lane `x` |
-| `Simd::from_array(a)` / `v.to_array()` | the lanes from / as a `[T; N]` |
-| `Simd::from_slice(s)` | the first `N` elements of a `Slice<T>`; panics when it has fewer |
-| `Simd::load(xs, at)` | `xs[at..at + N]` of a `List<T>`; panics past the end |
-| `v.store(xs, at)` | sets `xs[at..at + N]` to the lanes; panics past the end |
-| `v.copy_to(s)` | sets the first `N` elements of a `SliceMut<T>`; panics when it has fewer |
-| `v.get(i)` | lane `i`, or `none` past the last |
-| `v.with_lane(i, x)` | a copy with lane `i` set to `x`; panics past the last |
-| `Simd::<T, N>::LANES` | `N` |
+| Function                               | Meaning                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `Simd::splat(x)`                       | every lane `x`                                                           |
+| `Simd::from_array(a)` / `v.to_array()` | the lanes from / as a `[T; N]`                                           |
+| `Simd::from_slice(s)`                  | the first `N` elements of a `Slice<T>`; panics when it has fewer         |
+| `Simd::load(xs, at)`                   | `xs[at..at + N]` of a `List<T>`; panics past the end                     |
+| `v.store(xs, at)`                      | sets `xs[at..at + N]` to the lanes; panics past the end                  |
+| `v.copy_to(s)`                         | sets the first `N` elements of a `SliceMut<T>`; panics when it has fewer |
+| `v.get(i)`                             | lane `i`, or `none` past the last                                        |
+| `v.with_lane(i, x)`                    | a copy with lane `i` set to `x`; panics past the last                    |
+| `Simd::<T, N>::LANES`                  | `N`                                                                      |
 
 The panics of `from_slice`, `load`, `store` and `copy_to` name the call, the index and the length (`Simd::load: 4 lanes from index 6 need 10 elements, but there are 8`).
 
 ## 2.24.3. Lane-wise operators
 
-| Form | Lanes | Meaning |
-|---|---|---|
-| `a + b`, `a - b`, `a * b` | all | integers wrap (as `wrapping_add`), floats round as the scalar operator |
-| `a / b`, `a % b` | all | as the scalar operator: an integer lane panics on a zero divisor |
-| `-a` | all | integers wrap (`0 - a`) |
-| `a & b`, `a \| b`, `a ^ b`, `!a` | integers | bitwise |
-| `a << n`, `a >> n` | integers | each lane shifted by the `u32` `n`, as the scalar operator |
-| `a += b`, `-=`, `*=`, `/=` | all | `a = a op b` |
-| `a + x`, `a - x`, `a * x`, `a / x` | all | `x: T` stands for `Simd::splat(x)` |
+| Form                               | Lanes    | Meaning                                                                |
+| ---------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `a + b`, `a - b`, `a * b`          | all      | integers wrap (as `wrapping_add`), floats round as the scalar operator |
+| `a / b`, `a % b`                   | all      | as the scalar operator: an integer lane panics on a zero divisor       |
+| `-a`                               | all      | integers wrap (`0 - a`)                                                |
+| `a & b`, `a \| b`, `a ^ b`, `!a`   | integers | bitwise                                                                |
+| `a << n`, `a >> n`                 | integers | each lane shifted by the `u32` `n`, as the scalar operator             |
+| `a += b`, `-=`, `*=`, `/=`         | all      | `a = a op b`                                                           |
+| `a + x`, `a - x`, `a * x`, `a / x` | all      | `x: T` stands for `Simd::splat(x)`                                     |
 
 An integer `+ - *` on vectors wraps rather than trapping on overflow: a vector operation is a vector instruction, which has no overflow check. Write `a.map(..)` with `checked_add` to check each lane.
 
@@ -71,13 +71,13 @@ An integer `+ - *` on vectors wraps rather than trapping on overflow: a vector o
 
 The dot comparisons compare lane by lane and give a `Mask<T, N>`: `a .== b`, `a .!= b`, `a .< b`, `a .<= b`, `a .> b`, `a .>= b` ([2.6](206-broadcast.md)). A float lane compares as the scalar operator does: with a NaN only `.!=` is set. `a == b` is one `bool` for the whole vector.
 
-| Function | Meaning |
-|---|---|
+| Function                                                     | Meaning                                        |
+| ------------------------------------------------------------ | ---------------------------------------------- |
 | `Mask::splat(on)`, `Mask::from_array(bools)`, `m.to_array()` | build a mask, or read its lanes as `[bool; N]` |
-| `m.test(i)` | whether lane `i` is set; panics past the last |
-| `m.any()`, `m.all()`, `m.count()` | whether some / every lane is set, how many are |
-| `m.select(yes, no)` | `yes`'s lane where `m`'s is set, else `no`'s |
-| `m & n`, `m \| n`, `m ^ n`, `!m` | lane-wise logic |
+| `m.test(i)`                                                  | whether lane `i` is set; panics past the last  |
+| `m.any()`, `m.all()`, `m.count()`                            | whether some / every lane is set, how many are |
+| `m.select(yes, no)`                                          | `yes`'s lane where `m`'s is set, else `no`'s   |
+| `m & n`, `m \| n`, `m ^ n`, `!m`                             | lane-wise logic                                |
 
 ```nabi
 let x = f32x4::from_array([1.0, -2.0, 3.0, -4.0]);
@@ -87,26 +87,26 @@ let relu = pos.select(x, f32x4::splat(0.0));    // [1.0, 0.0, 3.0, 0.0]
 
 ## 2.24.5. Lane math and reductions
 
-| Function | Meaning |
-|---|---|
+| Function                                  | Meaning                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `a.min(b)`, `a.max(b)`, `a.clamp(lo, hi)` | lane-wise; a float lane takes `b`'s only where it is less (greater), so a NaN in `b` keeps `a`'s lane |
-| `a.abs()` | each lane's magnitude; an integer wraps at its least value |
-| `a.sqrt()`, `a.mul_add(b, c)` | `f32` / `f64` lanes: the square root, `a * b + c` rounded once |
-| `a.map(f)`, `a.zip_with(b, f)` | `f` of each lane (or pair), into a `Simd<U, N>`: `a.map(\|x: i32\| -> f32 { x as f32 })` converts |
-| `a.reduce_sum()`, `a.reduce_product()` | the lanes combined first to last (integers wrap); the sum of no lanes is zero |
-| `a.reduce_min()`, `a.reduce_max()` | the least / greatest lane, NaN lanes skipped unless all are NaN; panics on zero lanes |
+| `a.abs()`                                 | each lane's magnitude; an integer wraps at its least value                                            |
+| `a.sqrt()`, `a.mul_add(b, c)`             | `f32` / `f64` lanes: the square root, `a * b + c` rounded once                                        |
+| `a.map(f)`, `a.zip_with(b, f)`            | `f` of each lane (or pair), into a `Simd<U, N>`: `a.map(\|x: i32\| -> f32 { x as f32 })` converts     |
+| `a.reduce_sum()`, `a.reduce_product()`    | the lanes combined first to last (integers wrap); the sum of no lanes is zero                         |
+| `a.reduce_min()`, `a.reduce_max()`        | the least / greatest lane, NaN lanes skipped unless all are NaN; panics on zero lanes                 |
 
 A float reduction adds in lane order, so its result is the same on every target; it may differ from a sum in another order.
 
 ## 2.24.6. Shuffles
 
-| Function | Meaning |
-|---|---|
-| `a.reverse()` | the lanes in reverse order |
-| `a.rotate_left(k)`, `a.rotate_right(k)` | lane `i` of `rotate_left(k)` is lane `(i + k) % N` |
-| `a.swizzle(idx)` | lane `i` is lane `idx[i]` of `a`, `idx: [usize; N]`; panics on an index past the last lane |
-| `a.interleave(b)` | `(lo, hi)`: `a0 b0 a1 b1 ..`, the first `N` lanes in `lo` |
-| `a.deinterleave(b)` | the inverse: the even lanes of `a` then `b`, and the odd ones |
+| Function                                | Meaning                                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `a.reverse()`                           | the lanes in reverse order                                                                 |
+| `a.rotate_left(k)`, `a.rotate_right(k)` | lane `i` of `rotate_left(k)` is lane `(i + k) % N`                                         |
+| `a.swizzle(idx)`                        | lane `i` is lane `idx[i]` of `a`, `idx: [usize; N]`; panics on an index past the last lane |
+| `a.interleave(b)`                       | `(lo, hi)`: `a0 b0 a1 b1 ..`, the first `N` lanes in `lo`                                  |
+| `a.deinterleave(b)`                     | the inverse: the even lanes of `a` then `b`, and the odd ones                              |
 
 ## 2.24.7. Code generation
 

@@ -57,17 +57,17 @@ Steal tries up to N-1 workers; if all are empty, the worker switches to the park
 
 Following the principle of minimizing reserved keywords in [Keywords](../001-lexical/105-keywords.md), scheduler functions are all provided as library functions.
 
-| Library function        | Meaning                                                                  |
-|-------------------------|--------------------------------------------------------------------------|
-| `task::spawn(fut)`      | Push the future onto the queue as a new task. Result `Task<T>`.          |
-| `task::yield_now()`     | Voluntary yield (`await`). Lets other ready tasks run once.              |
-| `task::sleep(d)`        | Move to the timer queue.                                                 |
-| `task::race([...])`     | The task that finishes first; the others are cancelled (await).          |
-| `task::join([...])`     | Until all finish (`List<Task<T>>`, await).                               |
-| `task::timeout(d, t)`   | Time limit. If exceeded, `TimeoutError` at `try await`.                  |
-| `thread::spawn(f)`      | Create a new OS thread (1:1).                                            |
-| `par::for_each(xs, f)`  | Parallel for-each (returns when every call has finished). |
-| `par::scope { ... }`    | Parallel scope (trailing closure).                                       |
+| Library function       | Meaning                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| `task::spawn(fut)`     | Push the future onto the queue as a new task. Result `Task<T>`. |
+| `task::yield_now()`    | Voluntary yield (`await`). Lets other ready tasks run once.     |
+| `task::sleep(d)`       | Move to the timer queue.                                        |
+| `task::race([...])`    | The task that finishes first; the others are cancelled (await). |
+| `task::join([...])`    | Until all finish (`List<Task<T>>`, await).                      |
+| `task::timeout(d, t)`  | Time limit. If exceeded, `TimeoutError` at `try await`.         |
+| `thread::spawn(f)`     | Create a new OS thread (1:1).                                   |
+| `par::for_each(xs, f)` | Parallel for-each (returns when every call has finished).       |
+| `par::scope { ... }`   | Parallel scope (trailing closure).                              |
 
 Since these are not keywords, identifiers such as `spawn` or `race` can be used freely in user code.
 

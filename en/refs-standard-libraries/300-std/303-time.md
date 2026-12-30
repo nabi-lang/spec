@@ -6,12 +6,12 @@ Time is split across two modules by what it needs. `core::time` holds `Duration`
 
 The overall picture:
 
-| Type         | Module            | Meaning                     | Used for                 |
-|--------------|-------------------|-----------------------------|--------------------------|
-| `Instant`    | `core::time` | Monotonic clock             | Duration measurement / timeouts |
-| `Duration`   | `core::time` | Time difference (i64 nanoseconds) | Difference between two times / sleep argument |
-| `SystemTime` | `std::time`  | Wall clock (UTC, NTP-adjustable) | File mtime / display to users |
-| `BootTime`   | `std::time`  | Time since boot (including suspend) | Mobile / laptop apps |
+| Type         | Module       | Meaning                             | Used for                                      |
+| ------------ | ------------ | ----------------------------------- | --------------------------------------------- |
+| `Instant`    | `core::time` | Monotonic clock                     | Duration measurement / timeouts               |
+| `Duration`   | `core::time` | Time difference (i64 nanoseconds)   | Difference between two times / sleep argument |
+| `SystemTime` | `std::time`  | Wall clock (UTC, NTP-adjustable)    | File mtime / display to users                 |
+| `BootTime`   | `std::time`  | Time since boot (including suspend) | Mobile / laptop apps                          |
 
 The internal representation of `Duration` is `i64` ns. `i64` already covers about ±292 years, which is ample for practical use.
 
@@ -213,13 +213,13 @@ impl Duration {
 
 The calendar types have no time zone: they are what a wall calendar and a wall clock show. All are `Copy` values, ordered by time, with `Hash`; `Display` / `FromStr` are ISO 8601 (3.3.8).
 
-| Type       | Holds                                   | `Display`               |
-|------------|-----------------------------------------|-------------------------|
-| `Date`     | year, month, day (proleptic Gregorian)  | `2024-02-29`            |
-| `Time`     | hour, minute, second, nanosecond        | `09:05:00.25`           |
-| `DateTime` | a `Date` and a `Time`                   | `2024-03-10T02:30:00`   |
-| `Period`   | years, months, days, each kept apart    | `P1Y2M10D`              |
-| `Weekday`  | Monday .. Sunday                        | `Monday`                |
+| Type       | Holds                                  | `Display`             |
+| ---------- | -------------------------------------- | --------------------- |
+| `Date`     | year, month, day (proleptic Gregorian) | `2024-02-29`          |
+| `Time`     | hour, minute, second, nanosecond       | `09:05:00.25`         |
+| `DateTime` | a `Date` and a `Time`                  | `2024-03-10T02:30:00` |
+| `Period`   | years, months, days, each kept apart   | `P1Y2M10D`            |
+| `Weekday`  | Monday .. Sunday                       | `Monday`              |
 
 ```nabi
 // std::time
@@ -444,12 +444,12 @@ A zone built from a rule has numeric abbreviations (`+09`, `-0330`), as the tz d
 
 **Gaps and overlaps.** Where the clocks move forward (a gap), some local times never happen; where they move back (an overlap), some happen twice. `in_zone_with` takes the choice, as java.time and Temporal do:
 
-| `Disambiguation` | In an overlap (01:30 shown twice) | In a gap (02:30 skipped, 02:00 to 03:00) |
-|------------------|-----------------------------------|-------------------------------------------|
-| `Compatible`     | the earlier instant               | moved forward by the gap: 03:30           |
-| `Earlier`        | the earlier instant               | read with the offset after the gap: 01:30 |
+| `Disambiguation` | In an overlap (01:30 shown twice) | In a gap (02:30 skipped, 02:00 to 03:00)   |
+| ---------------- | --------------------------------- | ------------------------------------------ |
+| `Compatible`     | the earlier instant               | moved forward by the gap: 03:30            |
+| `Earlier`        | the earlier instant               | read with the offset after the gap: 01:30  |
 | `Later`          | the later instant                 | read with the offset before the gap: 03:30 |
-| `Reject`         | throws `ValueError`               | throws `ValueError`                       |
+| `Reject`         | throws `ValueError`               | throws `ValueError`                        |
 
 `in_zone` is `in_zone_with(.., Disambiguation::Compatible)`, which is what most systems do and cannot fail. The `Reject` error names the zone, the two offsets and what to pass instead: `2024-03-10T02:30:00 does not exist in America/New_York: the clocks skip it (-05:00 to -04:00); pass Disambiguation::Earlier or Disambiguation::Later`. `add_days`, `add_months`, `add_years` and `+ Period` on a `Zoned` move the civil date, keep the time of day, and resolve the result as `Compatible`; `+ Duration` adds exact time.
 
@@ -489,15 +489,15 @@ EST EDT
 
 `Display` writes, and `FromStr` (`str::parse`) reads, the standard forms:
 
-| Type         | `Display`                               | `FromStr` also reads                          |
-|--------------|-----------------------------------------|-----------------------------------------------|
-| `Date`       | `2024-02-29`, `-000044-03-15`, `+012345-01-01` | |
-| `Time`       | `09:05:00`, `09:05:00.250`              | `09:05`, a fraction of 1 to 9 digits, `,` for `.` |
-| `DateTime`   | `2024-03-10T02:30:00`                   | `t` or a space for `T`                        |
-| `Offset`     | `+09:00`, `-03:30`, `+05:30:15`         | `Z`, `+0900`, `+09`                           |
-| `Zoned`      | `2024-03-10T03:30:00-04:00`, `...Z`     | RFC 9557's `[America/New_York]` suffix        |
-| `SystemTime` | `2023-11-14T22:13:20Z` (UTC)            | any offset                                    |
-| `Period`     | `P1Y2M10D`, `P0D`, `P-1M-3D`            | (no `FromStr`)                                |
+| Type         | `Display`                                      | `FromStr` also reads                              |
+| ------------ | ---------------------------------------------- | ------------------------------------------------- |
+| `Date`       | `2024-02-29`, `-000044-03-15`, `+012345-01-01` |                                                   |
+| `Time`       | `09:05:00`, `09:05:00.250`                     | `09:05`, a fraction of 1 to 9 digits, `,` for `.` |
+| `DateTime`   | `2024-03-10T02:30:00`                          | `t` or a space for `T`                            |
+| `Offset`     | `+09:00`, `-03:30`, `+05:30:15`                | `Z`, `+0900`, `+09`                               |
+| `Zoned`      | `2024-03-10T03:30:00-04:00`, `...Z`            | RFC 9557's `[America/New_York]` suffix            |
+| `SystemTime` | `2023-11-14T22:13:20Z` (UTC)                   | any offset                                        |
+| `Period`     | `P1Y2M10D`, `P0D`, `P-1M-3D`                   | (no `FromStr`)                                    |
 
 A year outside 0..=9999 has a sign and six digits, as ISO 8601's expanded form. The fraction is written in 3, 6 or 9 digits, the fewest that hold it, and left out when it is zero. A `Zoned` with a zero offset writes `Z`; its `Debug` adds the zone name in brackets (`2024-03-10T03:30:00-04:00[America/New_York]`). Reading a `Zoned` with a bracketed zone loads that zone; the offset must agree with it, or the error names both (with no offset, the local time resolves as `Compatible`). Without a bracket, the zone is the fixed offset. A `DateTime` text with an offset is an error that says to parse a `Zoned` or a `SystemTime`.
 
@@ -505,23 +505,23 @@ A year outside 0..=9999 has a sign and six digits, as ISO 8601's expanded form. 
 
 **Patterns.** `format(pattern)` on `Date`, `Time`, `DateTime` and `Zoned` writes strftime-style directives; `parse_with(text, pattern)` reads the same directives back. Names are English (the C locale).
 
-| Directive | Meaning | Directive | Meaning |
-|-----------|---------|-----------|---------|
-| `%Y` | year, at least 4 digits | `%H` | hour 00..23 |
-| `%C` | century (`%Y` / 100) | `%I` | hour 01..12 |
-| `%y` | year % 100, 2 digits | `%k` / `%l` | `%H` / `%I` padded with a space |
-| `%m` | month 01..12 | `%M` | minute 00..59 |
-| `%d` | day 01..31 | `%S` | second 00..59 |
-| `%e` | day, padded with a space | `%f` | nanoseconds, 9 digits; `%3f` `%6f` `%9f` |
-| `%j` | day of the year 001..366 | `%p` / `%P` | `AM` / `PM`, `am` / `pm` |
-| `%a` / `%A` | `Mon` / `Monday` | `%z` / `%:z` | offset `+0900` / `+09:00` |
-| `%b` / `%h` / `%B` | `Jan` / `Jan` / `January` | `%Z` | abbreviation (`KST`), or the offset |
-| `%u` / `%w` | weekday 1..7 from Monday / 0..6 from Sunday | `%s` | unix seconds |
-| `%G` / `%g` / `%V` | ISO week year / its last 2 digits / ISO week | `%F` | `%Y-%m-%d` |
-| `%U` / `%W` | week of the year from Sunday / Monday | `%T` | `%H:%M:%S` |
-| `%D` / `%x` | `%m/%d/%y` | `%R` | `%H:%M` |
-| `%c` | `%a %b %e %H:%M:%S %Y` | `%r` | `%I:%M:%S %p` |
-| `%n` / `%t` | newline / tab | `%%` | `%` |
+| Directive          | Meaning                                      | Directive    | Meaning                                  |
+| ------------------ | -------------------------------------------- | ------------ | ---------------------------------------- |
+| `%Y`               | year, at least 4 digits                      | `%H`         | hour 00..23                              |
+| `%C`               | century (`%Y` / 100)                         | `%I`         | hour 01..12                              |
+| `%y`               | year % 100, 2 digits                         | `%k` / `%l`  | `%H` / `%I` padded with a space          |
+| `%m`               | month 01..12                                 | `%M`         | minute 00..59                            |
+| `%d`               | day 01..31                                   | `%S`         | second 00..59                            |
+| `%e`               | day, padded with a space                     | `%f`         | nanoseconds, 9 digits; `%3f` `%6f` `%9f` |
+| `%j`               | day of the year 001..366                     | `%p` / `%P`  | `AM` / `PM`, `am` / `pm`                 |
+| `%a` / `%A`        | `Mon` / `Monday`                             | `%z` / `%:z` | offset `+0900` / `+09:00`                |
+| `%b` / `%h` / `%B` | `Jan` / `Jan` / `January`                    | `%Z`         | abbreviation (`KST`), or the offset      |
+| `%u` / `%w`        | weekday 1..7 from Monday / 0..6 from Sunday  | `%s`         | unix seconds                             |
+| `%G` / `%g` / `%V` | ISO week year / its last 2 digits / ISO week | `%F`         | `%Y-%m-%d`                               |
+| `%U` / `%W`        | week of the year from Sunday / Monday        | `%T`         | `%H:%M:%S`                               |
+| `%D` / `%x`        | `%m/%d/%y`                                   | `%R`         | `%H:%M`                                  |
+| `%c`               | `%a %b %e %H:%M:%S %Y`                       | `%r`         | `%I:%M:%S %p`                            |
+| `%n` / `%t`        | newline / tab                                | `%%`         | `%`                                      |
 
 A flag after `%` changes the padding: `-` none (`%-d` is `5`), `_` spaces, `0` zeros. A pattern is program text, so an unknown directive, or one the value lacks (`%H` on a `Date`, `%z` on a `DateTime`), panics with a message that says what to write.
 
@@ -569,23 +569,23 @@ cannot parse "2024-02-30": day 30 is out of range for 2024-02 (1..=29) at byte 8
 
 `SystemTime` is strictly **UTC** and does not handle leap seconds (taking into account that the Linux kernel itself is ambiguous here). The calendar types follow it: every day has 86400 seconds, `Time` has no second 60, and parsing `23:59:60` is an error that says so. Cases that need TAI (atomic time) or exact leap second handling belong to separate packages.
 
-| Use                        | Recommendation            |
-|----------------------------|---------------------------|
-| Ordinary apps (timestamps / measurement) | core::time, std::time |
-| Simulation / precise astronomy | A separate `chrono`-like package |
-| Finance / exact leap seconds | A separate package      |
+| Use                                      | Recommendation                   |
+| ---------------------------------------- | -------------------------------- |
+| Ordinary apps (timestamps / measurement) | core::time, std::time            |
+| Simulation / precise astronomy           | A separate `chrono`-like package |
+| Finance / exact leap seconds             | A separate package               |
 
 ## 3.3.10. impl / target
 
 Per-platform implementation mapping:
 
-| Item         | linux           | macos            | windows                 | wasi         |
-|--------------|-----------------|------------------|-------------------------|--------------|
-| `Instant`    | CLOCK_MONOTONIC | CLOCK_UPTIME_RAW | QueryPerformanceCounter | wasi clock   |
-| `SystemTime` | CLOCK_REALTIME  | CLOCK_REALTIME   | GetSystemTimePreciseAsFileTime | wasi  |
-| `BootTime`   | CLOCK_BOOTTIME  | CLOCK_MONOTONIC (mach_continuous_time, includes sleep) | QueryPerformanceCounter (~ Instant) | (no suspend) |
-| `TimeZone::get` | `$TZDIR`, /usr/share/zoneinfo (Android: the system tzdata) | /usr/share/zoneinfo | none: `UTC` and offsets only | the host's files when it grants them, else none |
-| `TimeZone::local` | `$TZ`, /etc/localtime (Android: persist.sys.timezone) | `$TZ`, /etc/localtime | `$TZ`, else the system zone: its CLDR name from `$TZDIR`, else its rules | `$TZ` when passed in, else UTC |
+| Item              | linux                                                      | macos                                                  | windows                                                                  | wasi                                            |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ | ----------------------------------------------- |
+| `Instant`         | CLOCK_MONOTONIC                                            | CLOCK_UPTIME_RAW                                       | QueryPerformanceCounter                                                  | wasi clock                                      |
+| `SystemTime`      | CLOCK_REALTIME                                             | CLOCK_REALTIME                                         | GetSystemTimePreciseAsFileTime                                           | wasi                                            |
+| `BootTime`        | CLOCK_BOOTTIME                                             | CLOCK_MONOTONIC (mach_continuous_time, includes sleep) | QueryPerformanceCounter (~ Instant)                                      | (no suspend)                                    |
+| `TimeZone::get`   | `$TZDIR`, /usr/share/zoneinfo (Android: the system tzdata) | /usr/share/zoneinfo                                    | none: `UTC` and offsets only                                             | the host's files when it grants them, else none |
+| `TimeZone::local` | `$TZ`, /etc/localtime (Android: persist.sys.timezone)      | `$TZ`, /etc/localtime                                  | `$TZ`, else the system zone: its CLDR name from `$TZDIR`, else its rules | `$TZ` when passed in, else UTC                  |
 
 In the browser (`wasm32-unknown-unknown`) `TimeZone::get` has no database, and `TimeZone::local` is the JS host's `Intl` zone with this year's rules.
 

@@ -13,14 +13,14 @@ A conflict between the two tables is rejected at registration time; fixed tokens
 > [!IMPORTANT]
 > When an input admits several token candidates, the longest match is chosen. Registered extension tokens ([1.10.4](#1104-extension-tokens)) are candidates too.
 
-| Input | Tokenization                                |
-|-------|---------------------------------------------|
-| `==`  | One token                                   |
-| `=`   | One token                                   |
-| `= =` | Two tokens (separated by whitespace)        |
-| `..=` | One token (`..=` is longer than `..`)       |
-| `..`  | One token                                   |
-| `<<=` | One token (`<<=` is longer than `<<`)       |
+| Input | Tokenization                                                                |
+| ----- | --------------------------------------------------------------------------- |
+| `==`  | One token                                                                   |
+| `=`   | One token                                                                   |
+| `= =` | Two tokens (separated by whitespace)                                        |
+| `..=` | One token (`..=` is longer than `..`)                                       |
+| `..`  | One token                                                                   |
+| `<<=` | One token (`<<=` is longer than `<<`)                                       |
 | `<-`  | One token where `<-` is registered (longer than `<`); otherwise `<` and `-` |
 
 ## 1.10.3. Fixed token table
@@ -62,10 +62,10 @@ Each of these forms maps to a different trait method from its dotless form. For 
 
 Because floating-point literals such as `1.` or `1.5` contain a dot, the tokenization of the following two inputs depends on position.
 
-| Input  | Tokenization   | Reason                                                       |
-|--------|----------------|--------------------------------------------------------------|
+| Input  | Tokenization   | Reason                                                                             |
+| ------ | -------------- | ---------------------------------------------------------------------------------- |
 | `1.+2` | `1.`, `+`, `2` | `.` immediately follows a digit, so it is absorbed into the floating-point literal |
-| `a.+b` | `a`, `.+`, `b` | `.` does not immediately follow a digit, so it starts a broadcast token |
+| `a.+b` | `a`, `.+`, `b` | `.` does not immediately follow a digit, so it starts a broadcast token            |
 
 In summary, a `.` in the middle of a numeric literal is always part of the floating-point literal, and a `.` elsewhere gives priority to other token forms (see the `.` handling rules in [Numeric literals](106-numeric-literals.md)).
 
@@ -79,17 +79,17 @@ The following Unicode operators are also fixed tokens. Their precedence is given
 ∈       ∉       ⊂       ⊆       ∪       ∩
 ```
 
-| Token | Code point | Meaning (ASCII-named method)          |
-|------|------------|----------------------------------------|
-| `×`  | U+00D7     | Cross product (`cross`)                |
-| `⋅`  | U+22C5     | Dot product (`dot`)                    |
-| `÷`  | U+00F7     | Division (`div`, synonym for `/`)      |
-| `∘`  | U+2218     | Function composition (`compose`)       |
-| `√`  | U+221A     | Square root, prefix (`sqrt`)           |
-| `≡ ≠ ≤ ≥` | U+2261, U+2260, U+2264, U+2265 | Synonyms for `== != <= >=` |
-| `∈ ∉` | U+2208, U+2209 | Membership (`contains`)            |
-| `⊂ ⊆` | U+2282, U+2286 | Subset (`is_proper_subset`, `is_subset`) |
-| `∪ ∩` | U+222A, U+2229 | Union, intersection (`union`, `intersection`) |
+| Token     | Code point                     | Meaning (ASCII-named method)                  |
+| --------- | ------------------------------ | --------------------------------------------- |
+| `×`       | U+00D7                         | Cross product (`cross`)                       |
+| `⋅`       | U+22C5                         | Dot product (`dot`)                           |
+| `÷`       | U+00F7                         | Division (`div`, synonym for `/`)             |
+| `∘`       | U+2218                         | Function composition (`compose`)              |
+| `√`       | U+221A                         | Square root, prefix (`sqrt`)                  |
+| `≡ ≠ ≤ ≥` | U+2261, U+2260, U+2264, U+2265 | Synonyms for `== != <= >=`                    |
+| `∈ ∉`     | U+2208, U+2209                 | Membership (`contains`)                       |
+| `⊂ ⊆`     | U+2282, U+2286                 | Subset (`is_proper_subset`, `is_subset`)      |
+| `∪ ∩`     | U+222A, U+2229                 | Union, intersection (`union`, `intersection`) |
 
 `∈ ∉` also have ASCII spellings, `in` and `!in`, read by the parser rather than the lexer: in operator position the word `in` is `∈`, and `!` written directly before `in` (no space) is `∉`. `x ! in xs` is an error whose help says to write `!in`.
 

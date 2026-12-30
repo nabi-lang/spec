@@ -115,10 +115,10 @@ These two forms are entirely different kinds of access. The tokens differ (`::` 
 
 A method path written without parentheses (`T::method`, `Trait::method`, `<T as Tr>::method`, `i32::add`, `S::new`) is a function value.
 
-| Method kind      | Type of the function value                   |
-|------------------|----------------------------------------------|
-| static method    | `fn(args) -> R`                              |
-| instance method  | `fn(Self, args) -> R` (`self` is the first argument) |
+| Method kind     | Type of the function value                           |
+| --------------- | ---------------------------------------------------- |
+| static method   | `fn(args) -> R`                                      |
+| instance method | `fn(Self, args) -> R` (`self` is the first argument) |
 
 ```nabi
 let mk = Point::new;               // fn(f64, f64) -> Point

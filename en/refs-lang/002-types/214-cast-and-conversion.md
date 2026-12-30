@@ -12,10 +12,10 @@ try_into    ::= expr "." "try_into" ("::" "<" type_expr ">")? "(" ")"
 
 The three forms and what each one runs:
 
-| Form               | Shape                  | Runs                        |
-|--------------------|------------------------|-----------------------------|
-| `as` cast          | `expr as Type`         | a built-in cast (no trait)  |
-| `.into()` call     | `expr.into()`          | `Target::from` (`Into::into`) |
+| Form               | Shape                  | Runs                                     |
+| ------------------ | ---------------------- | ---------------------------------------- |
+| `as` cast          | `expr as Type`         | a built-in cast (no trait)               |
+| `.into()` call     | `expr.into()`          | `Target::from` (`Into::into`)            |
 | `.try_into()` call | `expr.try_into::<T>()` | `Target::try_from` (`TryInto::try_into`) |
 
 There is no `Cast` trait, and a user type cannot add `as` pairs. The exact signatures of `From` / `Into` and `TryFrom` / `TryInto`, and which type pairs implement them, are defined in the standard library's conversion matrix.
@@ -94,11 +94,11 @@ let m: i32 | none = try? big.try_into::<i32>();
 
 The three forms differ as follows.
 
-| Form          | Can fail?            | Can lose information?   | Trait        |
-|---------------|----------------------|-------------------------|--------------|
-| `as`          | No                   | Yes                     | none (built-in) |
-| `.into()`     | No                   | No (value-preserving)   | `From<S>`    |
-| `.try_into()` | Yes (throws an error) | No (on success)        | `TryFrom<S>` |
+| Form          | Can fail?             | Can lose information? | Trait           |
+| ------------- | --------------------- | --------------------- | --------------- |
+| `as`          | No                    | Yes                   | none (built-in) |
+| `.into()`     | No                    | No (value-preserving) | `From<S>`       |
+| `.try_into()` | Yes (throws an error) | No (on success)       | `TryFrom<S>`    |
 
 Choose by situation: use `as` to change bits or precision intentionally; use `.into()` when only a safe, lossless widening is needed; use `.try_into()` to handle the possibility of failure explicitly.
 

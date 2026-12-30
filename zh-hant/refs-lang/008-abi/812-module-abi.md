@@ -4,10 +4,10 @@
 
 ## 8.12.1. 符號
 
-| 符號 | 定義者 | 它是什麼 |
-|--------|-----------|------------|
-| `nabi_module`（Mach-O 為 `_nabi_module`） | 外掛 | 其描述子，外掛唯一匯出的符號 |
-| `nabi_host_module` | 主機 | 其描述子，由執行環境直接取用 |
+| 符號                                      | 定義者 | 它是什麼                     |
+| ----------------------------------------- | ------ | ---------------------------- |
+| `nabi_module`（Mach-O 為 `_nabi_module`） | 外掛   | 其描述子，外掛唯一匯出的符號 |
+| `nabi_host_module`                        | 主機   | 其描述子，由執行環境直接取用 |
 
 ## 8.12.2. 配置規則
 
@@ -15,40 +15,40 @@
 
 ## 8.12.3. `ModuleDesc`
 
-| 欄位 | 型別 | 意義 |
-|-------|------|---------|
-| `magic` | `u32` | 以小端序 `u32` 表示的 `"NABM"` |
-| `version` | `u16` | 1 |
-| `flags` | `u16` | `HOST` 1、`PLUGIN` 2、`HOT` 4（熱重載建置）、`NO_UNLOAD` 8（已把它自己程式碼的 C 回呼交出去）、`FULL_HASH` 16（每個 `PkgDesc.sha256` 都是完整的套件雜湊） |
-| `hot_version` | `u64` | 除非 `HOT`，否則為 0 |
-| `text_lo`、`text_hi` | `usize` | 模組的程式碼是 `[text_lo, text_hi)` |
-| `toolchain` | `Str` | 編譯器 id；一個行程的每個模組都相同 |
-| `target` | `Str` | 目標三元組 |
-| `name` | `Str` | 外掛的套件名稱，或主機的程式名稱 |
-| `provides` | `Slice<PkgDesc>` | 其程式碼與 static 位於這個模組中的套件 |
-| `needs` | `Slice<PkgDesc>` | 它從行程匯入的套件 |
-| `imports` | `Slice<Import>` | 它從行程取得的符號 |
-| `exports` | `Slice<Export>` | 它提供的符號，依 `sym` 排序 |
-| `gc_types` | `GcTypes` | 其 ScanTable（[8.2](802-scan-table.md)）以及載入器給它們的 id |
-| `tags` | `Tags` | 其程式碼所使用之 `any` 標籤的型別鍵，以及載入器給它們的標籤 |
-| `roots` | `Slice<Root>` | 其 static 根 |
-| `types` | `Slice<*const TypeDesc>` | 其型別描述子（[8.13](813-type-descriptor.md)） |
-| `dispatch` | `Slice<Dispatch>` | 其 `any Tr` 方法主體，依方法與標籤排列 |
-| `functions` | `Slice<FnRange>` | 僅限 `HOT`：每個函式的範圍與框架資訊 |
+| 欄位                 | 型別                     | 意義                                                                                                                                                      |
+| -------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `magic`              | `u32`                    | 以小端序 `u32` 表示的 `"NABM"`                                                                                                                            |
+| `version`            | `u16`                    | 1                                                                                                                                                         |
+| `flags`              | `u16`                    | `HOST` 1、`PLUGIN` 2、`HOT` 4（熱重載建置）、`NO_UNLOAD` 8（已把它自己程式碼的 C 回呼交出去）、`FULL_HASH` 16（每個 `PkgDesc.sha256` 都是完整的套件雜湊） |
+| `hot_version`        | `u64`                    | 除非 `HOT`，否則為 0                                                                                                                                      |
+| `text_lo`、`text_hi` | `usize`                  | 模組的程式碼是 `[text_lo, text_hi)`                                                                                                                       |
+| `toolchain`          | `Str`                    | 編譯器 id；一個行程的每個模組都相同                                                                                                                       |
+| `target`             | `Str`                    | 目標三元組                                                                                                                                                |
+| `name`               | `Str`                    | 外掛的套件名稱，或主機的程式名稱                                                                                                                          |
+| `provides`           | `Slice<PkgDesc>`         | 其程式碼與 static 位於這個模組中的套件                                                                                                                    |
+| `needs`              | `Slice<PkgDesc>`         | 它從行程匯入的套件                                                                                                                                        |
+| `imports`            | `Slice<Import>`          | 它從行程取得的符號                                                                                                                                        |
+| `exports`            | `Slice<Export>`          | 它提供的符號，依 `sym` 排序                                                                                                                               |
+| `gc_types`           | `GcTypes`                | 其 ScanTable（[8.2](802-scan-table.md)）以及載入器給它們的 id                                                                                             |
+| `tags`               | `Tags`                   | 其程式碼所使用之 `any` 標籤的型別鍵，以及載入器給它們的標籤                                                                                               |
+| `roots`              | `Slice<Root>`            | 其 static 根                                                                                                                                              |
+| `types`              | `Slice<*const TypeDesc>` | 其型別描述子（[8.13](813-type-descriptor.md)）                                                                                                            |
+| `dispatch`           | `Slice<Dispatch>`        | 其 `any Tr` 方法主體，依方法與標籤排列                                                                                                                    |
+| `functions`          | `Slice<FnRange>`         | 僅限 `HOT`：每個函式的範圍與框架資訊                                                                                                                      |
 
 組成部分：
 
-| 結構 | 欄位 |
-|-----------|--------|
-| `PkgDesc` | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（套件雜湊在其 `_Y` 符號中的十六進位數字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（套件的完整內容雜湊，其前 4 位元組的十六進位即 `pkg8`；未設 `FULL_HASH` 時只填這 4 位元組，其餘為 0） |
-| `Import` | `sym: Str`（修飾後的名稱）、`sig: u64`、`slot: *mut usize`、`kind: usize`（`FN` 0、`DATA` 1、`HOT_FN` 2） |
-| `Export` | `sym: Str`、`path: Str`（`pub` 非泛型函式或 static 為 `enemies::spawn`，否則為空）、`sig: u64`、`addr: usize`、`kind: usize`（與 `Import` 相同，另加 `FN_VALUE` 3：函式的值 thunk）、`sig_text: Str`（`sig` 所雜湊的型別，依 `type_name` 的寫法，例如 `fn(i32) -> List<str>`，供錯誤訊息使用；`sig` 為 0 時為空） |
-| `GcTypes` | `tables: *const *const u8`、`ids: *mut u32`、`n: u32`、`reserved: u32` |
-| `TagKey` | `key: Str`（型別鍵，8.13.2）、`hash: u64`（`key` 的 FNV-1a 64） |
-| `Tags` | `keys: *const TagKey`、`tags: *mut u32`、`n: u32`、`reserved: u32` |
-| `Root` | `word: *const usize`、`any: usize`（1：`any` 的酬載字組，其標籤是前一個字組） |
-| `Dispatch` | `method: u64`、`code: usize`、`tag_index: usize`（`tags` 中的索引） |
-| `FnRange` | `start: u32`（從 `text_lo` 算起）、`len: u32`、`frame: *const u8`、`reserved: usize` |
+| 結構       | 欄位                                                                                                                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PkgDesc`  | `name: Str`、`version: Str`、`pkg8: [u8; 8]`（套件雜湊在其 `_Y` 符號中的十六進位數字，[9.5](../009-tools/905-symbol-mangling.md)）、`sha256: [u8; 32]`（套件的完整內容雜湊，其前 4 位元組的十六進位即 `pkg8`；未設 `FULL_HASH` 時只填這 4 位元組，其餘為 0）                                                      |
+| `Import`   | `sym: Str`（修飾後的名稱）、`sig: u64`、`slot: *mut usize`、`kind: usize`（`FN` 0、`DATA` 1、`HOT_FN` 2）                                                                                                                                                                                                         |
+| `Export`   | `sym: Str`、`path: Str`（`pub` 非泛型函式或 static 為 `enemies::spawn`，否則為空）、`sig: u64`、`addr: usize`、`kind: usize`（與 `Import` 相同，另加 `FN_VALUE` 3：函式的值 thunk）、`sig_text: Str`（`sig` 所雜湊的型別，依 `type_name` 的寫法，例如 `fn(i32) -> List<str>`，供錯誤訊息使用；`sig` 為 0 時為空） |
+| `GcTypes`  | `tables: *const *const u8`、`ids: *mut u32`、`n: u32`、`reserved: u32`                                                                                                                                                                                                                                            |
+| `TagKey`   | `key: Str`（型別鍵，8.13.2）、`hash: u64`（`key` 的 FNV-1a 64）                                                                                                                                                                                                                                                   |
+| `Tags`     | `keys: *const TagKey`、`tags: *mut u32`、`n: u32`、`reserved: u32`                                                                                                                                                                                                                                                |
+| `Root`     | `word: *const usize`、`any: usize`（1：`any` 的酬載字組，其標籤是前一個字組）                                                                                                                                                                                                                                     |
+| `Dispatch` | `method: u64`、`code: usize`、`tag_index: usize`（`tags` 中的索引）                                                                                                                                                                                                                                               |
+| `FnRange`  | `start: u32`（從 `text_lo` 算起）、`len: u32`、`frame: *const u8`、`reserved: usize`                                                                                                                                                                                                                              |
 
 `sig` 是以型別鍵寫出之標準簽章文字的 SHA-256 的前 64 位元，例如 `fn(Y3f8a1c2b:game::Player, i32) -> str`。對資料而言，它是 static 之型別鍵的雜湊。`FN` 匯入經由一個透過 `slot` 跳躍的 stub 呼叫；`DATA` 匯入的 `slot` 容納資料的位址。
 
@@ -60,15 +60,15 @@
 
 這些進入點擴充 [8.5](805-extern-symbols.md)。全部都是 `thread-safe`。
 
-| 進入點 | 意義 |
-|-------|---------|
+| 進入點                                                                                                                    | 意義                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nabi_types_register(descs: *const *const TypeDesc, n: usize, tags: *const TagKey, out_tags: *mut u32, nt: usize) -> i32` | 註冊 `n` 個型別描述子並解析 `nt` 個標籤（8.12.5）。回傳 0，或在 `descs[i]` 的鍵已以另一個配置雜湊註冊時回傳 `1 + i`；此時不會註冊任何東西。 |
-| `nabi_types_by_tag(tag: u32) -> *const TypeDesc` | `any` 標籤（忽略其 `ANY_BOXED` 位元）的描述子，或 null |
-| `nabi_types_by_path(p: *const u8, len: usize) -> *const TypeDesc` | 某個路徑（例如 `game::Player`）最新註冊的描述子，或 null |
-| `nabi_types_unregister(descs: *const *const TypeDesc, n: usize)` | 在其模組被釋放時撤銷註冊 |
-| `nabi_module_register(m: *const ModuleDesc) -> i32` | 在短暫的 stop-the-world 中檢查並繫結一個模組，並註冊其表；成功時為 0 |
-| `nabi_any_dispatch(method: u64, tag: u32) -> usize` | 來自已載入模組、針對 `tag` 之值的 `method` 程式碼，或 0 |
-| `nabi_tls_get() -> *mut u8` | 呼叫端執行緒的 `nabi_tls` 區塊（[8.3](803-tls-slots.md)） |
+| `nabi_types_by_tag(tag: u32) -> *const TypeDesc`                                                                          | `any` 標籤（忽略其 `ANY_BOXED` 位元）的描述子，或 null                                                                                      |
+| `nabi_types_by_path(p: *const u8, len: usize) -> *const TypeDesc`                                                         | 某個路徑（例如 `game::Player`）最新註冊的描述子，或 null                                                                                    |
+| `nabi_types_unregister(descs: *const *const TypeDesc, n: usize)`                                                          | 在其模組被釋放時撤銷註冊                                                                                                                    |
+| `nabi_module_register(m: *const ModuleDesc) -> i32`                                                                       | 在短暫的 stop-the-world 中檢查並繫結一個模組，並註冊其表；成功時為 0                                                                        |
+| `nabi_any_dispatch(method: u64, tag: u32) -> usize`                                                                       | 來自已載入模組、針對 `tag` 之值的 `method` 程式碼，或 0                                                                                     |
+| `nabi_tls_get() -> *mut u8`                                                                                               | 呼叫端執行緒的 `nabi_tls` 區塊（[8.3](803-tls-slots.md)）                                                                                   |
 
 型別登錄的讀取者不取得任何鎖，也不配置任何東西。
 
@@ -80,19 +80,19 @@
 
 外掛的黏合程式碼（[8.7](807-code-generation.md)）發出 `nabi_module` 以及它所指向的表；主機的黏合程式碼發出 `nabi_host_module`。既不觸及 `std::plugin` 也不使用 `--crate-type=plugin` 的程式兩者都不發出，其程式碼與沒有外掛時相同。
 
-| 欄位 | 外掛 | 主機 |
-|---|---|---|
-| `flags` | `PLUGIN \| FULL_HASH` | `HOST \| FULL_HASH` |
-| `text_lo`、`text_hi` | 指向 `nabi.module.text_lo` / `nabi.module.text_hi` 的重定位，由連結器定義；載入器從對應的映像取得程式碼的範圍 | 相同 |
-| `provides` | 它自己的套件以及它所打包的套件（[9.12.2](../009-tools/912-plugins.md#9122-建置)） | 它所連結的每個套件，標準函式庫除外 |
-| `needs` | 建置中的其他每個套件，標準函式庫除外 | 空 |
-| `imports` | 指向 `nabi.module.imports` 的重定位，即連結器從保持未定義的符號（每個 `nabi_*` 進入點與 `_Y` 符號）建立的表；連結器把其長度寫入描述子；`sig` 為 0 | 空 |
-| `exports` | 依 `sym` 排序：其套件的每個函式為 `FN`（`pub` 非泛型者設定 `path`），其值 thunk 為 `FN_VALUE`（設定 `path`、`sig` 與 `sig_text`），其 static 為 `DATA`（設定 `path`），以及它從行程取得之 static 的自有複本（見下文） | 指向 `nabi.module.exports` 的重定位，即連結器建立的表（每個已定義的 `nabi_*` 進入點與 `_Y` 符號，`sig` 為 0）；連結器寫入其長度 |
-| `gc_types` | 其程式碼所使用的每個 ScanTable；`ids` 初始為 0 | 空：主機與任何程式一樣以 `nabi_gc_register_type` 註冊其表 |
-| `tags` | 其程式碼所使用之每個標籤的鍵；`tags` 初始為 `u32::MAX` | 帶有編譯期標籤的鍵 |
-| `roots` | 它所定義之每個 static 的每個參照字組（`any` 為 0） | 空：與任何程式一樣註冊 |
-| `types` | 其型別描述子（[8.13](813-type-descriptor.md)），其 `tag_index` 索引其 `tags` | 空：它與任何程式一樣以 `nabi_types_register` 註冊其描述子 |
-| `dispatch` | 每個 `any Tr` 分派器以及其分支所接受的每個標籤：方法的 `<trait path>.<method>` 之 FNV-1a 64 雜湊、分派器的值程式碼 | 主機的分派器也相同 |
+| 欄位                 | 外掛                                                                                                                                                                                                                  | 主機                                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `flags`              | `PLUGIN \| FULL_HASH`                                                                                                                                                                                                 | `HOST \| FULL_HASH`                                                                                                             |
+| `text_lo`、`text_hi` | 指向 `nabi.module.text_lo` / `nabi.module.text_hi` 的重定位，由連結器定義；載入器從對應的映像取得程式碼的範圍                                                                                                         | 相同                                                                                                                            |
+| `provides`           | 它自己的套件以及它所打包的套件（[9.12.2](../009-tools/912-plugins.md#9122-建置)）                                                                                                                                     | 它所連結的每個套件，標準函式庫除外                                                                                              |
+| `needs`              | 建置中的其他每個套件，標準函式庫除外                                                                                                                                                                                  | 空                                                                                                                              |
+| `imports`            | 指向 `nabi.module.imports` 的重定位，即連結器從保持未定義的符號（每個 `nabi_*` 進入點與 `_Y` 符號）建立的表；連結器把其長度寫入描述子；`sig` 為 0                                                                     | 空                                                                                                                              |
+| `exports`            | 依 `sym` 排序：其套件的每個函式為 `FN`（`pub` 非泛型者設定 `path`），其值 thunk 為 `FN_VALUE`（設定 `path`、`sig` 與 `sig_text`），其 static 為 `DATA`（設定 `path`），以及它從行程取得之 static 的自有複本（見下文） | 指向 `nabi.module.exports` 的重定位，即連結器建立的表（每個已定義的 `nabi_*` 進入點與 `_Y` 符號，`sig` 為 0）；連結器寫入其長度 |
+| `gc_types`           | 其程式碼所使用的每個 ScanTable；`ids` 初始為 0                                                                                                                                                                        | 空：主機與任何程式一樣以 `nabi_gc_register_type` 註冊其表                                                                       |
+| `tags`               | 其程式碼所使用之每個標籤的鍵；`tags` 初始為 `u32::MAX`                                                                                                                                                                | 帶有編譯期標籤的鍵                                                                                                              |
+| `roots`              | 它所定義之每個 static 的每個參照字組（`any` 為 0）                                                                                                                                                                    | 空：與任何程式一樣註冊                                                                                                          |
+| `types`              | 其型別描述子（[8.13](813-type-descriptor.md)），其 `tag_index` 索引其 `tags`                                                                                                                                          | 空：它與任何程式一樣以 `nabi_types_register` 註冊其描述子                                                                       |
+| `dispatch`           | 每個 `any Tr` 分派器以及其分支所接受的每個標籤：方法的 `<trait path>.<method>` 之 FNV-1a 64 雜湊、分派器的值程式碼                                                                                                    | 主機的分派器也相同                                                                                                              |
 
 主機的 `nabi.register_types`（[8.5](805-extern-symbols.md)）以 `nabi_module_register(&nabi_host_module)` 結束，因此其標籤、分派項目與匯出表在 `main` 之前、也在任何外掛之前就已存在於行程中。
 

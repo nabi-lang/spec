@@ -214,16 +214,16 @@ unsafe unsafe fn bad3() { ... }          // ERROR: unsafe 중복
 
 세 수식어가 모두 선택이므로 조합은 8개입니다. 각 조합은 다음과 같습니다.
 
-| 조합                    | 호출 결과                              | 의미                 | 정의 위치                          |
-|-------------------------|----------------------------------------|----------------------|------------------------------------|
-| `fn`                    | `R`                                    | 일반 함수            | [4.1](401-function-declaration.md) |
-| `unsafe fn`             | `R`                                    | unsafe 함수          | [4.15](415-unsafe.md)              |
-| `async fn`              | `AsyncFuture<R>`                   | 비동기 함수          | [4.12](412-async.md)               |
-| `yield fn`              | `GenIter<R>`                       | 제너레이터           | [4.11](411-generators.md)          |
-| `async yield fn`        | `AsyncStream<R>`                   | 비동기 스트림        | [4.13](413-stream.md)              |
-| `unsafe async fn`       | `AsyncFuture<R>`                   | unsafe 비동기 함수   | (각 수식어의 합)                  |
-| `unsafe yield fn`       | `GenIter<R>`                       | unsafe 제너레이터    | (각 수식어의 합)                  |
-| `unsafe async yield fn` | `AsyncStream<R>`                   | unsafe 비동기 스트림 | (각 수식어의 합)                  |
+| 조합                    | 호출 결과        | 의미                 | 정의 위치                          |
+| ----------------------- | ---------------- | -------------------- | ---------------------------------- |
+| `fn`                    | `R`              | 일반 함수            | [4.1](401-function-declaration.md) |
+| `unsafe fn`             | `R`              | unsafe 함수          | [4.15](415-unsafe.md)              |
+| `async fn`              | `AsyncFuture<R>` | 비동기 함수          | [4.12](412-async.md)               |
+| `yield fn`              | `GenIter<R>`     | 제너레이터           | [4.11](411-generators.md)          |
+| `async yield fn`        | `AsyncStream<R>` | 비동기 스트림        | [4.13](413-stream.md)              |
+| `unsafe async fn`       | `AsyncFuture<R>` | unsafe 비동기 함수   | (각 수식어의 합)                   |
+| `unsafe yield fn`       | `GenIter<R>`     | unsafe 제너레이터    | (각 수식어의 합)                   |
+| `unsafe async yield fn` | `AsyncStream<R>` | unsafe 비동기 스트림 | (각 수식어의 합)                   |
 
 `unsafe`가 붙은 조합의 의미는 단순합니다. 함수 본체 전체가 unsafe 범위가 됩니다(4.15의 정의). 결과 타입과 코루틴 동작은 함께 붙은 다른 수식어(`async` / `yield`)의 정의를 그대로 따릅니다. `unsafe`가 더하는 것은 본체 안에서 `unsafe` 블록이 허용하는 연산뿐입니다([4.15.2](415-unsafe.md#4152-unsafe----블록-표현식)). `unsafe fn` 호출, 원시 포인터 역참조, `union` 필드 읽기, 넘겨준 뒤의 값 사용이 그것입니다.
 
@@ -231,11 +231,11 @@ unsafe unsafe fn bad3() { ... }          // ERROR: unsafe 중복
 
 `async` / `yield`가 붙은 함수(블록, 클로저 포함)를 호출하면 표준 라이브러리 타입의 값이 나옵니다. 선언의 `-> R`에는 원소 / 결과 타입 `T`를 적습니다.
 
-| 형태             | 결과 타입         | 구현 트레잇            | `throws (E)`일 때        |
-|------------------|-------------------|------------------------|---------------------------|
-| `yield fn`       | `GenIter<T>`      | `Iterator<Item = T>`   | `TryGenIter<T, E>`        |
-| `async fn`       | `AsyncFuture<T>`  | `Future<Output = T>`   | `TryAsyncFuture<T, E>`    |
-| `async yield fn` | `AsyncStream<T>`  | `Stream<Item = T>`     | `TryAsyncStream<T, E>`    |
+| 형태             | 결과 타입        | 구현 트레잇          | `throws (E)`일 때      |
+| ---------------- | ---------------- | -------------------- | ---------------------- |
+| `yield fn`       | `GenIter<T>`     | `Iterator<Item = T>` | `TryGenIter<T, E>`     |
+| `async fn`       | `AsyncFuture<T>` | `Future<Output = T>` | `TryAsyncFuture<T, E>` |
+| `async yield fn` | `AsyncStream<T>` | `Stream<Item = T>`   | `TryAsyncStream<T, E>` |
 
 이 타입들은 `iter`(`GenIter`, `TryGenIter`), `future`(`AsyncFuture`, `TryAsyncFuture`), `stream`(`AsyncStream`, `TryAsyncStream`)에 있고 prelude에는 없습니다. 모듈을 거쳐(`future::AsyncFuture<T>`) 쓰거나 `use`로 가져옵니다. `Try*` 변형은 에러를 다음 진행 지점에서 던집니다. 예를 들어 `TryGenIter<T, E>`의 `next`는 `next(ref self) throws (E) -> T | none`이고, `TryAsyncFuture`는 `try await`에서 던집니다. 이 변형은 일반 `Iterator` / `Future` / `Stream` 트레잇을 구현하지 않습니다([4.14.10](414-throws.md#41410-throws가-합-타입-시그니처에-미치는-영향)). 대신 `TryGenIter`는 `TryIterator`를, `TryAsyncStream`은 `TryStream`을 구현합니다([stdlib 2.7.13](../../refs-standard-libraries/200-core/207-iter.md#2713-tryiterator-실패할-수-있는-반복), [2.8.11](../../refs-standard-libraries/200-core/208-stream.md#2811-trystream-실패할-수-있는-스트림)).
 

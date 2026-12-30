@@ -82,12 +82,12 @@ impl<T> Drop for Allocation<T> { /* frees the block */ }
 
 ## 1.4.3. 與 GC 的關係
 
-| 區域                     | 配置 / 釋放                 | 是否由 GC 管理？   |
-|--------------------------|-----------------------------|--------------------|
-| 一般物件（`List<i32>`） | GC TLAB bump          | ✓                  |
-| `bare::alloc::alloc` | 系統 malloc               | ✗（手動）         |
-| FFI `malloc`             | C `malloc`                  | ✗                  |
-| 大型物件（≥8KB）      | LOS（不移動的 mark-sweep） | ✓（但不移動） |
+| 區域                    | 配置 / 釋放                | 是否由 GC 管理？ |
+| ----------------------- | -------------------------- | ---------------- |
+| 一般物件（`List<i32>`） | GC TLAB bump               | ✓                |
+| `bare::alloc::alloc`    | 系統 malloc                | ✗（手動）        |
+| FFI `malloc`            | C `malloc`                 | ✗                |
+| 大型物件（≥8KB）        | LOS（不移動的 mark-sweep） | ✓（但不移動）    |
 
 如果需要由 GC 管理的原始緩衝區，請改用 `bare::mem::GcBuf<T>`（[2.9.12](../200-core/209-collections.md#2912-gcbuft原始-gc-緩衝區)），而不是這個模組。
 

@@ -56,11 +56,11 @@ The total size is 8 + 8 × num_entries, and every field is naturally aligned.
 
 The header fields are as follows.
 
-| Field         | Type | Meaning                                          |
-|---------------|------|--------------------------------------------------|
-| `version`     | u16  | Format version (bits 0 ~ 13, currently = 1). bit 14 = named, bit 15 = array table |
+| Field         | Type | Meaning                                                                                            |
+| ------------- | ---- | -------------------------------------------------------------------------------------------------- |
+| `version`     | u16  | Format version (bits 0 ~ 13, currently = 1). bit 14 = named, bit 15 = array table                  |
 | `total_size`  | u32  | Total object size (16-byte header + aligned payload, at least 24, [8.1](801-object-header-abi.md)) |
-| `num_entries` | u16  | Number of child pointer entries                  |
+| `num_entries` | u16  | Number of child pointer entries                                                                    |
 
 If bit 15 of `version` is 1, the table is an **array table**. In that case `total_size` is the element stride, each entry's `field_offset` is relative to the element start, and the entries are applied repeatedly to every element across the whole payload. The compiler writes element tables for GC buffers in this form.
 
@@ -70,24 +70,24 @@ If bit 14 is 1, the type's name follows the entries: a `u32` length in bytes, th
 
 Each entry designates one child pointer slot in the object.
 
-| Field          | Type | Meaning                          |
-|----------------|------|----------------------------------|
+| Field          | Type | Meaning                                    |
+| -------------- | ---- | ------------------------------------------ |
 | `field_offset` | u32  | Offset of the slot (from the object start) |
-| `field_kind`   | u32  | Kind of the slot                 |
+| `field_kind`   | u32  | Kind of the slot                           |
 
 ### `field_kind` values
 
 The values `field_kind` may take and their meanings are as follows.
 
-| Value | Meaning                                                        |
-|-----|------------------------------------------------------------------|
-| 0   | `STRONG_REF`: ordinary GC object pointer (followed by mark)      |
-| 1   | `WEAK_REF`: weak reference (not followed by mark, cleared on collection) |
-| 2   | `INTERIOR_REF`: points inside an object (adjusted on forwarding) |
-| 3   | `ANY_SLOT`: dynamic slot of the form `tag + payload`. Marked after checking the tag |
-| 4   | `SUM_PAYLOAD`: tag of a sum type and per-variant references (8.2.6). bits 8..31 hold the descriptor location |
-| 5   | `AMBIGUOUS`: a word that may or may not be a reference. The pointed-to object is kept alive but not moved (type id `2` buffer, untagged `union`) |
-| 6 ~ | reserved / additional kinds                                      |
+| Value | Meaning                                                                                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | `STRONG_REF`: ordinary GC object pointer (followed by mark)                                                                                      |
+| 1     | `WEAK_REF`: weak reference (not followed by mark, cleared on collection)                                                                         |
+| 2     | `INTERIOR_REF`: points inside an object (adjusted on forwarding)                                                                                 |
+| 3     | `ANY_SLOT`: dynamic slot of the form `tag + payload`. Marked after checking the tag                                                              |
+| 4     | `SUM_PAYLOAD`: tag of a sum type and per-variant references (8.2.6). bits 8..31 hold the descriptor location                                     |
+| 5     | `AMBIGUOUS`: a word that may or may not be a reference. The pointed-to object is kept alive but not moved (type id `2` buffer, untagged `union`) |
+| 6 ~   | reserved / additional kinds                                                                                                                      |
 
 How each kind is actually marked is up to the GC implementation; this specification defines only which kinds exist and their encoding.
 
@@ -208,11 +208,11 @@ The `version` field identifies the format. A change to the format follows the st
 
 The following three type ids are defined directly by the runtime; the compiler does not register ScanTables for them ([8.1.2](801-object-header-abi.md#812-type_id-offset-0-u32)).
 
-| type id | Meaning           | scan                                                    |
-|---------|-------------------|---------------------------------------------------------|
-| `1`     | raw data          | payload holds no reference and is not scanned: GC strings, byte buffers, and every `GcBuf<T>` whose `T` holds no GC reference (numbers, `bool`, `char`, `Pod` structs) |
-| `2`     | word-traced buffer | every word of the payload is scanned as an ambiguous word (`AMBIGUOUS`) |
-| `3`     | weak cell (`Weak<T>`) | one `WEAK_REF` word (8.2.8); made by `nabi_gc_weak_new` |
+| type id | Meaning               | scan                                                                                                                                                                   |
+| ------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `1`     | raw data              | payload holds no reference and is not scanned: GC strings, byte buffers, and every `GcBuf<T>` whose `T` holds no GC reference (numbers, `bool`, `char`, `Pod` structs) |
+| `2`     | word-traced buffer    | every word of the payload is scanned as an ambiguous word (`AMBIGUOUS`)                                                                                                |
+| `3`     | weak cell (`Weak<T>`) | one `WEAK_REF` word (8.2.8); made by `nabi_gc_weak_new`                                                                                                                |
 
 Ids `1` and `2` are allocated with `nabi_gc_alloc_slow` with type id `1` or `2` ([8.5.1](805-extern-symbols.md#851-gc-area)). The standard library's [`GcBuf<T>`](../../refs-standard-libraries/200-core/209-collections.md#2912-gcbuft---raw-gc-buffer) sits on top of this: the compiler allocates a buffer of a reference-free `T` with id `1`, so the collector spends no time on numeric data however large (a live 256 MiB `List<f64>` adds nothing measurable to a full collection; the same bytes as a type `2` buffer take about 140 ms per collection), and no number in it can keep garbage alive. A buffer whose `T` holds references gets an array `ScanTable` of `T` (bit 15 of `version`, 8.2.3), which scans only the reference slots. Type id `2` is for runtime word buffers only.
 

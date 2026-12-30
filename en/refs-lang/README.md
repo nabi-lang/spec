@@ -10,18 +10,18 @@ The actual implementations of the compiler and the standard libraries live in se
 
 The Nabi specification consists of ten chapters, numbered 0 through 9. The chapters are not listed arbitrarily: they are arranged in dependency order so that each chapter's definitions use only concepts from earlier chapters. Chapter 0 (meta) comes first; the sequence then starts from lexical structure, moves through progressively more abstract areas, and ends with the execution environment and tooling.
 
-| # | Chapter                                                       | Scope                                                                       |
-|---|---------------------------------------------------------------|-----------------------------------------------------------------------------|
-| 0 | [Meta - language / build model](000-meta/README.md)           | Execution engines, pipeline, source units, language / library boundary, standard library tiers, platforms, glossary, notation |
-| 1 | [Lexical structure](001-lexical/README.md)                    | Source files, tokens, comments, statement terminator, identifiers, keywords, literals, punctuation and operators |
-| 2 | [Type system](002-types/README.md)                            | Type expressions, `any`, struct / enum / union, sum types, niche, traits, impls, generics, type paths, conversions |
-| 3 | [Expressions](003-expressions/README.md)                      | Operators, broadcast, assignment, member access, indexing, ranges, optional chaining, blocks, `if`, patterns, `match`, loops, error control flow, destructuring, `let-else`, `using` |
-| 4 | [Functions](004-functions/README.md)                          | Declarations, parameters, function types, closures and capture, `ref`, trailing closures, methods, generators, async/await, streams, `throws`, `unsafe` and undefined behavior, entry point |
-| 5 | [Variables / modules / visibility / packages](005-modules/README.md) | let, const, static, mod, use, visibility, paths, re-exports, extern blocks |
-| 6 | [Meta-system](006-meta-system/README.md)                      | Attributes, `#[cfg]`, lang/literal/keyword/operator magic, meta definitions, template tokens, reflection, file embedding |
-| 7 | [Runtime model](007-runtime/README.md)                        | Object layout, allocation, GC, barriers and roots, concurrent mark, scheduler, I/O and timers, coroutines, memory model |
-| 8 | [Runtime ABI / lowering](008-abi/README.md)                   | Headers, scan tables, TLS, safepoints, extern symbols, calling convention, code generation, lowering, code generator contract |
-| 9 | [Execution / tools](009-tools/README.md)                      | nabic CLI, AOT pipeline, .a packages, NABIHIR, symbol mangling, JIT, Jupyter, debug tools, nabi front end and tools, nabi-mir format, C compiler |
+| #   | Chapter                                                              | Scope                                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | [Meta - language / build model](000-meta/README.md)                  | Execution engines, pipeline, source units, language / library boundary, standard library tiers, platforms, glossary, notation                                                               |
+| 1   | [Lexical structure](001-lexical/README.md)                           | Source files, tokens, comments, statement terminator, identifiers, keywords, literals, punctuation and operators                                                                            |
+| 2   | [Type system](002-types/README.md)                                   | Type expressions, `any`, struct / enum / union, sum types, niche, traits, impls, generics, type paths, conversions                                                                          |
+| 3   | [Expressions](003-expressions/README.md)                             | Operators, broadcast, assignment, member access, indexing, ranges, optional chaining, blocks, `if`, patterns, `match`, loops, error control flow, destructuring, `let-else`, `using`        |
+| 4   | [Functions](004-functions/README.md)                                 | Declarations, parameters, function types, closures and capture, `ref`, trailing closures, methods, generators, async/await, streams, `throws`, `unsafe` and undefined behavior, entry point |
+| 5   | [Variables / modules / visibility / packages](005-modules/README.md) | let, const, static, mod, use, visibility, paths, re-exports, extern blocks                                                                                                                  |
+| 6   | [Meta-system](006-meta-system/README.md)                             | Attributes, `#[cfg]`, lang/literal/keyword/operator magic, meta definitions, template tokens, reflection, file embedding                                                                    |
+| 7   | [Runtime model](007-runtime/README.md)                               | Object layout, allocation, GC, barriers and roots, concurrent mark, scheduler, I/O and timers, coroutines, memory model                                                                     |
+| 8   | [Runtime ABI / lowering](008-abi/README.md)                          | Headers, scan tables, TLS, safepoints, extern symbols, calling convention, code generation, lowering, code generator contract                                                               |
+| 9   | [Execution / tools](009-tools/README.md)                             | nabic CLI, AOT pipeline, .a packages, NABIHIR, symbol mangling, JIT, Jupyter, debug tools, nabi front end and tools, nabi-mir format, C compiler                                            |
 
 Chapter 0 collects the build model, platform assumptions and notation that every later chapter presupposes; reading it once means the conventions repeated in the body need not be tracked down again. Chapter 1, lexical structure, comes next for a simple reason: types and expressions can take form only once the shape of tokens is defined. Chapters 2 (types), 3 (expressions) and 4 (functions) then introduce, in turn, the core structures needed to create and manipulate values inside a single module.
 
@@ -70,15 +70,15 @@ rg "i32" spec/en/refs-lang/002-types/      # limit to one chapter
 
 The conventions used consistently throughout the body are summarized below. Full definitions and exceptions are in [000-meta/008-notation.md](000-meta/008-notation.md).
 
-| Notation                     | Meaning                                    |
-|------------------------------|--------------------------------------------|
-| `` `let` ``                  | Keyword / identifier (code font)           |
-| `` `i32` ``                  | Type name (code font)                      |
-| `*emphasis*`                 | Conceptual emphasis (italic)               |
-| `**strong**`                 | Warning / key decision (bold)              |
-| `> [!NOTE]` / `> [!WARNING]` | GitHub-style callout                       |
-| `name ::= ...`               | BNF-style grammar definition               |
-| `<chapter>.<section>`        | Stable cross-reference key (e.g. `2.7.4`)  |
+| Notation                     | Meaning                                   |
+| ---------------------------- | ----------------------------------------- |
+| `` `let` ``                  | Keyword / identifier (code font)          |
+| `` `i32` ``                  | Type name (code font)                     |
+| `*emphasis*`                 | Conceptual emphasis (italic)              |
+| `**strong**`                 | Warning / key decision (bold)             |
+| `> [!NOTE]` / `> [!WARNING]` | GitHub-style callout                      |
+| `name ::= ...`               | BNF-style grammar definition              |
+| `<chapter>.<section>`        | Stable cross-reference key (e.g. `2.7.4`) |
 
 Code font is used only for tokens that actually appear in the surface language; conceptual emphasis uses italics. Key decisions and points requiring attention are marked in bold.
 
@@ -88,12 +88,12 @@ Code font is used only for tokens that actually appear in the surface language; 
 
 File and directory names are designed to serve as cross-reference keys themselves.
 
-| Location | Form                                   | Example                          |
-|----------|----------------------------------------|----------------------------------|
-| Chapter  | `<NNN>-<descriptive-name>/`            | `002-types/`, `006-meta-system/` |
-| Section  | `<NNN>-<name>.md`                      | `207-niche-optimization.md`      |
-|          | (one digit chapter + two digit section) |                                 |
-| README   | `README.md` in each chapter            | Chapter contents + guide         |
+| Location | Form                                    | Example                          |
+| -------- | --------------------------------------- | -------------------------------- |
+| Chapter  | `<NNN>-<descriptive-name>/`             | `002-types/`, `006-meta-system/` |
+| Section  | `<NNN>-<name>.md`                       | `207-niche-optimization.md`      |
+|          | (one digit chapter + two digit section) |                                  |
+| README   | `README.md` in each chapter             | Chapter contents + guide         |
 
 The first digit of the three-digit prefix is the chapter number and the last two digits are the section number. For example, `207` denotes "2.7", the 7th section of the type system chapter, and this number serves directly as the stable cross-reference key.
 

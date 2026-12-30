@@ -14,11 +14,11 @@ The prelude holds no enum variants. A bare variant name resolves from the type t
 
 ## 0.2.1. Core design decision
 
-| Model                                         | Languages             | Adopted by Nabi |
-|-----------------------------------------------|-----------------------|----------------|
-| Explicit use only                             | C / C++               | (verbose)      |
-| Every public name of the core library         | Swift, Python builtins | Rejected      |
-| **A short, curated prelude module**           | Rust, Gleam, Elm      | **Adopted**    |
+| Model                                 | Languages              | Adopted by Nabi |
+| ------------------------------------- | ---------------------- | --------------- |
+| Explicit use only                     | C / C++                | (verbose)       |
+| Every public name of the core library | Swift, Python builtins | Rejected        |
+| **A short, curated prelude module**   | Rust, Gleam, Elm       | **Adopted**     |
 
 ### Why a curated list
 
@@ -47,26 +47,26 @@ The names below are exactly the names of `core::prelude`. Modules, types and tra
 
 **Types (37).**
 
-| Group | Names |
-|---|---|
-| Collections | `List` `Dict` `Set` `Deque` `BinaryHeap` `Slice` `SliceMut` `StrBuf` `FrozenList` `FrozenDict` `FrozenSet` |
-| Numbers and ranges | `Range` `RangeInclusive` `Int` `Float` |
-| General | `Result` `Ordering` `Duration` `Instant` |
-| Synchronization and channels | `Mutex` `RwLock` `Atomic` `Cell` `Sender` `Receiver` `Task` |
-| Formatting | `Formatter` `FmtError` |
-| Core errors | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
+| Group                        | Names                                                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Collections                  | `List` `Dict` `Set` `Deque` `BinaryHeap` `Slice` `SliceMut` `StrBuf` `FrozenList` `FrozenDict` `FrozenSet`                                |
+| Numbers and ranges           | `Range` `RangeInclusive` `Int` `Float`                                                                                                    |
+| General                      | `Result` `Ordering` `Duration` `Instant`                                                                                                  |
+| Synchronization and channels | `Mutex` `RwLock` `Atomic` `Cell` `Sender` `Receiver` `Task`                                                                               |
+| Formatting                   | `Formatter` `FmtError`                                                                                                                    |
+| Core errors                  | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
 
 **Traits (31).**
 
-| Group | Names |
-|---|---|
-| Markers | `Clone` `Copy` `Drop` `Default` `Send` `Sync` |
-| Comparison | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash` |
-| Formatting and errors | `Debug` `Display` `RichDisplay` `Error` |
-| Iteration and async | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture` |
-| I/O | `Read` `Write` `AsyncRead` `AsyncWrite` |
-| Conversion | `From` `Into` `TryFrom` `TryInto` `FromStr` |
-| Reflection | `Inspect` (also its derive, [refs-lang 6.8.11](../../refs-lang/006-meta-system/608-meta-blocks.md)) |
+| Group                 | Names                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| Markers               | `Clone` `Copy` `Drop` `Default` `Send` `Sync`                                                       |
+| Comparison            | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash`                                                          |
+| Formatting and errors | `Debug` `Display` `RichDisplay` `Error`                                                             |
+| Iteration and async   | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture`                        |
+| I/O                   | `Read` `Write` `AsyncRead` `AsyncWrite`                                                             |
+| Conversion            | `From` `Into` `TryFrom` `TryInto` `FromStr`                                                         |
+| Reflection            | `Inspect` (also its derive, [refs-lang 6.8.11](../../refs-lang/006-meta-system/608-meta-blocks.md)) |
 
 The operator traits are not in the prelude: write `ops::Add`, or `use core::ops::Add;`. Operators themselves need no name and work everywhere ([refs-lang 6.7.8](../../refs-lang/006-meta-system/607-operator-magic.md#678-visibility-of-mappings)), and so do the methods of every `core` trait ([refs-lang 3.5](../../refs-lang/003-expressions/305-member-access-and-method-call.md)).
 
@@ -129,11 +129,11 @@ use std::time::SystemTime;
 
 This policy matches the following table of the [0.1 Tier model](001-tier-model.md).
 
-| Tier            | Implicit import         | Reason                          |
-|-----------------|-------------------------|---------------------------------|
-| `core`     | ✓ the prelude (0.2.3)   | All targets / safe              |
-| `bare`     | ✗                       | Danger signal, explicit only    |
-| `std`      | ✗                       | Target-dep, explicit only       |
+| Tier   | Implicit import       | Reason                       |
+| ------ | --------------------- | ---------------------------- |
+| `core` | ✓ the prelude (0.2.3) | All targets / safe           |
+| `bare` | ✗                     | Danger signal, explicit only |
+| `std`  | ✗                     | Target-dep, explicit only    |
 
 This way, which areas a user is entering is immediately visible from the top of the file.
 
@@ -171,10 +171,10 @@ Mutex::new(0);
 
 ## 0.2.8. Comparison with other languages
 
-| Language | Implicit scope                                     | Variants                                 |
-|----------|----------------------------------------------------|------------------------------------------|
-| Rust     | `std::prelude::rust_20xx`, an explicit list        | `Some` `None` `Ok` `Err` only            |
-| Go       | the universe block: about 20 builtins and types    | qualified (`time.Second`)                |
-| Swift    | every public declaration of `Swift`                | `.less` from the contextual type         |
-| Kotlin   | default package imports                            | context-sensitive resolution (2.2)       |
-| **Nabi**  | `core::prelude`, an explicit list (0.2.3)     | bare, from the expected type (any enum)  |
+| Language | Implicit scope                                  | Variants                                |
+| -------- | ----------------------------------------------- | --------------------------------------- |
+| Rust     | `std::prelude::rust_20xx`, an explicit list     | `Some` `None` `Ok` `Err` only           |
+| Go       | the universe block: about 20 builtins and types | qualified (`time.Second`)               |
+| Swift    | every public declaration of `Swift`             | `.less` from the contextual type        |
+| Kotlin   | default package imports                         | context-sensitive resolution (2.2)      |
+| **Nabi** | `core::prelude`, an explicit list (0.2.3)       | bare, from the expected type (any enum) |

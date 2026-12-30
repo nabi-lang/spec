@@ -118,7 +118,7 @@ This is consistent with the method call conventions of Rust, C# and Swift. Howev
 ## 4.9.6. Call forms of free functions and methods
 
 | Form            | Call                    |
-|-----------------|-------------------------|
+| --------------- | ----------------------- |
 | Free function   | `function_name(args)`   |
 | Static method   | `Type::method(args)`    |
 | Instance method | `instance.method(args)` |
@@ -181,10 +181,10 @@ A method's own generics follow the function name (`fn map<U>(...)`). In a trait 
 
 ## 4.9.10. Summary of `self` in methods
 
-| First parameter | Meaning                   | At the call                          | Can `self` be reassigned in the body? |
-|-----------------|---------------------------|--------------------------------------|---------------------------------------|
-| (none)          | static method             | `Type::method()`                     | -                                     |
-| `self`          | instance method (value)   | `instance.method()`                  | no (local only)                       |
-| `ref self`      | instance method (`ref`)   | `instance.method()` (`ref` automatic) | yes (reflected in the caller)        |
+| First parameter | Meaning                 | At the call                           | Can `self` be reassigned in the body? |
+| --------------- | ----------------------- | ------------------------------------- | ------------------------------------- |
+| (none)          | static method           | `Type::method()`                      | -                                     |
+| `self`          | instance method (value) | `instance.method()`                   | no (local only)                       |
+| `ref self`      | instance method (`ref`) | `instance.method()` (`ref` automatic) | yes (reflected in the caller)         |
 
 These three forms are the only kinds of methods.

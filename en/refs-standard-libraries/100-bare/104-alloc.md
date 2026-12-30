@@ -82,12 +82,12 @@ impl<T> Drop for Allocation<T> { /* frees the block */ }
 
 ## 1.4.3. Relationship with the GC
 
-| Region                   | Allocation / deallocation   | GC-managed?        |
-|--------------------------|-----------------------------|--------------------|
-| Ordinary objects (`List<i32>`) | GC TLAB bump          | ✓                  |
-| `bare::alloc::alloc` | system malloc               | ✗ (manual)         |
-| FFI `malloc`             | C `malloc`                  | ✗                  |
-| Large object (≥8KB)      | LOS (non-moving mark-sweep) | ✓ (but non-moving) |
+| Region                         | Allocation / deallocation   | GC-managed?        |
+| ------------------------------ | --------------------------- | ------------------ |
+| Ordinary objects (`List<i32>`) | GC TLAB bump                | ✓                  |
+| `bare::alloc::alloc`           | system malloc               | ✗ (manual)         |
+| FFI `malloc`                   | C `malloc`                  | ✗                  |
+| Large object (≥8KB)            | LOS (non-moving mark-sweep) | ✓ (but non-moving) |
 
 If a GC-managed raw buffer is needed, use `bare::mem::GcBuf<T>` ([2.9.12](../200-core/209-collections.md#2912-gcbuft---raw-gc-buffer)) instead of this module.
 

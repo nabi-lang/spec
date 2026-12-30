@@ -31,11 +31,11 @@ offset 16 :  payload ...           // 객체의 실제 필드들
 GC 상태를 나타내는 비트입니다.
 
 | 비트        | 의미                                                                                    |
-|-------------|-----------------------------------------------------------------------------------------|
+| ----------- | --------------------------------------------------------------------------------------- |
 | `mark`      | 현재 GC 사이클에서 도달했는지                                                           |
 | `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit) (세대 추적)              |
 | `pinned`    | [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) 등으로 이동 금지 표시 |
-| `forwarded` | 이미 evacuation으로 새 위치로 옮겨짐 (gc_word가 forwarding 포인터)                     |
+| `forwarded` | 이미 evacuation으로 새 위치로 옮겨짐 (gc_word가 forwarding 포인터)                      |
 | `large`     | [LOS](../000-meta/007-glossary.md#los-large-object-space) (Large Object Space) 객체     |
 | ...         | 추가 비트는 GC 구현이 결정                                                              |
 

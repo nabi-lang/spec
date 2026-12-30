@@ -114,16 +114,16 @@ using x = 42 { ... }   // ERROR (E0066): using requires a type implementing Drop
 
 ## 3.17.8. 與其他語言的比較
 
-| 語言     | 形式                          | 範圍單位     | 備註                                    |
-|----------|-------------------------------|--------------|-----------------------------------------|
-| Nabi      | `using x = try e { ... }`、`using x = e;` | 區塊 | 運算式、多個資源、整合 `try` |
-| C#       | `using (var x = e) { ... }`   | 區塊         | 需要 `IDisposable`                      |
-| Java     | `try (var x = e) { ... }`     | try 區塊     | 需要 `AutoCloseable`，多個資源          |
-| Python   | `with x as f: ...`            | 區塊         | `__enter__` / `__exit__`                |
-| Swift    | `defer { x.close() }`         | 函式         | 必須明確寫出                            |
-| Go       | `defer x.Close()`             | **函式**     | 不以區塊為範圍                          |
-| Zig      | `defer x.close();`            | 區塊         | `errdefer` 變體                         |
-| Rust     | （自動 RAII，沒有關鍵字）     | 區塊         | 沒有 GC；drop 時機自動決定              |
+| 語言   | 形式                                      | 範圍單位 | 備註                           |
+| ------ | ----------------------------------------- | -------- | ------------------------------ |
+| Nabi   | `using x = try e { ... }`、`using x = e;` | 區塊     | 運算式、多個資源、整合 `try`   |
+| C#     | `using (var x = e) { ... }`               | 區塊     | 需要 `IDisposable`             |
+| Java   | `try (var x = e) { ... }`                 | try 區塊 | 需要 `AutoCloseable`，多個資源 |
+| Python | `with x as f: ...`                        | 區塊     | `__enter__` / `__exit__`       |
+| Swift  | `defer { x.close() }`                     | 函式     | 必須明確寫出                   |
+| Go     | `defer x.Close()`                         | **函式** | 不以區塊為範圍                 |
+| Zig    | `defer x.close();`                        | 區塊     | `errdefer` 變體                |
+| Rust   | （自動 RAII，沒有關鍵字）                 | 區塊     | 沒有 GC；drop 時機自動決定     |
 
 Nabi 的 `using` 結合了 GC 語言（C#、Java、Python）的明確區塊模式，以及作為運算式的可組合性、`try` 的整合與多個資源的反向釋放。
 

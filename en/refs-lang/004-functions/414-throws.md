@@ -220,12 +220,12 @@ try for await ev in events() { try handle(ev); }
 for line in lines("a.txt") { ... }          // ERROR (E0062): `next` can throw; write `try for`
 ```
 
-| Form | On an error from a step |
-|---|---|
-| `try for` | propagates to the nearest `catch`, else out of the function |
-| `try! for` | panics ([3.14.3](../003-expressions/314-error-control-flow.md#3143-try-and-try)) |
-| `try? for` | ends the loop; the `for` expression is `none` (otherwise `()`) |
-| `try for .. catch e: E { .. }` | the `catch` attaches to the whole `try for` expression |
+| Form                           | On an error from a step                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `try for`                      | propagates to the nearest `catch`, else out of the function                      |
+| `try! for`                     | panics ([3.14.3](../003-expressions/314-error-control-flow.md#3143-try-and-try)) |
+| `try? for`                     | ends the loop; the `for` expression is `none` (otherwise `()`)                   |
+| `try for .. catch e: E { .. }` | the `catch` attaches to the whole `try for` expression                           |
 
 A `try` in the body routes its error like any nested `try`: to a `catch` after the loop, or to the loop's `try?` / `try!`, else out of the function. To keep going after an error, loop over `.results()`, which gives each step as a `Result` ([stdlib 2.7.13](../../refs-standard-libraries/200-core/207-iter.md#2713-tryiterator---fallible-iteration)).
 

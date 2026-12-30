@@ -6,13 +6,13 @@
 
 상황별 선택 기준은 다음과 같습니다.
 
-| 자리                           | 권장                                        |
-|--------------------------------|---------------------------------------------|
-| 일반 동시성 / async I/O        | `task::spawn` (가벼움)                      |
-| CPU 중심 계산                  | `task::spawn` 또는 `par::*` (work-stealing) |
-| 블로킹 C 라이브러리 호출       | `thread::spawn` (task 스케줄러를 막지 않음) |
-| OS 스레드 API가 필요한 곳     | `thread::spawn` (TLS, signal mask, etc.)    |
-| 임베디드 / no-task             | `thread::spawn`                             |
+| 자리                      | 권장                                        |
+| ------------------------- | ------------------------------------------- |
+| 일반 동시성 / async I/O   | `task::spawn` (가벼움)                      |
+| CPU 중심 계산             | `task::spawn` 또는 `par::*` (work-stealing) |
+| 블로킹 C 라이브러리 호출  | `thread::spawn` (task 스케줄러를 막지 않음) |
+| OS 스레드 API가 필요한 곳 | `thread::spawn` (TLS, signal mask, etc.)    |
+| 임베디드 / no-task        | `thread::spawn`                             |
 
 task로 가볍고 충분히 표현할 수 있는 곳에서는 task를 먼저 씁니다. OS 자원을 직접 다뤄야 하는 곳에서만 스레드로 내려갑니다.
 
@@ -169,11 +169,11 @@ let all = SEEN.take();                   // 리스트 자체를 꺼내고 []를 
 
 플랫폼별 지원 현황은 다음과 같습니다.
 
-| 항목            | linux/macos/windows   | wasm32-wasip2 / 브라우저    | wasm32-wasip1-threads |
-|-----------------|-----------------------|---------------------------|---------------------|
-| `spawn`         | ✓                     | panic (`Builder::spawn`의 `Unsupported`) | ✓     |
-| `Builder::spawn` | ✓                    | `Unsupported`를 던짐     | ✓                   |
-| `local`         | ✓                     | ✓ (스레드 하나)           | ✓                   |
-| `park`/`unpark` | futex / WaitOnAddress | ✓                         | ✓                   |
+| 항목             | linux/macos/windows   | wasm32-wasip2 / 브라우저                 | wasm32-wasip1-threads |
+| ---------------- | --------------------- | ---------------------------------------- | --------------------- |
+| `spawn`          | ✓                     | panic (`Builder::spawn`의 `Unsupported`) | ✓                     |
+| `Builder::spawn` | ✓                     | `Unsupported`를 던짐                     | ✓                     |
+| `local`          | ✓                     | ✓ (스레드 하나)                          | ✓                     |
+| `park`/`unpark`  | futex / WaitOnAddress | ✓                                        | ✓                     |
 
 `wasm32-wasip2`와 브라우저에는 스레드가 하나뿐이고, `thread::current().name()`은 `none`입니다. `wasm32-wasip1-threads`에서 `nabi_cpu_count()`와 사용 가능한 병렬도는 4입니다. WASI는 코어 수를 알려 줄 수 없기 때문입니다.

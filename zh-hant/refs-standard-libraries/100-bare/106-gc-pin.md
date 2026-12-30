@@ -103,13 +103,13 @@ struct GcPtr<T> { /* compiler-managed; roots traced automatically */ }
 struct Ptr<T>   { /* raw; no root tracking */ }
 ```
 
-| 面向       | `GcPtr<T>`                    | `Ptr<T>`                                         |
-|------------|-------------------------------|--------------------------------------------------|
-| GC 根      | **自動追蹤**                  | **不追蹤**                                       |
-| 移動時     | **自動更新**                  | **過時**                                         |
-| 使用於     | 一般程式碼（`List`/`Dict`/...） | 僅限 unsafe + FFI                              |
-| 建立方式   | GC 配置（`List::new()` 等）   | `gc::pin().as_data_ptr()` 或 `alloc::alloc(layout)`   |
-| 有效期間   | 只要物件可達                  | 僅在固定守衛的作用域內                           |
+| 面向     | `GcPtr<T>`                      | `Ptr<T>`                                            |
+| -------- | ------------------------------- | --------------------------------------------------- |
+| GC 根    | **自動追蹤**                    | **不追蹤**                                          |
+| 移動時   | **自動更新**                    | **過時**                                            |
+| 使用於   | 一般程式碼（`List`/`Dict`/...） | 僅限 unsafe + FFI                                   |
+| 建立方式 | GC 配置（`List::new()` 等）     | `gc::pin().as_data_ptr()` 或 `alloc::alloc(layout)` |
+| 有效期間 | 只要物件可達                    | 僅在固定守衛的作用域內                              |
 
 由於型別系統把這兩種區分開來，使用者程式碼通常只處理 `GcPtr`（以不可見的方式包在 `List<T>` 等之中）。`Ptr<T>` 只有在進入 unsafe 之後才會明確出現。
 
@@ -177,11 +177,11 @@ drop(Pinned):
 
 不持有原始指標的程式碼不需要固定：
 
-| 場合             | 原因                                    |
-|------------------|-----------------------------------------|
-| 一般方法呼叫 | GcPtr 會自動更新；不會建立原始 ptr |
-| GcPtr 之間的操作 | 全部由 GC 追蹤                   |
-| 傳給 `extern "C"` 函式的 `str` | 引數的根在呼叫期間讓字串保持原位 |
+| 場合                           | 原因                               |
+| ------------------------------ | ---------------------------------- |
+| 一般方法呼叫                   | GcPtr 會自動更新；不會建立原始 ptr |
+| GcPtr 之間的操作               | 全部由 GC 追蹤                     |
+| 傳給 `extern "C"` 函式的 `str` | 引數的根在呼叫期間讓字串保持原位   |
 
 ### 已固定的 `List` 或 `StrBuf` 不能成長
 
@@ -242,35 +242,35 @@ impl Pinned<StrBuf> {
 
 各項目對應的 GC 執行環境呼叫如下。
 
-| 項目             | 執行環境呼叫                   |
-|------------------|--------------------------------|
-| `Pinned<T>`      | `nabi_gc_pin` / `nabi_gc_unpin`  |
-| `pin<T>()`       | （同上）                       |
-| `collect()`      | `nabi_gc_collect`               |
-| `stats()`        | `nabi_gc_stats`（1.6.10）       |
-| `collect_young()` / `collect_young_within(ms)` | `nabi_gc_collect_young` / `nabi_gc_collect_young_within`（1.6.11） |
-| `set_pause_goal(ms)` | `nabi_gc_set_pause_goal`（1.6.12） |
-| `no_collect(f)`  | `nabi_gc_no_collect`（1.6.13）  |
-| `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit`（1.6.14） |
-| `Arena<T>`       | `nabi_gc_arena_epoch`（1.6.15） |
-| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16） |
-| `last_pauses()`  | `nabi_gc_last_pauses`（1.6.17） |
-| `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end`（1.6.18） |
-| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
-| `GcPtr<T>`       | 影子堆疊框架槽位（由編譯器產生） |
-| `as_data_ptr` 等 | 取決於各容器的佈局             |
-| `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9） |
-| 已固定緩衝區的成長檢查（1.6.5） | `nabi_gc_pinned` |
+| 項目                                                | 執行環境呼叫                                                                                              |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Pinned<T>`                                         | `nabi_gc_pin` / `nabi_gc_unpin`                                                                           |
+| `pin<T>()`                                          | （同上）                                                                                                  |
+| `collect()`                                         | `nabi_gc_collect`                                                                                         |
+| `stats()`                                           | `nabi_gc_stats`（1.6.10）                                                                                 |
+| `collect_young()` / `collect_young_within(ms)`      | `nabi_gc_collect_young` / `nabi_gc_collect_young_within`（1.6.11）                                        |
+| `set_pause_goal(ms)`                                | `nabi_gc_set_pause_goal`（1.6.12）                                                                        |
+| `no_collect(f)`                                     | `nabi_gc_no_collect`（1.6.13）                                                                            |
+| `set_heap_limit(bytes)`                             | `nabi_gc_set_heap_limit`（1.6.14）                                                                        |
+| `Arena<T>`                                          | `nabi_gc_arena_epoch`（1.6.15）                                                                           |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated`（1.6.16）                            |
+| `last_pauses()`                                     | `nabi_gc_last_pauses`（1.6.17）                                                                           |
+| `Frame`                                             | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end`（1.6.18） |
+| `heap_profile()`                                    | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19)                                             |
+| `GcPtr<T>`                                          | 影子堆疊框架槽位（由編譯器產生）                                                                          |
+| `as_data_ptr` 等                                    | 取決於各容器的佈局                                                                                        |
+| `Weak<T>`                                           | `nabi_gc_weak_new` / `nabi_gc_weak_get`（1.6.9）                                                          |
+| 已固定緩衝區的成長檢查（1.6.5）                     | `nabi_gc_pinned`                                                                                          |
 
 ## 1.6.8. 與其他語言的比較
 
-| 面向             | Java JNI                       | .NET fixed             | Go 1.21 Pinner           | Nabi                       |
-|------------------|--------------------------------|------------------------|--------------------------|---------------------------|
-| 固定 API         | `Get*Critical`                 | `fixed (T* p = ...)`   | `runtime.Pinner`         | `bare::gc::pin(obj)`  |
-| RAII 守衛        | 明確呼叫 `Release`             | 區塊作用域             | `defer pin.Unpin()`      | `using` 區塊（自動 drop） |
-| 型別分離         | **無**（全是 `jobject`）       | **無**                 | **無**（所有 ptr 都相同） | `GcPtr<T>` 與 `Ptr<T>`   |
-| 固定後的失效檢查 | **無**                         | 編譯器（區塊作用域）   | **無**（手動）           | 型別系統 + 作用域         |
-| 多重固定         | 可重疊                         | **受限**               | 可重疊                   | 可重疊（計數）            |
+| 面向             | Java JNI                 | .NET fixed           | Go 1.21 Pinner            | Nabi                      |
+| ---------------- | ------------------------ | -------------------- | ------------------------- | ------------------------- |
+| 固定 API         | `Get*Critical`           | `fixed (T* p = ...)` | `runtime.Pinner`          | `bare::gc::pin(obj)`      |
+| RAII 守衛        | 明確呼叫 `Release`       | 區塊作用域           | `defer pin.Unpin()`       | `using` 區塊（自動 drop） |
+| 型別分離         | **無**（全是 `jobject`） | **無**               | **無**（所有 ptr 都相同） | `GcPtr<T>` 與 `Ptr<T>`    |
+| 固定後的失效檢查 | **無**                   | 編譯器（區塊作用域） | **無**（手動）            | 型別系統 + 作用域         |
+| 多重固定         | 可重疊                   | **受限**             | 可重疊                    | 可重疊（計數）            |
 
 Nabi 與其他語言主要在兩點上不同。
 

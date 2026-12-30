@@ -157,14 +157,14 @@ let r = try await task::timeout(d, task::spawn(op1()));                // Timeou
 
 允许 `await` 的位置如下：
 
-| 位置                         | 是否允许 `await`                     |
-|------------------------------|--------------------------------------|
-| `async fn` 函数体            | OK                                   |
-| `async { ... }` 主体         | OK                                   |
-| `async \|...\| { ... }` 主体 | OK                                   |
-| 普通 `fn` 函数体             | ERROR                                |
-| 普通 `{ ... }` 块            | ERROR                                |
-| `yield` 函数或块的主体       | ERROR（但 `async yield` 可以）       |
+| 位置                         | 是否允许 `await`               |
+| ---------------------------- | ------------------------------ |
+| `async fn` 函数体            | OK                             |
+| `async { ... }` 主体         | OK                             |
+| `async \|...\| { ... }` 主体 | OK                             |
+| 普通 `fn` 函数体             | ERROR                          |
+| 普通 `{ ... }` 块            | ERROR                          |
+| `yield` 函数或块的主体       | ERROR（但 `async yield` 可以） |
 
 ## 4.12.11. async 函数调用立即返回
 

@@ -26,11 +26,11 @@ const X: i32 = 42i32;              // inlined at each use (no address)
 static X: i32 = 42i32;             // stable memory address (program lifetime)
 ```
 
-| Aspect         | `const`        | `static`                                       |
-|----------------|----------------|------------------------------------------------|
-| Memory address | None           | Stable address                                 |
-| At use site    | Inlined        | Memory reference                               |
-| Lifetime       | Compile time   | Program lifetime                               |
+| Aspect         | `const`          | `static`                                        |
+| -------------- | ---------------- | ----------------------------------------------- |
+| Memory address | None             | Stable address                                  |
+| At use site    | Inlined          | Memory reference                                |
+| Lifetime       | Compile time     | Program lifetime                                |
 | Mutability     | Always immutable | Immutable by default (mutability via a wrapper) |
 
 ## 5.3.3. Permitted positions

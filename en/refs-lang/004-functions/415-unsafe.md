@@ -115,11 +115,11 @@ fn safe_wrapper(p: Ptr<i32>) throws -> i32 {
 
 Calls of `unsafe fn` follow these rules.
 
-| Call position                  | Can call `unsafe fn`?        |
-|--------------------------------|------------------------------|
-| ordinary function body         | ✗ (compile error)            |
-| `unsafe fn` body               | ✓ (automatic unsafe scope)   |
-| `unsafe { ... }` block         | ✓                            |
+| Call position          | Can call `unsafe fn`?      |
+| ---------------------- | -------------------------- |
+| ordinary function body | ✗ (compile error)          |
+| `unsafe fn` body       | ✓ (automatic unsafe scope) |
+| `unsafe { ... }` block | ✓                          |
 
 Violating the rules is a compile error:
 
@@ -203,14 +203,14 @@ This automatic treatment reduces noisy repetition of `unsafe { ... }` in commonl
 
 ## 4.15.7. Comparison with other languages
 
-| Language | unsafe notation model                                       |
-|----------|-------------------------------------------------------------|
-| Rust     | `unsafe fn` + `unsafe { ... }` (isomorphic)                 |
-| C / C++  | no separate notation; all code is potentially unsafe        |
+| Language | unsafe notation model                                         |
+| -------- | ------------------------------------------------------------- |
+| Rust     | `unsafe fn` + `unsafe { ... }` (isomorphic)                   |
+| C / C++  | no separate notation; all code is potentially unsafe          |
 | Swift    | `@unsafe` annotation / `withUnsafePointer` functional pattern |
-| Go       | `unsafe` package (separate import); no block notation       |
-| Zig      | explicit builtins such as `@ptrCast`; no block notation     |
-| **Nabi**  | **adopts Rust-style `unsafe fn` + `unsafe { ... }`**        |
+| Go       | `unsafe` package (separate import); no block notation         |
+| Zig      | explicit builtins such as `@ptrCast`; no block notation       |
+| **Nabi** | **adopts Rust-style `unsafe fn` + `unsafe { ... }`**          |
 
 Nabi follows Rust's model as-is. Visual separation of dangerous regions is marked consistently with a single keyword, which benefits both code review and static analysis.
 

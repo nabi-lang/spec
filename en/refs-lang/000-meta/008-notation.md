@@ -6,11 +6,11 @@ This section summarizes the meta-notation conventions used throughout this speci
 
 The following table shows the three commonly used forms, their meaning, and examples.
 
-| Notation           | Meaning                                            | Example                    |
-|--------------------|----------------------------------------------------|----------------------------|
-| `` ` `` (backtick) | Keywords, identifiers, tokens, type names, code fragments | `` `let` ``, `` `i32` `` |
-| Fence (` ``` `)    | Multi-line code block, language name given         | ` ```nabi ` or ` ```ebnf`   |
-| Inline code        | Short code fragment                                | `` `x + y` ``              |
+| Notation           | Meaning                                                   | Example                   |
+| ------------------ | --------------------------------------------------------- | ------------------------- |
+| `` ` `` (backtick) | Keywords, identifiers, tokens, type names, code fragments | `` `let` ``, `` `i32` ``  |
+| Fence (` ``` `)    | Multi-line code block, language name given                | ` ```nabi ` or ` ```ebnf` |
+| Inline code        | Short code fragment                                       | `` `x + y` ``             |
 
 A keyword referred to in running text is always wrapped in backticks, which sets it apart visually from the surrounding prose.
 
@@ -18,28 +18,28 @@ A keyword referred to in running text is always wrapped in backticks, which sets
 
 Emphasis is not mere visual decoration; each form has a fixed purpose, as listed below.
 
-| Notation         | Meaning                              | Used for                                         |
-|------------------|--------------------------------------|--------------------------------------------------|
-| `*text*`         | **Italic**: conceptual emphasis      | Introducing new terms, emphasizing meaning       |
-| `**text**`       | **Bold**: warnings, key decisions    | "this is a **compile error**", "**rejected outright**" |
-| `> [!NOTE]`      | GitHub-style info box                | Side notes, informal guidance                    |
-| `> [!WARNING]`   | GitHub-style warning box             | Pitfalls, common misconceptions                  |
-| `> [!IMPORTANT]` | GitHub-style important box           | Core invariants, rules that must be followed     |
+| Notation         | Meaning                           | Used for                                               |
+| ---------------- | --------------------------------- | ------------------------------------------------------ |
+| `*text*`         | **Italic**: conceptual emphasis   | Introducing new terms, emphasizing meaning             |
+| `**text**`       | **Bold**: warnings, key decisions | "this is a **compile error**", "**rejected outright**" |
+| `> [!NOTE]`      | GitHub-style info box             | Side notes, informal guidance                          |
+| `> [!WARNING]`   | GitHub-style warning box          | Pitfalls, common misconceptions                        |
+| `> [!IMPORTANT]` | GitHub-style important box        | Core invariants, rules that must be followed           |
 
 ## 0.8.3. Grammar definitions - BNF variant
 
 Grammar in this specification is written in an EBNF variant. The metacharacters used are as follows.
 
-| Meta                | Meaning                  | Example                        |
-|---------------------|--------------------------|--------------------------------|
-| `name ::= rhs`      | Definition               | `path ::= ident ("::" ident)*` |
-| `\|`                 | Alternative              | `bool ::= "true" \| "false"`    |
-| `?`                 | Zero or one (optional)   | `param ::= ident (":" type)?`  |
-| `*`                 | Zero or more             | `args ::= expr ("," expr)*`    |
-| `+`                 | One or more              | `digits ::= digit+`            |
-| `( ... )`           | Grouping                 | `(a \| b) c`                    |
-| `"..."`             | Literal text             | `kw_let ::= "let"`             |
-| Nonterminal (italic) | Reference to another definition | `expr ::= literal \| call` |
+| Meta                 | Meaning                         | Example                        |
+| -------------------- | ------------------------------- | ------------------------------ |
+| `name ::= rhs`       | Definition                      | `path ::= ident ("::" ident)*` |
+| `\|`                 | Alternative                     | `bool ::= "true" \| "false"`   |
+| `?`                  | Zero or one (optional)          | `param ::= ident (":" type)?`  |
+| `*`                  | Zero or more                    | `args ::= expr ("," expr)*`    |
+| `+`                  | One or more                     | `digits ::= digit+`            |
+| `( ... )`            | Grouping                        | `(a \| b) c`                   |
+| `"..."`              | Literal text                    | `kw_let ::= "let"`             |
+| Nonterminal (italic) | Reference to another definition | `expr ::= literal \| call`     |
 
 Grammar blocks are written with ` ```ebnf ` or a plain fence. For example, the function declaration grammar can be written as follows.
 
@@ -92,11 +92,11 @@ let s = "hello";      //→ str
 
 Each section has a permanent `<chapter>.<section>(.<sub>)*` number. The number does not change even if a file is renamed or moved, so it serves as a stable anchor for references. The numbering scheme is as follows.
 
-| Form      | Example   | Meaning                              |
-|-----------|-----------|--------------------------------------|
-| `C.S`     | `2.7`     | The S-th section of chapter C        |
-| `C.S.s`   | `2.7.4`   | The s-th subsection of C.S           |
-| `C.S.s.x` | `2.7.4.1` | Deeper subsection (rare)             |
+| Form      | Example   | Meaning                       |
+| --------- | --------- | ----------------------------- |
+| `C.S`     | `2.7`     | The S-th section of chapter C |
+| `C.S.s`   | `2.7.4`   | The s-th subsection of C.S    |
+| `C.S.s.x` | `2.7.4.1` | Deeper subsection (rare)      |
 
 Cross-references are always made with this number. The file path (`002-types/207-...md`) is merely added for the convenience of IDEs and GitHub; the substance of a reference is always the section number.
 

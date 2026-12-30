@@ -227,7 +227,7 @@ This section defines the standard library methods and behavior on top of that.
 ### Integers (10 types)
 
 | Type    | Bit width                       | Range          |
-|---------|---------------------------------|----------------|
+| ------- | ------------------------------- | -------------- |
 | `i8`    | 8                               | -128 ~ 127     |
 | `i16`   | 16                              | -32768 ~ 32767 |
 | `i32`   | 32                              | -2³¹ ~ 2³¹-1   |
@@ -242,7 +242,7 @@ This section defines the standard library methods and behavior on top of that.
 ### Floating-point (2 types)
 
 | Type  | Bit width | Standard                             |
-|-------|-----------|--------------------------------------|
+| ----- | --------- | ------------------------------------ |
 | `f32` | 32        | IEEE 754 binary32 (single precision) |
 | `f64` | 64        | IEEE 754 binary64 (double precision) |
 
@@ -275,10 +275,10 @@ pub struct F16 { bits: u16; }      // IEEE 754 binary16
 pub struct BF16 { bits: u16; }     // bfloat16
 ```
 
-| Type   | Significand bits | Exponent bits | Largest   | Smallest normal | `EPSILON` |
-|--------|------------------|---------------|-----------|-----------------|-----------|
-| `f16`  | 11 (10 stored)   | 5             | 65504     | 2^-14           | 2^-10     |
-| `bf16` | 8 (7 stored)     | 8 (`f32`'s)   | about 3.39e38 | 2^-126      | 2^-7      |
+| Type   | Significand bits | Exponent bits | Largest       | Smallest normal | `EPSILON` |
+| ------ | ---------------- | ------------- | ------------- | --------------- | --------- |
+| `f16`  | 11 (10 stored)   | 5             | 65504         | 2^-14           | 2^-10     |
+| `bf16` | 8 (7 stored)     | 8 (`f32`'s)   | about 3.39e38 | 2^-126          | 2^-7      |
 
 `f16` and `bf16` (`core::num::half`) are storage types: they halve the memory of large arrays (model weights, images, sensor data) and compute through `f32`. Each is 2 bytes with alignment 2, a `List<f16>` or `Array<bf16, 2>` stores 2 bytes per element, and `Array::zeros` / `ones` work over them.
 
@@ -311,20 +311,20 @@ println(f"{id:032x} {area}");
 
 ### Boolean / character (3 types)
 
-| Type     | Meaning                                                                                |
-|----------|----------------------------------------------------------------------------------------|
-| `bool`   | `true` / `false`                                                                       |
-| `char`   | Unicode scalar value (4 bytes), compiler primitive. Methods in [2.15](215-string.md)  |
+| Type     | Meaning                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------- |
+| `bool`   | `true` / `false`                                                                                |
+| `char`   | Unicode scalar value (4 bytes), compiler primitive. Methods in [2.15](215-string.md)            |
 | `c_char` | C ABI compatible char (1 byte, sign target-dependent, compares as its byte `c as u8`); FFI only |
 
 ### Two groups - language built-ins vs standard library additions
 
 The numeric / boolean / character types of this chapter fall into **two groups**.
 
-| Group                                | Members                                                                                               | Registration                                       |
-|--------------------------------------|-------------------------------------------------------------------------------------------------------|----------------------------------------------------|
-| **16 language built-ins**            | `i8`/`i16`/`i32`/`i64`, `u8`/`u16`/`u32`/`u64`, `isize`/`usize`, `f32`/`f64`, `bool`, `char`, `c_char`, `str` | Recognized by the language; no `#[keyword]` needed  |
-| **6 standard library additions**     | `int`, `float`, `f16`, `bf16`, `i128`, `u128`                                                 | Registered with `#[keyword(...)]`                  |
+| Group                            | Members                                                                                                       | Registration                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **16 language built-ins**        | `i8`/`i16`/`i32`/`i64`, `u8`/`u16`/`u32`/`u64`, `isize`/`usize`, `f32`/`f64`, `bool`, `char`, `c_char`, `str` | Recognized by the language; no `#[keyword]` needed |
+| **6 standard library additions** | `int`, `float`, `f16`, `bf16`, `i128`, `u128`                                                                 | Registered with `#[keyword(...)]`                  |
 
 Language built-ins are tokens the compiler (lexer/parser) recognizes directly, so the standard library
 does not register them as keywords. This automatically guarantees that users cannot
@@ -558,20 +558,20 @@ impl f64 {
 
 The rules of [refs-lang 1.6 Numeric literals](../../refs-lang/001-lexical/106-numeric-literals.md) are:
 
-| Form      | Resulting type                                          |
-|-----------|---------------------------------------------------------|
+| Form      | Resulting type                                            |
+| --------- | --------------------------------------------------------- |
 | `42`      | Expected type (integer / floating-point type), else `i64` |
-| `3.14`    | Expected type (floating-point type), else `f64`         |
-| `42i32`   | `i32`                                                   |
-| `42u64`   | `u64`                                                   |
-| `3.14f32` | `f32`                                                   |
-| `3.14f64` | `f64`                                                   |
-| `0.5f16`  | `f16`                                                   |
-| `0.5bf16` | `bf16`                                                  |
-| `'A'`     | `char`                                                  |
-| `c'A'`    | `c_char` (primitive)                                    |
-| `0xFF`    | Same as decimal: expected type, else `i64`              |
-| `0xFFi32` | `i32`                                                   |
+| `3.14`    | Expected type (floating-point type), else `f64`           |
+| `42i32`   | `i32`                                                     |
+| `42u64`   | `u64`                                                     |
+| `3.14f32` | `f32`                                                     |
+| `3.14f64` | `f64`                                                     |
+| `0.5f16`  | `f16`                                                     |
+| `0.5bf16` | `bf16`                                                    |
+| `'A'`     | `char`                                                    |
+| `c'A'`    | `c_char` (primitive)                                      |
+| `0xFF`    | Same as decimal: expected type, else `i64`                |
+| `0xFFi32` | `i32`                                                     |
 
 ### Expected type and range checking
 
@@ -660,15 +660,15 @@ let d = a + u;   // help: convert both sides: `(a as i64) + (u as i64)`
 
 Conversion between fixed primitives and `int` is explicit only.
 
-| Conversion               | Method                                | On failure                   |
-|--------------------------|---------------------------------------|------------------------------|
-| `i32` → `int`            | `.into::<int>()` or `int::from_i32`   | Always succeeds (lossless)   |
-| `int` → `i32`            | `.try_into::<i32>()`                  | Throws `OverflowError`       |
-| `int` → `i32` (saturate) | `.saturating_into::<i32>()`           | i32::MIN or MAX              |
-| `int` → `i32` (wrap)     | `.wrapping_into::<i32>()`             | Modular arithmetic           |
-| `int` → `f64`            | `int::to_f64`                         | Rounds to the nearest value; ±inf past `f64::MAX` |
-| `int` → `f64` (checked)  | `.try_into::<f64>()`                  | Rounds; throws `OverflowError` past `f64::MAX` |
-| `int` → `f64` (saturate) | `.saturating_into::<f64>()`           | Rounds; ±`f64::MAX` past the range |
+| Conversion               | Method                              | On failure                                        |
+| ------------------------ | ----------------------------------- | ------------------------------------------------- |
+| `i32` → `int`            | `.into::<int>()` or `int::from_i32` | Always succeeds (lossless)                        |
+| `int` → `i32`            | `.try_into::<i32>()`                | Throws `OverflowError`                            |
+| `int` → `i32` (saturate) | `.saturating_into::<i32>()`         | i32::MIN or MAX                                   |
+| `int` → `i32` (wrap)     | `.wrapping_into::<i32>()`           | Modular arithmetic                                |
+| `int` → `f64`            | `int::to_f64`                       | Rounds to the nearest value; ±inf past `f64::MAX` |
+| `int` → `f64` (checked)  | `.try_into::<f64>()`                | Rounds; throws `OverflowError` past `f64::MAX`    |
+| `int` → `f64` (saturate) | `.saturating_into::<f64>()`         | Rounds; ±`f64::MAX` past the range                |
 
 `float` → `f64` has the same three forms. Neither has `From` (a rounding conversion is not lossless, [2.11.8](211-conversion.md)) nor `as` (`as` keeps the low bits, and a float has none).
 
@@ -696,7 +696,7 @@ lang slot for them and no struct is declared for them; the library adds only `im
 The 6 types added by the standard library are PascalCase structs registered with `#[keyword(...)]` and bound to their lang slots with `#[lang(...)]`.
 
 | primitive | lang slot    | struct name | Registration          |
-|-----------|--------------|-------------|-----------------------|
+| --------- | ------------ | ----------- | --------------------- |
 | `int`     | `int_type`   | `Int`       | `#[keyword("int")]`   |
 | `float`   | `float_type` | `Float`     | `#[keyword("float")]` |
 | `f16`     | `f16_type`   | `F16`       | `#[keyword("f16")]`   |

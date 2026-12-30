@@ -143,11 +143,11 @@ Declaring two `enum`s with the same name in the same module is a compile error. 
 
 The three forms compare as follows.
 
-| Form              | Naming                                         | Tag  | Variants share memory?             |
-|-------------------|------------------------------------------------|------|------------------------------------|
-| `enum`            | Named variants defined inside the container    | Yes  | No (separate payloads)             |
-| Sum type (`A \| B`) | The variants are existing types              | Yes  | No (inline tag + payload)          |
-| `union`           | Untagged; the same memory read as several types | No  | Yes (intentional overlap)          |
+| Form                | Naming                                          | Tag | Variants share memory?    |
+| ------------------- | ----------------------------------------------- | --- | ------------------------- |
+| `enum`              | Named variants defined inside the container     | Yes | No (separate payloads)    |
+| Sum type (`A \| B`) | The variants are existing types                 | Yes | No (inline tag + payload) |
+| `union`             | Untagged; the same memory read as several types | No  | Yes (intentional overlap) |
 
 The detailed differences are defined in each container's document.
 

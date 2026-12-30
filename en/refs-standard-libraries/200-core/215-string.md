@@ -8,22 +8,22 @@ The `core::str` module provides the authoritative definitions of the string and 
 
 `str` is an immutable UTF-8 string value; the mutable buffer for building strings is the separate type `StrBuf`.
 
-| Type     | Meaning                                            | Memory representation        | Mutability          |
-|----------|----------------------------------------------------|------------------------------|---------------------|
-| `str`    | UTF-8 string value                                 | `(ptr, len)` value; bytes are an immortal constant or a GC object  | **immutable** |
-| `StrBuf` | growable UTF-8 buffer                              | GC heap object               | mutable             |
-| `char`   | Unicode scalar value (language built-in)           | 4B (u32)                     | (value, cannot change)  |
-| `c_char` | C ABI 1-byte char (FFI primitive)                  | 1B (i8 or u8, target-dependent)  | (value)         |
+| Type     | Meaning                                  | Memory representation                                             | Mutability             |
+| -------- | ---------------------------------------- | ----------------------------------------------------------------- | ---------------------- |
+| `str`    | UTF-8 string value                       | `(ptr, len)` value; bytes are an immortal constant or a GC object | **immutable**          |
+| `StrBuf` | growable UTF-8 buffer                    | GC heap object                                                    | mutable                |
+| `char`   | Unicode scalar value (language built-in) | 4B (u32)                                                          | (value, cannot change) |
+| `c_char` | C ABI 1-byte char (FFI primitive)        | 1B (i8 or u8, target-dependent)                                   | (value)                |
 
 ### Rust / Python / Nabi model comparison
 
 How the three languages handle strings:
 
-| Aspect         | Rust             | Python             | Nabi                        |
-|----------------|------------------|--------------------|----------------------------|
-| Value          | `&str`           | `str`              | `str` (immutable `(ptr, len)`) |
-| Mutable buffer | `String`         | `io.StringIO`, etc. | `StrBuf`                  |
-| Memory         | borrow checker   | refcount           | GC                         |
+| Aspect         | Rust           | Python              | Nabi                           |
+| -------------- | -------------- | ------------------- | ------------------------------ |
+| Value          | `&str`         | `str`               | `str` (immutable `(ptr, len)`) |
+| Mutable buffer | `String`       | `io.StringIO`, etc. | `StrBuf`                       |
+| Memory         | borrow checker | refcount            | GC                             |
 
 Nabi's `str` is close to Python's immutable `str` in needing no lifetime tracking, and is represented like Rust's `&str` as a `(ptr, len)` pair. The bytes of strings created at runtime live in a GC object (type id `1`, [refs-lang 8.2.12](../../refs-lang/008-abi/802-scan-table.md#8212-runtime-reserved-type-ids)).
 
@@ -158,23 +158,23 @@ A `"hello"` literal lowers to a `str` value pointing to constant bytes in the im
 
 ### Trait implementations
 
-| Trait                       | impl                           | Behavior                                   |
-|-----------------------------|--------------------------------|--------------------------------------------|
-| `Display`                   | ✓                              | self as is                                 |
-| `Debug`                     | ✓                              | `"..."` with escapes                       |
-| `Clone`                     | ✓                              | same value (immutable, so bytes are shared) |
-| `Copy`                      | ✓                              | copies the `(ptr, len)` value              |
-| `PartialEq`                 | ✓                              | content comparison (byte-wise)             |
-| `Eq`                        | ✓                              |                                            |
-| `PartialOrd`                | ✓                              | lexicographic by byte                      |
-| `Ord`                       | ✓                              |                                            |
-| `Hash`                      | ✓                              |                                            |
-| `IntoIterator`              | **none**                       | explicit `.chars()`; avoids byte vs char ambiguity  |
-| `Add<str>` (`s + t`)        | ✓ → str (concat, new str)      |                                            |
-| `Add<char>` (`s + c`)       | ✓ → str (`c` appended, new str) |                                           |
-| `AddAssign<str>`, `AddAssign<char>` (`s += t`, `s += c`) | ✓ | `s = s + t`: a new str replaces `s`     |
-| `FromIterator<char>`        | ✓                              | `(chars).collect::<str>()`                 |
-| `FromIterator<str>`         | ✓                              | `(strs).collect::<str>()`                  |
+| Trait                                                    | impl                            | Behavior                                           |
+| -------------------------------------------------------- | ------------------------------- | -------------------------------------------------- |
+| `Display`                                                | ✓                               | self as is                                         |
+| `Debug`                                                  | ✓                               | `"..."` with escapes                               |
+| `Clone`                                                  | ✓                               | same value (immutable, so bytes are shared)        |
+| `Copy`                                                   | ✓                               | copies the `(ptr, len)` value                      |
+| `PartialEq`                                              | ✓                               | content comparison (byte-wise)                     |
+| `Eq`                                                     | ✓                               |                                                    |
+| `PartialOrd`                                             | ✓                               | lexicographic by byte                              |
+| `Ord`                                                    | ✓                               |                                                    |
+| `Hash`                                                   | ✓                               |                                                    |
+| `IntoIterator`                                           | **none**                        | explicit `.chars()`; avoids byte vs char ambiguity |
+| `Add<str>` (`s + t`)                                     | ✓ → str (concat, new str)       |                                                    |
+| `Add<char>` (`s + c`)                                    | ✓ → str (`c` appended, new str) |                                                    |
+| `AddAssign<str>`, `AddAssign<char>` (`s += t`, `s += c`) | ✓                               | `s = s + t`: a new str replaces `s`                |
+| `FromIterator<char>`                                     | ✓                               | `(chars).collect::<str>()`                         |
+| `FromIterator<str>`                                      | ✓                               | `(strs).collect::<str>()`                          |
 
 > [!NOTE]
 > `str` is an immutable value, so `let t = s;` only copies `(ptr, len)`, and neither side can change the contents.
@@ -348,15 +348,15 @@ The prefixed form `c'...'` separates it from `char`.
 
 Comparing the two types makes the difference clear.
 
-| Aspect       | `char`                              | `c_char`                      |
-|--------------|-------------------------------------|-------------------------------|
-| Size         | 4 bytes                             | 1 byte                        |
-| Meaning      | Unicode scalar (code point)         | C ABI byte                    |
-| Range        | 0..=0x10FFFF (excluding surrogates) | 0..=255 or -128..=127         |
+| Aspect       | `char`                              | `c_char`                         |
+| ------------ | ----------------------------------- | -------------------------------- |
+| Size         | 4 bytes                             | 1 byte                           |
+| Meaning      | Unicode scalar (code point)         | C ABI byte                       |
+| Range        | 0..=0x10FFFF (excluding surrogates) | 0..=255 or -128..=127            |
 | Multibyte    | a single char covers both BMP / SMP | a multibyte char = byte sequence |
-| Literal      | `'A'`                               | `c'A'`                        |
-| Registration | language built-in                   | language built-in             |
-| Used for     | general string processing           | FFI / byte-level processing   |
+| Literal      | `'A'`                               | `c'A'`                           |
+| Registration | language built-in                   | language built-in                |
+| Used for     | general string processing           | FFI / byte-level processing      |
 
 Standard library functions therefore use **`char` first** as a rule, and `c_char` only at explicit FFI boundaries.
 
@@ -448,7 +448,7 @@ let c: Color = try "red".parse();
 How the types are registered and where they are implemented:
 
 | Type     | Registration      | Implementation                       |
-|----------|-------------------|--------------------------------------|
+| -------- | ----------------- | ------------------------------------ |
 | `str`    | language built-in | compiler (methods: standard library) |
 | `StrBuf` | ordinary struct   | standard library                     |
 | `c_char` | language built-in | compiler (methods: standard library) |
@@ -458,15 +458,15 @@ The `str` and `char` method bodies call runtime helpers declared as `extern "nab
 
 ## 2.15.9. Comparison with other languages
 
-| Aspect          | Rust              | Python 3                | Java                    | Nabi                                |
-|-----------------|-------------------|-------------------------|-------------------------|------------------------------------|
-| Type split      | `&str` + `String` | `str` (single)          | `String`                | `str` + `StrBuf`                   |
-| Mutability      | only `String` mutable | **immutable**       | **immutable**           | `str` immutable, `StrBuf` mutable  |
-| Encoding        | UTF-8             | unspecified (implementation-dependent) | UTF-16   | UTF-8                              |
-| char            | `char` (4B)       | `str` (single-char)     | `char` (2B = code unit) | `char` (4B Unicode scalar)         |
-| FFI byte        | `c_char` / `u8`   | `bytes`                 | `byte`                  | `c_char` (1B, target-dependent)    |
-| Meaning of len  | byte len          | char count              | UTF-16 code unit        | byte len (explicit `.char_count()`)    |
-| index `s[i]`    | **none**          | char (Python str)       | UTF-16 code unit        | **none** (explicit chars/bytes)    |
+| Aspect         | Rust                  | Python 3                               | Java                    | Nabi                                |
+| -------------- | --------------------- | -------------------------------------- | ----------------------- | ----------------------------------- |
+| Type split     | `&str` + `String`     | `str` (single)                         | `String`                | `str` + `StrBuf`                    |
+| Mutability     | only `String` mutable | **immutable**                          | **immutable**           | `str` immutable, `StrBuf` mutable   |
+| Encoding       | UTF-8                 | unspecified (implementation-dependent) | UTF-16                  | UTF-8                               |
+| char           | `char` (4B)           | `str` (single-char)                    | `char` (2B = code unit) | `char` (4B Unicode scalar)          |
+| FFI byte       | `c_char` / `u8`       | `bytes`                                | `byte`                  | `c_char` (1B, target-dependent)     |
+| Meaning of len | byte len              | char count                             | UTF-16 code unit        | byte len (explicit `.char_count()`) |
+| index `s[i]`   | **none**              | char (Python str)                      | UTF-16 code unit        | **none** (explicit chars/bytes)     |
 
 `str` is an immutable `(ptr, len)` value, and the mutable buffer is split off as `StrBuf`; with a GC, no lifetime distinction is needed, unlike Rust. `len()` means **byte length**, matching Rust; the char count is obtained separately with `char_count()` (or `chars().count()`). By **not providing** `s[i]`, Nabi matches Rust and avoids byte vs char ambiguity. Defining `char` as a 4B Unicode scalar avoids the surrogate pitfalls caused by Java's 2B UTF-16 code units. Finally, `c_char` is a separate type, keeping a clear ABI distinction from `char`.
 
@@ -510,12 +510,12 @@ a.is_normalized(Nfc);                 //→ true
 "\u{1100}\u{1161}".normalize(Nfc);    //→ "가" (Hangul jamo compose)
 ```
 
-| Form   | Result                                                                             |
-|--------|------------------------------------------------------------------------------------|
-| `Nfd`  | canonical decomposition, combining marks in canonical order                       |
-| `Nfc`  | `Nfd`, then canonical composition (composition exclusions stay decomposed)         |
+| Form   | Result                                                                                              |
+| ------ | --------------------------------------------------------------------------------------------------- |
+| `Nfd`  | canonical decomposition, combining marks in canonical order                                         |
+| `Nfc`  | `Nfd`, then canonical composition (composition exclusions stay decomposed)                          |
 | `Nfkd` | `Nfd` plus the compatibility decompositions (ligatures, full-width and circled forms, superscripts) |
-| `Nfkc` | `Nfkd`, then canonical composition                                                 |
+| `Nfkc` | `Nfkd`, then canonical composition                                                                  |
 
 Hangul syllables decompose and compose algorithmically. `Nfc` is the form to store and compare text in. `Nfkc` / `Nfkd` lose distinctions (`"²"` becomes `"2"`), so they suit search keys and identifiers, not storage.
 
@@ -582,11 +582,11 @@ fn pad(s: str, n: usize) -> str { s + " ".repeat(n - s.display_width()) }
 
 A char's width follows UAX #11 `East_Asian_Width` with the conventions of `wcwidth`:
 
-| Columns | Characters |
-|---------|------------|
-| 2       | `East_Asian_Width` W (wide) or F (full-width), including the unassigned code points of the CJK ideograph blocks and planes 2 and 3; emoji with `Emoji_Presentation` |
+| Columns | Characters                                                                                                                                                                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2       | `East_Asian_Width` W (wide) or F (full-width), including the unassigned code points of the CJK ideograph blocks and planes 2 and 3; emoji with `Emoji_Presentation`                                                                                |
 | 0       | controls (C0, C1, DEL); combining marks (Mn, Me); format characters (Cf) but U+00AD SOFT HYPHEN and the prepended concatenation marks; U+200B; line and paragraph separators; conjoining Hangul vowels and finals (U+1160..U+11FF, U+D7B0..U+D7FF) |
-| 1 or 2  | `East_Asian_Width` A, ambiguous (`±`, `α`, `○`, ...): 1, or 2 with `display_width_cjk`, as East Asian fonts and terminals set to that width draw them |
-| 1       | everything else, half-width forms (H) included |
+| 1 or 2  | `East_Asian_Width` A, ambiguous (`±`, `α`, `○`, ...): 1, or 2 with `display_width_cjk`, as East Asian fonts and terminals set to that width draw them                                                                                              |
+| 1       | everything else, half-width forms (H) included                                                                                                                                                                                                     |
 
 A `str` is measured by grapheme cluster. An emoji sequence draws one glyph and takes 2 columns, whatever follows its base: a ZWJ and more emoji, a skin tone modifier, the second regional indicator of a flag, tag characters. U+FE0F after an emoji makes it 2 (`"❤\u{FE0F}"`, the keycap `"1\u{FE0F}\u{20E3}"`) and U+FE0E makes it 1. Any other cluster takes the sum of its chars: `"e\u{301}"` takes 1 and the jamo `"\u{1100}\u{1161}\u{11A8}"` 2. A byte that is not UTF-8 counts as U+FFFD. `char::display_width` sees one char alone, so measure text with `str::display_width`. Terminals differ on some emoji sequences and scripts; these are the rules most of them follow. The tables are UCD 18.0.0 like the rest of this section.

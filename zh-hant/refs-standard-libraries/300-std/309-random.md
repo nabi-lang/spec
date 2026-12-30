@@ -15,13 +15,13 @@ fn secret(n: usize) -> Secret;   // n random bytes in secret storage (keys, seed
 
 位元組來自作業系統的密碼學安全亂數產生器，每次呼叫都會讀取（沒有使用者空間的緩衝池，因此分叉出的行程或還原的快照不會重複 `random` 先前緩衝的輸出）：
 
-| 目標 | 來源 |
-|---|---|
-| Linux（gnu、musl；x86-64、AArch64、i686、ARMv7） | 不帶旗標的 `getrandom(2)`：在核心亂數池初始化之前會阻塞，之後永不阻塞 |
-| macOS | `getentropy(2)`，每次呼叫最多 256 個位元組 |
-| Windows | 帶 `BCRYPT_USE_SYSTEM_PREFERRED_RNG` 的 `BCryptGenRandom` |
-| wasm32-wasip2、wasm32-wasip1-threads | WASI `random_get`（主機的 CSPRNG） |
-| wasm32-unknown-unknown | JavaScript 主機的 `crypto.getRandomValues`（透過主機提供的 `random_get` 匯入） |
+| 目標                                             | 來源                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Linux（gnu、musl；x86-64、AArch64、i686、ARMv7） | 不帶旗標的 `getrandom(2)`：在核心亂數池初始化之前會阻塞，之後永不阻塞          |
+| macOS                                            | `getentropy(2)`，每次呼叫最多 256 個位元組                                     |
+| Windows                                          | 帶 `BCRYPT_USE_SYSTEM_PREFERRED_RNG` 的 `BCryptGenRandom`                      |
+| wasm32-wasip2、wasm32-wasip1-threads             | WASI `random_get`（主機的 CSPRNG）                                             |
+| wasm32-unknown-unknown                           | JavaScript 主機的 `crypto.getRandomValues`（透過主機提供的 `random_get` 匯入） |
 
 被中斷的呼叫會重試。來源失敗則無法復原：`fill`、`bytes` 和 `secret` 會觸發 panic，而不是回傳可預測的位元組（與 Go 的 `crypto/rand` 相同）。訊息會指出被呼叫的函式與作業系統錯誤：`random::fill: the OS random source failed (error N)`（`random::bytes: ..`、`random::secret: ..`）。演算法位於 `core::crypto`（2.21），它們以引數接收亂數輸入（金鑰、種子、隨機數（nonce）、salt）；`net::tls`（3.2.5）的所有亂數輸入都從這裡取得。
 

@@ -115,10 +115,10 @@ obj.item         // member / method attached to an instance (instance required)
 
 不带括号书写的方法路径（`T::method`、`Trait::method`、`<T as Tr>::method`、`i32::add`、`S::new`）是一个函数值。
 
-| 方法种类         | 函数值的类型                                 |
-|------------------|----------------------------------------------|
-| 静态方法         | `fn(args) -> R`                              |
-| 实例方法         | `fn(Self, args) -> R`（`self` 是第一个实参） |
+| 方法种类 | 函数值的类型                                 |
+| -------- | -------------------------------------------- |
+| 静态方法 | `fn(args) -> R`                              |
+| 实例方法 | `fn(Self, args) -> R`（`self` 是第一个实参） |
 
 ```nabi
 let mk = Point::new;               // fn(f64, f64) -> Point

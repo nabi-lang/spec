@@ -22,10 +22,10 @@ a ∈ s == t      →   ?                        // non-associative: an error
 
 Associativity is one of three kinds.
 
-| Notation | Meaning                                              |
-|----------|------------------------------------------------------|
-| `left`   | Groups from the left. `a OP b OP c` = `(a OP b) OP c` |
-| `right`  | Groups from the right. `a OP b OP c` = `a OP (b OP c)` |
+| Notation | Meaning                                                                              |
+| -------- | ------------------------------------------------------------------------------------ |
+| `left`   | Groups from the left. `a OP b OP c` = `(a OP b) OP c`                                |
+| `right`  | Groups from the right. `a OP b OP c` = `a OP (b OP c)`                               |
 | `none`   | No grouping. `a OP b OP c` is a compile error, except the comparison chains of 3.2.5 |
 
 ## 3.2.3. Precedence and associativity table

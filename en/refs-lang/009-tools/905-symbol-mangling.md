@@ -64,10 +64,10 @@ An identifier as defined in [Identifiers](../001-lexical/104-identifiers.md). Ea
 
 Since `_` is the separator, characters in an identifier other than `[A-Za-z0-9]` are escaped as follows.
 
-| Source | Encoding |
-|---|---|
-| `[A-Za-z0-9]` | unchanged |
-| `_` | `_0` |
+| Source                                  | Encoding                        |
+| --------------------------------------- | ------------------------------- |
+| `[A-Za-z0-9]`                           | unchanged                       |
+| `_`                                     | `_0`                            |
 | Any other character (including Unicode) | `_1<lowercase hex code point>_` |
 
 Identifiers do not begin with a digit, so `0` / `1` never follows a separator `_`. Escapes and separators are therefore always distinguishable.
@@ -149,14 +149,14 @@ generics: a7c91d8e44b2f190 (type tuple hash)
 
 The prefixes in use and reserved are:
 
-| Prefix   | Meaning                                                                        |
-|----------|--------------------------------------------------------------------------------|
-| `_Y...`  | Ordinary Nabi symbol                                                            |
-| `nabi_*`  | `extern` "C" runtime functions ([Extern "C" symbols](../008-abi/805-extern-symbols.md)) |
-| `_YK...` | (reserved) keyword handlers                                                    |
-| `_YL...` | (reserved) literal handlers                                                    |
-| `_YI...` | (reserved) infix / prefix / postfix magic                                      |
-| `_YM...` | (reserved) generated code of meta blocks (impl_derive etc.)                    |
+| Prefix   | Meaning                                                                                 |
+| -------- | --------------------------------------------------------------------------------------- |
+| `_Y...`  | Ordinary Nabi symbol                                                                    |
+| `nabi_*` | `extern` "C" runtime functions ([Extern "C" symbols](../008-abi/805-extern-symbols.md)) |
+| `_YK...` | (reserved) keyword handlers                                                             |
+| `_YL...` | (reserved) literal handlers                                                             |
+| `_YI...` | (reserved) infix / prefix / postfix magic                                               |
+| `_YM...` | (reserved) generated code of meta blocks (impl_derive etc.)                             |
 
 `_YK` / `_YL` / `_YI` / `_YM` only reserve the namespace; all ordinary symbols are emitted with the `_Y` prefix.
 

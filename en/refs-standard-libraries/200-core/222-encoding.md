@@ -74,7 +74,7 @@ const URL_SAFE_NO_PAD: Codec;          // UrlSafe, Absent
 `Alphabet::Standard` is RFC 4648 section 4 (`A`-`Z`, `a`-`z`, `0`-`9`, `+`, `/`); `Alphabet::UrlSafe` is the URL and file name safe alphabet of section 5, which has `-` and `_` in place of `+` and `/`. The padding names what `encode` writes and what `decode` takes:
 
 | `Padding`         | `encode` writes `=` | `decode` takes          |
-|-------------------|---------------------|-------------------------|
+| ----------------- | ------------------- | ----------------------- |
 | `Present`         | yes                 | padded text only        |
 | `Absent`          | no                  | unpadded text only      |
 | `PresentOptional` | yes                 | padded or unpadded text |
@@ -82,13 +82,13 @@ const URL_SAFE_NO_PAD: Codec;          // UrlSafe, Absent
 
 `STANDARD` is the default argument: it pads on encode and takes either form on decode. A strict decoder is one codec away: `Codec::new(Alphabet::Standard, Padding::Present)`.
 
-| Input      | `STANDARD`     | `STANDARD_NO_PAD` |
-|------------|----------------|-------------------|
-| `""`       | `""`           | `""`              |
-| `"f"`      | `"Zg=="`       | `"Zg"`            |
-| `"fo"`     | `"Zm8="`       | `"Zm8"`           |
-| `"foo"`    | `"Zm9v"`       | `"Zm9v"`          |
-| `"foobar"` | `"Zm9vYmFy"`   | `"Zm9vYmFy"`      |
+| Input      | `STANDARD`   | `STANDARD_NO_PAD` |
+| ---------- | ------------ | ----------------- |
+| `""`       | `""`         | `""`              |
+| `"f"`      | `"Zg=="`     | `"Zg"`            |
+| `"fo"`     | `"Zm8="`     | `"Zm8"`           |
+| `"foo"`    | `"Zm9v"`     | `"Zm9v"`          |
+| `"foobar"` | `"Zm9vYmFy"` | `"Zm9vYmFy"`      |
 
 Padding that is present must be correct: one or two `=` at the end that bring the length to a multiple of 4. Bits left over in the last character are ignored. Whitespace and line breaks are not skipped: text wrapped in lines (PEM, MIME) is joined first, for example with `split_whitespace` ([2.15.2](215-string.md#2152-str---immutable-utf-8-string)).
 
@@ -125,7 +125,7 @@ const HEX_NO_PAD: Codec;               // Hex, Absent
 `base32::encode` takes each 5 bytes as eight 5-bit values and writes one character per value. A final group of 1, 2, 3 or 4 bytes gives 2, 4, 5 or 7 characters, which `=` may pad to 8. `Alphabet::Standard` is RFC 4648 section 6 (`A`-`Z`, `2`-`7`); `Alphabet::Hex` is base32hex, section 7 (`0`-`9`, `A`-`V`), whose text sorts in the order of the bytes it encodes. The padding policy is `base64::Padding` itself, with the same meaning ([2.22.2](#2222-base64)), and the functions, `encoded_len`, `decoded_len_max` and the `_into` forms work as base64's.
 
 | Input      | `STANDARD`           | `HEX`                |
-|------------|----------------------|----------------------|
+| ---------- | -------------------- | -------------------- |
 | `""`       | `""`                 | `""`                 |
 | `"f"`      | `"MY======"`         | `"CO======"`         |
 | `"fo"`     | `"MZXQ===="`         | `"CPNG===="`         |
@@ -154,7 +154,7 @@ enum EncodeSet { Unreserved, Path, PathSegment, Query, Fragment, UserInfo, Form 
 Percent encoding (RFC 3986 section 2.1) writes a byte as `%` and two hex digits. Text is encoded as its UTF-8 bytes, so `"é"` is `%C3%A9`. An `EncodeSet` says which characters a part of a URI keeps as they are; `encode` escapes every other byte, and `%` always:
 
 | `EncodeSet`   | Kept as they are                                                  | Grammar                                        |
-|---------------|-------------------------------------------------------------------|------------------------------------------------|
+| ------------- | ----------------------------------------------------------------- | ---------------------------------------------- |
 | `Unreserved`  | `A-Z a-z 0-9 - . _ ~`                                             | RFC 3986 2.3 `unreserved`                      |
 | `Path`        | unreserved, the sub-delims `! $ & ' ( ) * + , ; =`, `:`, `@`, `/` | RFC 3986 3.3 `path`                            |
 | `PathSegment` | as `Path`, but not `/`                                            | RFC 3986 3.3 `segment`                         |
@@ -198,43 +198,43 @@ impl Clone for DecodeError; impl PartialEq for DecodeError; impl Eq for DecodeEr
 
 A decoder throws `DecodeError` at the first problem. `kind` says what kind of problem it is and `position` the byte offset in `text` where it is. The message starts with the encoding, names the offset and says what to write instead:
 
-| Problem                                   | `kind`           | Example message                                                                 |
-|-------------------------------------------|------------------|---------------------------------------------------------------------------------|
-| hex of odd length                         | `InvalidLength`  | `hex: odd length 3; every byte takes two digits, so write "0f" rather than "f"` |
-| not a hex digit                           | `InvalidByte`    | `hex: 'g' at byte 1 is not a hex digit; use 0-9, a-f or A-F`                    |
-| a character of the other base64 alphabet  | `InvalidByte`    | `base64: '-' at byte 2 is url-safe base64; decode with base64::URL_SAFE`        |
-| not a base64 character                    | `InvalidByte`    | `base64: '*' at byte 1 is not base64; use A-Z, a-z, 0-9, + and /`               |
-| `=` before the end                        | `InvalidPadding` | `base64: '=' at byte 1: '=' pads only the end of the text`                      |
-| padding that does not end a group of 4    | `InvalidPadding` | `base64: padded text must be a multiple of 4 characters long, not 7; fix the '=' count or drop the padding` |
-| padding the codec does not take           | `InvalidPadding` | `base64: '=' at byte 2, but this codec takes no padding; drop the '=' or decode with base64::STANDARD` |
-| no padding where the codec requires it    | `InvalidPadding` | `base64: text of 2 characters has no '=' padding, which this codec requires; pad it to a multiple of 4 or decode with base64::STANDARD` |
-| one character left in the last group      | `InvalidLength`  | `base64: text is cut short at byte 4; a last group needs 2 to 4 characters`     |
-| a character of the other base32 alphabet | `InvalidByte` | `base32: '1' at byte 1 is base32hex; decode with base32::HEX` |
-| bits set past the end of the data | `InvalidByte` | `base32: 'Z' at byte 1 sets bits past the end of the data; the last character must be 'Y'` |
-| a base32 last group of 1, 3 or 6 characters | `InvalidLength` | `base32: text is cut short at byte 2; a last group has 2, 4, 5, 7 or 8 characters, not 3` |
-| `%` without two hex digits | `InvalidByte` | `percent: '%' at byte 0 is followed by 'G', not two hex digits; write a '%' itself as %25` |
-| `%` cut short at the end | `InvalidLength` | `percent: '%' at byte 3 is cut short; an escape is '%' and two hex digits, and a '%' itself is written %25` |
-| decoded text that is not UTF-8 | `InvalidUtf8` | `percent: the text decodes to bytes that are not UTF-8, from byte 2; escape each UTF-8 byte of the text, as %C3%A9 for U+00E9, or decode to bytes with percent::decode` |
+| Problem                                     | `kind`           | Example message                                                                                                                                                         |
+| ------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| hex of odd length                           | `InvalidLength`  | `hex: odd length 3; every byte takes two digits, so write "0f" rather than "f"`                                                                                         |
+| not a hex digit                             | `InvalidByte`    | `hex: 'g' at byte 1 is not a hex digit; use 0-9, a-f or A-F`                                                                                                            |
+| a character of the other base64 alphabet    | `InvalidByte`    | `base64: '-' at byte 2 is url-safe base64; decode with base64::URL_SAFE`                                                                                                |
+| not a base64 character                      | `InvalidByte`    | `base64: '*' at byte 1 is not base64; use A-Z, a-z, 0-9, + and /`                                                                                                       |
+| `=` before the end                          | `InvalidPadding` | `base64: '=' at byte 1: '=' pads only the end of the text`                                                                                                              |
+| padding that does not end a group of 4      | `InvalidPadding` | `base64: padded text must be a multiple of 4 characters long, not 7; fix the '=' count or drop the padding`                                                             |
+| padding the codec does not take             | `InvalidPadding` | `base64: '=' at byte 2, but this codec takes no padding; drop the '=' or decode with base64::STANDARD`                                                                  |
+| no padding where the codec requires it      | `InvalidPadding` | `base64: text of 2 characters has no '=' padding, which this codec requires; pad it to a multiple of 4 or decode with base64::STANDARD`                                 |
+| one character left in the last group        | `InvalidLength`  | `base64: text is cut short at byte 4; a last group needs 2 to 4 characters`                                                                                             |
+| a character of the other base32 alphabet    | `InvalidByte`    | `base32: '1' at byte 1 is base32hex; decode with base32::HEX`                                                                                                           |
+| bits set past the end of the data           | `InvalidByte`    | `base32: 'Z' at byte 1 sets bits past the end of the data; the last character must be 'Y'`                                                                              |
+| a base32 last group of 1, 3 or 6 characters | `InvalidLength`  | `base32: text is cut short at byte 2; a last group has 2, 4, 5, 7 or 8 characters, not 3`                                                                               |
+| `%` without two hex digits                  | `InvalidByte`    | `percent: '%' at byte 0 is followed by 'G', not two hex digits; write a '%' itself as %25`                                                                              |
+| `%` cut short at the end                    | `InvalidLength`  | `percent: '%' at byte 3 is cut short; an escape is '%' and two hex digits, and a '%' itself is written %25`                                                             |
+| decoded text that is not UTF-8              | `InvalidUtf8`    | `percent: the text decodes to bytes that are not UTF-8, from byte 2; escape each UTF-8 byte of the text, as %C3%A9 for U+00E9, or decode to bytes with percent::decode` |
 
 The position of an odd hex length is its last digit; of missing padding, the end of the text; of padding of the wrong length, its first `=`. A space or a byte outside printable ASCII is shown by its value (`byte 0x20`, `byte 0x0a`). In every encoding character errors are reported before length and padding errors, scanning from the start: hex `"0g1"` is `InvalidByte` at byte 1, not an odd length. Base32 reports padding and length as base64 does, with groups of 8. The position of a broken escape is its first bad digit, or the `%` when the text ends; of text that is not UTF-8, the escape or byte where the bad sequence starts.
 
 ## 2.22.6. Comparison with other languages
 
-| Language | Hex                          | Base64                                                    |
-|----------|------------------------------|-----------------------------------------------------------|
-| Rust     | third-party `hex` crate      | third-party `base64` crate (`STANDARD`, `URL_SAFE_NO_PAD`, ... engines) |
-| Python   | `bytes.hex`, `bytes.fromhex` | `base64.b64encode`, `base64.urlsafe_b64encode`, ...       |
-| Go       | `encoding/hex`               | `encoding/base64` (`StdEncoding`, `RawURLEncoding`, ...)  |
-| Zig      | `std.fmt.hex`                | `std.base64` (`standard`, `url_safe_no_pad`, ...)         |
-| Nabi      | `hex::encode`, `hex::decode` | `base64::encode`, `base64::decode` (`STANDARD`, `URL_SAFE_NO_PAD`, ... codecs) |
+| Language | Hex                          | Base64                                                                         |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| Rust     | third-party `hex` crate      | third-party `base64` crate (`STANDARD`, `URL_SAFE_NO_PAD`, ... engines)        |
+| Python   | `bytes.hex`, `bytes.fromhex` | `base64.b64encode`, `base64.urlsafe_b64encode`, ...                            |
+| Go       | `encoding/hex`               | `encoding/base64` (`StdEncoding`, `RawURLEncoding`, ...)                       |
+| Zig      | `std.fmt.hex`                | `std.base64` (`standard`, `url_safe_no_pad`, ...)                              |
+| Nabi     | `hex::encode`, `hex::decode` | `base64::encode`, `base64::decode` (`STANDARD`, `URL_SAFE_NO_PAD`, ... codecs) |
 
 Nabi follows Go and Zig: one module per encoding, the variants as codec values rather than flags, a `str` form for the common case and a buffer form (`_into`) that allocates nothing. The padding policy names both sides, as Kotlin's `PaddingOption` does, so `STANDARD` writes padding and still accepts text without it.
 
-| Language | Base32                                        | Percent encoding                                               |
-|----------|-----------------------------------------------|----------------------------------------------------------------|
-| Rust     | third-party `data-encoding` crate             | third-party `percent-encoding` crate (`AsciiSet`) and `form_urlencoded` |
-| Python   | `base64.b32encode`, `base64.b32hexencode`     | `urllib.parse.quote(s, safe=...)`, `quote_plus`, `unquote`    |
-| Go       | `encoding/base32` (`StdEncoding`, `HexEncoding`) | `net/url` (`PathEscape`, `QueryEscape`, `PathUnescape`)     |
-| Nabi     | `base32::encode`, `base32::decode` (`STANDARD`, `HEX`, ... codecs) | `percent::encode(x, EncodeSet::Path)`, `decode_str`, `decode_form` |
+| Language | Base32                                                             | Percent encoding                                                        |
+| -------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Rust     | third-party `data-encoding` crate                                  | third-party `percent-encoding` crate (`AsciiSet`) and `form_urlencoded` |
+| Python   | `base64.b32encode`, `base64.b32hexencode`                          | `urllib.parse.quote(s, safe=...)`, `quote_plus`, `unquote`              |
+| Go       | `encoding/base32` (`StdEncoding`, `HexEncoding`)                   | `net/url` (`PathEscape`, `QueryEscape`, `PathUnescape`)                 |
+| Nabi     | `base32::encode`, `base32::decode` (`STANDARD`, `HEX`, ... codecs) | `percent::encode(x, EncodeSet::Path)`, `decode_str`, `decode_form`      |
 
 As in Python's `quote` and Go's `url.PathEscape`, the set is chosen per part of the URI. Unlike Python's `unquote`, which passes a broken escape through, `percent::decode` throws, so a typo is not silently decoded to different text.

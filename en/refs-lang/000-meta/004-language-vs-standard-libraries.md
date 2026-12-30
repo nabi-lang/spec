@@ -44,12 +44,12 @@ The first consequence of this split is a division of labor between notation and 
 > The language defines every notation, but the meaning of an operation applied to values is
 > determined by trait methods registered in the standard libraries.
 
-| Notation    | What the language decides  | What the library decides                          |
-|-------------|----------------------------|---------------------------------------------------|
-| `a + b`     | Token sequence, precedence | Which trait method `+` is, result type            |
-| `s[1:3]`    | Shape of slice notation    | Indexing, bounds checking, result type            |
-| `x.f()`     | Shape of method call       | Method dispatch rules                             |
-| `let x = 1` | Shape of declaration       | Type of the literal `1`                           |
+| Notation    | What the language decides  | What the library decides               |
+| ----------- | -------------------------- | -------------------------------------- |
+| `a + b`     | Token sequence, precedence | Which trait method `+` is, result type |
+| `s[1:3]`    | Shape of slice notation    | Indexing, bounds checking, result type |
+| `x.f()`     | Shape of method call       | Method dispatch rules                  |
+| `let x = 1` | Shape of declaration       | Type of the literal `1`                |
 
 ### Scope of language-level questions
 
@@ -69,11 +69,11 @@ This split is how Nabi's design principle, "a narrow core, rich libraries", is r
 
 The language sets no fixed limits on nesting, chain length, value size or compile-time evaluation. An implementation may set its own; they are implementation-defined, not language requirements. Nabi's are:
 
-| Limit | Nabi |
-|-------|-----|
-| Parser nesting depth | 256 |
-| Operator / postfix chain links ([3.2.6a](../003-expressions/302-precedence-and-associativity.md#326a-implementation-limits)) | 4096 |
-| Value type size ([2.6.3](../002-types/206-sum-types.md)) | 65536 flattened scalar slots or 4 GiB |
-| `const` evaluation ([5.2.4](../005-modules/502-const.md)) | 4,000,000 steps, call depth 128 |
+| Limit                                                                                                                        | Nabi                                  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Parser nesting depth                                                                                                         | 256                                   |
+| Operator / postfix chain links ([3.2.6a](../003-expressions/302-precedence-and-associativity.md#326a-implementation-limits)) | 4096                                  |
+| Value type size ([2.6.3](../002-types/206-sum-types.md))                                                                     | 65536 flattened scalar slots or 4 GiB |
+| `const` evaluation ([5.2.4](../005-modules/502-const.md))                                                                    | 4,000,000 steps, call depth 128       |
 
 Exceeding one is a compile error. The `const` evaluation limit is one only where a constant is required; a literal handler that passes it is called when the program runs instead ([6.5.8](../006-meta-system/605-literal-magic.md#658-const-compatibility-of-literal-handlers)).

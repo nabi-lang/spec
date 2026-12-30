@@ -171,18 +171,18 @@ nabic build --message-format=json
 {"type":"error","code":"E0040","kind":"type","message":"...","spans":[{"file_name":"src/main.nabi","line_start":5,"col_start":10,"byte_start":71,"byte_end":76,"is_primary":true,"label":"...","line_end":5,"col_end":15}],"notes":["..."],"fixes":[],"help":["..."],"lint":null,"schema":1}
 ```
 
-| 필드       | 뜻                                                                 |
-|------------|--------------------------------------------------------------------|
-| `type`     | `error` / `fatal` / `warning` / `note`                             |
-| `code`     | 에러 코드, `E0040`([에러 코드](#에러-코드))                        |
-| `kind`     | 코드가 속한 영역(`type`, `parse`, ..)                              |
-| `message`  | 메시지                                                             |
-| `spans`    | 위치 목록. 첫 원소가 주 위치(`is_primary: true`), 나머지는 보조 위치 |
-| `notes`    | note 문자열 목록. help 항목은 빠짐                                 |
-| `fixes`    | 코드를 고치는 편집 목록. 각 편집은 파일 하나의 span에 그 자리를 바꿀 `text`와 `title`을 더한 것(아래). 비어 있을 때가 많음 |
-| `help`     | help 항목(사람용 형식의 `= help:` 줄)에서 `help: ` 접두어를 뗀 것  |
-| `lint`     | 경고나 린트 에러가 속한 린트(`unused_variables`). `#[allow(..)]`와 `-A`가 받는 이름([6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-린트-제어)). 나머지는 `null` |
-| `schema`   | 이 형식의 버전. 지금은 `1`                                         |
+| 필드      | 뜻                                                                                                                                                                                           |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`    | `error` / `fatal` / `warning` / `note`                                                                                                                                                       |
+| `code`    | 에러 코드, `E0040`([에러 코드](#에러-코드))                                                                                                                                                  |
+| `kind`    | 코드가 속한 영역(`type`, `parse`, ..)                                                                                                                                                        |
+| `message` | 메시지                                                                                                                                                                                       |
+| `spans`   | 위치 목록. 첫 원소가 주 위치(`is_primary: true`), 나머지는 보조 위치                                                                                                                         |
+| `notes`   | note 문자열 목록. help 항목은 빠짐                                                                                                                                                           |
+| `fixes`   | 코드를 고치는 편집 목록. 각 편집은 파일 하나의 span에 그 자리를 바꿀 `text`와 `title`을 더한 것(아래). 비어 있을 때가 많음                                                                   |
+| `help`    | help 항목(사람용 형식의 `= help:` 줄)에서 `help: ` 접두어를 뗀 것                                                                                                                            |
+| `lint`    | 경고나 린트 에러가 속한 린트(`unused_variables`). `#[allow(..)]`와 `-A`가 받는 이름([6.2.9](../006-meta-system/602-built-in-attributes.md#629-allow--deny--warn-린트-제어)). 나머지는 `null` |
+| `schema`  | 이 형식의 버전. 지금은 `1`                                                                                                                                                                   |
 
 span에는 `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `is_primary`, `label`, `line_end`, `col_end`가 있습니다. `line_end` / `col_end`는 span이 끝나는 위치(마지막 문자 바로 다음)이고, `line_start` / `col_start`처럼 코드 포인트로 셉니다. 소스 텍스트가 없으면 `null`입니다. 위치 없이 파일만 아는 진단은 `{"file_name": .., "is_primary": true}`만 둡니다. fix에는 `file_name`, `line_start`, `col_start`, `byte_start`, `byte_end`, `text`, `title`(``convert with `as i32` ``), `line_end`, `col_end`가 있습니다. LSP 서버는 이것을 빠른 수정으로 내놓습니다([9.9.13](#9913-lsp-서버)).
 
@@ -198,157 +198,157 @@ IDE와 CI 시스템은 이 형식으로 진단을 기계적으로 읽을 수 있
 
 제목은 `nabic --explain`이 출력하는 그대로 적습니다.
 
-| 코드    | `kind`        | 제목                         |
-|---------|---------------|------------------------------|
-| `E0001` | `lexical` | unexpected character in source |
-| `E0002` | `lexical` | bidirectional control character in source |
-| `E0003` | `lexical` | malformed numeric literal |
-| `E0004` | `lexical` | literal out of range for its type |
-| `E0005` | `lexical` | unterminated literal or comment |
-| `E0006` | `lexical` | invalid escape in a literal |
-| `E0007` | `lexical` | a character literal holds one character |
-| `E0008` | `lexical` | malformed f-string |
-| `E0009` | `lexical` | name cannot be a raw identifier |
-| `E0010` | `parse` | unexpected token |
-| `E0011` | `parse` | nesting too deep |
-| `E0012` | `parse` | no longer reported |
-| `E0013` | `parse` | struct literal in a block head |
-| `E0014` | `parse` | modifiers out of order |
-| `E0015` | `parse` | doc comment documents nothing |
-| `E0016` | `parse` | visibility where it has no meaning |
-| `E0017` | `parse` | item in the wrong place |
-| `E0018` | `parse` | `return` with a value in top-level statements |
-| `E0019` | `parse` | operators that need parentheses |
-| `E0020` | `parse` | `return` in a trailing closure |
-| `E0021` | `parse` | reserved word used as a name |
-| `E0022` | `parse` | `let` without a value |
-| `E0023` | `parse` | invalid function signature |
-| `E0024` | `parse` | invalid generic parameters |
-| `E0025` | `parse` | unsupported ABI |
-| `E0026` | `resolve` | name defined more than once |
-| `E0027` | `resolve` | cannot find value or function |
-| `E0028` | `resolve` | cannot find type or trait |
-| `E0029` | `resolve` | cannot find enum variant |
-| `E0030` | `module` | unresolved import |
-| `E0031` | `resolve` | ambiguous name |
-| `E0032` | `module` | conflicting imports |
-| `E0033` | `module` | invalid re-export |
-| `E0034` | `visibility` | item is private |
-| `E0035` | `module` | module file problem |
-| `E0036` | `module` | invalid program entry point |
-| `E0037` | `module` | invalid dependency |
-| `E0038` | `resolve` | variable named like a nested function |
-| `E0039` | `resolve` | nested item uses an outer local |
-| `E0040` | `type` | mismatched types |
-| `E0041` | `type` | branches of different types |
-| `E0042` | `type` | type annotations needed |
-| `E0043` | `type` | no such field |
-| `E0044` | `type` | missing field in a literal |
-| `E0045` | `type` | field given more than once |
-| `E0046` | `type` | no such method or associated item |
-| `E0047` | `type` | item used in the wrong form |
-| `E0048` | `type` | wrong number of arguments |
-| `E0049` | `type` | invalid named argument |
-| `E0050` | `type` | `ref` parameter and argument mismatch |
-| `E0051` | `type` | invalid spread argument |
-| `E0052` | `type` | value is not callable |
-| `E0053` | `type` | invalid cast |
-| `E0054` | `type` | operator cannot be applied |
-| `E0055` | `type` | literal fits several types |
-| `E0056` | `type` | invalid indexing |
-| `E0057` | `type` | invalid assignment |
-| `E0058` | `type` | invalid closure capture |
-| `E0059` | `type` | keyword outside its context |
-| `E0060` | `type` | `let .. else` that does not diverge |
-| `E0061` | `type` | operation needs `unsafe` |
-| `E0062` | `type` | error not handled |
-| `E0063` | `type` | thrown value is not an `Error` |
-| `E0064` | `type` | optional operator on a value that is not optional |
-| `E0065` | `type` | lock guard not released by `using` |
-| `E0066` | `type` | `using` on a value without `Drop` |
-| `E0067` | `type` | block statement leaves a value |
-| `E0068` | `type` | value cannot be iterated |
-| `E0069` | `type` | trait bound not satisfied |
-| `E0070` | `type` | not a trait |
-| `E0071` | `type` | trait used as a type |
-| `E0072` | `type` | impl is missing a trait item |
-| `E0073` | `type` | impl item is not in the trait |
-| `E0074` | `type` | impl item does not match the trait |
-| `E0075` | `type` | conflicting implementations |
-| `E0076` | `type` | impl of a foreign trait for a foreign type |
-| `E0077` | `type` | supertrait not implemented |
-| `E0078` | `type` | impl not allowed |
-| `E0079` | `type` | cannot evaluate at compile time |
-| `E0080` | `type` | definition depends on itself |
-| `E0081` | `type` | invalid const generic argument |
-| `E0082` | `type` | wrong generic arguments |
-| `E0083` | `type` | invalid enum value |
-| `E0084` | `type` | invalid foreign-function use |
-| `E0085` | `type` | value cannot cross threads |
-| `E0086` | `type` | invalid union |
-| `E0087` | `type` | ambiguous associated item |
-| `E0088` | `type` | invalid format |
-| `E0089` | `type` | invalid compiler built-in call |
-| `E0090` | `type` | invalid coroutine use |
-| `E0091` | `type` | invalid broadcast |
-| `E0092` | `type` | `Drop::drop` called directly |
-| `E0093` | `type` | generic instantiation too deep |
-| `E0094` | `type` | invalid representation |
-| `E0095` | `type` | type too large |
-| `E0096` | `type` | `try` or `catch` that does nothing |
-| `E0097` | `type` | NABION value of the wrong shape |
-| `E0098` | `pattern` | non-exhaustive match |
-| `E0099` | `pattern` | unreachable match arm |
-| `E0100` | `pattern` | pattern does not fit the value's type |
-| `E0101` | `pattern` | wrong number of fields in a pattern |
-| `E0102` | `pattern` | or-pattern alternatives bind differently |
-| `E0103` | `pattern` | binding looks like a variant |
-| `E0104` | `pattern` | invalid rest pattern |
-| `E0105` | `handoff` | value used after it was handed over |
-| `E0106` | `handoff` | value used after its lock was released |
-| `E0107` | `handoff` | shared value handed over |
-| `E0108` | `meta` | cannot derive |
-| `E0109` | `meta` | malformed attribute |
-| `E0110` | `meta` | attribute on the wrong item |
-| `E0111` | `meta` | invalid `#[lang]` item |
-| `E0112` | `meta` | invalid operator declaration |
-| `E0113` | `meta` | invalid `#[keyword]` declaration |
-| `E0114` | `meta` | invalid literal handler |
-| `E0115` | `meta` | invalid `#[intrinsic]` |
-| `E0116` | `meta` | malformed macro definition |
-| `E0117` | `meta` | no macro rule matches |
-| `E0118` | `meta` | invalid meta template |
-| `E0119` | `meta` | invalid meta block |
-| `E0120` | `meta` | recursive expansion |
-| `E0121` | `meta` | invalid `cfg` predicate |
-| `E0122` | `meta` | file include failed |
-| `E0123` | `meta` | registered twice |
-| `E0124` | `meta` | meta name cannot be resolved |
-| `E0125` | `other` | cannot read or write a file |
-| `E0126` | `linkage` | link failed |
-| `E0127` | `linkage` | external tool failed |
-| `E0128` | `module` | invalid WIT |
-| `E0129` | `unsupported` | not supported by this backend |
-| `E0130` | `internal` | internal compiler error |
-| `E0131` | `lint` | lint |
-| `E0132` | `other` | invalid compiler option |
-| `E0133` | `handoff` | resource used after it was moved or closed |
-| `E0134` | `handoff` | resource not closed |
-| `E0135` | `resolve` | trait of the method not in scope |
-| `E0136` | `handoff` | thread-local value kept past `with` |
-| `E0137` | `handoff` | list view used after a resize |
-| `E0138` | `type` | `pub` function signature not written out |
-| `E0139` | `handoff` | stream view used past its stream |
-| `E0140` | `type` | assignment to a value that is not a place |
-| `E0141` | `resolve` | method generic parameter named like its impl's |
-| `E0142` | `type` | rows of an array literal differ in length |
-| `E0143` | `type` | multi-axis index on a type indexed along one axis |
-| `E0144` | `type` | integer raised to a negative power |
-| `E0145` | `type` | named `some` type not defined by its module |
-| `E0146` | `type` | named `some` type used as its concrete type |
-| `E0147` | `lexical` | invisible character in code |
-| `E0148` | `lexical` | character that only looks like a token |
-| `E0149` | `type` | change a running program cannot take |
+| 코드    | `kind`        | 제목                                              |
+| ------- | ------------- | ------------------------------------------------- |
+| `E0001` | `lexical`     | unexpected character in source                    |
+| `E0002` | `lexical`     | bidirectional control character in source         |
+| `E0003` | `lexical`     | malformed numeric literal                         |
+| `E0004` | `lexical`     | literal out of range for its type                 |
+| `E0005` | `lexical`     | unterminated literal or comment                   |
+| `E0006` | `lexical`     | invalid escape in a literal                       |
+| `E0007` | `lexical`     | a character literal holds one character           |
+| `E0008` | `lexical`     | malformed f-string                                |
+| `E0009` | `lexical`     | name cannot be a raw identifier                   |
+| `E0010` | `parse`       | unexpected token                                  |
+| `E0011` | `parse`       | nesting too deep                                  |
+| `E0012` | `parse`       | no longer reported                                |
+| `E0013` | `parse`       | struct literal in a block head                    |
+| `E0014` | `parse`       | modifiers out of order                            |
+| `E0015` | `parse`       | doc comment documents nothing                     |
+| `E0016` | `parse`       | visibility where it has no meaning                |
+| `E0017` | `parse`       | item in the wrong place                           |
+| `E0018` | `parse`       | `return` with a value in top-level statements     |
+| `E0019` | `parse`       | operators that need parentheses                   |
+| `E0020` | `parse`       | `return` in a trailing closure                    |
+| `E0021` | `parse`       | reserved word used as a name                      |
+| `E0022` | `parse`       | `let` without a value                             |
+| `E0023` | `parse`       | invalid function signature                        |
+| `E0024` | `parse`       | invalid generic parameters                        |
+| `E0025` | `parse`       | unsupported ABI                                   |
+| `E0026` | `resolve`     | name defined more than once                       |
+| `E0027` | `resolve`     | cannot find value or function                     |
+| `E0028` | `resolve`     | cannot find type or trait                         |
+| `E0029` | `resolve`     | cannot find enum variant                          |
+| `E0030` | `module`      | unresolved import                                 |
+| `E0031` | `resolve`     | ambiguous name                                    |
+| `E0032` | `module`      | conflicting imports                               |
+| `E0033` | `module`      | invalid re-export                                 |
+| `E0034` | `visibility`  | item is private                                   |
+| `E0035` | `module`      | module file problem                               |
+| `E0036` | `module`      | invalid program entry point                       |
+| `E0037` | `module`      | invalid dependency                                |
+| `E0038` | `resolve`     | variable named like a nested function             |
+| `E0039` | `resolve`     | nested item uses an outer local                   |
+| `E0040` | `type`        | mismatched types                                  |
+| `E0041` | `type`        | branches of different types                       |
+| `E0042` | `type`        | type annotations needed                           |
+| `E0043` | `type`        | no such field                                     |
+| `E0044` | `type`        | missing field in a literal                        |
+| `E0045` | `type`        | field given more than once                        |
+| `E0046` | `type`        | no such method or associated item                 |
+| `E0047` | `type`        | item used in the wrong form                       |
+| `E0048` | `type`        | wrong number of arguments                         |
+| `E0049` | `type`        | invalid named argument                            |
+| `E0050` | `type`        | `ref` parameter and argument mismatch             |
+| `E0051` | `type`        | invalid spread argument                           |
+| `E0052` | `type`        | value is not callable                             |
+| `E0053` | `type`        | invalid cast                                      |
+| `E0054` | `type`        | operator cannot be applied                        |
+| `E0055` | `type`        | literal fits several types                        |
+| `E0056` | `type`        | invalid indexing                                  |
+| `E0057` | `type`        | invalid assignment                                |
+| `E0058` | `type`        | invalid closure capture                           |
+| `E0059` | `type`        | keyword outside its context                       |
+| `E0060` | `type`        | `let .. else` that does not diverge               |
+| `E0061` | `type`        | operation needs `unsafe`                          |
+| `E0062` | `type`        | error not handled                                 |
+| `E0063` | `type`        | thrown value is not an `Error`                    |
+| `E0064` | `type`        | optional operator on a value that is not optional |
+| `E0065` | `type`        | lock guard not released by `using`                |
+| `E0066` | `type`        | `using` on a value without `Drop`                 |
+| `E0067` | `type`        | block statement leaves a value                    |
+| `E0068` | `type`        | value cannot be iterated                          |
+| `E0069` | `type`        | trait bound not satisfied                         |
+| `E0070` | `type`        | not a trait                                       |
+| `E0071` | `type`        | trait used as a type                              |
+| `E0072` | `type`        | impl is missing a trait item                      |
+| `E0073` | `type`        | impl item is not in the trait                     |
+| `E0074` | `type`        | impl item does not match the trait                |
+| `E0075` | `type`        | conflicting implementations                       |
+| `E0076` | `type`        | impl of a foreign trait for a foreign type        |
+| `E0077` | `type`        | supertrait not implemented                        |
+| `E0078` | `type`        | impl not allowed                                  |
+| `E0079` | `type`        | cannot evaluate at compile time                   |
+| `E0080` | `type`        | definition depends on itself                      |
+| `E0081` | `type`        | invalid const generic argument                    |
+| `E0082` | `type`        | wrong generic arguments                           |
+| `E0083` | `type`        | invalid enum value                                |
+| `E0084` | `type`        | invalid foreign-function use                      |
+| `E0085` | `type`        | value cannot cross threads                        |
+| `E0086` | `type`        | invalid union                                     |
+| `E0087` | `type`        | ambiguous associated item                         |
+| `E0088` | `type`        | invalid format                                    |
+| `E0089` | `type`        | invalid compiler built-in call                    |
+| `E0090` | `type`        | invalid coroutine use                             |
+| `E0091` | `type`        | invalid broadcast                                 |
+| `E0092` | `type`        | `Drop::drop` called directly                      |
+| `E0093` | `type`        | generic instantiation too deep                    |
+| `E0094` | `type`        | invalid representation                            |
+| `E0095` | `type`        | type too large                                    |
+| `E0096` | `type`        | `try` or `catch` that does nothing                |
+| `E0097` | `type`        | NABION value of the wrong shape                   |
+| `E0098` | `pattern`     | non-exhaustive match                              |
+| `E0099` | `pattern`     | unreachable match arm                             |
+| `E0100` | `pattern`     | pattern does not fit the value's type             |
+| `E0101` | `pattern`     | wrong number of fields in a pattern               |
+| `E0102` | `pattern`     | or-pattern alternatives bind differently          |
+| `E0103` | `pattern`     | binding looks like a variant                      |
+| `E0104` | `pattern`     | invalid rest pattern                              |
+| `E0105` | `handoff`     | value used after it was handed over               |
+| `E0106` | `handoff`     | value used after its lock was released            |
+| `E0107` | `handoff`     | shared value handed over                          |
+| `E0108` | `meta`        | cannot derive                                     |
+| `E0109` | `meta`        | malformed attribute                               |
+| `E0110` | `meta`        | attribute on the wrong item                       |
+| `E0111` | `meta`        | invalid `#[lang]` item                            |
+| `E0112` | `meta`        | invalid operator declaration                      |
+| `E0113` | `meta`        | invalid `#[keyword]` declaration                  |
+| `E0114` | `meta`        | invalid literal handler                           |
+| `E0115` | `meta`        | invalid `#[intrinsic]`                            |
+| `E0116` | `meta`        | malformed macro definition                        |
+| `E0117` | `meta`        | no macro rule matches                             |
+| `E0118` | `meta`        | invalid meta template                             |
+| `E0119` | `meta`        | invalid meta block                                |
+| `E0120` | `meta`        | recursive expansion                               |
+| `E0121` | `meta`        | invalid `cfg` predicate                           |
+| `E0122` | `meta`        | file include failed                               |
+| `E0123` | `meta`        | registered twice                                  |
+| `E0124` | `meta`        | meta name cannot be resolved                      |
+| `E0125` | `other`       | cannot read or write a file                       |
+| `E0126` | `linkage`     | link failed                                       |
+| `E0127` | `linkage`     | external tool failed                              |
+| `E0128` | `module`      | invalid WIT                                       |
+| `E0129` | `unsupported` | not supported by this backend                     |
+| `E0130` | `internal`    | internal compiler error                           |
+| `E0131` | `lint`        | lint                                              |
+| `E0132` | `other`       | invalid compiler option                           |
+| `E0133` | `handoff`     | resource used after it was moved or closed        |
+| `E0134` | `handoff`     | resource not closed                               |
+| `E0135` | `resolve`     | trait of the method not in scope                  |
+| `E0136` | `handoff`     | thread-local value kept past `with`               |
+| `E0137` | `handoff`     | list view used after a resize                     |
+| `E0138` | `type`        | `pub` function signature not written out          |
+| `E0139` | `handoff`     | stream view used past its stream                  |
+| `E0140` | `type`        | assignment to a value that is not a place         |
+| `E0141` | `resolve`     | method generic parameter named like its impl's    |
+| `E0142` | `type`        | rows of an array literal differ in length         |
+| `E0143` | `type`        | multi-axis index on a type indexed along one axis |
+| `E0144` | `type`        | integer raised to a negative power                |
+| `E0145` | `type`        | named `some` type not defined by its module       |
+| `E0146` | `type`        | named `some` type used as its concrete type       |
+| `E0147` | `lexical`     | invisible character in code                       |
+| `E0148` | `lexical`     | character that only looks like a token            |
+| `E0149` | `type`        | change a running program cannot take              |
 
 `kind` 값은 `lexical`, `parse`, `resolve`, `visibility`, `module`, `type`, `pattern`, `handoff`(값의 소유와 수명. 넘긴 뒤의 사용, [stdlib 2.13.9](../../refs-standard-libraries/200-core/213-marker.md#2139-send--sync-스레드-경계-마커). 옮기거나 닫은 뒤에 쓰거나 닫지 않은 자원, [stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop-해제-시-정리). `with` 뒤에도 간직한 스레드 로컬 값. 스트림보다 오래 쓴 스트림 뷰, [stdlib 2.23.1](../../refs-standard-libraries/200-core/223-io.md#2231-read). 리스트 크기를 바꾼 뒤의 `SliceMut` 사용, [stdlib 2.9.7a](../../refs-standard-libraries/200-core/209-collections.md#297a-slicemutt-쓰기-가능한-뷰)), `meta`, `linkage`, `unsupported`, `internal`, `other`, `lint`입니다.
 
@@ -448,11 +448,11 @@ toolchain은 표준 라이브러리 값을 값 그대로 보여 주는 lldb, gdb
 
 gdb는 DWARF만으로 합, enum, `any`의 활성 변형만 보여 줍니다. lldb에는 그 단위 언어의 플러그인이 없어서 모든 변형을 나열합니다. lldb 포매터는 활성 변형만 보여 줍니다(변형 이름을 summary로, 그 필드를 children으로. 박스에 담긴 `any` 페이로드는 그 박스를 거쳐). 대입 전에 읽은 값(오래된 슬롯)은 길이가 그 값의 것일 수 없을 때 `<invalid>`로 보이고, children은 10000개까지 보여 줍니다.
 
-| 디버거 | 파일 | 로드 |
-|---|---|---|
-| lldb | `lib/nabi/lldb/nabi.py` | `nabic --print lldbinit`이 `command script import` 줄을 출력 |
-| gdb | `lib/nabi/gdb/nabi.py` | `nabic --print gdbinit`이 `source` 줄을 출력 |
-| Visual Studio, WinDbg, cdb | `lib/nabi/natvis/nabi.natvis` | `nabic --print natvis`가 경로를 출력 |
+| 디버거                     | 파일                          | 로드                                                         |
+| -------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| lldb                       | `lib/nabi/lldb/nabi.py`       | `nabic --print lldbinit`이 `command script import` 줄을 출력 |
+| gdb                        | `lib/nabi/gdb/nabi.py`        | `nabic --print gdbinit`이 `source` 줄을 출력                 |
+| Visual Studio, WinDbg, cdb | `lib/nabi/natvis/nabi.natvis` | `nabic --print natvis`가 경로를 출력                         |
 
 두 Python 포매터는 컬렉션 레이아웃을 `lib/nabi/debug/layout.py`에서 읽고, 표준 라이브러리의 `/nabi/library` 소스 경로를 toolchain의 라이브러리 소스로 연결합니다. natvis 파일은 트리가 두 단계 이하인 `SortedDict` / `SortedSet`(항목 1023개까지)을 나열하고, 더 큰 것은 크기만 보여 줍니다. 합 타입은 보여 주지 않습니다(디버거가 태그와 모든 변형을 보여 줌).
 
@@ -491,13 +491,13 @@ nabi debug --check              # 띄울 디버거를 출력하고 끝냄
 - **스택 프레임.** 프레임 이름은 디버그 정보의 Nabi 경로입니다([위](#dwarf-디버그-정보)). 이름 안의 `_Y` 심볼은 디맹글하고(9.9.3) Rust 해시는 뗍니다. 런타임의 프레임(Rust 소스이거나 소스가 없음)은 `presentationHint: "subtle"`로, 그 소스는 `deemphasize`로 표시해서, 편집기가 프로그램이 panic한 Nabi 프레임을 보여 주게 합니다.
 - **평가.** 요청은 디버거로 넘어갑니다. 변수 경로(`p.x`)는 둘 다에서, 컬렉션의 원소(`xs[1]`)는 lldb의 포매터로만 평가됩니다.
 
-| | lldb (lldb-dap) | gdb 14+ (DAP) |
-|---|---|---|
-| launch, attach, 줄과 함수 중단점, step in / over / out | 예 | 예 |
-| `str`, `List`, `Dict`와 다른 컬렉션 | 요약(`size=3`), 원소를 자식으로 | 요약, 원소를 자식으로(맵은 키와 값을 번갈아 자식으로) |
-| 구조체 | `{x:4, y:5}`, 필드를 자식으로 | 필드를 자식으로 |
-| 합 타입, enum, `T \| none` | 활성 변형의 이름(`T \| none`은 그 값), 그 필드를 자식으로 | 활성 변형을 하나뿐인 자식으로 |
-| panic에서 메시지와 함께 멈춤 | 예 | 예 |
+|                                                        | lldb (lldb-dap)                                           | gdb 14+ (DAP)                                         |
+| ------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------- |
+| launch, attach, 줄과 함수 중단점, step in / over / out | 예                                                        | 예                                                    |
+| `str`, `List`, `Dict`와 다른 컬렉션                    | 요약(`size=3`), 원소를 자식으로                           | 요약, 원소를 자식으로(맵은 키와 값을 번갈아 자식으로) |
+| 구조체                                                 | `{x:4, y:5}`, 필드를 자식으로                             | 필드를 자식으로                                       |
+| 합 타입, enum, `T \| none`                             | 활성 변형의 이름(`T \| none`은 그 값), 그 필드를 자식으로 | 활성 변형을 하나뿐인 자식으로                         |
+| panic에서 메시지와 함께 멈춤                           | 예                                                        | 예                                                    |
 
 플랫폼: Linux는 lldb-dap이나 gdb로, macOS는 lldb-dap으로(Xcode 명령줄 도구에 들어 있음) 씁니다. 디버그 정보가 PDB 안의 CodeView인 Windows에서는 `nabi debug`가 `PATH`에서 찾은 lldb-dap(LLVM의 것)을 띄우지만, 이것은 검증하지 않았습니다. 그곳에서 지원하는 디버거는 [natvis](#포매터) 파일을 쓰는 Visual Studio와 WinDbg입니다.
 
@@ -548,47 +548,47 @@ perf report --stdio | nabi demangle
 
 런타임은 다음 환경 변수를 읽습니다.
 
-| 변수                      | 효과                                                                         |
-|---------------------------|------------------------------------------------------------------------------|
-| `NABIR_GC_LOG=1`           | 수집마다 한 줄을 stderr에 출력. 종류(minor / full), 일시 정지 시간, mark 수, sweep 결과(살아 있는 바이트의 전 -> 후), 이어서 일시 정지의 부분별 시간(마이크로초: safepoint까지 걸린 시간, mark, sweep, evacuation), 스레드 수, 수집기가 시작된 뒤의 시각. 동시 full 수집은 시작 일시 정지(minor 수집, mark 수는 그 minor의 것)와 끝 일시 정지를 따로 기록함. safepoint까지 걸린 시간은 멈춤 요청부터 다른 모든 스레드가 멈출 때까지 기다린 시간. 이 값이 길면 수집이 느린 것이 아니라 어떤 스레드가 멈춤을 붙잡은 것 |
-| `NABIR_GC_STATS=1`         | 종료할 때 수집 횟수(minor / full), 일시 정지 시간, 수집기 CPU 시간을 stderr에 출력. 둘째 줄은 블록 수 / 상주 크기 / evacuation 횟수 / 옮긴 바이트, 셋째 줄은 full 일시 정지, 동시 mark(그중 할당이 pause 안에서 끝낸 것), 동시 mark의 CPU 시간(marker 스레드와 도우미 스레드), mark assist 횟수([7.5.4](../007-runtime/705-concurrent-collection.md#754-할당과-수집)). 이어서 실행된 일시 정지 종류(minor, full, 동시 시작, 동시 끝, evacuation 시작, evacuation 끝)마다 한 줄: 횟수, p50 / p90 / p99(히스토그램에서 구해 1/8 안쪽), 가장 긴 일시 정지와 합계, safepoint까지 걸린 시간의 최대와 합계 |
-| `NABIR_GC_CONCURRENT=auto\|always\|off` | full 수집의 동시 mark. `auto`는 old 객체가 32 MiB 이상이거나 일시 정지 목표가 있을 때([7.5](../007-runtime/705-concurrent-collection.md)) |
-| `NABIR_GC_EVAC=always\|poison` | 테스트용. full 수집마다 evacuation([7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)), 동시 mark 뒤에는 매번 동시 evacuation. `poison`은 `NABIR_GC_STRESS`의 수집을 모두 full로 하고, 옮긴 객체가 빈 line에 남긴 바이트를 `0xa5`로 채움 |
-| `NABIR_GC_CONCURRENT_EVAC=on\|off` | `-C gc-load-barrier`로 빌드한 프로그램의 동시 evacuation(기본 `on`). `off`이면 stop-the-world full 수집에서만 evacuation([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation)) |
-| `NABIR_GC_YOUNG=<bytes>`   | young 예산. 수집 사이에 내주는 바이트를 그대로 정함(기본값: 할당하는 스레드마다 8 MiB, 32 MiB~128 MiB, old 바이트가 더 많으면 그만큼이되 512 MiB까지, 대부분 살아남는 동안에는 더 적게)([7.2.8](../007-runtime/702-allocation.md#728-gc-트리거)) |
-| `NABIR_GC_WORKERS=<n>`     | stop-the-world 일시 정지에서는 수집기 옆에서, 동시 mark에서는 marker 스레드 옆에서 함께 mark하고 evacuation 뒤 참조를 고치는 도우미 스레드 수(기본값: 첫 CPU를 뺀 온라인 CPU마다 하나, 최대 7. `0`: 없음)([7.3.3](../007-runtime/703-gc-algorithm.md#733-mark의-절차)) |
-| `NABIR_GC_STRESS=N`        | 테스트용. 할당 N번마다 수집. 그 8번째마다, 마지막 full 이후 old 세대의 16분의 1 이상을 할당했으면 full |
-| `NABIR_HEAP_DUMP=on_oom`   | OOM이 나면 합계, 바이트 기준 상위 32개 타입, 가장 큰 큰 객체 32개를 stderr에 출력. 최선 노력이며 할당하지 않고 락을 잡지 않음. 형식은 런타임이 정함 |
-| `NABIR_HEAP_PROFILE=<file>` | 살아 있는 힙이 마지막으로 쓴 때보다 5분의 1 늘 때마다 힙 프로파일을 `<file>`에 씀. 그래서 파일에는 힙이 가장 컸을 무렵의 상태가 남고, `nabi inspect <file>`이 출력함(9.9.14). `--heap-profile`로 빌드한 프로그램에는 타입 이름이 들어 있음. 할당 위치는 x86_64와 arm64에서 기록함. 파일은 한 프로세스의 것이라, `std::process`로 시작한 자식은 `Command::env`로 정하지 않으면 이 변수를 받지 않음 |
-| `NABIR_WORKERS=<n>`        | executor 워커 수 N(기본값은 온라인 CPU 수)([7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-옵션)) |
-| `NABIR_THREAD_PER_CORE=1`  | thread-per-core. task를 자기 워커에 고정하고 훔쳐 가지 않음(7.6.8) |
-| `NABIR_DYNAMIC_WORKERS=1`  | 쉬는 워커는 재우고, 활성 워커가 모두 바쁘면 다시 씀([7.7.8](../007-runtime/707-io-and-timer.md#778-워커-수의-동적-조절)) |
+| 변수                                    | 효과                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NABIR_GC_LOG=1`                        | 수집마다 한 줄을 stderr에 출력. 종류(minor / full), 일시 정지 시간, mark 수, sweep 결과(살아 있는 바이트의 전 -> 후), 이어서 일시 정지의 부분별 시간(마이크로초: safepoint까지 걸린 시간, mark, sweep, evacuation), 스레드 수, 수집기가 시작된 뒤의 시각. 동시 full 수집은 시작 일시 정지(minor 수집, mark 수는 그 minor의 것)와 끝 일시 정지를 따로 기록함. safepoint까지 걸린 시간은 멈춤 요청부터 다른 모든 스레드가 멈출 때까지 기다린 시간. 이 값이 길면 수집이 느린 것이 아니라 어떤 스레드가 멈춤을 붙잡은 것                                                                                 |
+| `NABIR_GC_STATS=1`                      | 종료할 때 수집 횟수(minor / full), 일시 정지 시간, 수집기 CPU 시간을 stderr에 출력. 둘째 줄은 블록 수 / 상주 크기 / evacuation 횟수 / 옮긴 바이트, 셋째 줄은 full 일시 정지, 동시 mark(그중 할당이 pause 안에서 끝낸 것), 동시 mark의 CPU 시간(marker 스레드와 도우미 스레드), mark assist 횟수([7.5.4](../007-runtime/705-concurrent-collection.md#754-할당과-수집)). 이어서 실행된 일시 정지 종류(minor, full, 동시 시작, 동시 끝, evacuation 시작, evacuation 끝)마다 한 줄: 횟수, p50 / p90 / p99(히스토그램에서 구해 1/8 안쪽), 가장 긴 일시 정지와 합계, safepoint까지 걸린 시간의 최대와 합계 |
+| `NABIR_GC_CONCURRENT=auto\|always\|off` | full 수집의 동시 mark. `auto`는 old 객체가 32 MiB 이상이거나 일시 정지 목표가 있을 때([7.5](../007-runtime/705-concurrent-collection.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `NABIR_GC_EVAC=always\|poison`          | 테스트용. full 수집마다 evacuation([7.3.1](../007-runtime/703-gc-algorithm.md#731-immix-mark-region)), 동시 mark 뒤에는 매번 동시 evacuation. `poison`은 `NABIR_GC_STRESS`의 수집을 모두 full로 하고, 옮긴 객체가 빈 line에 남긴 바이트를 `0xa5`로 채움                                                                                                                                                                                                                                                                                                                                              |
+| `NABIR_GC_CONCURRENT_EVAC=on\|off`      | `-C gc-load-barrier`로 빌드한 프로그램의 동시 evacuation(기본 `on`). `off`이면 stop-the-world full 수집에서만 evacuation([7.5.5](../007-runtime/705-concurrent-collection.md#755-동시-evacuation))                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `NABIR_GC_YOUNG=<bytes>`                | young 예산. 수집 사이에 내주는 바이트를 그대로 정함(기본값: 할당하는 스레드마다 8 MiB, 32 MiB~128 MiB, old 바이트가 더 많으면 그만큼이되 512 MiB까지, 대부분 살아남는 동안에는 더 적게)([7.2.8](../007-runtime/702-allocation.md#728-gc-트리거))                                                                                                                                                                                                                                                                                                                                                     |
+| `NABIR_GC_WORKERS=<n>`                  | stop-the-world 일시 정지에서는 수집기 옆에서, 동시 mark에서는 marker 스레드 옆에서 함께 mark하고 evacuation 뒤 참조를 고치는 도우미 스레드 수(기본값: 첫 CPU를 뺀 온라인 CPU마다 하나, 최대 7. `0`: 없음)([7.3.3](../007-runtime/703-gc-algorithm.md#733-mark의-절차))                                                                                                                                                                                                                                                                                                                               |
+| `NABIR_GC_STRESS=N`                     | 테스트용. 할당 N번마다 수집. 그 8번째마다, 마지막 full 이후 old 세대의 16분의 1 이상을 할당했으면 full                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `NABIR_HEAP_DUMP=on_oom`                | OOM이 나면 합계, 바이트 기준 상위 32개 타입, 가장 큰 큰 객체 32개를 stderr에 출력. 최선 노력이며 할당하지 않고 락을 잡지 않음. 형식은 런타임이 정함                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `NABIR_HEAP_PROFILE=<file>`             | 살아 있는 힙이 마지막으로 쓴 때보다 5분의 1 늘 때마다 힙 프로파일을 `<file>`에 씀. 그래서 파일에는 힙이 가장 컸을 무렵의 상태가 남고, `nabi inspect <file>`이 출력함(9.9.14). `--heap-profile`로 빌드한 프로그램에는 타입 이름이 들어 있음. 할당 위치는 x86_64와 arm64에서 기록함. 파일은 한 프로세스의 것이라, `std::process`로 시작한 자식은 `Command::env`로 정하지 않으면 이 변수를 받지 않음                                                                                                                                                                                                    |
+| `NABIR_WORKERS=<n>`                     | executor 워커 수 N(기본값은 온라인 CPU 수)([7.6.8](../007-runtime/706-scheduler.md#768-thread-per-core-옵션))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `NABIR_THREAD_PER_CORE=1`               | thread-per-core. task를 자기 워커에 고정하고 훔쳐 가지 않음(7.6.8)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `NABIR_DYNAMIC_WORKERS=1`               | 쉬는 워커는 재우고, 활성 워커가 모두 바쁘면 다시 씀([7.7.8](../007-runtime/707-io-and-timer.md#778-워커-수의-동적-조절))                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 설정하지 않았거나 비어 있는 변수는 기본값을 씁니다. 표에 없는 값을 주면 stderr에 경고를 한 줄 출력합니다. 경고는 변수, 준 값, 받는 값을 알립니다. 그 변수는 기본값을 씁니다.
 
 ## 9.9.9. REPL / Jupyter 디버그
 
-| 수단                 | 효과                                                                 |
-|----------------------|----------------------------------------------------------------------|
-| `<expr>?`              | 식을 평가하고 `Debug` 형태로 출력([9.7.7](907-jit-cells.md#977-시각화--출력)) |
-| `it`                 | 식 셀이 마지막으로 보여 준 값. 사용자의 `it`이 우선([9.7.7](907-jit-cells.md#977-시각화--출력)) |
-| `:type <expr>`, `:t`   | 식의 정적 타입을 출력(실행하지 않음)                                 |
-| `:doc <name>`        | 이름의 시그니처와 문서 주석을 출력. Jupyter `inspect_request`와 같은 텍스트([9.8.6](908-jupyter-integration.md#986-inspect_request-도움말)). 메서드는 `:doc xs.len`. 패키지 경로(`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`)는 그 항목이 정의된 곳의 항목을 가리킴. 패키지 루트의 재내보내기를 거쳐도, 제네릭이든 아니든 같음. 세션 밖의 패키지는 셀에서와 같은 에러(`` `units` is not in this session; `:add units` adds it ``). 패키지(`:doc json`)는 그 `//!` 문서를, 패키지나 모듈은 이어서 그 항목(`items: ..`)을 출력. 예제 코드는 숨긴(`# `) 줄 없이 들여 써서 출력 |
-| `:time <expr>`         | 식을 셀로 평가하고 단계별 시간(`NABI_REPL_TIME=1`처럼)과 합계를 stderr에 출력 |
-| `:vars`              | 바인딩을 `name: type`으로, 이어서 항목의 시그니처, 그다음 패키지(`packages: json 0.1.0, ..`. 세션에 공식 패키지가 모두 있으면 끝에 `(all official)`)를 나열 |
-| `:load <file>`       | 실행 중인 세션에 프로그램을 로드([9.7.10](907-jit-cells.md#9710-프로그램-로드repl-path)). 그 항목이 같은 이름 항목을 대신함. `:save`로 쓴 스크립트는 그 셀을 하나씩 다시 실행 |
-| `:reload`            | 마지막으로 로드한 프로그램을 다시 로드                               |
-| `:edit`              | `$VISUAL`이나 `$EDITOR`(없으면 `vi`, Windows는 `notepad`)로 임시 파일을 열고 그 내용을 셀로 실행. 셀이 실패하면 다음 `:edit`에서 그 텍스트를 다시 엶 |
-| `:save <file>`       | 세션을 스크립트로 씀. 항목을 먼저, 이어서 실행된 셀을 입력한 그대로 씀. 다시 선언한 이름은 거기서도 재선언임([5.1.4](../005-modules/501-variable-declaration.md#514-같은-스코프-안의-재선언)). `it`은 이후 셀이 읽는 곳에서만 선언. 첫 줄은 `// nabi repl session (:save); :load replays it cell by cell`이고 각 셀 앞에 `// :cell` 줄이 옴. 스크립트를 `:load`로 로드하면 셀을 하나씩 다시 실행하므로 다시 선언한 이름은 마지막 바인딩을 유지함. `nabi run`은 프로그램으로 실행함. 셀이 `try` 없이 실행한 throw하는 호출에는 `nabi run`에 필요한 `try`를 붙여 쓰고(`try f()`) 몇 개인지 알림: `` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
-| `:opt [<level>]`     | 최적화 수준(`-O`처럼 `0`, `1`, `2`, `3`, `s`)을 출력하거나 이후 셀에 설정 |
-| `:reset`             | 세션을 처음 상태로 되돌림(라이브러리 경로의 `use`는 다시 넣음)         |
-| `:add <dep> ..`      | 의존성을 추가하고(현재 환경에서는 `nabi install`, 패키지의 세션에서는 `nabi add`) 세션에 붙임([9.10.5](910-nabi-frontend.md#9105-환경)). 인자가 없으면 `:add json`과 다른 형식을 보여 줌 |
-| `:remove <name> ..`  | 의존성을 제거함(`nabi uninstall`, 패키지의 세션에서는 `nabi remove`). 이후 셀에서는 보이지 않음 |
-| `:deps`              | 패키지를 `name version`으로, 이어서 그 패키지들만 쓰는 패키지, 그다음 이 세션에만 있는 패키지(`in this session only: ..`, `--packages`)를 나열 |
-| `:help`, `:h`        | 모든 명령과 별칭을 나열                                               |
-| `:quit`, `:q`, `:exit` | 종료(입력이 끝나도 종료)                                           |
-| `exit`, `quit`, `exit()`, `quit()` | 셀에 단독으로 있으면 종료. 세션이 그 이름(바인딩, 항목, `use`)을 정의하면 그쪽이 우선 |
-| `NABI_REPL_TIME=1`    | 셀마다 단계별 시간과, 새로 컴파일한 함수 / 앞 셀에서 재사용한 함수 수([9.6.4](906-jit-engine.md#964-라이브러리-코드의-재사용)) |
+| 수단                               | 효과                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<expr>?`                          | 식을 평가하고 `Debug` 형태로 출력([9.7.7](907-jit-cells.md#977-시각화--출력))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `it`                               | 식 셀이 마지막으로 보여 준 값. 사용자의 `it`이 우선([9.7.7](907-jit-cells.md#977-시각화--출력))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `:type <expr>`, `:t`               | 식의 정적 타입을 출력(실행하지 않음)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `:doc <name>`                      | 이름의 시그니처와 문서 주석을 출력. Jupyter `inspect_request`와 같은 텍스트([9.8.6](908-jupyter-integration.md#986-inspect_request-도움말)). 메서드는 `:doc xs.len`. 패키지 경로(`json::parse`, `regex::Regex`, `regex::Regex::new`, `List::new`)는 그 항목이 정의된 곳의 항목을 가리킴. 패키지 루트의 재내보내기를 거쳐도, 제네릭이든 아니든 같음. 세션 밖의 패키지는 셀에서와 같은 에러(`` `units` is not in this session; `:add units` adds it ``). 패키지(`:doc json`)는 그 `//!` 문서를, 패키지나 모듈은 이어서 그 항목(`items: ..`)을 출력. 예제 코드는 숨긴(`# `) 줄 없이 들여 써서 출력                                                                    |
+| `:time <expr>`                     | 식을 셀로 평가하고 단계별 시간(`NABI_REPL_TIME=1`처럼)과 합계를 stderr에 출력                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `:vars`                            | 바인딩을 `name: type`으로, 이어서 항목의 시그니처, 그다음 패키지(`packages: json 0.1.0, ..`. 세션에 공식 패키지가 모두 있으면 끝에 `(all official)`)를 나열                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `:load <file>`                     | 실행 중인 세션에 프로그램을 로드([9.7.10](907-jit-cells.md#9710-프로그램-로드repl-path)). 그 항목이 같은 이름 항목을 대신함. `:save`로 쓴 스크립트는 그 셀을 하나씩 다시 실행                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `:reload`                          | 마지막으로 로드한 프로그램을 다시 로드                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `:edit`                            | `$VISUAL`이나 `$EDITOR`(없으면 `vi`, Windows는 `notepad`)로 임시 파일을 열고 그 내용을 셀로 실행. 셀이 실패하면 다음 `:edit`에서 그 텍스트를 다시 엶                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `:save <file>`                     | 세션을 스크립트로 씀. 항목을 먼저, 이어서 실행된 셀을 입력한 그대로 씀. 다시 선언한 이름은 거기서도 재선언임([5.1.4](../005-modules/501-variable-declaration.md#514-같은-스코프-안의-재선언)). `it`은 이후 셀이 읽는 곳에서만 선언. 첫 줄은 `// nabi repl session (:save); :load replays it cell by cell`이고 각 셀 앞에 `// :cell` 줄이 옴. 스크립트를 `:load`로 로드하면 셀을 하나씩 다시 실행하므로 다시 선언한 이름은 마지막 바인딩을 유지함. `nabi run`은 프로그램으로 실행함. 셀이 `try` 없이 실행한 throw하는 호출에는 `nabi run`에 필요한 `try`를 붙여 쓰고(`try f()`) 몇 개인지 알림: `` wrote s.nabi (added `try` to 2 throwing calls for `nabi run`) `` |
+| `:opt [<level>]`                   | 최적화 수준(`-O`처럼 `0`, `1`, `2`, `3`, `s`)을 출력하거나 이후 셀에 설정                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `:reset`                           | 세션을 처음 상태로 되돌림(라이브러리 경로의 `use`는 다시 넣음)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `:add <dep> ..`                    | 의존성을 추가하고(현재 환경에서는 `nabi install`, 패키지의 세션에서는 `nabi add`) 세션에 붙임([9.10.5](910-nabi-frontend.md#9105-환경)). 인자가 없으면 `:add json`과 다른 형식을 보여 줌                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `:remove <name> ..`                | 의존성을 제거함(`nabi uninstall`, 패키지의 세션에서는 `nabi remove`). 이후 셀에서는 보이지 않음                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `:deps`                            | 패키지를 `name version`으로, 이어서 그 패키지들만 쓰는 패키지, 그다음 이 세션에만 있는 패키지(`in this session only: ..`, `--packages`)를 나열                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `:help`, `:h`                      | 모든 명령과 별칭을 나열                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `:quit`, `:q`, `:exit`             | 종료(입력이 끝나도 종료)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `exit`, `quit`, `exit()`, `quit()` | 셀에 단독으로 있으면 종료. 세션이 그 이름(바인딩, 항목, `use`)을 정의하면 그쪽이 우선                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `NABI_REPL_TIME=1`                 | 셀마다 단계별 시간과, 새로 컴파일한 함수 / 앞 셀에서 재사용한 함수 수([9.6.4](906-jit-engine.md#964-라이브러리-코드의-재사용))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 셀의 nabi-mir를 보려면 같은 코드를 `main.nabi`로 두고 `nabic build --emit=mir`을 씁니다(9.9.1).
 
@@ -653,11 +653,11 @@ nabic build --message-format=json --no-color > build.log
 {"schema":1,"type":"summary","kind":"test","result":"failed","passed":2,"failed":1,"ignored":1,"filtered_out":0,"ms":120.4}
 ```
 
-| `type`    | 필드                                                                |
-|-----------|---------------------------------------------------------------------|
+| `type`    | 필드                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `case`    | `name`, `result`(`ok`, `failed`, `ignored`(`#[ignore]` 테스트나 문서 블록, 아무것도 측정하지 않은 벤치) 또는 `timeout`(시간 제한에서 강제 종료된 테스트)), `ms`(그 프로세스의 실제 경과 시간), 이유가 있으면 `reason`(실패 이유나 ignore 이유). `result`가 `ok`인 벤치에는 `#nabibench` 줄([9.1.2](901-nabic-cli.md#nabic-bench-벤치마크))과 같은 `median_ns`, `mad_ns`, `samples`, `outliers`, `gc`, `bytes`, `items`도 있음 |
-| `summary` | `result`(`ok`나 `failed`), `ms`, 그리고 개수. 테스트는 `passed`, `failed`, `ignored`, `filtered_out`, 벤치는 `run`, `failed`, `ignored`, `filtered_out` |
-| `listed`  | `--list`가 남긴 케이스마다 `name`, ignored 테스트는 `ignored`(`true`). summary는 뒤따르지 않습니다([9.10.1](910-nabi-frontend.md#9101-서브명령과-전역-옵션)) |
+| `summary` | `result`(`ok`나 `failed`), `ms`, 그리고 개수. 테스트는 `passed`, `failed`, `ignored`, `filtered_out`, 벤치는 `run`, `failed`, `ignored`, `filtered_out`                                                                                                                                                                                                                                                                       |
+| `listed`  | `--list`가 남긴 케이스마다 `name`, ignored 테스트는 `ignored`(`true`). summary는 뒤따르지 않습니다([9.10.1](910-nabi-frontend.md#9101-서브명령과-전역-옵션))                                                                                                                                                                                                                                                                  |
 
 summary는 하네스마다 그 case들 뒤에 옵니다. 그래서 루트 파일이 둘 다 있는 패키지는 라이브러리 실행이 통과하면 summary가 둘입니다. 레코드는 자기 번호(지금은 `1`)로 JSON 진단의 `schema` 규칙([9.9.4](#994-진단--에러-메시지))을 따르므로, 읽는 쪽은 모르는 필드를 무시합니다. `--message-format=json`을 함께 주면 빌드 진단도 같은 stdout에 JSON 줄로 나옵니다. 진단은 `type`(`error`, `warning`, ..)으로 레코드와 구별합니다.
 
@@ -725,12 +725,12 @@ end_of_record
 
 [`nabic` CLI 인터페이스](901-nabic-cli.md)의 종료 코드는 다음과 같습니다.
 
-| 코드  | 의미             |
-|-------|------------------|
-| `0`   | 성공             |
-| `1`   | 사용자 코드 에러 |
-| `2`   | CLI 에러         |
-| `70`  | nabic 내부 panic  |
+| 코드 | 의미             |
+| ---- | ---------------- |
+| `0`  | 성공             |
+| `1`  | 사용자 코드 에러 |
+| `2`  | CLI 에러         |
+| `70` | nabic 내부 panic |
 
 `nabic test`는 하네스를 빌드할 뿐 테스트를 실행하지 않습니다. 실행은 `nabi test`가 하고, 실패한 테스트가 있으면 `1`로 끝납니다. 테스트마다 별도 프로세스에서 돌므로 테스트의 panic(`101`)이 러너의 `101`이 되지는 않습니다.
 

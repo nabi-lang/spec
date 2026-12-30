@@ -7,11 +7,11 @@ A full collection may run its mark phase concurrently with mutators, and its blo
 
 ## 7.5.1. When
 
-| `NABIR_GC_CONCURRENT` | Full collection                                    |
-|----------------------|----------------------------------------------------|
-| `auto` (default)    | Concurrent mark if old objects total 32 MiB or more, or a pause goal is set ([bare 1.6.12](../../refs-standard-libraries/100-bare/106-gc-pin.md#1612-set_pause_goal---a-pause-goal)) |
-| `always`            | Always concurrent mark                             |
-| `off`               | Always STW                                         |
+| `NABIR_GC_CONCURRENT` | Full collection                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto` (default)      | Concurrent mark if old objects total 32 MiB or more, or a pause goal is set ([bare 1.6.12](../../refs-standard-libraries/100-bare/106-gc-pin.md#1612-set_pause_goal---a-pause-goal)) |
+| `always`              | Always concurrent mark                                                                                                                                                               |
+| `off`                 | Always STW                                                                                                                                                                           |
 
 An unset or empty variable has its default. A value outside those listed prints one warning line on stderr naming the variable, the value and the accepted values, and the variable has its default.
 

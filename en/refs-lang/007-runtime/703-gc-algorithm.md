@@ -17,11 +17,11 @@ block (32 KiB) = line (128 B) × 256
 
 ### Sweep: block classification
 
-| Class      | State                         | Handling                         |
-|------------|-------------------------------|----------------------------------|
-| clean      | All lines empty               | To the free pool                 |
-| recyclable | Only some lines live          | Free lines reused for allocation |
-| full       | Nearly all lines live         | Left as is                       |
+| Class      | State                 | Handling                         |
+| ---------- | --------------------- | -------------------------------- |
+| clean      | All lines empty       | To the free pool                 |
+| recyclable | Only some lines live  | Free lines reused for allocation |
+| full       | Nearly all lines live | Left as is                       |
 
 Sweep does not zero dead objects, except secret buffers (`WIPE`, [7.1.2](701-object-layout.md#712-memory-spaces)). The allocator zeroes lines when it fills a TLAB.
 
@@ -39,10 +39,10 @@ A full collection may move live objects out of fragmented blocks into other bloc
 
 There is no separate nursery space; generations are distinguished by the header's `STICKY` bit ([8.1.3](../008-abi/801-object-header-abi.md#813-gc_flags-offset-4-u32)). An object that survives a collection gets `STICKY` set and becomes old. Objects stay in place; there is no promotion copy.
 
-| Collection    | Mark starting points                             | Scope                                         |
-|---------------|--------------------------------------------------|-----------------------------------------------|
+| Collection    | Mark starting points                                                                                         | Scope                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | minor (young) | Roots, remembered set, dirty cards ([7.4.2](704-barriers-and-roots.md#742-write-barrier-object-remembering)) | Does not enter old objects. Sweep covers only the blocks handed out since the last collection (and, after a concurrent mark, those it handed out lines in) |
-| full (old)    | Roots                                            | Clears all `STICKY` and does a full mark / sweep |
+| full (old)    | Roots                                                                                                        | Clears all `STICKY` and does a full mark / sweep                                                                                                           |
 
 - Young lines are parsed only in blocks reached by an object lookup.
 - A minor collection's bookkeeping follows what changed, not the heap: the lists of blocks with free lines stay from one collection to the next, and only the blocks handed out since are swept and listed again. Dirty cards are scanned a word (8 cards) at a time.

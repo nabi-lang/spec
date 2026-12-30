@@ -32,13 +32,13 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 
 ### 套接字通道
 
-| 通道     | 用途                                                    |
-|-------------|------------------------------------------------------------|
-| `shell`     | 请求（execute、kernel_info、complete、is_complete 等） |
-| `iopub`     | 输出和状态广播（status、stream、execute_result 等） |
+| 通道        | 用途                                                                 |
+| ----------- | -------------------------------------------------------------------- |
+| `shell`     | 请求（execute、kernel_info、complete、is_complete 等）               |
+| `iopub`     | 输出和状态广播（status、stream、execute_result 等）                  |
 | `stdin`     | 供读取 stdin 的单元格使用的 `input_request` / `input_reply`（9.8.1） |
-| `control`   | interrupt、shutdown                                        |
-| `heartbeat` | 把收到的任何内容原样发回（echo）                     |
+| `control`   | interrupt、shutdown                                                  |
+| `heartbeat` | 把收到的任何内容原样发回（echo）                                     |
 
 ### 消息格式
 
@@ -59,20 +59,20 @@ nabi jupyter --connection-file <path>        # resolves dependencies; also accep
 
 ### 支持的消息
 
-| 请求                | 回复                                                                                  |
-|------------------------|----------------------------------------------------------------------------------------|
-| `kernel_info_request`  | `language_info`：name 为 `nabi`，mimetype 为 `text/x-nabi`，file_extension 为 `.nabi`，codemirror_mode 和 pygments_lexer 为 `rust`（在前端认识 Nabi 之前用于高亮）；`help_links` 指向文档（`https://docs.nabi-lang.org/latest/`）和本 REPL 章节；`banner` 为 REPL 的工具链行（[9.7.8](907-jit-cells.md#行编辑)）；`protocol_version` 为 `"5.3"` |
-| `execute_request`      | 见下文“执行”                                                                  |
-| `is_complete_request`  | 按 REPL 的续行规则判定为 `complete` / `incomplete`；`indent` 为每个仍未闭合的括号四个空格 |
-| `complete_request`     | REPL 的补全候选项（9.8.5）                                               |
-| `inspect_request`      | 对光标处的名称返回 `found: true` 和 `text/plain` 帮助（9.8.6），否则为 `false`  |
-| `history_request`      | 此内核执行过的单元格                                                      |
-| `comm_info_request`    | 会话打开且尚未关闭的 comm，形如 `{ <comm_id>: { target_name } }`；带 `target_name` 时只列出该 target 的 |
-| `comm_open`            | 在 shell 上，无回复。内核没有 comm target：立即发送 iopub `comm_close`               |
-| `comm_msg`             | 在 shell 上，无回复。排队等待会话 comm 上的 `recv`（见“comm”）                       |
-| `comm_close`           | 在 shell 上，无回复。关闭会话的 comm；尚未接收的消息被丢弃                           |
-| `shutdown_request`     | 在 shell 或 control 上。回复后退出                                              |
-| `interrupt_request`    | 在 control 上（9.8.4）                                                                     |
+| 请求                  | 回复                                                                                                                                                                                                                                                                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kernel_info_request` | `language_info`：name 为 `nabi`，mimetype 为 `text/x-nabi`，file_extension 为 `.nabi`，codemirror_mode 和 pygments_lexer 为 `rust`（在前端认识 Nabi 之前用于高亮）；`help_links` 指向文档（`https://docs.nabi-lang.org/latest/`）和本 REPL 章节；`banner` 为 REPL 的工具链行（[9.7.8](907-jit-cells.md#行编辑)）；`protocol_version` 为 `"5.3"` |
+| `execute_request`     | 见下文“执行”                                                                                                                                                                                                                                                                                                                                    |
+| `is_complete_request` | 按 REPL 的续行规则判定为 `complete` / `incomplete`；`indent` 为每个仍未闭合的括号四个空格                                                                                                                                                                                                                                                       |
+| `complete_request`    | REPL 的补全候选项（9.8.5）                                                                                                                                                                                                                                                                                                                      |
+| `inspect_request`     | 对光标处的名称返回 `found: true` 和 `text/plain` 帮助（9.8.6），否则为 `false`                                                                                                                                                                                                                                                                  |
+| `history_request`     | 此内核执行过的单元格                                                                                                                                                                                                                                                                                                                            |
+| `comm_info_request`   | 会话打开且尚未关闭的 comm，形如 `{ <comm_id>: { target_name } }`；带 `target_name` 时只列出该 target 的                                                                                                                                                                                                                                         |
+| `comm_open`           | 在 shell 上，无回复。内核没有 comm target：立即发送 iopub `comm_close`                                                                                                                                                                                                                                                                          |
+| `comm_msg`            | 在 shell 上，无回复。排队等待会话 comm 上的 `recv`（见“comm”）                                                                                                                                                                                                                                                                                  |
+| `comm_close`          | 在 shell 上，无回复。关闭会话的 comm；尚未接收的消息被丢弃                                                                                                                                                                                                                                                                                      |
+| `shutdown_request`    | 在 shell 或 control 上。回复后退出                                                                                                                                                                                                                                                                                                              |
+| `interrupt_request`   | 在 control 上（9.8.4）                                                                                                                                                                                                                                                                                                                          |
 
 ### 执行
 
@@ -149,12 +149,12 @@ kernelspec 是下列目录下的 `kernels/nabi/kernel.json`。用 `--env <name>`
 
 两种界面在少数方面有所不同，汇总如下。
 
-| 方面      | REPL              | Jupyter                      |
-|-------------|-------------------|------------------------------|
-| 输入       | 一行 / 一个表达式 | 一个单元格（多行） |
-| 输出      | 仅文本（`display(x)` 打印其 `text/plain`） | 文本，以及 `RichDisplay` 的各种 MIME 类型 |
-| stdin       | 终端；使用管道时为空 | 带 `allow_stdin` 的 `input_request` |
-| 状态       | 退出时丢弃 | 单元格保存在笔记本文件中 |
+| 方面  | REPL                                       | Jupyter                                   |
+| ----- | ------------------------------------------ | ----------------------------------------- |
+| 输入  | 一行 / 一个表达式                          | 一个单元格（多行）                        |
+| 输出  | 仅文本（`display(x)` 打印其 `text/plain`） | 文本，以及 `RichDisplay` 的各种 MIME 类型 |
+| stdin | 终端；使用管道时为空                       | 带 `allow_stdin` 的 `input_request`       |
+| 状态  | 退出时丢弃                                 | 单元格保存在笔记本文件中                  |
 
 ## 9.8.8. 安全 / 隔离
 

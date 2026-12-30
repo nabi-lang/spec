@@ -32,23 +32,23 @@ extern "C" {
 
 支持的 ABI：
 
-| ABI        | 含义                                                                          |
-|------------|----------------------------------------------------------------------------------|
-| `"C"`      | 平台的 C ABI。无论符号名如何，始终相同。                   |
-| `"system"` | 操作系统的系统调用 ABI。在某些平台上与 `"C"` 不同（如 Win32 `stdcall`）。 |
-| `"nabi"`    | 运行时（`nabir`）的 ABI。见下文。                                      |
+| ABI        | 含义                                                                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"C"`      | 平台的 C ABI。无论符号名如何，始终相同。                                                                                                                                                                                                                                              |
+| `"system"` | 操作系统的系统调用 ABI。在某些平台上与 `"C"` 不同（如 Win32 `stdcall`）。                                                                                                                                                                                                             |
+| `"nabi"`   | 运行时（`nabir`）的 ABI。见下文。                                                                                                                                                                                                                                                     |
 | `"objc"`   | Apple 目标上的 Objective-C 类及其方法（[标准库 1.10](../../refs-standard-libraries/100-bare/110-objc.md)）；`ffi::objc::import { "AppKit/AppKit.h" }` 根据 SDK 的头文件生成这些块（[标准库 1.10.12](../../refs-standard-libraries/100-bare/110-objc.md#11012-头文件ffiobjcimport)）。 |
 
 在 `"system"` 与 `"C"` 一致的目标上（除 32 位 x86 Windows 之外的所有受支持目标），`"system"` 就是 `"C"`。在 32 位 x86 Windows 上，它是 stdcall（[5.9.10](#5910-extern-fn-定义对外暴露)）。
 
 `extern "nabi"` 是工具链所声明的运行时函数的 ABI；这些声明是工具链各包的私有项（大部分在 `core::rt` 中；`bare` 声明它自己使用的那些）。`extern "nabi"` 块上的 `#[no_safepoint]` 声明其函数既不分配也不阻塞；对它们的调用不是安全点。它是工具链内部使用的，用在 `extern "C"` 块上是错误。
 
-| 值                           | 在 `extern "nabi"` 下的传递方式             |
-|---------------------------------|------------------------------------------|
-| `str`                           | 两个字 `(ptr, len)`                   |
-| `fn` 值                      | `{code, env}`（[8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn---函数值的-c-abi-形式)） |
-| `extern "C" fn(..)` 参数   | 不带 env 的 C 函数指针           |
-| 其他一切                   | 值本身（与 C ABI 相同）      |
+| 值                       | 在 `extern "nabi"` 下的传递方式                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `str`                    | 两个字 `(ptr, len)`                                                                           |
+| `fn` 值                  | `{code, env}`（[8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn---函数值的-c-abi-形式)） |
+| `extern "C" fn(..)` 参数 | 不带 env 的 C 函数指针                                                                        |
+| 其他一切                 | 值本身（与 C ABI 相同）                                                                       |
 
 > [!NOTE]
 > `"Rust"` 等其他语言的 ABI 通常不稳定，不是 `extern` 的目标。只有通过双方约定的稳定 ABI（通常是 `"C"`）才能与其他语言交互。
@@ -124,19 +124,19 @@ let home = match unsafe { getenv("HOME") } {
 
 在 `extern "C"` 和 `extern "system"` 块的参数、结果和 `static` 中，以及在 `extern "C" fn` 定义中，其他任何类型都是错误。检查针对解析后的类型进行，所以会看穿别名（`type S = str;`）、泛型实例、字段或数组元素。每个错误都会说明应改写成什么：
 
-| 类型 | 原因 | 改写为 |
-|------|-----|---------------|
-| GC 类型（`List`、`Dict`、闭包、`any`、包含它们的结构体） | 在 C 持有期间，回收器可能移动或释放它 | 基本类型、`CPtr<T>` 加长度，或由它们构成的结构体；用 `gc::pin` 固定的 `List<T>`，以 `p.as_data_ptr()` 和 `xs.len()` 传递 |
-| 作为结果的 `str`，或 `extern "C" fn` 定义中的 `str` | 字节归 C 所有（见上文）；C 传递的是 `char*` | `ConstPtr<c_char> \| none`，用 `CStr::from_ptr` 复制 |
-| `char` | C 没有四字节字符 | `u32` 和 `char::from_u32` |
-| 元组 | C 没有元组 | `struct` |
-| 普通枚举 | 其布局由编译器决定 | `#[repr(i32)]`，或由程序匹配的 `i32` |
-| 带数据的枚举 | C 没有带标签的枚举 | 由标签和 `union` 组成的结构体 |
-| 数组参数或结果 | C 以指针传递数组 | `ConstPtr<T>`（`addr_of(xs)`），或放在结构体中的数组 |
-| 其他和类型（`i32 \| none`） | 只有空指针有 C 形式 | `ConstPtr<T> \| none`，或值加一个标志 |
-| 声明参数以外的 nabi `fn` 值 | 它是一个函数加上它的捕获 | `extern "C" fn(..)`，由具名的 `extern "C" fn` 构造 |
-| `Mask<T, N>` | 没有对应的 C 类型 | 整数的 `Simd`（`mask.select(Simd::splat(1), Simd::splat(0))`） |
-| 包含 `Simd` 的结构体，按值传递 | 聚合体中的 C 向量无法传递 | 指向该结构体的指针 |
+| 类型                                                     | 原因                                        | 改写为                                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GC 类型（`List`、`Dict`、闭包、`any`、包含它们的结构体） | 在 C 持有期间，回收器可能移动或释放它       | 基本类型、`CPtr<T>` 加长度，或由它们构成的结构体；用 `gc::pin` 固定的 `List<T>`，以 `p.as_data_ptr()` 和 `xs.len()` 传递 |
+| 作为结果的 `str`，或 `extern "C" fn` 定义中的 `str`      | 字节归 C 所有（见上文）；C 传递的是 `char*` | `ConstPtr<c_char> \| none`，用 `CStr::from_ptr` 复制                                                                     |
+| `char`                                                   | C 没有四字节字符                            | `u32` 和 `char::from_u32`                                                                                                |
+| 元组                                                     | C 没有元组                                  | `struct`                                                                                                                 |
+| 普通枚举                                                 | 其布局由编译器决定                          | `#[repr(i32)]`，或由程序匹配的 `i32`                                                                                     |
+| 带数据的枚举                                             | C 没有带标签的枚举                          | 由标签和 `union` 组成的结构体                                                                                            |
+| 数组参数或结果                                           | C 以指针传递数组                            | `ConstPtr<T>`（`addr_of(xs)`），或放在结构体中的数组                                                                     |
+| 其他和类型（`i32 \| none`）                              | 只有空指针有 C 形式                         | `ConstPtr<T> \| none`，或值加一个标志                                                                                    |
+| 声明参数以外的 nabi `fn` 值                              | 它是一个函数加上它的捕获                    | `extern "C" fn(..)`，由具名的 `extern "C" fn` 构造                                                                       |
+| `Mask<T, N>`                                             | 没有对应的 C 类型                           | 整数的 `Simd`（`mask.select(Simd::splat(1), Simd::splat(0))`）                                                           |
+| 包含 `Simd` 的结构体，按值传递                           | 聚合体中的 C 向量无法传递                   | 指向该结构体的指针                                                                                                       |
 
 消息会指出参数和类型：`` parameter `xs` of extern function `f` has type `List<i64>`, which C cannot hold: the collector may move or free it ``。对于 `List<T>`，帮助信息就是应写的调用：`` help: C takes a list as a pointer and a length: declare `ptr: ConstPtr<i64>, len: usize`, and pass `p.as_data_ptr()` and `xs.len()` from `let p = gc::pin(xs);` (`bare::gc`) ``。当目标的 C 没有 `_Float16`、没有 `__bf16` 或没有该大小的向量时，错误来自该目标的代码生成，并附有同类帮助信息。编译器无法检查它看不到的内容：确保 C 一侧以相同的类型声明同一个函数，仍是程序的责任。每种类型的调用约定在[调用约定](../008-abi/806-calling-convention.md)中定义。
 
@@ -305,12 +305,12 @@ panic 与该函数之间的栈帧会被跳过。它们的 `Drop` 不会运行，
 
 每种误用都是错误，错误信息会说明应写什么：
 
-| 情况 | 消息 |
-|------|---------|
+| 情况                      | 消息                                                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 值不是数字、`bool` 或 `0` | `` `#[on_panic]` on `count`: only a number, a `bool` or `0` (a null pointer) can be returned; write `#[on_panic(return = -1)]` with a value of the result type `` |
-| 为没有结果的函数提供了值 | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone `` |
-| 有结果的函数没有提供值 | `` `#[on_panic]` on `half`: a function with a result needs the value it returns `` |
-| 函数不是 `extern "C"` | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` `` |
+| 为没有结果的函数提供了值  | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone ``                                                                                |
+| 有结果的函数没有提供值    | `` `#[on_panic]` on `half`: a function with a result needs the value it returns ``                                                                                |
+| 函数不是 `extern "C"`     | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` ``                                                            |
 
 调用外部函数与对外暴露函数，共同构成 FFI 的两个方向。
 

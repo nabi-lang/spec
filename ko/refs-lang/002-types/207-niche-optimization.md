@@ -18,15 +18,15 @@ let p: Ptr<u8> | none;     // 64-bit 포인터 + none
 
 `none`의 비트는 구현이 정합니다. 항 하나와 `none`만으로 된 합 `T | none`은 `T`에 niche가 있으면 크기가 `T`와 같고, `none`은 그 niche 값으로 표현합니다. niche 값은 모든 비트가 0인 형태로 저장합니다. niche 값이 0이 아니면 항은 niche 스칼라를 niche 값과 XOR한 형태로 저장합니다. 그 결과는 0이 되지 않습니다. 따라서 모든 niche 합에서 0으로 채운 저장소는 `none`으로 읽힙니다.
 
-| 타입                                       | niche 값                              |
-|--------------------------------------------|---------------------------------------|
-| `bool`                                     | `2`                                   |
-| `char` (컴파일러 원시 타입)                | surrogate `0xD800`                    |
-| 필드 없는 `enum`, 페이로드에 GC 참조가 없는 `enum` | 쓰지 않는 첫 태그               |
-| `extern "C" fn(..) -> R`                   | null                                  |
-| `Ptr<T>` / `ConstPtr<T>` / `ManyPtr<T>`    | null (`#[niche(0)]`)                  |
-| 필드 하나의 `struct` / 튜플                | 그 필드의 niche                       |
-| 여러 필드의 `struct` / 튜플                | niche가 있는 첫 필드의 niche (`bool`과 부동소수 niche는 건너뜀) |
+| 타입                                               | niche 값                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| `bool`                                             | `2`                                                             |
+| `char` (컴파일러 원시 타입)                        | surrogate `0xD800`                                              |
+| 필드 없는 `enum`, 페이로드에 GC 참조가 없는 `enum` | 쓰지 않는 첫 태그                                               |
+| `extern "C" fn(..) -> R`                           | null                                                            |
+| `Ptr<T>` / `ConstPtr<T>` / `ManyPtr<T>`            | null (`#[niche(0)]`)                                            |
+| 필드 하나의 `struct` / 튜플                        | 그 필드의 niche                                                 |
+| 여러 필드의 `struct` / 튜플                        | niche가 있는 첫 필드의 niche (`bool`과 부동소수 niche는 건너뜀) |
 
 - 페이로드에 GC 참조를 담는 `enum`에는 niche가 없습니다.
 - `bool`이나 부동소수 스칼라의 0이 아닌 niche(`bool`, 또는 `#[niche(NAN)]` 부동소수 래퍼)는 필드가 하나인 래퍼를 거칠 때만 전달됩니다. 필드가 여럿인 집합 타입은 그런 필드를 건너뜁니다. 그래서 `(i64, bool) | none`은 태그를 두고, `(i64, char) | none`은 `char`의 niche를 씁니다.
@@ -73,9 +73,9 @@ struct Real { value: f64; }
 
 ## 2.7.6. 표준 라이브러리 래퍼
 
-| 이름          | 제외하는 값                           | 정의                          |
-|---------------|---------------------------------------|-------------------------------|
-| `NonZero<T>`  | 0 (정수 T만)                          | [stdlib 2.2.2](../../refs-standard-libraries/200-core/202-non-zero.md#222-nonzerot-0-금지) |
-| `NonNan<F>`   | NaN                                   | [stdlib 2.2.3](../../refs-standard-libraries/200-core/202-non-zero.md#223-nonnanf-nan-금지) |
-| `Finite<F>`   | NaN, ±∞                               | [stdlib 2.2.4](../../refs-standard-libraries/200-core/202-non-zero.md#224-finitef-nan--금지) |
+| 이름          | 제외하는 값                                                                           | 정의                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `NonZero<T>`  | 0 (정수 T만)                                                                          | [stdlib 2.2.2](../../refs-standard-libraries/200-core/202-non-zero.md#222-nonzerot-0-금지)     |
+| `NonNan<F>`   | NaN                                                                                   | [stdlib 2.2.3](../../refs-standard-libraries/200-core/202-non-zero.md#223-nonnanf-nan-금지)    |
+| `Finite<F>`   | NaN, ±∞                                                                               | [stdlib 2.2.4](../../refs-standard-libraries/200-core/202-non-zero.md#224-finitef-nan--금지)   |
 | `Positive<T>` | 음수 (0은 허용되는 값). unsigned `T`는 niche 없음 (`Positive<u32> \| none`은 8바이트) | [stdlib 2.2.5](../../refs-standard-libraries/200-core/202-non-zero.md#225-positivet-음수-금지) |

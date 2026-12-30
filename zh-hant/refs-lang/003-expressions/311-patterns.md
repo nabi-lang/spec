@@ -275,13 +275,13 @@ A(x) | B(y) => ...          // ERROR (E0102): x / y are asymmetric
 
 ## 3.11.5. 模式位置一覽
 
-| 位置                        | 形式                                          |
-|-----------------------------|-----------------------------------------------|
-| `match` 分支                | `match v { pattern => expr, ... }`            |
-| `if let`                    | `if let pattern = expr { ... } else { ... }`  |
-| `let-else`                  | `let pattern = expr else { ... };`            |
-| `let` 解構                  | `let pattern = expr;`                         |
-| `for` 迴圈                  | `for pattern in iter { ... }`                 |
+| 位置         | 形式                                         |
+| ------------ | -------------------------------------------- |
+| `match` 分支 | `match v { pattern => expr, ... }`           |
+| `if let`     | `if let pattern = expr { ... } else { ... }` |
+| `let-else`   | `let pattern = expr else { ... };`           |
+| `let` 解構   | `let pattern = expr;`                        |
+| `for` 迴圈   | `for pattern in iter { ... }`                |
 
 各位置允許哪些模式，定義於該位置的規格。有些位置允許可反駁的模式；其他位置只允許不可反駁的模式。
 

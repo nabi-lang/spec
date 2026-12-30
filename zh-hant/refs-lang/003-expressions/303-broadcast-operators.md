@@ -14,28 +14,28 @@ a .== b     →   <typeof(a) as DotEq<typeof(b)>>::dot_eq(a, b)
 
 這與[運算子分派](301-operator-dispatch.md)中一般對應的形式相同；只有目標 trait 不同。帶點前綴的運算子對應到名稱以 **Dot** 開頭的另一個 trait 家族，如下所示。
 
-| 帶點前綴的語彙單元 | 不帶點的形式      | 帶點前綴的 trait   |
-|--------------------|-------------------|--------------------|
-| `.+`         | `+` ↔ `Add`       | `DotAdd`        |
-| `.-`         | `-` ↔ `Sub`       | `DotSub`        |
-| `.*`         | `*` ↔ `Mul`       | `DotMul`        |
-| `.**`        | `**` ↔ `Pow`      | `DotPow`        |
-| `./`         | `/` ↔ `Div`       | `DotDiv`        |
-| `.%`         | `%` ↔ `Rem`       | `DotRem`        |
-| `.%%`        | `%%` ↔ `Modulo`   | `DotModulo`     |
-| `.==`        | `==` ↔ `PartialEq::eq` | `DotEq`    |
-| `.!=`        | `!=` ↔ `PartialEq::ne` | `DotNe`    |
-| `.<`         | `<` ↔ `PartialOrd::lt` | `DotLt`    |
-| `.>`         | `>` ↔ `PartialOrd::gt` | `DotGt`    |
-| `.<=`        | `<=` ↔ `PartialOrd::le` | `DotLe`   |
-| `.>=`        | `>=` ↔ `PartialOrd::ge` | `DotGe`   |
-| `.&&`        | `&&`（短路）      | `DotLogicalAnd` |
-| `.\|\|`        | `\|\|`（短路）      | `DotLogicalOr`  |
-| `.&`         | `&`               | `DotBitAnd`     |
-| `.\|`         | `\|`               | `DotBitOr`      |
-| `.^`         | `^`               | `DotBitXor`     |
-| `.<<`        | `<<`              | `DotShl`        |
-| `.>>`        | `>>`              | `DotShr`        |
+| 帶點前綴的語彙單元 | 不帶點的形式            | 帶點前綴的 trait |
+| ------------------ | ----------------------- | ---------------- |
+| `.+`               | `+` ↔ `Add`             | `DotAdd`         |
+| `.-`               | `-` ↔ `Sub`             | `DotSub`         |
+| `.*`               | `*` ↔ `Mul`             | `DotMul`         |
+| `.**`              | `**` ↔ `Pow`            | `DotPow`         |
+| `./`               | `/` ↔ `Div`             | `DotDiv`         |
+| `.%`               | `%` ↔ `Rem`             | `DotRem`         |
+| `.%%`              | `%%` ↔ `Modulo`         | `DotModulo`      |
+| `.==`              | `==` ↔ `PartialEq::eq`  | `DotEq`          |
+| `.!=`              | `!=` ↔ `PartialEq::ne`  | `DotNe`          |
+| `.<`               | `<` ↔ `PartialOrd::lt`  | `DotLt`          |
+| `.>`               | `>` ↔ `PartialOrd::gt`  | `DotGt`          |
+| `.<=`              | `<=` ↔ `PartialOrd::le` | `DotLe`          |
+| `.>=`              | `>=` ↔ `PartialOrd::ge` | `DotGe`          |
+| `.&&`              | `&&`（短路）            | `DotLogicalAnd`  |
+| `.\|\|`            | `\|\|`（短路）          | `DotLogicalOr`   |
+| `.&`               | `&`                     | `DotBitAnd`      |
+| `.\|`              | `\|`                    | `DotBitOr`       |
+| `.^`               | `^`                     | `DotBitXor`      |
+| `.<<`              | `<<`                    | `DotShl`         |
+| `.>>`              | `>>`                    | `DotShr`         |
 
 這些 trait 的確切簽章以及哪些型別實作它們，由標準函式庫定義。本文件只負責語言把帶點前綴的語彙單元去語法糖到另一個 trait 家族這一事實。
 

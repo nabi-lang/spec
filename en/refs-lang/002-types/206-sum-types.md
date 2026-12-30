@@ -81,12 +81,12 @@ The layering rule applies when a generic term is replaced by an actual type. If 
 
 **When a layer remains.** If the type substituted for `T` shares any term with `X1 ... Xn`, the substituted `T` remains a single term and becomes a **nested layer**. If there is no overlap, it is flattened. Flattening loses no information distinguishing values, so the result appears and is treated as a flat sum.
 
-| Generic sum          | `T` substitution     | Result                                              |
-|----------------------|----------------------|-----------------------------------------------------|
-| `T \| none`          | `i32 \| str`         | `i32 \| str \| none` (no overlap, flattened)         |
-| `T \| none`          | `i32 \| none`        | `(i32 \| none)?` (two layers)                        |
-| `T \| ParseErr`      | `i32 \| ParseErr`    | `(i32 \| ParseErr) \| ParseErr`                      |
-| `T \| str \| none`   | `i32 \| str`         | `(i32 \| str) \| str \| none` (`str` overlaps)       |
+| Generic sum        | `T` substitution  | Result                                         |
+| ------------------ | ----------------- | ---------------------------------------------- |
+| `T \| none`        | `i32 \| str`      | `i32 \| str \| none` (no overlap, flattened)   |
+| `T \| none`        | `i32 \| none`     | `(i32 \| none)?` (two layers)                  |
+| `T \| ParseErr`    | `i32 \| ParseErr` | `(i32 \| ParseErr) \| ParseErr`                |
+| `T \| str \| none` | `i32 \| str`      | `(i32 \| str) \| str \| none` (`str` overlaps) |
 
 - Overlap counts any term, not only `none`.
 - A sum of only two parameters, `T | U`, has both substituted, so it is flattened even if they overlap, not nested. If the two values must be distinguished, use an `enum`.
@@ -229,13 +229,13 @@ The `any` of [The `any` slot](202-any-slot.md) is an open slot: any type is poss
 
 A sum type (`A | B`), by contrast, is a closed slot: only the listed variants are possible. In return, the compiler knows every possible term and can check pattern matches for exhaustiveness.
 
-| Aspect          | `any`                                  | `A \| B`                                       |
-|-----------------|----------------------------------------|-----------------------------------------------|
-| Possible types  | All types                              | Only the listed terms                         |
-| Dispatch        | Runtime tag check                      | Runtime tag check (fewer terms, fewer branches) |
-| Exhaustiveness  | Not possible                           | Possible                                      |
-| Memory          | Tag + payload (general)                | Tag + largest term (tighter)                  |
-| Gradualness     | Gradual (new types OK without code changes) | Static (adding a variant changes the type) |
+| Aspect         | `any`                                       | `A \| B`                                        |
+| -------------- | ------------------------------------------- | ----------------------------------------------- |
+| Possible types | All types                                   | Only the listed terms                           |
+| Dispatch       | Runtime tag check                           | Runtime tag check (fewer terms, fewer branches) |
+| Exhaustiveness | Not possible                                | Possible                                        |
+| Memory         | Tag + payload (general)                     | Tag + largest term (tighter)                    |
+| Gradualness    | Gradual (new types OK without code changes) | Static (adding a variant changes the type)      |
 
 ## 2.6.7. Difference from `enum`
 

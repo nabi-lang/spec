@@ -18,15 +18,15 @@ This saving is central to memory efficiency in scientific and data code (inspire
 
 The bits of `none` are implementation-defined. A sum `T | none` consisting of one term plus `none` has the size of `T` if `T` has a niche, and `none` is represented by that niche value. The niche value is stored as all zero bits: when it is not 0, the term is stored with its niche scalar XOR the niche value, which is never zero. Zero-filled storage therefore reads as `none` for every niche sum.
 
-| Type                                       | Niche value                           |
-|--------------------------------------------|---------------------------------------|
-| `bool`                                     | `2`                                   |
-| `char` (compiler primitive)                | surrogate `0xD800`                    |
-| Field-less `enum`, `enum` with no GC references in payloads | first unused tag     |
-| `extern "C" fn(..) -> R`                   | null                                  |
-| `Ptr<T>` / `ConstPtr<T>` / `ManyPtr<T>`    | null (`#[niche(0)]`)                  |
-| Single-field `struct` / tuple              | niche of the field                    |
-| Multi-field `struct` / tuple               | niche of the first field that has one, skipping `bool` and floating-point niches |
+| Type                                                        | Niche value                                                                      |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `bool`                                                      | `2`                                                                              |
+| `char` (compiler primitive)                                 | surrogate `0xD800`                                                               |
+| Field-less `enum`, `enum` with no GC references in payloads | first unused tag                                                                 |
+| `extern "C" fn(..) -> R`                                    | null                                                                             |
+| `Ptr<T>` / `ConstPtr<T>` / `ManyPtr<T>`                     | null (`#[niche(0)]`)                                                             |
+| Single-field `struct` / tuple                               | niche of the field                                                               |
+| Multi-field `struct` / tuple                                | niche of the first field that has one, skipping `bool` and floating-point niches |
 
 - An `enum` whose payloads hold GC references has no niche.
 - A non-zero niche on a `bool` or floating-point scalar (`bool`, or a `#[niche(NAN)]` float wrapper) passes only through single-field wrappers. A multi-field aggregate skips such a field, so `(i64, bool) | none` has a tag while `(i64, char) | none` uses the `char` niche.
@@ -73,9 +73,9 @@ struct Real { value: f64; }
 
 ## 2.7.6. Standard library wrappers
 
-| Name          | Excluded values                       | Definition                    |
-|---------------|---------------------------------------|-------------------------------|
-| `NonZero<T>`  | 0 (integer T only)                    | [stdlib 2.2.2](../../refs-standard-libraries/200-core/202-non-zero.md#222-nonzerot---zero-forbidden) |
-| `NonNan<F>`   | NaN                                   | [stdlib 2.2.3](../../refs-standard-libraries/200-core/202-non-zero.md#223-nonnanf---nan-forbidden) |
-| `Finite<F>`   | NaN, ±∞                               | [stdlib 2.2.4](../../refs-standard-libraries/200-core/202-non-zero.md#224-finitef---nan-and--forbidden) |
+| Name          | Excluded values                                                                          | Definition                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `NonZero<T>`  | 0 (integer T only)                                                                       | [stdlib 2.2.2](../../refs-standard-libraries/200-core/202-non-zero.md#222-nonzerot---zero-forbidden)             |
+| `NonNan<F>`   | NaN                                                                                      | [stdlib 2.2.3](../../refs-standard-libraries/200-core/202-non-zero.md#223-nonnanf---nan-forbidden)               |
+| `Finite<F>`   | NaN, ±∞                                                                                  | [stdlib 2.2.4](../../refs-standard-libraries/200-core/202-non-zero.md#224-finitef---nan-and--forbidden)          |
 | `Positive<T>` | Negatives (0 is a value). Unsigned `T` has no niche (`Positive<u32> \| none` is 8 bytes) | [stdlib 2.2.5](../../refs-standard-libraries/200-core/202-non-zero.md#225-positivet---negative-values-forbidden) |

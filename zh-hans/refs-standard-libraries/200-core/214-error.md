@@ -34,14 +34,14 @@ for r in results {
 
 选择哪一种遵循一条规则：**错误必须流向调用方时用 `throws`，错误必须保留下来以后再处理时用 `Result`**。
 
-| 场景                                             | 工具                    | 原因                                      |
-|--------------------------------------------------|-------------------------|-------------------------------------------|
-| 可能失败的操作（I/O、解析、查找）                | `throws`                | 每个调用点的 `try` 让控制流清晰可见       |
-| API 边界 / 公开 API                              | `throws (E)` / `throws` | 错误类型在签名中公开                      |
-| 收集并行执行的结果、把结果传给回调               | `Result<T, E>`          | 把错误作为值保存                          |
-| 汇集多个错误一次性报告、缓存结果                 | `Result<T, E>`          | 作为值存储，以后再处理                    |
-| 忽略失败，只需要值                               | `try?`                  | 以 `T \| none` 接收                       |
-| 失败即程序 bug                                   | `try!`                  | 失败时 panic                              |
+| 场景                               | 工具                    | 原因                                |
+| ---------------------------------- | ----------------------- | ----------------------------------- |
+| 可能失败的操作（I/O、解析、查找）  | `throws`                | 每个调用点的 `try` 让控制流清晰可见 |
+| API 边界 / 公开 API                | `throws (E)` / `throws` | 错误类型在签名中公开                |
+| 收集并行执行的结果、把结果传给回调 | `Result<T, E>`          | 把错误作为值保存                    |
+| 汇集多个错误一次性报告、缓存结果   | `Result<T, E>`          | 作为值存储，以后再处理              |
+| 忽略失败，只需要值                 | `try?`                  | 以 `T \| none` 接收                 |
+| 失败即程序 bug                     | `try!`                  | 失败时 panic                        |
 
 ## 2.14.2. `Result<T, E>`：用于保存的枚举
 
@@ -204,14 +204,14 @@ struct ZeroError;                     // core::num::niche; message()
 
 每个类型都实现 `Error`、`Display`、`Debug`、`PartialEq`、`Eq` 和 `Clone`。其 `Display` 就是 `message()`；`ParseError` 的 `Display` 会把输入放在前面（`cannot parse "x7": invalid digit`）。各错误的抛出位置：
 
-| 类型              | 抛出方                                                                     |
-|-------------------|----------------------------------------------------------------------------|
-| `TypeError`       | 运行时强制转换失败、类型检查失败                                           |
-| `ValueError`      | 一般的无效值（解析器 / API 等）；`throw "msg"` 抛出的就是它               |
-| `OverflowError`   | `try_into` 等检查（checked）转换中超出范围（算术溢出则触发 panic）         |
-| `ParseError`      | `str → number` 等解析失败（NABION 使用 `NabionError`）                     |
+| 类型              | 抛出方                                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `TypeError`       | 运行时强制转换失败、类型检查失败                                                                                                          |
+| `ValueError`      | 一般的无效值（解析器 / API 等）；`throw "msg"` 抛出的就是它                                                                               |
+| `OverflowError`   | `try_into` 等检查（checked）转换中超出范围（算术溢出则触发 panic）                                                                        |
+| `ParseError`      | `str → number` 等解析失败（NABION 使用 `NabionError`）                                                                                    |
 | `ConversionError` | `TryFrom::Error` 的默认值；非数值转换失败（[2.11.4](211-conversion.md#2114-tryfromu-trait可失败转换)）；`NonNan` / `Finite` 的 `try_from` |
-| `ZeroError`       | 向 `NonZero::try_from` 传入 0（[2.2.2](202-non-zero.md#222-nonzerot禁止零)） |
+| `ZeroError`       | 向 `NonZero::try_from` 传入 0（[2.2.2](202-non-zero.md#222-nonzerot禁止零)）                                                              |
 
 ### 致命错误
 
@@ -413,22 +413,22 @@ if let n: i32 = r.ok() { process(n); }     // extracted as T | none
 
 各错误类型实现的 trait：
 
-| 类型                 | Display | Debug         | Error | 备注                           |
-|----------------------|---------|---------------|-------|--------------------------------|
-| `TypeError`          | ✓       | ✓             | ✓     |                                |
-| `ValueError`         | ✓       | ✓             | ✓     |                                |
-| `OverflowError`      | ✓       | ✓             | ✓     | 检查转换中超出范围             |
-| `ParseError`         | ✓       | ✓             | ✓     |                                |
-| `ConversionError`    | ✓       | ✓             | ✓     | 默认的 `TryFrom::Error`        |
-| `ZeroError`          | ✓       | ✓             | ✓     | 位于 `core::num::niche`        |
-| `FmtError`           | ✓       | ✓             | ✓     | 写入失败（[2.10](210-fmt.md)） |
-| `Utf8Error`          | ✓       | ✓             | ✓     | 唯一的 UTF-8 错误（[2.15](215-string.md)） |
-| `IoError`            | ✓       | ✓             | ✓     | std 层级（依赖目标）           |
-| `StackOverflowError` | ✓       | ✓             | ✓     | 致命：不能捕获                 |
-| `OutOfMemoryError`   | ✓       | ✓             | ✓     | 致命：不能捕获                 |
-| `InternalError`      | ✓       | ✓             | ✓     | 致命：编译器 bug 时            |
+| 类型                 | Display | Debug         | Error | 备注                                                                               |
+| -------------------- | ------- | ------------- | ----- | ---------------------------------------------------------------------------------- |
+| `TypeError`          | ✓       | ✓             | ✓     |                                                                                    |
+| `ValueError`         | ✓       | ✓             | ✓     |                                                                                    |
+| `OverflowError`      | ✓       | ✓             | ✓     | 检查转换中超出范围                                                                 |
+| `ParseError`         | ✓       | ✓             | ✓     |                                                                                    |
+| `ConversionError`    | ✓       | ✓             | ✓     | 默认的 `TryFrom::Error`                                                            |
+| `ZeroError`          | ✓       | ✓             | ✓     | 位于 `core::num::niche`                                                            |
+| `FmtError`           | ✓       | ✓             | ✓     | 写入失败（[2.10](210-fmt.md)）                                                     |
+| `Utf8Error`          | ✓       | ✓             | ✓     | 唯一的 UTF-8 错误（[2.15](215-string.md)）                                         |
+| `IoError`            | ✓       | ✓             | ✓     | std 层级（依赖目标）                                                               |
+| `StackOverflowError` | ✓       | ✓             | ✓     | 致命：不能捕获                                                                     |
+| `OutOfMemoryError`   | ✓       | ✓             | ✓     | 致命：不能捕获                                                                     |
+| `InternalError`      | ✓       | ✓             | ✓     | 致命：编译器 bug 时                                                                |
 | `Result<T, E>`       | ✗       | ✓ (T,E:Debug) | ✗     | 用于保存的枚举；`T` 和 `E` 实现 `Clone` / `PartialEq` / `Eq` / `Hash` 时也实现它们 |
-| `any Error`          | ✓       | ✓             | ✓     | 受约束的 any，可以成链         |
+| `any Error`          | ✓       | ✓             | ✓     | 受约束的 any，可以成链                                                             |
 
 `Display` 提供对用户友好的消息；例如 `TypeError::new("i32", "str")` 显示为 ``"expected `i32`, found `str`"``。`Debug` 按原样显示结构。表中每个错误类型也都实现 `PartialEq`、`Eq` 和 `Clone`（0.5.10）。`any Error` 值通过运行时标签调用其实际类型的 `Display` / `Debug` / `source`。
 
@@ -436,14 +436,14 @@ if let n: i32 = r.ok() { process(n); }     // extracted as T | none
 
 与其他主流语言相比，Nabi 的错误模型定位如下。
 
-| 方面             | Rust           | Swift                     | Java            | Nabi                                       |
-|------------------|----------------|---------------------------|-----------------|-------------------------------------------|
-| 基本模型         | `Result<T, E>` | `throws`                  | `throws`        | `throws`；`Result` 用于保存               |
-| 调用点标记       | `?`            | `try`                     | **无**          | `try` / `try?` / `try!`                   |
-| typed throws     | **无**         | `throws(E)`（单一类型）   | `throws E1, E2` | `throws (E)` / `throws (A \| B)`          |
-| `?` 运算符       | `Result?`      | 可选链                    | **无**          | 只用于 `T \| none`                        |
-| Option 类型      | `Option<T>`    | `Optional<T>`             | `Optional<T>`   | **无**：使用 `T \| none`                  |
-| 实现方式         | 返回值         | 返回值（错误寄存器）      | 栈展开          | 返回值 `{ is_err, payload }`              |
-| panic            | `panic!`       | `fatalError`              | `Error`         | `panic_fn`：不能捕获，退出码 101          |
+| 方面         | Rust           | Swift                   | Java            | Nabi                             |
+| ------------ | -------------- | ----------------------- | --------------- | -------------------------------- |
+| 基本模型     | `Result<T, E>` | `throws`                | `throws`        | `throws`；`Result` 用于保存      |
+| 调用点标记   | `?`            | `try`                   | **无**          | `try` / `try?` / `try!`          |
+| typed throws | **无**         | `throws(E)`（单一类型） | `throws E1, E2` | `throws (E)` / `throws (A \| B)` |
+| `?` 运算符   | `Result?`      | 可选链                  | **无**          | 只用于 `T \| none`               |
+| Option 类型  | `Option<T>`    | `Optional<T>`           | `Optional<T>`   | **无**：使用 `T \| none`         |
+| 实现方式     | 返回值         | 返回值（错误寄存器）    | 栈展开          | 返回值 `{ is_err, payload }`     |
+| panic        | `panic!`       | `fatalError`            | `Error`         | `panic_fn`：不能捕获，退出码 101 |
 
 Nabi 主要有三点不同。第一，没有 `Option`，由和类型 `T | none` 代替，少了一个类型。第二，错误传播统一到 `throws` 和 `try`，`Result` 只用于把错误作为值保存。第三，带类型的和类型 throws `throws (A | B | C)` 比只接受单一类型的 Swift typed throws 表达力更强。

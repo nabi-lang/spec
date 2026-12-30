@@ -8,15 +8,15 @@
 
 帶有 niche 的 `T | none` 與 `T` 大小相同（[refs-lang 2.7.2](../../refs-lang/002-types/207-niche-optimization.md#272-自動-niche)）。`none` 以 niche 值表示；實際的位元由實作選定。
 
-| 型別                     | `T \| none` 大小 | `none` 的 niche 值 |
-|--------------------------|-----------------|-----------------------|
-| `i32 \| none`             | 8 B（標籤）       | 無                  |
-| `NonZero<i32> \| none`    | 4 B             | 0                     |
-| `f64 \| none`             | 16 B（標籤）      | 無                  |
-| `NonNan<f64> \| none`     | 8 B             | NaN                   |
-| `Finite<f64> \| none`     | 8 B             | NaN、±∞               |
-| `Positive<i32> \| none`   | 4 B             | 負值       |
-| `Positive<u32> \| none`   | 8 B（標籤）       | 無                  |
+| 型別                    | `T \| none` 大小 | `none` 的 niche 值 |
+| ----------------------- | ---------------- | ------------------ |
+| `i32 \| none`           | 8 B（標籤）      | 無                 |
+| `NonZero<i32> \| none`  | 4 B              | 0                  |
+| `f64 \| none`           | 16 B（標籤）     | 無                 |
+| `NonNan<f64> \| none`   | 8 B              | NaN                |
+| `Finite<f64> \| none`   | 8 B              | NaN、±∞            |
+| `Positive<i32> \| none` | 4 B              | 負值               |
+| `Positive<u32> \| none` | 8 B（標籤）      | 無                 |
 
 當 niche 值為 0（`NonZero`）時，酬載位元不變，因此 `NonZero<T> | none` 以整數形式跨越 C ABI，其中 0 代表 `none`。
 
@@ -38,11 +38,11 @@ impl<T: NicheInt> NonZero<T> {
 
 只接受整數型別。浮點數型別請使用 `NonNan` / `Finite`。
 
-| 運算                   | 結果                                            |
-|-----------------------------|---------------------------------------------------|
-| `NonZero<T> * NonZero<T>`   | `NonZero<T>`。若乘積環繞為 0 則觸發 panic（`NonZero::mul: the product wrapped to zero; use `checked_mul` on the values`，`#[track_caller]`） |
-| `NonZero<T> + - / NonZero<T>` | `T`                                             |
-| `T / NonZero<T>`            | `T`。不會除以零                          |
+| 運算                          | 結果                                                                                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NonZero<T> * NonZero<T>`     | `NonZero<T>`。若乘積環繞為 0 則觸發 panic（`NonZero::mul: the product wrapped to zero; use `checked_mul` on the values`，`#[track_caller]`） |
+| `NonZero<T> + - / NonZero<T>` | `T`                                                                                                                                          |
+| `T / NonZero<T>`              | `T`。不會除以零                                                                                                                              |
 
 `TryFrom<T>` 遇到 0 時擲回 `ZeroError`。`ZeroError` 是定義在此模組中的單元結構（`core::num::niche::ZeroError`），並實作 `Error`（[2.14.4](214-error.md#2144-內建錯誤型別)）。`From<NonZero<T>> for T` 是無損的。
 
@@ -125,18 +125,18 @@ let nz: NonZero<i32> = unsafe { NonZero::new_unchecked(n) };
 
 ## 2.2.8. 定義摘要
 
-| 型別          | 約束        | `#[niche]`                                 |
-|---------------|--------------|--------------------------------------------|
-| `NonZero<T>`  | `NicheInt`   | `0`                                        |
-| `Positive<T>` | `NicheInt`   | `T::MIN..=-1`                              |
-| `NonNan<F>`   | `NicheFloat` | `F::NAN`                                   |
-| `Finite<F>`   | `NicheFloat` | `F::NAN, F::INFINITY, F::NEG_INFINITY`     |
+| 型別          | 約束         | `#[niche]`                             |
+| ------------- | ------------ | -------------------------------------- |
+| `NonZero<T>`  | `NicheInt`   | `0`                                    |
+| `Positive<T>` | `NicheInt`   | `T::MIN..=-1`                          |
+| `NonNan<F>`   | `NicheFloat` | `F::NAN`                               |
+| `Finite<F>`   | `NicheFloat` | `F::NAN, F::INFINITY, F::NEG_INFINITY` |
 
 ## 2.2.9. 與其他語言的比較
 
-| 面向       | Rust                          | Nabi                                   |
-|--------------|-------------------------------|---------------------------------------|
-| `NonZero<T>` | `NonZero<T>`（整數）       | `NonZero<T: NicheInt>`                |
-| `NonNan` / `Finite` | 無（外部 crate）  | 內建                              |
-| 自動 niche | `Option<Box<T>>` = `Box<T>` | `T \| none`                            |
-| 使用者 niche   | 不穩定的屬性            | `#[niche(..)]`                         |
+| 面向                | Rust                        | Nabi                   |
+| ------------------- | --------------------------- | ---------------------- |
+| `NonZero<T>`        | `NonZero<T>`（整數）        | `NonZero<T: NicheInt>` |
+| `NonNan` / `Finite` | 無（外部 crate）            | 內建                   |
+| 自動 niche          | `Option<Box<T>>` = `Box<T>` | `T \| none`            |
+| 使用者 niche        | 不穩定的屬性                | `#[niche(..)]`         |

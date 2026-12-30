@@ -6,13 +6,13 @@
 
 프로세스마다 **reactor 스레드 하나**가 있습니다. 이 스레드는 OS의 readiness 멀티플렉서에서 기다리다가 준비된 fd를 기다리던 task를 깨웁니다.
 
-| OS / 환경             | 메커니즘                            |
-|-----------------------|-------------------------------------|
-| Linux                 | epoll (`EPOLLET`, edge-triggered)   |
-| BSD (FreeBSD / macOS) | kqueue (`EV_CLEAR`, edge-triggered) |
-| Windows               | IOCP + AFD poll (readiness 흉내)     |
-| WASI (`wasm32-wasip2`)  | `wasi:io/poll`                      |
-| WASI (`wasm32-wasip1-threads`) | `poll_oneoff`                |
+| OS / 환경                      | 메커니즘                            |
+| ------------------------------ | ----------------------------------- |
+| Linux                          | epoll (`EPOLLET`, edge-triggered)   |
+| BSD (FreeBSD / macOS)          | kqueue (`EV_CLEAR`, edge-triggered) |
+| Windows                        | IOCP + AFD poll (readiness 흉내)    |
+| WASI (`wasm32-wasip2`)         | `wasi:io/poll`                      |
+| WASI (`wasm32-wasip1-threads`) | `poll_oneoff`                       |
 
 타깃에 맞는 드라이버는 [조건부 컴파일](../006-meta-system/603-cfg.md)의 `target_os` 분기로 빌드할 때 골라 컴파일합니다.
 
@@ -22,12 +22,12 @@ reactor 스레드는 첫 async I/O 대기 때 시작합니다.
 
 readiness 외에도 드라이버는 **completion**을 전달합니다. 런타임이 연산을 시작하고, 그 연산이 끝나면 연산 자신의 키에 park한 task가 깨어납니다.
 
-| OS / 환경             | completion                                                                  |
-|-----------------------|-----------------------------------------------------------------------------|
-| Linux                 | `io_uring`(파일 읽기와 쓰기), epoll에 건 pidfd(자식의 종료)                 |
-| BSD (FreeBSD / macOS) | kqueue `EVFILT_PROC` / `NOTE_EXIT`(자식의 종료)                             |
+| OS / 환경             | completion                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Linux                 | `io_uring`(파일 읽기와 쓰기), epoll에 건 pidfd(자식의 종료)                                                        |
+| BSD (FreeBSD / macOS) | kqueue `EVFILT_PROC` / `NOTE_EXIT`(자식의 종료)                                                                    |
 | Windows               | IOCP(overlapped로 연 핸들의 파일 읽기와 쓰기), 자식의 프로세스 핸들에 건 스레드 풀 대기를 포트로 보냄(자식의 종료) |
-| WASI                  | 없음                                                                        |
+| WASI                  | 없음                                                                                                               |
 
 `io_uring`은 첫 파일 연산 때 raw 시스템 호출로 설정합니다. 커널이 이를 거부하거나(5.6보다 오래된 커널, seccomp 필터의 `EPERM` / `ENOSYS`, `kernel.io_uring_disabled`) OS에 그 연산의 completion이 없으면, 연산은 아래처럼 blocking lane에서 실행합니다. `NABIR_IO_LANE=1`이면 completion을 쓰지 않습니다. REPL 세션 호스트도 마찬가지입니다. 프로그램이 보기에 두 경로는 속도 말고는 차이가 없습니다.
 

@@ -28,16 +28,16 @@ line_terminator ::= U+000A | U+000D U+000A? | U+000D
 
 The compiler's lexical analyzer (the **lexer**) reads a source file and produces a stream of tokens. The tokens fall into the following kinds.
 
-| Kind                         | Example                             |
-|------------------------------|-------------------------------------|
-| Identifier                   | `count`, `α`, `Δt`                  |
-| Keyword                      | `let`, `if`, `fn`                   |
-| Numeric literal              | `42`, `3.14`, `0xFF`, `1_000`       |
-| String literal               | `"hello"`, `r"raw\n"`, `f"x = {x}"`, `b"bytes"` |
-| Character literal            | `'A'`, `c'A'`                       |
-| Boolean / sentinel literal   | `true`, `false`, `none`             |
-| Label                        | `'outer`                            |
-| Operator / punctuation       | `+`, `==`, `..`, `[`, `;`           |
+| Kind                       | Example                                         |
+| -------------------------- | ----------------------------------------------- |
+| Identifier                 | `count`, `α`, `Δt`                              |
+| Keyword                    | `let`, `if`, `fn`                               |
+| Numeric literal            | `42`, `3.14`, `0xFF`, `1_000`                   |
+| String literal             | `"hello"`, `r"raw\n"`, `f"x = {x}"`, `b"bytes"` |
+| Character literal          | `'A'`, `c'A'`                                   |
+| Boolean / sentinel literal | `true`, `false`, `none`                         |
+| Label                      | `'outer`                                        |
+| Operator / punctuation     | `+`, `==`, `..`, `[`, `;`                       |
 
 A label is `'` followed by an identifier with no closing quote (`'outer`); it names a loop or block for `break` / `continue` ([3.13](../003-expressions/313-loop-expressions.md)). `'A'`, which has a closing quote, is a character literal instead.
 
@@ -52,7 +52,7 @@ Whitespace characters are meaningful only as separators between tokens and do no
 The following code points are recognized as whitespace.
 
 | Code point | Name                 |
-|------------|----------------------|
+| ---------- | -------------------- |
 | `U+0009`   | Tab (TAB)            |
 | `U+000A`   | Line feed (LF)       |
 | `U+000B`   | Vertical tab (VT)    |

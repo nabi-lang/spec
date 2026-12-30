@@ -69,14 +69,14 @@ pub fn evens(n: i32) -> some Iterator<Item = i32> { (0..n).filter(|x| x % 2 == 0
 
 Use the following criteria to choose among the alternatives.
 
-| Situation                                                     | Choice      |
-|---------------------------------------------------------------|-------------|
-| Candidates are a small fixed set (3-5)                        | Sum type    |
-| Candidates are extensible by users / libraries                | Generics    |
-| A function returns one type its callers need not name         | `-> some Trait` |
-| That hidden type is stored in fields or named in signatures   | `type X = some Trait;` |
-| Candidates are decided only at runtime (e.g. plugins, heterogeneous collections) | `any Trait` |
-| Anything must be held, with no constraint                     | `any`       |
+| Situation                                                                        | Choice                 |
+| -------------------------------------------------------------------------------- | ---------------------- |
+| Candidates are a small fixed set (3-5)                                           | Sum type               |
+| Candidates are extensible by users / libraries                                   | Generics               |
+| A function returns one type its callers need not name                            | `-> some Trait`        |
+| That hidden type is stored in fields or named in signatures                      | `type X = some Trait;` |
+| Candidates are decided only at runtime (e.g. plugins, heterogeneous collections) | `any Trait`            |
+| Anything must be held, with no constraint                                        | `any`                  |
 
 When candidates are decided only at runtime, use `any Trait`. It incurs dynamic dispatch cost, but that cost is explicitly concentrated where `any` is written.
 

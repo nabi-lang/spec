@@ -205,14 +205,14 @@ The adapters of `AsyncStream<T>` (`map`, `filter`, `collect`, etc.) are the defa
 
 Every item is defined in `core::stream` (or `core::channel` for `Receiver<T>`), its one path ([0.1.6](../000-meta/001-tier-model.md#016-one-path-per-item)); there are no submodules.
 
-| Item                          | Module               | Form                         |
-|-------------------------------|----------------------|------------------------------|
-| `Stream`                      | `core::stream`  | poll-based                   |
-| `IntoStream`                  | `core::stream`  |                              |
-| `Receiver<T>`                 | `core::channel` | implements `Stream<Item = T>` |
-| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered` | `core::stream` | adapter structs (implementing `Stream`) |
-| `merge`/`zip`/`select`        | `core::stream`  | `Merge`/`Zip`/`Select` structs |
-| `TryStream`, `from_results`, `TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream` | fallible streams (2.8.11) |
+| Item                                                                                                   | Module          | Form                                    |
+| ------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------- |
+| `Stream`                                                                                               | `core::stream`  | poll-based                              |
+| `IntoStream`                                                                                           | `core::stream`  |                                         |
+| `Receiver<T>`                                                                                          | `core::channel` | implements `Stream<Item = T>`           |
+| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered`                                   | `core::stream`  | adapter structs (implementing `Stream`) |
+| `merge`/`zip`/`select`                                                                                 | `core::stream`  | `Merge`/`Zip`/`Select` structs          |
+| `TryStream`, `from_results`, `TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream`  | fallible streams (2.8.11)               |
 
 ## 2.8.10. Whether `Stream` has a lang slot
 

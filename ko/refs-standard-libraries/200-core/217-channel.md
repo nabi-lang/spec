@@ -157,14 +157,14 @@ for await v in rx {
 
 모든 타입과 함수는 `core::channel`에 정의되고, 그 경로 하나만 있습니다([0.1.6](../000-meta/001-tier-model.md#016-항목마다-경로-하나)).
 
-| 타입           | 모듈                 | 내부 구조                |
-|----------------|----------------------|--------------------------|
-| `Sender<T>`    | `core::channel` | atomic ref count + queue |
-| `Receiver<T>`  | `core::channel` | queue + parking          |
-| `channel<T>()`, `channel_bounded<T>(cap)` | `core::channel` | Arc-like internal state |
-| `SendError<T>`, `TrySendError<T>` | `core::channel` | 보내지 못한 값을 담은 에러 |
-| `Empty`, `Closed` | `core::channel` | `try_recv`의 결과 |
-| `ReceiverIter<T>` | `core::channel` | `for x in rx`의 반복자 |
-| `RecvFuture<T>`, `SendFuture<T>` | `core::channel` | `recv_async` / `send_async`의 future |
+| 타입                                      | 모듈            | 내부 구조                            |
+| ----------------------------------------- | --------------- | ------------------------------------ |
+| `Sender<T>`                               | `core::channel` | atomic ref count + queue             |
+| `Receiver<T>`                             | `core::channel` | queue + parking                      |
+| `channel<T>()`, `channel_bounded<T>(cap)` | `core::channel` | Arc-like internal state              |
+| `SendError<T>`, `TrySendError<T>`         | `core::channel` | 보내지 못한 값을 담은 에러           |
+| `Empty`, `Closed`                         | `core::channel` | `try_recv`의 결과                    |
+| `ReceiverIter<T>`                         | `core::channel` | `for x in rx`의 반복자               |
+| `RecvFuture<T>`, `SendFuture<T>`          | `core::channel` | `recv_async` / `send_async`의 future |
 
 내부 큐로 bounded 채널은 Tokio mpsc와 비슷한 링 버퍼를 쓰고, unbounded 채널은 세그먼트 연결 리스트를 씁니다. bounded 채널의 큐는 lock-free입니다. unbounded 채널의 세그먼트 리스트는 락을 써도 됩니다.

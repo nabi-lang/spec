@@ -93,20 +93,20 @@ mod m {
 
 属性可以附着在以下位置：
 
-| 项                                  | 示例                                    |
-|-------------------------------------|-----------------------------------------|
-| 函数 / 方法                         | `#[inline] fn f() { ... }`              |
-| `struct` / `enum` / `union`         | `#[derive(PartialEq, Eq)] struct S { ... }`（在 `union` 上 derive 是错误） |
-| `trait` / `impl`                    | `#[deprecated] trait T { ... }`         |
-| `const` / `static`                  | `#[deprecated] const X: i32 = 0;`       |
-| 模块                                | `#[cfg(test)] mod tests { ... }`        |
-| 项内的字段 / 变体（包括元组变体的字段） | `struct S { #[deprecated] x: i32; }`、`enum E { V(#[cfg(x)] i32) }` |
-| trait 方法 / 关联项                 | `#[infix("+")] fn add(...);`            |
-| `use` / `extern`                    | `#[link("m")] extern "C" { ... }`       |
-| 语句（仅 `#[cfg]`）                 | `#[cfg(test)] my_test_call();`          |
-| match 分支（仅 `#[cfg]`）           | `#[cfg(debug_assertions)] Op::Trace => trace(),` |
-| 结构体字面量的字段（仅 `#[cfg]`）   | `S { #[cfg(x)] extra: 1, .. }`        |
-| 函数参数（仅 `#[cfg]`）             | `fn f(#[cfg(x)] extra: i32) { ... }`    |
+| 项                                      | 示例                                                                       |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| 函数 / 方法                             | `#[inline] fn f() { ... }`                                                 |
+| `struct` / `enum` / `union`             | `#[derive(PartialEq, Eq)] struct S { ... }`（在 `union` 上 derive 是错误） |
+| `trait` / `impl`                        | `#[deprecated] trait T { ... }`                                            |
+| `const` / `static`                      | `#[deprecated] const X: i32 = 0;`                                          |
+| 模块                                    | `#[cfg(test)] mod tests { ... }`                                           |
+| 项内的字段 / 变体（包括元组变体的字段） | `struct S { #[deprecated] x: i32; }`、`enum E { V(#[cfg(x)] i32) }`        |
+| trait 方法 / 关联项                     | `#[infix("+")] fn add(...);`                                               |
+| `use` / `extern`                        | `#[link("m")] extern "C" { ... }`                                          |
+| 语句（仅 `#[cfg]`）                     | `#[cfg(test)] my_test_call();`                                             |
+| match 分支（仅 `#[cfg]`）               | `#[cfg(debug_assertions)] Op::Trace => trace(),`                           |
+| 结构体字面量的字段（仅 `#[cfg]`）       | `S { #[cfg(x)] extra: 1, .. }`                                             |
+| 函数参数（仅 `#[cfg]`）                 | `fn f(#[cfg(x)] extra: i32) { ... }`                                       |
 
 各位置上哪些属性有意义，取决于每个属性的定义；例如 `#[derive]` 只适用于类型，`#[inline]` 只适用于函数。
 

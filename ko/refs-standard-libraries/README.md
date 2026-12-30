@@ -30,11 +30,11 @@ std   (target-dep; uses core + bare)
 
 `bare`는 맨 아래에서 원시 기능만 노출합니다. `core`는 그 위에 안전한 기반을 놓고, 모든 타깃에서 똑같이 동작합니다. `std`는 `core` 위에 호스트 의존 기능을 얹어, 보통의 응용 프로그램이 기대하는 표면을 완성합니다. 일상적인 코드는 `core`만으로 충분합니다. OS 자원이 필요해지면 `std`를 씁니다. 추상 경계를 직접 넘어야 할 때만 `bare`를 명시적으로 가져옵니다. 자세한 의존성 규칙은 [0.1 3계층 모델](000-meta/001-tier-model.md)에 있습니다.
 
-| Tier       | 경로          | 디렉터리                        | 영역                                           |
-|------------|---------------|---------------------------------|------------------------------------------------|
-| `bare` | `bare::*` | [`100-bare/`](100-bare/README.md) | `Ptr`, `ConstPtr`, `reinterpret`, raw alloc, pin, FFI |
-| `core` | `core::*` | [`200-core/`](200-core/README.md) | 숫자, 연산자, iter, 컬렉션, fmt, sync, task, io, crypto |
-| `std` | `std::*` | [`300-std/`](300-std/README.md) | fs, net, time, thread, env, process, path, nabion, random, os |
+| Tier   | 경로      | 디렉터리                          | 영역                                                          |
+| ------ | --------- | --------------------------------- | ------------------------------------------------------------- |
+| `bare` | `bare::*` | [`100-bare/`](100-bare/README.md) | `Ptr`, `ConstPtr`, `reinterpret`, raw alloc, pin, FFI         |
+| `core` | `core::*` | [`200-core/`](200-core/README.md) | 숫자, 연산자, iter, 컬렉션, fmt, sync, task, io, crypto       |
+| `std`  | `std::*`  | [`300-std/`](300-std/README.md)   | fs, net, time, thread, env, process, path, nabion, random, os |
 
 ---
 
@@ -154,16 +154,16 @@ rg "fn into" spec/ko/refs-standard-libraries/
 
 이 문서는 `refs-lang`과 다른 디렉터리 규칙을 따릅니다. 두 사양의 모양이 다르기 때문입니다. refs-lang은 0장부터 9장까지 모든 장의 권위가 같은 평면 구조입니다. refs-standard-libraries는 세 tier가 상호 참조의 핵심 정보 역할을 하는 계층 구조입니다. 이 구조 차이를 디렉터리 이름의 자릿수로 그대로 드러냅니다.
 
-| 사양                    | prefix           | 이유                                                   |
-|-------------------------|------------------|--------------------------------------------------------|
-| refs-lang               | 한 자리 (`002-`) | 10개 장(0~9)이 모두 같은 권위, 평면 구조               |
-| refs-standard-libraries | 세 자리 (`200-`) | 3 tier × N 모듈, tier가 상호 참조의 핵심 정보          |
+| 사양                    | prefix           | 이유                                          |
+| ----------------------- | ---------------- | --------------------------------------------- |
+| refs-lang               | 한 자리 (`002-`) | 10개 장(0~9)이 모두 같은 권위, 평면 구조      |
+| refs-standard-libraries | 세 자리 (`200-`) | 3 tier × N 모듈, tier가 상호 참조의 핵심 정보 |
 
 구체적인 파일 이름 규칙은 다음과 같습니다. tier 디렉터리에는 100 단위 접두어가 붙습니다. 그 안의 모듈 파일은 tier 한 자리와 모듈 두 자리를 합친 세 자리 접두어로 시작합니다.
 
 | 위치   | 형태                            | 예                                |
-|--------|---------------------------------|-----------------------------------|
-| Tier   | `<TNN>-<descriptive-name>/`     | `100-bare/`, `200-core/`            |
+| ------ | ------------------------------- | --------------------------------- |
+| Tier   | `<TNN>-<descriptive-name>/`     | `100-bare/`, `200-core/`          |
 | 모듈   | `<tier><module>-<name>.md`      | `203-ops.md`, `211-conversion.md` |
 |        | (tier 한 자리 + module 두 자리) |                                   |
 | README | 각 tier / 장에 `README.md`      | TOC + 개요                        |

@@ -11,12 +11,12 @@ reach           ::= "pkg" | "sub"
 
 Visibility has four levels:
 
-| Keyword    | Meaning                                                   |
-|------------|-----------------------------------------------------------|
-| (none)     | Module-private. Within the same module only.              |
-| `pub(sub)` | Only within submodules of the same module tree.           |
-| `pub(pkg)` | Within the same package only.                             |
-| `pub`      | Also from external packages.                              |
+| Keyword    | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| (none)     | Module-private. Within the same module only.    |
+| `pub(sub)` | Only within submodules of the same module tree. |
+| `pub(pkg)` | Within the same package only.                   |
+| `pub`      | Also from external packages.                    |
 
 The narrowest scope is the default, private; the widest is `pub`. The toolchain's own packages also share some `pub` items marked `#[internal]`, which other packages cannot use ([6.2.15](../006-meta-system/602-built-in-attributes.md#6215-internal-shared-by-the-toolchains-packages)); that mark is not a visibility level.
 

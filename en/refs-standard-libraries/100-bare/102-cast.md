@@ -6,17 +6,17 @@ Conversions between pointers and types exist only as **named functions**. There 
 
 The four basic functions are:
 
-| Function                                 | Meaning                                    | Risk                    |
-|------------------------------------------|--------------------------------------------|-------------------------|
-| `ptr_cast<U>(p: Ptr<T>)`                 | Changes the type only (provenance/address kept) | alignment is the caller's |
-| `align_cast<T>(p: Ptr<u8>)`              | Alignment up-cast                          | checked (`none` when misaligned) |
-| `const_cast<T>(p: ConstPtr<T>)`          | Removes const                              | very high (caller guarantees) |
-| `reinterpret<A: Pod, B: Pod>(a: A) -> B` | bit-level cast (`Pod` only)                | low (guaranteed by the Pod marker) |
+| Function                                 | Meaning                                         | Risk                               |
+| ---------------------------------------- | ----------------------------------------------- | ---------------------------------- |
+| `ptr_cast<U>(p: Ptr<T>)`                 | Changes the type only (provenance/address kept) | alignment is the caller's          |
+| `align_cast<T>(p: Ptr<u8>)`              | Alignment up-cast                               | checked (`none` when misaligned)   |
+| `const_cast<T>(p: ConstPtr<T>)`          | Removes const                                   | very high (caller guarantees)      |
+| `reinterpret<A: Pod, B: Pod>(a: A) -> B` | bit-level cast (`Pod` only)                     | low (guaranteed by the Pod marker) |
 
 In addition, there is one escape hatch for when a deeper bypass is needed.
 
-| Function                              | Meaning                                         | Risk    |
-|---------------------------------------|-------------------------------------------------|---------|
+| Function                              | Meaning                                                     | Risk    |
+| ------------------------------------- | ----------------------------------------------------------- | ------- |
 | `transmute_unchecked<A,B>(a: A) -> B` | bit cast **without Pod checking** (caller's responsibility) | highest |
 
 The compiler rejects the `as` keyword on pointers, so users necessarily use named casts.
@@ -180,16 +180,16 @@ let bits: u64 = unsafe { bare::transmute_unchecked(s) };   // code where SomeNew
 
 `as` is a numeric cast ([refs-lang 2.14.2](../../refs-lang/002-types/214-cast-and-conversion.md#2142-as-casts)): it is allowed between any two of the integer types, the floating-point types, `bool`, `char` and `c_char`, with the target restrictions refs-lang gives, and gives the same result as `.wrapping_into()`. A lossy pair wraps (integers) or truncates toward zero and saturates (float to integer). Only pointers are rejected.
 
-| Expression         | Result                                                 |
-|--------------------|--------------------------------------------------------|
-| `i32 as i64`       | OK (lossless widening)                                 |
+| Expression         | Result                                                          |
+| ------------------ | --------------------------------------------------------------- |
+| `i32 as i64`       | OK (lossless widening)                                          |
 | `i64 as i32`       | OK, wraps (`try_into` / `saturating_into` to check or saturate) |
-| `f32 as f64`       | OK (lossless)                                          |
-| `i32 as f32`       | OK, rounds to the nearest `f32`                        |
-| `u32 as i32`       | OK, the same bits (`0xFFFF_FFFF` is `-1`)              |
-| `Ptr<T> as Ptr<U>` | **Compile error**: `bare::ptr_cast::<U>`           |
-| `Ptr<T> as usize`  | **Compile error**: `.addr()` or `expose_provenance`    |
-| `usize as Ptr<T>`  | **Compile error**: `from_exposed_provenance`           |
+| `f32 as f64`       | OK (lossless)                                                   |
+| `i32 as f32`       | OK, rounds to the nearest `f32`                                 |
+| `u32 as i32`       | OK, the same bits (`0xFFFF_FFFF` is `-1`)                       |
+| `Ptr<T> as Ptr<U>` | **Compile error**: `bare::ptr_cast::<U>`                        |
+| `Ptr<T> as usize`  | **Compile error**: `.addr()` or `expose_provenance`             |
+| `usize as Ptr<T>`  | **Compile error**: `from_exposed_provenance`                    |
 
 See [2.11 conversion](../200-core/211-conversion.md) for the full conversion matrix.
 

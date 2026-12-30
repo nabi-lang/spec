@@ -6,13 +6,13 @@
 
 下表说明在什么情况下选择哪一种。
 
-| 情况                           | 建议                                        |
-|--------------------------------|---------------------------------------------|
-| 一般的并发 / 异步 I/O          | `task::spawn`（轻量）                       |
-| CPU 密集型计算                 | `task::spawn` 或 `par::*`（工作窃取）       |
-| 阻塞的 C 库调用                | `thread::spawn`（避免阻塞任务调度器）       |
-| 需要操作系统线程 API 的地方    | `thread::spawn`（TLS、信号掩码等）          |
-| 嵌入式 / 无任务                | `thread::spawn`                             |
+| 情况                        | 建议                                  |
+| --------------------------- | ------------------------------------- |
+| 一般的并发 / 异步 I/O       | `task::spawn`（轻量）                 |
+| CPU 密集型计算              | `task::spawn` 或 `par::*`（工作窃取） |
+| 阻塞的 C 库调用             | `thread::spawn`（避免阻塞任务调度器） |
+| 需要操作系统线程 API 的地方 | `thread::spawn`（TLS、信号掩码等）    |
+| 嵌入式 / 无任务             | `thread::spawn`                       |
 
 简而言之，凡是任务足够轻量、表达力足够的地方都优先使用任务；只有必须直接处理操作系统资源的地方才下沉到线程。
 
@@ -169,11 +169,11 @@ let all = SEEN.take();                   // the list itself, leaving []
 
 各平台的支持情况：
 
-| 项              | linux/macos/windows   | wasm32-wasip2 / 浏览器    | wasm32-wasip1-threads |
-|-----------------|-----------------------|---------------------------|---------------------|
-| `spawn`         | ✓                     | 触发 panic（`Builder::spawn` 返回 `Unsupported`） | ✓    |
-| `Builder::spawn` | ✓                    | 抛出 `Unsupported`        | ✓                   |
-| `local`         | ✓                     | ✓（单线程）               | ✓                   |
-| `park`/`unpark` | futex / WaitOnAddress | ✓                         | ✓                   |
+| 项               | linux/macos/windows   | wasm32-wasip2 / 浏览器                            | wasm32-wasip1-threads |
+| ---------------- | --------------------- | ------------------------------------------------- | --------------------- |
+| `spawn`          | ✓                     | 触发 panic（`Builder::spawn` 返回 `Unsupported`） | ✓                     |
+| `Builder::spawn` | ✓                     | 抛出 `Unsupported`                                | ✓                     |
+| `local`          | ✓                     | ✓（单线程）                                       | ✓                     |
+| `park`/`unpark`  | futex / WaitOnAddress | ✓                                                 | ✓                     |
 
 在 `wasm32-wasip2` 和浏览器中只有一个线程：`thread::current().name()` 为 `none`。在 `wasm32-wasip1-threads` 上，`nabi_cpu_count()` 和可用并行度都是 4，因为 WASI 无法报告核心数。

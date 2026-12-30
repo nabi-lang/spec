@@ -18,15 +18,15 @@ let p: Ptr<u8> | none;     // 64-bit pointer + none
 
 `none` 的位元由實作定義。由一項加上 `none` 組成的和型別 `T | none`，若 `T` 有 niche，其大小就是 `T` 的大小，而 `none` 以該 niche 值表示。niche 值以全零位元儲存：當它不是 0 時，該項以其 niche 純量與 niche 值 XOR 後的結果儲存，而那個結果永遠不是零。因此對每一個 niche 和型別而言，以零填滿的儲存空間讀出來都是 `none`。
 
-| 型別                                       | niche 值                              |
-|--------------------------------------------|---------------------------------------|
-| `bool`                                     | `2`                                   |
-| `char`（編譯器基本型別）                   | 代理碼位 `0xD800`                     |
-| 沒有欄位的 `enum`、酬載中沒有 GC 參照的 `enum` | 第一個未使用的標籤                 |
-| `extern "C" fn(..) -> R`                   | null                                  |
-| `Ptr<T>` / `ConstPtr<T>` / `ManyPtr<T>`    | null（`#[niche(0)]`）                 |
-| 單一欄位的 `struct` / 元組                 | 該欄位的 niche                        |
-| 多欄位的 `struct` / 元組                   | 第一個有 niche 之欄位的 niche，略過 `bool` 與浮點數的 niche |
+| 型別                                           | niche 值                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------- |
+| `bool`                                         | `2`                                                         |
+| `char`（編譯器基本型別）                       | 代理碼位 `0xD800`                                           |
+| 沒有欄位的 `enum`、酬載中沒有 GC 參照的 `enum` | 第一個未使用的標籤                                          |
+| `extern "C" fn(..) -> R`                       | null                                                        |
+| `Ptr<T>` / `ConstPtr<T>` / `ManyPtr<T>`        | null（`#[niche(0)]`）                                       |
+| 單一欄位的 `struct` / 元組                     | 該欄位的 niche                                              |
+| 多欄位的 `struct` / 元組                       | 第一個有 niche 之欄位的 niche，略過 `bool` 與浮點數的 niche |
 
 - 酬載中存放 GC 參照的 `enum` 沒有 niche。
 - `bool` 或浮點數純量上的非零 niche（`bool`，或 `#[niche(NAN)]` 浮點數包裝）只會透過單一欄位的包裝傳遞。多欄位的聚合型別會略過這樣的欄位，因此 `(i64, bool) | none` 有標籤，而 `(i64, char) | none` 使用 `char` 的 niche。
@@ -73,9 +73,9 @@ struct Real { value: f64; }
 
 ## 2.7.6. 標準函式庫的包裝
 
-| 名稱          | 排除的值                              | 定義                          |
-|---------------|---------------------------------------|-------------------------------|
-| `NonZero<T>`  | 0（僅限整數 T）                       | [stdlib 2.2.2](../../refs-standard-libraries/200-core/202-non-zero.md#222-nonzerot禁止零) |
-| `NonNan<F>`   | NaN                                   | [stdlib 2.2.3](../../refs-standard-libraries/200-core/202-non-zero.md#223-nonnanf禁止-nan) |
-| `Finite<F>`   | NaN、±∞                               | [stdlib 2.2.4](../../refs-standard-libraries/200-core/202-non-zero.md#224-finitef禁止-nan-與-) |
-| `Positive<T>` | 負數（0 是合法值）。無號的 `T` 沒有 niche（`Positive<u32> \| none` 是 8 位元組） | [stdlib 2.2.5](../../refs-standard-libraries/200-core/202-non-zero.md#225-positivet禁止負值) |
+| 名稱          | 排除的值                                                                         | 定義                                                                                           |
+| ------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `NonZero<T>`  | 0（僅限整數 T）                                                                  | [stdlib 2.2.2](../../refs-standard-libraries/200-core/202-non-zero.md#222-nonzerot禁止零)      |
+| `NonNan<F>`   | NaN                                                                              | [stdlib 2.2.3](../../refs-standard-libraries/200-core/202-non-zero.md#223-nonnanf禁止-nan)     |
+| `Finite<F>`   | NaN、±∞                                                                          | [stdlib 2.2.4](../../refs-standard-libraries/200-core/202-non-zero.md#224-finitef禁止-nan-與-) |
+| `Positive<T>` | 負數（0 是合法值）。無號的 `T` 沒有 niche（`Positive<u32> \| none` 是 8 位元組） | [stdlib 2.2.5](../../refs-standard-libraries/200-core/202-non-zero.md#225-positivet禁止負值)   |

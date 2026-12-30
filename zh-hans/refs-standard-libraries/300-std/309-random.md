@@ -15,13 +15,13 @@ fn secret(n: usize) -> Secret;   // n random bytes in secret storage (keys, seed
 
 字节来自操作系统的密码学安全生成器，每次调用都重新读取（没有用户空间的池，所以派生出的进程或恢复的快照不会重复 `random` 缓冲过的输出）：
 
-| 目标 | 来源 |
-|---|---|
-| Linux（gnu、musl；x86-64、AArch64、i686、ARMv7） | 不带标志的 `getrandom(2)`：在内核池初始化之前阻塞，之后从不阻塞 |
-| macOS | `getentropy(2)`，每次调用最多 256 字节 |
-| Windows | 带 `BCRYPT_USE_SYSTEM_PREFERRED_RNG` 的 `BCryptGenRandom` |
-| wasm32-wasip2、wasm32-wasip1-threads | WASI `random_get`（宿主的 CSPRNG） |
-| wasm32-unknown-unknown | JavaScript 宿主的 `crypto.getRandomValues`（通过宿主提供的 `random_get` 导入） |
+| 目标                                             | 来源                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Linux（gnu、musl；x86-64、AArch64、i686、ARMv7） | 不带标志的 `getrandom(2)`：在内核池初始化之前阻塞，之后从不阻塞                |
+| macOS                                            | `getentropy(2)`，每次调用最多 256 字节                                         |
+| Windows                                          | 带 `BCRYPT_USE_SYSTEM_PREFERRED_RNG` 的 `BCryptGenRandom`                      |
+| wasm32-wasip2、wasm32-wasip1-threads             | WASI `random_get`（宿主的 CSPRNG）                                             |
+| wasm32-unknown-unknown                           | JavaScript 宿主的 `crypto.getRandomValues`（通过宿主提供的 `random_get` 导入） |
 
 被中断的调用会重试。来源失败无法恢复：`fill`、`bytes` 和 `secret` 会触发 panic，而不是返回可预测的字节（与 Go 的 `crypto/rand` 相同）。消息会写出被调用的函数和操作系统错误：`random::fill: the OS random source failed (error N)`（`random::bytes: ..`、`random::secret: ..`）。算法在 `core::crypto`（2.21）中，它们以参数形式接收随机输入（密钥、种子、nonce、盐）；`net::tls`（3.2.5）的所有随机输入都从这里取得。
 
