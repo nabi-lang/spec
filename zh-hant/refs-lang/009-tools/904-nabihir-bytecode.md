@@ -50,6 +50,9 @@ NABIHIR file (little-endian):
 |         keeps_none varint,        |
 |         returns varint)           |
 +-----------------------------------+
+|  Fixed statics                    |
+|    varint n, n × str              |
++-----------------------------------+
 ```
 
 `str` 是前面帶有 PrefixVarInt 長度（9.4.5）的 UTF-8 位元組。沒有字串 / 型別 / 項目區段。
@@ -119,6 +122,8 @@ PrefixVarInt 是 LEB128 的一種變體。第一個位元組開頭的 1 位元�
 
 下游只在 `-O0` 以上讀取它們。`readonly` 呼叫不會破壞任何載入，因此在它之前載入的值在它之後會被重複使用，載入也可以跨越它移動；`quiet` 呼叫對其呼叫者而言不是安全點；`cold` 呼叫把其區塊標示為很少執行；傳入 `keeps_none` 參數的堆疊位址不會逃逸。panic 不會被移動：呼叫留在原處。
 
+最後一節列出在建置時其值已知的 static。它們在封存檔中從一開始就持有該值，因此下游讀取它們時不檢查是否為首次使用。
+
 ## 9.4.8. 分開編譯的規則
 
 預先建置的函式庫無法一次看到整個程式，因此各套件依下列規則協調。
@@ -143,7 +148,7 @@ PrefixVarInt 是 LEB128 的一種變體。第一個位元組開頭的 1 位元�
 
 ## 9.4.10. 檢視 NABIHIR
 
-`nabi inspect --dump <file>` 印出 NABIHIR 的版本、產生者、meta（包括 `features:`）、介面檔案的路徑與文字、摘要，以及呼叫摘要（`--- calls`：每個函式一行，包括其名稱與已設定的事實）（[9.9.2](909-debug-tools.md#992-檢視-nabihir)）。`nabi inspect`（[9.9.14](909-debug-tools.md#9914-檢視套件)）把摘要與封存檔一起顯示。
+`nabi inspect --dump <file>` 印出 NABIHIR 的版本、產生者、meta（包括 `features:`）、介面檔案的路徑與文字、摘要、呼叫摘要（`--- calls`：每個函式一行，包括其名稱與已設定的事實）與值已確定的 static（`--- fixed statics`）（[9.9.2](909-debug-tools.md#992-檢視-nabihir)）。`nabi inspect`（[9.9.14](909-debug-tools.md#9914-檢視套件)）把摘要與封存檔一起顯示。
 
 ## 9.4.11. 穩定性
 

@@ -50,6 +50,9 @@ NABIHIR file (little-endian):
 |         keeps_none varint,        |
 |         returns varint)           |
 +-----------------------------------+
+|  Fixed statics                    |
+|    varint n, n × str              |
++-----------------------------------+
 ```
 
 `str` 是前面带有 PrefixVarInt 长度（9.4.5）的 UTF-8 字节。没有字符串 / 类型 / 项的节。
@@ -119,6 +122,8 @@ PrefixVarInt 是 LEB128 的一种变体。第一个字节开头 1 位的个数�
 
 下游只在高于 `-O0` 时读取它们。`readonly` 调用不会破坏任何加载，因此在它之前加载的值可以在它之后复用，加载也可以跨越它移动；`quiet` 调用对其调用者来说不是安全点；`cold` 调用把它所在的块标记为很少运行；传入 `keeps_none` 参数的栈地址不会逃逸。panic 不会被移动：调用保持在原处。
 
+最后一节列出在构建时其值已知的 static。它们在归档文件中从一开始就持有该值，因此下游读取它们时不检查是否为首次使用。
+
 ## 9.4.8. 分离编译的规则
 
 预构建的库无法一次看到整个程序，因此各个包按以下规则协调。
@@ -143,7 +148,7 @@ PrefixVarInt 是 LEB128 的一种变体。第一个字节开头 1 位的个数�
 
 ## 9.4.10. NABIHIR 检查
 
-`nabi inspect --dump <file>` 打印 NABIHIR 的版本、生成者、元数据（包括 `features:`）、接口文件的路径和文本、摘要以及调用摘要（`--- calls`：每个函数一行，给出其名称和已设置的事实）（[9.9.2](909-debug-tools.md#992-nabihir-检查)）。`nabi inspect`（[9.9.14](909-debug-tools.md#9914-包检查)）把摘要与归档文件一起显示。
+`nabi inspect --dump <file>` 打印 NABIHIR 的版本、生成者、元数据（包括 `features:`）、接口文件的路径和文本、摘要、调用摘要（`--- calls`：每个函数一行，给出其名称和已设置的事实）和值已确定的 static（`--- fixed statics`）（[9.9.2](909-debug-tools.md#992-nabihir-检查)）。`nabi inspect`（[9.9.14](909-debug-tools.md#9914-包检查)）把摘要与归档文件一起显示。
 
 ## 9.4.11. 稳定性
 
