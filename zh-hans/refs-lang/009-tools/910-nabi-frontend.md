@@ -10,7 +10,7 @@
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `new`、`init`                                                           | 创建包（9.10.2）                                                                  |
 | `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`         | 依赖（9.10.4）                                                                    |
-| `search`、`publish`、`yank`、`owner`、`login`、`logout`                 | 注册表包（9.10.4a）                                                               |
+| `search`、`compat`、`publish`、`yank`、`owner`、`login`、`logout`       | 注册表包（9.10.4a）                                                               |
 | `env`                                                                   | 环境（9.10.5）                                                                    |
 | `component`                                                             | 可选部分：官方包，供无网络的构建使用，以及 LLVM 代码生成器（9.10.4a）             |
 | `toolchain`、`cache`                                                    | 工具链及其构建缓存（9.10.6）                                                      |
@@ -545,6 +545,13 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 标准库层级的文件（`3/s/std`、`co/re/core`、`ba/re/bare`）保存一行 `Library { name: "std", official: true }`：这是注册表中随工具链提供的库的条目，归 Nabi 项目所有，没有版本，也没有压缩包。进行解析的读取方跳过它，任何版本都不能以它的名称发布。
 - 这是唯一的行格式：每行没有格式版本。
 - 读取方跳过索引行中不认识的字段（`Package`、它的 `deps` 条目、`Native`、`Artifact`）。自己的 `Native { .. }` 文件（`Dep::native(url:)`、`nabi publish --native`）仍然拒绝它们。注册表严格检查各行。
+- **兼容性检查。** `nabi publish` 在提交或发送任何内容之前（试运行时也是），把该包的库的公开 API 与已发布的版本比较：即其用户会把本版本当作更新来接收的最新版本（不含已撤回的版本和预发布版本）。如果使用已发布版本的代码可能无法再编译，该变更就是不兼容的：
+  - 项、方法、字段、变体或 trait 实现消失、不再是 `pub`，或种类改变；
+  - 参数被删除、改名、移动、改变类型，或新增而没有默认值；返回类型、`throws`、`async` 或 `unsafe` 改变；泛型参数或约束新增或改变；
+  - 用户可以写成字面量的结构体新增没有默认值的字段，不是 `#[non_exhaustive]` 的枚举新增变体，不是 `#[sealed]` 的 trait 新增必需项；常量、`static` 或别名的类型改变。
+
+  文档、`#[deprecated]`、默认值的内容、末尾带默认值的参数、新增的 `const`、去掉的约束和新的项都不是不兼容的；移动后仍保持公开路径的项也不是。无法判断是否安全的变更视为不兼容。存在不兼容的变更时是错误，错误会给出其列表和可以包含它们的最低版本；`--allow-breaking` 照样发布。无法得到已发布版本的 API 时（无法获取其源代码，或此工具链无法构建它），给出警告，不作比较。两个版本都按为主机、以默认特性构建的样子比较。
+- `nabi compat [--against <version>]` 只作比较：清单的 `version` 已发布时与它比较，否则与低于它的最新版本比较。存在不兼容的变更、且清单的 `version` 是所比较版本的更新时，以 1 退出。`--format json` 为每个变更输出一条 `change` 记录，最后输出 `summary`。
 - 包位于 `source` 仓库的根目录；有 `path` 时位于仓库的该目录。`path` 是相对路径，以 `/` 分隔，不含空名称、`.`、`..`、`\` 或 `:`（`path: "pkgs/json"`，写在 `source` 之后）；读取方拒绝其他值（`` `path` "../json" is not a directory in the repository: .. ``）。`tree` 是该提交中包目录的 git 树哈希，在检出后验证；不认识 `path` 的读取方会在这项验证中失败，而不会构建别的目录。
 - 版本发布时，注册表保存该提交中包目录的 gzip 压缩 tar 包（`git archive`，有 `path` 时为 `<commit>:<path>` 的，每个路径都位于 `<name>-<version>/` 下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，并把其 SHA-256 作为 `archive` 写在 `tree` 之后；`nabi publish` 从不发送 `archive`。不是 64 位小写十六进制数字的值视为不存在。
 - 注册表包按以下顺序获取：对默认索引，先用工具链自带的副本（见下文“官方包”）；然后是缓存中已有的该提交的 git 检出；然后是它的压缩包（给出了 `archive` 时），来自 `cache/registry/src/<sha256>/` 或从索引的 `config.nabion` 的 `api` 下载（`Downloading <name> <version>`）；最后是它的 git `source`。SHA-256 不等于 `archive` 的下载是错误（`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``），构建停止。无法获得压缩包（没有保存、无法访问、没有 `api`，或在 `--offline` 下没有缓存）时给出提示（note），改为获取 git 源。有压缩包时，既不需要 git，也不需要包的仓库；无论哪种方式，锁文件固定的都是同一个提交和树。

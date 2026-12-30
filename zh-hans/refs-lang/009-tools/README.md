@@ -26,7 +26,7 @@
 ```
 nabi  (front-end, cargo-like; the compiler linked in)
   │   new / init, add / remove / update / deps / tree / outdated / vendor (nabi.nabion, nabi.lock), env, toolchain
-  │   search / publish / yank / owner / login / logout (registry), watch (rerun a command on changes)
+  │   search / compat / publish / yank / owner / login / logout (registry), watch (rerun a command on changes)
   │
   ├── tools (run in nabi itself)
   │   ├── nabi run         : build, then run (--watch: again on edits; --hot: hot reload)

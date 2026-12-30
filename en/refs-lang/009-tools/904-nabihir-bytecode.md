@@ -50,6 +50,9 @@ NABIHIR file (little-endian):
 |         keeps_none varint,        |
 |         returns varint)           |
 +-----------------------------------+
+|  Fixed statics                    |
+|    varint n, n × str              |
++-----------------------------------+
 ```
 
 `str` is UTF-8 bytes preceded by a PrefixVarInt length (9.4.5). There are no string / type / item sections.
@@ -119,6 +122,8 @@ Last come the call summaries: what a call of a function whose code is in the arc
 
 Downstream reads them only above `-O0`. A `readonly` call clobbers no load, so values loaded before it are reused after it and loads move across it; a `quiet` call is no safepoint for its caller; a `cold` call marks its block as rarely run; a stack address passed in a `keeps_none` parameter does not escape. Panics are not moved: a call stays where it is.
 
+The last section names the statics whose value is known at build time. They hold it in the archive from the start, so downstream reads them without the check for a first use.
+
 ## 9.4.8. Rules for separate compilation
 
 A prebuilt library cannot see the whole program at once, so packages are reconciled by the following rules.
@@ -143,7 +148,7 @@ If any of the following differs, the NABIHIR is rejected with a "rebuild" error.
 
 ## 9.4.10. NABIHIR inspection
 
-`nabi inspect --dump <file>` prints the NABIHIR's version, producer, meta (including `features:`), the paths and text of the interface files, the summaries, and the call summaries (`--- calls`: one line per function, its name and set facts) ([9.9.2](909-debug-tools.md#992-nabihir-inspection)). `nabi inspect` ([9.9.14](909-debug-tools.md#9914-package-inspection)) shows a summary together with the archive.
+`nabi inspect --dump <file>` prints the NABIHIR's version, producer, meta (including `features:`), the paths and text of the interface files, the summaries, the call summaries (`--- calls`: one line per function, its name and set facts) and the fixed statics (`--- fixed statics`) ([9.9.2](909-debug-tools.md#992-nabihir-inspection)). `nabi inspect` ([9.9.14](909-debug-tools.md#9914-package-inspection)) shows a summary together with the archive.
 
 ## 9.4.11. Stability
 

@@ -10,7 +10,7 @@
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `new`, `init`                                                           | 패키지 생성(9.10.2)                                                               |
 | `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`         | 의존성(9.10.4)                                                                    |
-| `search`, `publish`, `yank`, `owner`, `login`, `logout`                 | 레지스트리 패키지(9.10.4a)                                                        |
+| `search`, `compat`, `publish`, `yank`, `owner`, `login`, `logout`       | 레지스트리 패키지(9.10.4a)                                                        |
 | `env`                                                                   | 환경(9.10.5)                                                                      |
 | `component`                                                             | 선택 구성 요소: 네트워크 없는 빌드를 위한 공식 패키지와 LLVM 코드 생성기(9.10.4a) |
 | `toolchain`, `cache`                                                    | toolchain과 그 빌드 캐시(9.10.6)                                                  |
@@ -556,6 +556,13 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 표준 라이브러리 계층의 파일(`3/s/std`, `co/re/core`, `ba/re/bare`)에는 `Library { name: "std", official: true }` 한 줄이 있습니다. toolchain과 함께 배포되는 라이브러리의 레지스트리 항목이고, Nabi 프로젝트가 소유하며, 버전도 아카이브도 없습니다. 해소하는 쪽은 이 줄을 건너뛰고, 그 이름으로는 어떤 버전도 게시할 수 없습니다.
 - 줄 형식은 이것 하나뿐입니다. 줄마다 형식 버전을 두지 않습니다.
 - 읽는 쪽은 index 줄(`Package`, 그 `deps` 항목, `Native`, `Artifact`)의 모르는 필드를 건너뜁니다. 직접 만든 `Native { .. }` 파일(`Dep::native(url:)`, `nabi publish --native`)의 모르는 필드는 여전히 거부합니다. 레지스트리는 줄을 엄격하게 검사합니다.
+- **호환성 검사.** `nabi publish`는 무엇을 커밋하거나 보내기 전에, dry run에서도, 패키지 라이브러리의 공개 API를 이미 게시된 버전의 것과 비교합니다. 비교 대상은 이번 버전을 업데이트로 받을 사용자들이 쓰는 가장 새 버전입니다(yank된 버전과 pre-release 제외). 게시된 버전을 쓰는 코드가 컴파일되지 않을 수 있으면 호환되지 않는 변경입니다.
+  - 항목, 메서드, 필드, variant, 트레잇 impl이 없어지거나, `pub`이 아니게 되거나, 종류가 바뀐 경우
+  - 매개변수가 없어지거나, 이름, 위치, 타입이 바뀌거나, 기본값 없이 더해진 경우. 반환 타입, `throws`, `async`, `unsafe`가 바뀐 경우. 제네릭 매개변수나 bound가 더해지거나 바뀐 경우
+  - 사용자가 리터럴로 쓸 수 있는 구조체에 기본값 없는 필드가, `#[non_exhaustive]`가 아닌 enum에 variant가, `#[sealed]`가 아닌 트레잇에 필수 항목이 더해진 경우. 상수, `static`, 별칭의 타입이 바뀐 경우
+
+  문서, `#[deprecated]`, 기본값의 값, 기본값이 있는 마지막 매개변수, 새로 붙은 `const`, 없어진 bound, 새 항목은 호환되는 변경입니다. 공개 경로를 유지한 채 옮긴 항목도 그렇습니다. 안전한지 알 수 없는 변경은 호환되지 않는 것으로 봅니다. 호환되지 않는 변경이 있으면 그 목록과 그런 변경을 담을 수 있는 가장 낮은 버전을 알리는 에러이고, `--allow-breaking`을 주면 그대로 게시합니다. 게시된 버전의 API를 만들 수 없으면(source를 받을 수 없거나 이 toolchain으로 빌드되지 않으면) 경고하고 비교하지 않습니다. 두 버전 모두 호스트용, 기본 feature로 빌드한 모습을 비교합니다.
+- `nabi compat [--against <version>]`은 비교만 합니다. 매니페스트의 `version`이 게시되어 있으면 그것과, 아니면 그보다 낮은 가장 새 버전과 비교합니다. 호환되지 않는 변경이 있고 매니페스트의 `version`이 비교한 버전의 업데이트이면 1로 끝납니다. `--format json`은 변경마다 `change` 레코드를, 끝에 `summary`를 출력합니다.
 - 패키지는 `source` 저장소의 루트에 있고, `path`가 있으면 저장소의 그 디렉터리에 있습니다. `path`는 상대 경로이고 `/`로 구분하며, 빈 이름, `.`, `..`, `\`, `:`가 없습니다(`path: "pkgs/json"`, `source` 뒤에 적음). 읽는 쪽은 다른 것을 거부합니다(`` `path` "../json" is not a directory in the repository: .. ``). `tree`는 그 커밋에서 패키지 디렉터리의 git tree 해시이고, checkout한 뒤에 검증합니다. `path`를 모르는 읽는 쪽은 다른 디렉터리를 빌드하지 않고 이 검증에서 실패합니다.
 - 레지스트리는 버전이 게시될 때 그 커밋 패키지 디렉터리의 gzip tar(`git archive`, `path`가 있으면 `<commit>:<path>`의 것, 모든 경로가 `<name>-<version>/` 아래)를 보관하고, `<api>/api/v1/packages/<name>/<version>/download`에서 내주며, 그 SHA-256을 `tree` 뒤에 `archive`로 적습니다. `nabi publish`는 `archive`를 보내지 않습니다. 소문자 16진 64자리가 아닌 값은 없는 것으로 읽습니다.
 - 레지스트리 패키지는 다음 순서로 가져옵니다: 기본 index라면 toolchain이 싣고 있는 사본(아래 공식 패키지), 캐시에 이미 있는 그 커밋의 git checkout, 아카이브(`archive`가 있을 때. `cache/registry/src/<sha256>/`에서, 없으면 index의 `config.nabion`의 `api`에서 받음: `Downloading <name> <version>`), git `source`. 받은 파일의 SHA-256이 `archive`와 다르면 에러이고(`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``) 빌드가 멈춥니다. 받을 아카이브가 없으면(보관하지 않음, 닿지 않음, `api` 없음, 캐시에 없는데 `--offline`) note를 내고 git 소스를 대신 가져옵니다. 아카이브가 있으면 git도 패키지의 저장소도 필요 없습니다. 어느 쪽이든 lock은 같은 커밋과 tree를 고정합니다.

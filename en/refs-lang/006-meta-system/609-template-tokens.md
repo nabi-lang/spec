@@ -501,7 +501,7 @@ parse → cfg eval → meta expansion (fixed-point) → name resolution → type
 
 ### Hygiene
 
-Local names bound by a template (`let` / `for` bindings and closure parameters, including inside `{..}` of f-strings) are renamed to non-colliding names at expansion. Template locals therefore neither hide nor capture names that come from the item (`@item.body`, `@item.params`, `let @field.name = ..`).
+Local names bound by a template (`let` / `for` and pattern bindings, closure parameters, loop and block labels, and the `use`s and items declared in the template's own blocks, including inside `{..}` of f-strings) are renamed to non-colliding names at expansion. Template locals therefore neither hide nor capture names that come from the item (`@item.body`, `@item.params`, `let @field.name = ..`).
 
 ```nabi
 #[impl_derive(Foo)] pub @derive {
@@ -521,19 +521,19 @@ let s = S { temp: "hi" };
 let r = s.foo();                              // no collision with the meta-generated 'temp'
 ```
 
-Only a variable is renamed. A field, a member, a method, a named argument or a `fn` parameter with the name of a template local stays as written, and the shorthand `S { x }` means the field `x` with the local `x`. A `let` is in scope from its end, so the `n` on the right of `let n = n + 1;` is the one before it.
+Only these names are renamed. A field, a member, a method, a named argument or a `fn` parameter with the name of a template local stays as written, and the shorthand `S { x }` means the field `x` with the local `x`. A `let` is in scope from its end, so the `n` on the right of `let n = n + 1;` is the one before it.
 
-A name bound by a `match` arm pattern or a struct pattern is renamed only where a template local of that name is in scope. Templates do not use names in those positions that could collide with the item. Bindings of `@variant.pattern` are compiler-generated names and do not collide.
+A template's name is a local only if the same expansion binds it. A local of the use site with that name is never meant: the name then refers to the item the defining module sees, and a label the template does not declare is an error. A template's `return@f` likewise names only its own calls. Bindings of `@variant.pattern` are compiler-generated names and do not collide.
 
 ### Names in an expansion
 
 Each token of an expansion comes either from the **definition** (the template, or code the compiler writes) or from the **use** (what `@Self`, `@field`, `@variant`, `@item`, `@attribute`, `@derive_attr` and macro captures substitute). A path takes the side of its first segment; its generic arguments keep their own.
 
-A path from the definition is resolved and its access checked as if it were written in the module that contains the meta block: names the expansion itself declares come first, then that module's scope (its items and `use`s, `pkg::`, the dependencies of its package, the prelude's names). It may name that module's private items and its package's `pub(pkg)` items. A method name from the definition is looked up with the traits in scope there ([3.5](../003-expressions/305-member-access-and-method-call.md)). A path from the use is resolved and checked at the use site, so code passed into a meta definition gains no access. `pkg::` in a template names the package that defines the meta block, wherever it expands.
+A path from the definition is resolved and its access checked as if it were written in the module that contains the meta block: names the expansion itself declares come first, then that module's scope (its items and `use`s, `pkg::`, the dependencies of its package, the prelude's names). It may name that module's private items and its package's `pub(pkg)` items. A method name from the definition is looked up with the traits in scope there ([3.5](../003-expressions/305-member-access-and-method-call.md)), and access to a field or method the template names is checked there too. A `use` in a block of the template is resolved from there, and only the names the template writes in that block see it. A path from the use is resolved and checked at the use site, so code passed into a meta definition gains no access. `pkg::` in a template names the package that defines the meta block, wherever it expands.
 
 Code the compiler writes (built-in derives, `#[literal]` handler calls) is seen from the module of what it names: a handler is called as if from its own module, so it may have any visibility.
 
-Generated items are placed in the use site's module and the names they declare are visible there. Template locals are renamed (Hygiene above).
+Generated items are placed in the use site's module and the names they declare are visible there. A `use` the template writes beside them starts from the defining module too, and imports into the use site's module: the template and that module both see the name. A field, method or associated const the template declares without `pub` is private to that module, and the templates of the module that declares it may use it too. Template locals are renamed (Hygiene above).
 
 `@use_site(path)` makes a template path resolve at the use site, for a name the user is expected to define. Its argument must be a path.
 

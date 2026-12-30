@@ -10,7 +10,7 @@
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `new`、`init`                                                           | 建立套件（9.10.2）                                                          |
 | `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`         | 相依套件（9.10.4）                                                          |
-| `search`、`publish`、`yank`、`owner`、`login`、`logout`                 | 登錄庫套件（9.10.4a）                                                       |
+| `search`、`compat`、`publish`、`yank`、`owner`、`login`、`logout`       | 登錄庫套件（9.10.4a）                                                       |
 | `env`                                                                   | 環境（9.10.5）                                                              |
 | `component`                                                             | 選用元件：官方套件，供沒有網路的建置使用，以及 LLVM 程式碼產生器（9.10.4a） |
 | `toolchain`、`cache`                                                    | 工具鏈及其建置快取（9.10.6）                                                |
@@ -545,6 +545,13 @@ Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", ki
 - 標準函式庫層級的檔案（`3/s/std`、`co/re/core`、`ba/re/bare`）容納一行 `Library { name: "std", official: true }`：登錄庫中對隨工具鏈提供、由 Nabi 專案擁有、沒有版本也沒有封存檔之函式庫的項目。進行解析的讀取者會略過它，也無法以其名稱發布任何版本。
 - 這是唯一的行格式：每一行沒有格式版本。
 - 讀取者會略過索引行中它不認識的欄位（`Package`、其 `deps` 項目、`Native`、`Artifact`）。自己的 `Native { .. }` 檔案（`Dep::native(url:)`、`nabi publish --native`）仍會拒絕它們。登錄庫會嚴格檢查各行。
+- **相容性檢查。** `nabi publish` 在提交或送出任何內容之前（試跑時也是），把套件之程式庫的公開 API 與已發布的版本比較：即其使用者會把本版本當作更新來接收的最新版本（不含已撤回的版本與預先發布版本）。若使用已發布版本的程式碼可能無法再編譯，該變更就是不相容的：
+  - 項目、方法、欄位、變體或 trait 實作消失、不再是 `pub`，或種類改變；
+  - 參數被移除、改名、移動、改變型別，或新增而沒有預設值；回傳型別、`throws`、`async` 或 `unsafe` 改變；泛型參數或約束新增或改變；
+  - 使用者可以寫成字面值的結構新增沒有預設值的欄位，不是 `#[non_exhaustive]` 的列舉新增變體，不是 `#[sealed]` 的 trait 新增必要項目；常數、`static` 或別名的型別改變。
+
+  文件、`#[deprecated]`、預設值的內容、最後一個帶預設值的參數、新增的 `const`、去掉的約束與新的項目都不是不相容的；移動後仍保有公開路徑的項目也不是。無法判斷是否安全的變更視為不相容。有不相容的變更時是錯誤，錯誤會列出它們，以及可以包含它們的最低版本；`--allow-breaking` 照樣發布。無法取得已發布版本的 API 時（無法取得其原始碼，或此工具鏈無法建置它），給出警告，不作比較。兩個版本都依為主機、以預設 feature 建置的樣子比較。
+- `nabi compat [--against <version>]` 只作比較：清單的 `version` 已發布時與它比較，否則與低於它的最新版本比較。有不相容的變更，且清單的 `version` 是所比較版本的更新時，以 1 結束。`--format json` 為每個變更輸出一筆 `change` 記錄，最後輸出 `summary`。
 - 套件位於 `source` 儲存庫的根部；有 `path` 時位於儲存庫的該目錄。`path` 是相對路徑，以 `/` 分隔，不含空名稱、`.`、`..`、`\` 或 `:`（`path: "pkgs/json"`，寫在 `source` 之後）；讀取端拒絕其他值（`` `path` "../json" is not a directory in the repository: .. ``）。`tree` 是該提交中套件目錄的 git tree 雜湊，在 checkout 之後驗證；不認識 `path` 的讀取端會在這項驗證失敗，而不會建置別的目錄。
 - 版本發布時，登錄庫保存該提交中套件目錄的 gzip 壓縮 tar（`git archive`，有 `path` 時為 `<commit>:<path>` 的，每個路徑都位於 `<name>-<version>/` 之下），在 `<api>/api/v1/packages/<name>/<version>/download` 提供它，並在 `tree` 之後把其 SHA-256 寫成 `archive`；`nabi publish` 絕不送出 `archive`。不是 64 個小寫十六進位數字的值被讀取為不存在。
 - 登錄庫套件依序來自：對預設索引而言，工具鏈自己的複本（官方套件，見下文）；快取中已有的其提交的 git checkout；其封存檔（有給出 `archive` 時），來自 `cache/registry/src/<sha256>/`，或從索引之 `config.nabion` 的 `api` 下載（`Downloading <name> <version>`）；其 git `source`。SHA-256 不是 `archive` 的下載是錯誤（`` package `num` 1.2.0: <url> has SHA-256 .., but the index says ..; the archive or the index is damaged .. ``），建置停止。取得不到封存檔（沒有保存、無法連線、沒有 `api`，或 `--offline` 而快取中沒有）是一則附註，改為擷取 git 原始碼。有封存檔時，既不需要 git，也不需要套件的儲存庫；無論哪種方式，鎖定檔都釘選相同的提交與 tree。

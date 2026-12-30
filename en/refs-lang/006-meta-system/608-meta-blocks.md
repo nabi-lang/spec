@@ -392,7 +392,7 @@ A template may call other macros; their calls expand in turn. A macro may not ca
 
 A macro keeps the guarantees of every meta definition ([6.8.9](#689-no-token-stream-manipulation)), with the specifics a call site adds:
 
-- **Hygiene** is automatic: a name the template binds (a `let`, a `for` loop's variable or a closure's parameter) is fresh and cannot capture or be captured by the call site, and a name passed in through a metavariable resolves at the call site. Any other name the template writes, such as a type in an `impl Tr for E` header or an imported `Complex`, refers to the item where the macro is defined.
+- **Hygiene** is automatic: a name the template binds (a `let`, a `for` loop's variable, a pattern's binding, a closure's parameter, a label, or an item or `use` in its own block) is fresh and cannot capture or be captured by the call site, and a name passed in through a metavariable resolves at the call site. Any other name the template writes, such as a type in an `impl Tr for E` header or an imported `Complex`, refers to the item where the macro is defined.
 - **Spans**: every expanded token carries the span of the call, so a diagnostic points at the call with the expansion shown as a note.
 - **Resolution**: the expansion is parsed as ordinary code and synthesized names are indexed, so hover, go-to-definition and find-references reach the items a macro generates.
 - **Expansion on request**: the language server can expand a call in place ([9.9.13](../009-tools/909-debug-tools.md)).
