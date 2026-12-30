@@ -152,6 +152,7 @@ trait Drop {
 - 컨테이너를 순회하며 보는 원소(`for x in list`)나 컨테이너에서 읽은 원소는 여전히 컨테이너의 것입니다.
 - 컨테이너가 내놓은 값(`pop`, `remove`), 채널에서 받은 값(`recv`, `for x in rx`), 태스크나 스레드의 결과는 꺼낸 쪽의 것입니다. `insert`가 돌려주는 이전 값은 추적하지 않습니다. 방금 다시 넣은 값일 때가 많기 때문입니다.
 - 이름이 없는 값(`make().use()`, `use(make())`, 버려진 `list.pop();`)은 그 값을 만든 문장의 것이고, 문장이 끝나는 곳에서 해제됩니다. 바로 `await`하지 않는 `async fn` 호출의 인자는 그렇지 않으니, 그런 값에는 이름을 붙이세요.
+- `task::spawn`, `task::spawn_blocking`, `thread::spawn`에 준 클로저나 `async` 블록은 붙잡은 값을 가져갑니다. 그것을 감싼 함수의 매개변수도 마찬가지이며, 태스크나 스레드가 다 쓰면 해제됩니다. `f`가 `x`를 빌리기만 하는 `task::spawn(f(x))`는 `x`를 가져가지 않으므로(린트 `spawn_borrows`), `task::spawn(async { await f(x) })`로 쓰세요.
 - `clone()`(`File`은 `try_clone()`)은 따로 주인을 가진 독립된 값을 만듭니다.
 - 스트림 어댑터(`r.lines()`, `r.take(n)`, `l.incoming()`)는 두 번째 주인이 아니라 스트림의 범위 한정 뷰입니다. 주인의 범위 안에 머뭅니다(E0139, [2.23.1](223-io.md#2231-read)). `into_` 형태(`r.into_lines()`)는 대신 스트림을 가져갑니다.
 - struct에서 일부를 꺼내 옮기는 방법은 `marker::replace(ref s.f, v)`나 `marker::take(ref s.f)`뿐입니다. 둘 다 그 자리에 새 값을 남깁니다.
