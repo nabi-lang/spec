@@ -106,6 +106,21 @@ mod x25519 {                                        // crypto::x25519 (RFC 7748)
         fn to_bytes(self) -> [u8; 32];
     }
 }
+mod ecdh {                                          // crypto::ecdh (SP 800-56A; P-256, P-384)
+    struct PrivateKey {                             // in secret storage
+        fn from_bytes<B: AsBytes>(curve: EcCurve, bytes: B) throws (ValueError) -> PrivateKey;
+        fn curve(self) -> EcCurve;
+        fn public_key(self) -> PublicKey;
+        fn diffie_hellman(self, peer: PublicKey) throws (ValueError) -> Secret;   // the x coordinate
+        fn wipe(self);
+    }
+    impl Drop for PrivateKey; impl Debug for PrivateKey;   // PrivateKey { curve: P256, .. }
+    struct PublicKey {                              // Copy, Eq, Hash, Debug
+        fn from_sec1<B: AsBytes>(curve: EcCurve, bytes: B) throws (ValueError) -> PublicKey;   // 0x04 || x || y
+        fn curve(self) -> EcCurve;
+        fn to_sec1(self) -> List<u8>;
+    }
+}
 mod mlkem {                                         // crypto::mlkem (FIPS 203)
     const SHARED_KEY_LEN: usize = 32;
     struct DecapsulationKey768 {                    // in secret storage
@@ -128,6 +143,8 @@ mod mlkem {                                         // crypto::mlkem (FIPS 203)
 ```
 
 X25519 金鑰為 32 個位元組（否則為 `ValueError`）；私密金鑰在使用時會被夾限（clamp），對方的 u 座標依照 RFC 7748 第 5 節的規定解讀（忽略第 255 位元，大於或等於 p 的值會被約化），因此小階點或扭曲曲線上的點不是錯誤：`diffie_hellman` 恰好在結果全為零時回傳 `none`（RFC 7748 6.1）。ML-KEM 運算是 FIPS 203 的確定性內部形式：呼叫端從亂數來源提供 32 位元組的種子 `d`、`z` 與 `m`。解封裝金鑰由其種子建立（`from_seed`），或以低階形式由其 2400 位元組的展開編碼 `dk_PKE ‖ ek ‖ H(ek) ‖ z` 建立（`from_expanded_bytes`，FIPS 203 7.3），其中儲存的 `H(ek)` 必須相符（`ValueError`）。`EncapsulationKey768::from_bytes` 執行 FIPS 203 7.2 的輸入檢查（長度與模數，`ValueError`），`decapsulate` 執行 7.3 的密文長度檢查；無法重新加密回自身的密文會得到隱式拒絕（implicit rejection）金鑰，而不是錯誤。
+
+`ecdh` 用於只支援 NIST 曲線的對方；新的協定應使用 `x25519`。私密金鑰是不超過曲線大小的大端序純量 `1 <= d < n`（否則為 `ValueError`）；與曲線等長的隨機位元組超出範圍的機率小於 2^-31，此時由呼叫端重新抽取。`PublicKey::from_sec1` 只接受曲線上座標小於 p 的未壓縮點，拒絕其他一切輸入，因此結果絕不會是單位元素。`diffie_hellman` 回傳 x 座標，為與曲線等寬的大端序位元組（32 或 48 個位元組，保留開頭的零）；對方的金鑰在另一條曲線上時擲出 `ValueError`。
 
 ## 2.21.4. 簽章
 
@@ -197,7 +214,7 @@ ECDSA 簽署金鑰是不超過曲線大小的大端序純量 `1 <= d < n`（否�
 
 **狀態**。`core::crypto` 與 `net::tls`（[3.2.5](../300-std/302-net.md#325-tlsnettls)）是實驗性的：它們依照公開的標準撰寫，以 NIST CAVP 與 Wycheproof 的測試向量測試，並檢查過秘密輸入之間的時間差異，但尚未經過獨立的安全稽核。在涉及真實秘密的場合，它們不能取代經過稽核的函式庫。
 
-**常數時間**。在對秘密的運算中，沒有任何分支或記憶體索引依賴秘密資料：AES（加密與金鑰排程）、GHASH、ChaCha20、Poly1305、標籤比較、X25519、Ed25519 簽署、ECDSA 簽署與金鑰導出、RSA 私密金鑰運算、ML-KEM 金鑰產生與解封裝、HMAC、HKDF、PBKDF2、帶金鑰的 BLAKE2b 與 BLAKE3，以及第一遍前半段的 Argon2id。Argon2id 是設計上唯一的例外：從第一遍的中間起，接下來讀取哪個記憶體區塊取決於密碼（[2.21.6](#2216-sha-1blake2bblake3pbkdf2argon2id)）。AES 以位元切片（bitslice）實作（沒有查表），或在 CPU 的 AES 指令上執行，這些指令在設計上就是常數時間，SHA-256 指令也是；GHASH 以稀疏運算元的整數乘積進行乘法（沒有表格），純量乘法會掃描每個項目來讀取預先計算的表格，反元素以公開指數的冪運算（ECDSA、Ed25519）或固定長度的二進位 GCD（RSA 盲化）計算，RSA 冪運算對每個指數位元都在質數的完整寬度上做平方與乘法，ML-KEM 以乘法加位移而非除法進行約化，而條件選擇則使用編譯器無法證明為 0 或全為 1 的遮罩，因此編譯器無法把它們變回分支。執行時間只依賴公開的值：長度、演算法、曲線與金鑰大小，以及本來就是公開的結果（無法驗證的標籤或簽章、超出範圍的 RFC 6979 候選 nonce）。無論密文是否能重新加密，ML-KEM 解封裝都走相同的路徑；隱式拒絕金鑰以遮罩選取。
+**常數時間**。在對秘密的運算中，沒有任何分支或記憶體索引依賴秘密資料：AES（加密與金鑰排程）、GHASH、ChaCha20、Poly1305、標籤比較、X25519、ECDH、Ed25519 簽署、ECDSA 簽署與金鑰導出、RSA 私密金鑰運算、ML-KEM 金鑰產生與解封裝、HMAC、HKDF、PBKDF2、帶金鑰的 BLAKE2b 與 BLAKE3，以及第一遍前半段的 Argon2id。Argon2id 是設計上唯一的例外：從第一遍的中間起，接下來讀取哪個記憶體區塊取決於密碼（[2.21.6](#2216-sha-1blake2bblake3pbkdf2argon2id)）。AES 以位元切片（bitslice）實作（沒有查表），或在 CPU 的 AES 指令上執行，這些指令在設計上就是常數時間，SHA-256 指令也是；GHASH 以稀疏運算元的整數乘積進行乘法（沒有表格），純量乘法會掃描每個項目來讀取預先計算的表格，反元素以公開指數的冪運算（ECDSA、Ed25519）或固定長度的二進位 GCD（RSA 盲化）計算，RSA 冪運算對每個指數位元都在質數的完整寬度上做平方與乘法，ML-KEM 以乘法加位移而非除法進行約化，而條件選擇則使用編譯器無法證明為 0 或全為 1 的遮罩，因此編譯器無法把它們變回分支。執行時間只依賴公開的值：長度、演算法、曲線與金鑰大小，以及本來就是公開的結果（無法驗證的標籤或簽章、超出範圍的 RFC 6979 候選 nonce）。無論密文是否能重新加密，ML-KEM 解封裝都走相同的路徑；隱式拒絕金鑰以遮罩選取。
 
 這項保證有其限制，實作會明確說明而不隱藏：
 - 它假設目標的 32 × 32 → 64 位元整數乘法以及位移與旋轉以常數時間執行（目前的 x86-64、AArch64、ARMv7-A 與 i686 核心皆是如此；部分微控制器與較舊的嵌入式核心則否），而在 wasm 目標上，它的可靠程度只取決於引擎的程式碼產生；
@@ -208,19 +225,19 @@ ECDSA 簽署金鑰是不超過曲線大小的大端序純量 `1 <= d < n`（否�
 **記憶體中的金鑰材料**。秘密位元組存放在*秘密儲存區*中：這是垃圾回收器在大型物件空間（[refs-lang 7.1.2](../../refs-lang/007-runtime/701-object-layout.md#712-記憶體空間)）中配置的緩衝區，從不移動或複製，並在釋放記憶體之前用零覆寫。`Secret`（2.21）是它的公開形式。
 
 - `Secret` 的位元組在堆積中只存在於一個地方；交接給另一個執行緒（2.13.9）時會在秘密儲存區中建立第二個 `Secret`，並依相同的規則抹除。它們會被 `wipe` 用零覆寫、在 `using` 繫結釋放 `Secret` 時（直接或透過 drop glue）被覆寫，最遲也會在釋放該緩衝區的回收中被覆寫。歸零使用的是最佳化器不得移除的儲存操作。
-- 演算法只把依賴金鑰的狀態保存在秘密儲存區或區域變數中，從不放在普通的堆積物件裡。這些狀態包括 AES 輪金鑰、GHASH 金鑰與 ChaCha20 金鑰（`Aead`），HMAC、HKDF 與 PBKDF2（填補後的金鑰、鏈結值、輸出區塊），Argon2id 的記憶體，X25519 私密金鑰以及 X25519 與 ML-KEM 的共用金鑰，ML-KEM 解封裝金鑰及其秘密多項式、種子與訊息，Ed25519 的種子、展開金鑰與 nonce 雜湊，ECDSA 純量，以及 RSA 的質數、CRT 指數與 `q^-1`。結果為金鑰材料的函式回傳 `Secret`。秘密儲存區中的暫存值在函式回傳前抹除，除非函式擲回錯誤；此時由回收來抹除它們。
+- 演算法只把依賴金鑰的狀態保存在秘密儲存區或區域變數中，從不放在普通的堆積物件裡。這些狀態包括 AES 輪金鑰、GHASH 金鑰與 ChaCha20 金鑰（`Aead`），HMAC、HKDF 與 PBKDF2（填補後的金鑰、鏈結值、輸出區塊），Argon2id 的記憶體，X25519 與 ECDH 的私密金鑰以及 X25519、ECDH 與 ML-KEM 的共用金鑰，ML-KEM 解封裝金鑰及其秘密多項式、種子與訊息，Ed25519 的種子、展開金鑰與 nonce 雜湊，ECDSA 純量，以及 RSA 的質數、CRT 指數與 `q^-1`。結果為金鑰材料的函式回傳 `Secret`。秘密儲存區中的暫存值在函式回傳前抹除，除非函式擲回錯誤；此時由回收來抹除它們。
 - `net::tls`（[3.2.5](../300-std/302-net.md#325-tlsnettls)）把它的流量、交握與恢復秘密，記錄金鑰，金鑰交換秘密，票證 PSK 以及 Ed25519 / EC 私密金鑰保存在秘密儲存區中，並在 KeyUpdate、交握結束與關閉時抹除它們。
 
 這項保證有其限制，實作會明確說明而不隱藏：
 
-- **暫存器與堆疊**。區域變數存放在暫存器與執行緒的堆疊上，不會被清除。這包括固定長度陣列與結構值，例如 `Digest`、`Hmac`、SHA-1、SHA-3、BLAKE2b、BLAKE3 與加密器的狀態，以及 X25519、Ed25519 與 ECDSA 的體元素與純量。編譯器產生的溢出（spill）也不會被清除；槽位只有在堆疊被重複使用時才會被覆寫。沒有清除它們的程式碼產生機制，而 Rust 的 `zeroize`、Go 的 `crypto/subtle` 輔助函式以及 libsodium 的 `sodium_memzero` 同樣只能觸及交給它們的記憶體，無法觸及編譯器產生的複本。
+- **暫存器與堆疊**。區域變數存放在暫存器與執行緒的堆疊上，不會被清除。這包括固定長度陣列與結構值，例如 `Digest`、`Hmac`、SHA-1、SHA-3、BLAKE2b、BLAKE3 與加密器的狀態，以及 X25519、ECDH、Ed25519 與 ECDSA 的體元素與純量。編譯器產生的溢出（spill）也不會被清除；槽位只有在堆疊被重複使用時才會被覆寫。沒有清除它們的程式碼產生機制，而 Rust 的 `zeroize`、Go 的 `crypto/subtle` 輔助函式以及 libsodium 的 `sodium_memzero` 同樣只能觸及交給它們的記憶體，無法觸及編譯器產生的複本。
 - **普通物件**。存放在堆積物件中的值就存在於該物件中：垃圾回收器可能在疏散時複製它，並在不清除的情況下釋放它。這涵蓋 `List` 的元素、GC 持有之結構的欄位、閉包環境，以及跨越暫停點的 `async` / 產生器框架（[refs-lang 7.8.2](../../refs-lang/007-runtime/708-coroutine.md#782-協程框架)）。把 `Secret` 的位元組複製出來（`as_bytes().to_list()`、`str`、格式化）會產生普通的複本。
 - **普通的輸入與輸出**。不在涵蓋範圍內的有：以 `List<u8>` 或 `str` 傳入的金鑰、明文與密文、`Hmac` 與帶金鑰雜湊的標籤、`Digest` 的輸出，以及解碼後的金鑰檔案（PEM / DER 解碼在 `PrivateKey` 複製金鑰之前會產生普通串列）。
 - **簽署**。ECDSA 與 RSA 簽署不在涵蓋範圍內：RFC 6979 的狀態與 `bignum` 的 limb 是普通串列，而 RSA 運算是在普通串列上計算（`rsa::PrivateKey` 把質數、CRT 指數與 `q^-1` 保存在秘密儲存區中，並在每次運算時重建模數）。
 - **未鎖定在 RAM 中**。秘密儲存區沒有被鎖定（`mlock` / `VirtualLock`）。它可能被寫入置換空間或休眠檔案，並出現在核心傾印與行程快照中。鎖定以分頁為單位、每個行程有上限（RLIMIT_MEMLOCK），解除也以分頁為單位，因此需要一個自己的分頁粒度配置器。
 - **行程結束與 wasm**。因行程結束而釋放的記憶體不會被抹除。在 wasm 目標上，主機可以隨時讀取線性記憶體。
 
-**亂數**。演算法以引數接受每一個隨機輸入；呼叫端從作業系統的 CSPRNG `std::random`（3.9）取得它。ML-KEM 的種子、X25519 與 Ed25519 的秘密、ECDSA 私密金鑰以及 PSS 的 salt 都必須是這類來源新產生的輸出。
+**亂數**。演算法以引數接受每一個隨機輸入；呼叫端從作業系統的 CSPRNG `std::random`（3.9）取得它。ML-KEM 的種子、X25519 與 Ed25519 的秘密、ECDH 與 ECDSA 私密金鑰以及 PSS 的 salt 都必須是這類來源新產生的輸出。
 
 ## 2.21.6. SHA-1、BLAKE2b、BLAKE3、PBKDF2、Argon2id
 

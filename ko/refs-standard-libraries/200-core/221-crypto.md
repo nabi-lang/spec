@@ -106,6 +106,21 @@ mod x25519 {                                        // crypto::x25519 (RFC 7748)
         fn to_bytes(self) -> [u8; 32];
     }
 }
+mod ecdh {                                          // crypto::ecdh (SP 800-56A; P-256, P-384)
+    struct PrivateKey {                             // 비밀 저장소에 둠
+        fn from_bytes<B: AsBytes>(curve: EcCurve, bytes: B) throws (ValueError) -> PrivateKey;
+        fn curve(self) -> EcCurve;
+        fn public_key(self) -> PublicKey;
+        fn diffie_hellman(self, peer: PublicKey) throws (ValueError) -> Secret;   // x 좌표
+        fn wipe(self);
+    }
+    impl Drop for PrivateKey; impl Debug for PrivateKey;   // PrivateKey { curve: P256, .. }
+    struct PublicKey {                              // Copy, Eq, Hash, Debug
+        fn from_sec1<B: AsBytes>(curve: EcCurve, bytes: B) throws (ValueError) -> PublicKey;   // 0x04 || x || y
+        fn curve(self) -> EcCurve;
+        fn to_sec1(self) -> List<u8>;
+    }
+}
 mod mlkem {                                         // crypto::mlkem (FIPS 203)
     const SHARED_KEY_LEN: usize = 32;
     struct DecapsulationKey768 {                    // 비밀 저장소에 둠
@@ -128,6 +143,8 @@ mod mlkem {                                         // crypto::mlkem (FIPS 203)
 ```
 
 X25519 키는 32바이트입니다(아니면 `ValueError`). 개인 키는 쓸 때 clamp하고, 상대의 u 좌표는 RFC 7748 5절대로 받습니다(비트 255 무시, p 이상의 값은 법 p로 줄임). 그래서 small-order 점이나 twist 점은 에러가 아닙니다. `diffie_hellman`은 결과가 전부 0일 때만 `none`을 돌려줍니다(RFC 7748 6.1). ML-KEM 연산은 FIPS 203의 결정적 내부 형태입니다. 호출자가 32바이트 seed `d`, `z`, `m`을 난수 원천에서 꺼내 줍니다. decapsulation 키는 seed로 만들거나(`from_seed`), 저수준 형태로 2400바이트 확장 인코딩 `dk_PKE ‖ ek ‖ H(ek) ‖ z`에서 만듭니다(`from_expanded_bytes`, FIPS 203 7.3). 이때 저장된 `H(ek)`가 맞아야 합니다(`ValueError`). `EncapsulationKey768::from_bytes`는 FIPS 203 7.2의 입력 검사(길이와 modulus)를 하고, `decapsulate`는 7.3의 암호문 길이 검사를 합니다(`ValueError`). 다시 암호화했을 때 자기 자신이 되지 않는 암호문은 에러가 아니라 implicit-rejection 키를 냅니다.
+
+`ecdh`는 NIST 곡선밖에 없는 상대를 위한 것입니다. 새 프로토콜에는 `x25519`를 씁니다. 개인 키는 곡선의 크기 이하인 빅 엔디언 스칼라 `1 <= d < n`입니다(아니면 `ValueError`). 곡선 크기만큼의 무작위 바이트가 범위를 벗어날 확률은 2^-31보다 작고, 벗어나면 호출자가 다시 뽑습니다. `PublicKey::from_sec1`은 곡선 위에 있고 좌표가 p보다 작은 비압축 점만 받고 나머지는 모두 거부합니다. 그래서 결과가 항등원이 되는 일은 없습니다. `diffie_hellman`은 x 좌표를 곡선의 크기에 맞춘 빅 엔디언으로 돌려주고(32 또는 48바이트, 앞의 0도 유지), 상대 키가 다른 곡선에 있으면 `ValueError`를 던집니다.
 
 ## 2.21.4. 서명
 
@@ -200,7 +217,7 @@ ECDSA 서명 키는 곡선의 크기 이하인 빅 엔디언 스칼라 `1 <= d <
 **상수 시간.** 비밀을 다루는 다음 연산에서는 어떤 분기도, 어떤 메모리 인덱스도 비밀 데이터에 의존하지 않습니다.
 
 - AES(암호화와 키 스케줄), GHASH, ChaCha20, Poly1305, tag 비교
-- X25519, Ed25519 서명, ECDSA 서명과 키 유도, RSA 개인 키 연산
+- X25519, ECDH, Ed25519 서명, ECDSA 서명과 키 유도, RSA 개인 키 연산
 - ML-KEM 키 생성과 decapsulation, HMAC, HKDF, PBKDF2
 - 키를 쓰는 BLAKE2b와 BLAKE3, 첫 패스의 절반까지의 Argon2id
 
@@ -227,19 +244,19 @@ Argon2id는 설계상 유일한 예외입니다. 첫 패스의 절반부터는 �
 **메모리 안의 키 자료.** 비밀 바이트는 **비밀 저장소**에 있습니다. 비밀 저장소는 수집기가 large-object space([refs-lang 7.1.2](../../refs-lang/007-runtime/701-object-layout.md#712-메모리-공간))에 할당하는 버퍼입니다. 수집기는 이 버퍼를 옮기거나 복사하지 않고, 메모리를 놓기 전에 0으로 덮어씁니다. `Secret`(2.21)은 그 공개 형태입니다.
 
 - `Secret`의 바이트는 힙에서 정확히 한 곳에만 있습니다. 다른 스레드로 넘기면(2.13.9) 비밀 저장소에 두 번째 `Secret`이 생기고, 같은 규칙으로 지워집니다. 이 바이트를 0으로 덮어쓰는 때는 세 가지입니다. `wipe`를 부를 때, `using` 바인딩이 `Secret`을 해제할 때(직접 또는 drop glue를 거쳐), 그리고 늦어도 그 버퍼를 해제하는 수집 때입니다. 0으로 지우는 쓰기는 최적화기가 없앨 수 없는 store입니다.
-- 알고리듬은 키에 의존하는 상태를 비밀 저장소나 지역 변수에만 둡니다. 보통의 힙 객체에는 두지 않습니다. 그 상태는 다음과 같습니다. AES 라운드 키, GHASH 키, ChaCha20 키(`Aead`), HMAC, HKDF, PBKDF2(패딩한 키, chaining 값, 출력 블록), Argon2id의 메모리, X25519 개인 키, X25519와 ML-KEM의 공유 키, ML-KEM decapsulation 키와 그 비밀 다항식, seed, 메시지, Ed25519의 seed와 확장 키와 nonce 해시, ECDSA 스칼라, RSA의 소수와 CRT 지수와 `q^-1`입니다. 결과가 키 자료인 함수는 `Secret`을 돌려줍니다. 비밀 저장소의 임시 값은 함수가 반환하기 전에 지웁니다. 함수가 에러를 던지면 수집이 지웁니다.
+- 알고리듬은 키에 의존하는 상태를 비밀 저장소나 지역 변수에만 둡니다. 보통의 힙 객체에는 두지 않습니다. 그 상태는 다음과 같습니다. AES 라운드 키, GHASH 키, ChaCha20 키(`Aead`), HMAC, HKDF, PBKDF2(패딩한 키, chaining 값, 출력 블록), Argon2id의 메모리, X25519와 ECDH의 개인 키, X25519와 ECDH와 ML-KEM의 공유 키, ML-KEM decapsulation 키와 그 비밀 다항식, seed, 메시지, Ed25519의 seed와 확장 키와 nonce 해시, ECDSA 스칼라, RSA의 소수와 CRT 지수와 `q^-1`입니다. 결과가 키 자료인 함수는 `Secret`을 돌려줍니다. 비밀 저장소의 임시 값은 함수가 반환하기 전에 지웁니다. 함수가 에러를 던지면 수집이 지웁니다.
 - `net::tls`([3.2.5](../300-std/302-net.md#325-tls-nettls))는 traffic, handshake, resumption secret, record 키, 키 교환 secret, ticket PSK, Ed25519 / EC 개인 키를 비밀 저장소에 둡니다. 그리고 KeyUpdate 때, 핸드셰이크가 끝날 때, close 때 지웁니다.
 
 이 보장에는 구현이 밝히고 숨기지 않는 한계가 있습니다.
 
-- **레지스터와 스택.** 지역 변수는 레지스터와 스레드의 스택에 있고 지우지 않습니다. 고정 크기 배열, `Digest`, `Hmac`, SHA-1, SHA-3, BLAKE2b, BLAKE3와 암호 상태 같은 struct 값, 그리고 X25519, Ed25519, ECDSA의 field element와 스칼라도 여기에 들어갑니다. 컴파일러가 만드는 spill도 지우지 않습니다. 슬롯은 스택을 다시 쓸 때만 덮어써집니다. 이들을 지우는 코드 생성은 없습니다. Rust의 `zeroize`, Go의 `crypto/subtle` 도우미, libsodium의 `sodium_memzero`도 마찬가지로 받은 메모리에만 닿고, 컴파일러가 만든 사본에는 닿지 않습니다.
+- **레지스터와 스택.** 지역 변수는 레지스터와 스레드의 스택에 있고 지우지 않습니다. 고정 크기 배열, `Digest`, `Hmac`, SHA-1, SHA-3, BLAKE2b, BLAKE3와 암호 상태 같은 struct 값, 그리고 X25519, ECDH, Ed25519, ECDSA의 field element와 스칼라도 여기에 들어갑니다. 컴파일러가 만드는 spill도 지우지 않습니다. 슬롯은 스택을 다시 쓸 때만 덮어써집니다. 이들을 지우는 코드 생성은 없습니다. Rust의 `zeroize`, Go의 `crypto/subtle` 도우미, libsodium의 `sodium_memzero`도 마찬가지로 받은 메모리에만 닿고, 컴파일러가 만든 사본에는 닿지 않습니다.
 - **보통의 객체.** 힙 객체에 저장한 값은 그 객체 안에 있습니다. 수집기는 evacuation 중에 그 값을 복사할 수 있고, 지우지 않은 채 해제합니다. `List` 원소, GC가 가진 struct의 필드, 클로저 환경, 중단 지점을 넘는 `async` / 제너레이터 프레임([refs-lang 7.8.2](../../refs-lang/007-runtime/708-coroutine.md#782-코루틴-프레임))이 여기에 해당합니다. `Secret`의 바이트를 꺼내 복사하면(`as_bytes().to_list()`, `str`, 포맷) 보통의 사본이 생깁니다.
 - **보통의 입력과 출력.** 다음은 다루지 않습니다. `List<u8>`나 `str`로 넘긴 키, 평문과 암호문, `Hmac`과 키를 쓰는 해시의 tag, `Digest` 출력, 디코드한 키 파일입니다. PEM / DER 디코드는 `PrivateKey`가 키를 복사하기 전에 보통의 리스트를 만듭니다.
 - **서명.** ECDSA와 RSA 서명은 다루지 않습니다. RFC 6979 상태와 `bignum` limb는 보통의 리스트입니다. RSA 연산은 보통의 리스트로 계산합니다. `rsa::PrivateKey`는 소수, CRT 지수, `q^-1`을 비밀 저장소에 두고 연산마다 modulus를 다시 만듭니다.
 - **RAM에 고정하지 않음.** 비밀 저장소는 메모리에 고정하지 않습니다(`mlock` / `VirtualLock`). 스왑이나 최대 절전 파일에 쓰일 수 있고, 코어 덤프와 프로세스 스냅숏에 나타납니다. 고정은 페이지 단위이고, 프로세스마다 제한되며(RLIMIT_MEMLOCK), 페이지 단위로 풀립니다. 그래서 고정하려면 페이지 단위로 할당하는 자체 할당기가 필요합니다.
 - **프로세스 종료와 wasm.** 프로세스가 끝나면서 놓이는 메모리는 지우지 않습니다. wasm 타깃에서는 호스트가 언제든 선형 메모리를 읽을 수 있습니다.
 
-**난수.** 알고리듬은 모든 무작위 입력을 인자로 받습니다. 호출자는 무작위 입력을 OS의 CSPRNG인 `std::random`(3.9)에서 꺼냅니다. ML-KEM seed, X25519와 Ed25519 secret, ECDSA 개인 키, PSS salt는 그런 원천의 새 출력이어야 합니다.
+**난수.** 알고리듬은 모든 무작위 입력을 인자로 받습니다. 호출자는 무작위 입력을 OS의 CSPRNG인 `std::random`(3.9)에서 꺼냅니다. ML-KEM seed, X25519와 Ed25519 secret, ECDH와 ECDSA 개인 키, PSS salt는 그런 원천의 새 출력이어야 합니다.
 
 ## 2.21.6. SHA-1, BLAKE2b, BLAKE3, PBKDF2, Argon2id
 
