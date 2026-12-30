@@ -115,10 +115,10 @@ obj.item         // member / method attached to an instance (instance required)
 
 不帶括號寫出的方法路徑（`T::method`、`Trait::method`、`<T as Tr>::method`、`i32::add`、`S::new`）是函式值。
 
-| 方法種類         | 函式值的型別                                 |
-|------------------|----------------------------------------------|
-| 靜態方法         | `fn(args) -> R`                              |
-| 實例方法         | `fn(Self, args) -> R`（`self` 是第一個引數） |
+| 方法種類 | 函式值的型別                                 |
+| -------- | -------------------------------------------- |
+| 靜態方法 | `fn(args) -> R`                              |
+| 實例方法 | `fn(Self, args) -> R`（`self` 是第一個引數） |
 
 ```nabi
 let mk = Point::new;               // fn(f64, f64) -> Point

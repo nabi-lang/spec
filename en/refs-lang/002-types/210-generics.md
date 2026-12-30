@@ -70,11 +70,11 @@ A `let` without an expected type is inferred from later uses. In an unannotated 
 
 Diagnostics:
 
-| Case                 | Location                                                  | Example message                                                            |
-|----------------------|-----------------------------------------------------------|----------------------------------------------------------------------------|
-| Never determined     | That `let`                                                | `` type annotations needed: cannot infer the type of `d` (`Dict<_, _>`) `` |
-| Conflict             | The use site, with the site that fixed the type as a secondary label | `` conflicting uses of `c` (`List<_>`): `str` here, but `i32` fixed at 8:5 `` |
-| Literal used as a float | The use site, with the declaration as a secondary label | `` `t` is used as `f64` here, but it holds an integer (`i64`) from `0` at 3:13 ``, help `` make it a float at the declaration: `let t = 0.0;` `` |
+| Case                    | Location                                                             | Example message                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Never determined        | That `let`                                                           | `` type annotations needed: cannot infer the type of `d` (`Dict<_, _>`) ``                                                                       |
+| Conflict                | The use site, with the site that fixed the type as a secondary label | `` conflicting uses of `c` (`List<_>`): `str` here, but `i32` fixed at 8:5 ``                                                                    |
+| Literal used as a float | The use site, with the declaration as a secondary label              | `` `t` is used as `f64` here, but it holds an integer (`i64`) from `0` at 3:13 ``, help `` make it a float at the declaration: `let t = 0.0;` `` |
 
 ```nabi
 let xs = empty();                   // still List<?>

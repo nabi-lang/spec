@@ -34,21 +34,21 @@ trait Degrees {
 
 Where each attribute is attached and which form of operation it expresses:
 
-| Attribute             | Position      | Form                     |
-|-----------------------|---------------|--------------------------|
-| `#[infix(sym)]`       | trait method  | binary (`a SYM b`)       |
-| `#[prefix(sym)]`      | trait method  | prefix unary (`SYM a`)   |
-| `#[postfix(sym)]`     | trait method  | postfix unary (`a SYM`)  |
+| Attribute         | Position     | Form                    |
+| ----------------- | ------------ | ----------------------- |
+| `#[infix(sym)]`   | trait method | binary (`a SYM b`)      |
+| `#[prefix(sym)]`  | trait method | prefix unary (`SYM a`)  |
+| `#[postfix(sym)]` | trait method | postfix unary (`a SYM`) |
 
 ## 6.7.2. Arguments
 
 The arguments each attribute takes:
 
-| Argument | Meaning                                                            | Required?                                    |
-|----------|--------------------------------------------------------------------|----------------------------------------------|
-| `sym`    | Operator token (string literal)                                    | Required                                     |
+| Argument | Meaning                                                            | Required?                                      |
+| -------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| `sym`    | Operator token (string literal)                                    | Required                                       |
 | `like`   | Existing token the new token follows (its level and associativity) | Required, only for tokens not in the 3.2 table |
-| `swap`   | Connects with operands swapped (infix only)                        | Optional                                     |
+| `swap`   | Connects with operands swapped (infix only)                        | Optional                                       |
 
 `sym` and `like` are string literals like any other: the token is the string's value, so `"\\"` and `r"\"` both name the one-character token `\` (`a \ b`).
 

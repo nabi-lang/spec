@@ -14,28 +14,28 @@ a .== b     →   <typeof(a) as DotEq<typeof(b)>>::dot_eq(a, b)
 
 This is the same form as the ordinary mapping in [operator dispatch](301-operator-dispatch.md); only the target trait differs. Dot-prefixed operators map to a separate trait family whose names start with **Dot**, as shown below.
 
-| Dot-prefixed token | Undotted form     | Dot-prefixed trait |
-|--------------------|-------------------|--------------------|
-| `.+`         | `+` ↔ `Add`       | `DotAdd`        |
-| `.-`         | `-` ↔ `Sub`       | `DotSub`        |
-| `.*`         | `*` ↔ `Mul`       | `DotMul`        |
-| `.**`        | `**` ↔ `Pow`      | `DotPow`        |
-| `./`         | `/` ↔ `Div`       | `DotDiv`        |
-| `.%`         | `%` ↔ `Rem`       | `DotRem`        |
-| `.%%`        | `%%` ↔ `Modulo`   | `DotModulo`     |
-| `.==`        | `==` ↔ `PartialEq::eq` | `DotEq`    |
-| `.!=`        | `!=` ↔ `PartialEq::ne` | `DotNe`    |
-| `.<`         | `<` ↔ `PartialOrd::lt` | `DotLt`    |
-| `.>`         | `>` ↔ `PartialOrd::gt` | `DotGt`    |
-| `.<=`        | `<=` ↔ `PartialOrd::le` | `DotLe`   |
-| `.>=`        | `>=` ↔ `PartialOrd::ge` | `DotGe`   |
-| `.&&`        | `&&` (short-circ) | `DotLogicalAnd` |
-| `.\|\|`        | `\|\|` (short-circ) | `DotLogicalOr`  |
-| `.&`         | `&`               | `DotBitAnd`     |
-| `.\|`         | `\|`               | `DotBitOr`      |
-| `.^`         | `^`               | `DotBitXor`     |
-| `.<<`        | `<<`              | `DotShl`        |
-| `.>>`        | `>>`              | `DotShr`        |
+| Dot-prefixed token | Undotted form           | Dot-prefixed trait |
+| ------------------ | ----------------------- | ------------------ |
+| `.+`               | `+` ↔ `Add`             | `DotAdd`           |
+| `.-`               | `-` ↔ `Sub`             | `DotSub`           |
+| `.*`               | `*` ↔ `Mul`             | `DotMul`           |
+| `.**`              | `**` ↔ `Pow`            | `DotPow`           |
+| `./`               | `/` ↔ `Div`             | `DotDiv`           |
+| `.%`               | `%` ↔ `Rem`             | `DotRem`           |
+| `.%%`              | `%%` ↔ `Modulo`         | `DotModulo`        |
+| `.==`              | `==` ↔ `PartialEq::eq`  | `DotEq`            |
+| `.!=`              | `!=` ↔ `PartialEq::ne`  | `DotNe`            |
+| `.<`               | `<` ↔ `PartialOrd::lt`  | `DotLt`            |
+| `.>`               | `>` ↔ `PartialOrd::gt`  | `DotGt`            |
+| `.<=`              | `<=` ↔ `PartialOrd::le` | `DotLe`            |
+| `.>=`              | `>=` ↔ `PartialOrd::ge` | `DotGe`            |
+| `.&&`              | `&&` (short-circ)       | `DotLogicalAnd`    |
+| `.\|\|`            | `\|\|` (short-circ)     | `DotLogicalOr`     |
+| `.&`               | `&`                     | `DotBitAnd`        |
+| `.\|`              | `\|`                    | `DotBitOr`         |
+| `.^`               | `^`                     | `DotBitXor`        |
+| `.<<`              | `<<`                    | `DotShl`           |
+| `.>>`              | `>>`                    | `DotShr`           |
 
 The exact signatures of these traits and which types implement them are defined by the standard library. This document is responsible only for the fact that the language desugars dot-prefixed tokens to a separate trait family.
 

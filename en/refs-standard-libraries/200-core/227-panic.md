@@ -68,11 +68,11 @@ assertion `left == right` failed: lists differ
  right: [1, 3]
 ```
 
-| Function    | Message                                                                                   |
-|-------------|-------------------------------------------------------------------------------------------|
-| `assert`    | `assertion failed`, or `assertion failed: <msg>`                                          |
+| Function    | Message                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `assert`    | `assertion failed`, or `assertion failed: <msg>`                                            |
 | `assert_eq` | ``assertion `left == right` failed[: <msg>]``, then `  left: <Debug>` and ` right: <Debug>` |
-| `assert_ne` | ``assertion `left != right` failed[: <msg>]``, then the same two lines                    |
+| `assert_ne` | ``assertion `left != right` failed[: <msg>]``, then the same two lines                      |
 
 The operands are formatted with `{:?}` only when the assertion fails. Assertions are always checked: no build profile or optimization level removes them.
 

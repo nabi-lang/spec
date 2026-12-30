@@ -46,12 +46,12 @@ Functions of `std` may not exist on some targets. In environments where some are
 
 The visibility rules are as follows.
 
-| Area            | Implicit import | Explicit import required | Notes                                         |
-|-----------------|-----------------|--------------------------|-----------------------------------------------|
-| `core`     | ✓ prelude items only | ✓ for other items   | `use core::prelude::*;` applied automatically    |
-| `bare::**` | ✗               | ✓ required               | Makes the danger signal visible in code       |
-| `std::**` | ✗               | ✓ required               | Makes target dependency visible in code       |
-| User packages   | ✗               | ✓ required               | Items of other packages                       |
+| Area          | Implicit import      | Explicit import required | Notes                                         |
+| ------------- | -------------------- | ------------------------ | --------------------------------------------- |
+| `core`        | ✓ prelude items only | ✓ for other items        | `use core::prelude::*;` applied automatically |
+| `bare::**`    | ✗                    | ✓ required               | Makes the danger signal visible in code       |
+| `std::**`     | ✗                    | ✓ required               | Makes target dependency visible in code       |
+| User packages | ✗                    | ✓ required               | Items of other packages                       |
 
 The concrete syntax for "bringing in" (`use`, `import`, etc.) is defined in the module system specification.
 

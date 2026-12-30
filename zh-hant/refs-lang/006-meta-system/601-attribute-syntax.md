@@ -93,20 +93,20 @@ mod m {
 
 屬性可以附加在下列東西上：
 
-| 項目                                | 範例                                    |
-|-------------------------------------|-----------------------------------------|
-| 函式 / 方法                         | `#[inline] fn f() { ... }`              |
-| `struct` / `enum` / `union`         | `#[derive(PartialEq, Eq)] struct S { ... }`（在 `union` 上 derive 是錯誤） |
-| `trait` / `impl`                    | `#[deprecated] trait T { ... }`         |
-| `const` / `static`                  | `#[deprecated] const X: i32 = 0;`       |
-| 模組                                | `#[cfg(test)] mod tests { ... }`        |
-| 項目內的欄位 / 變體（包括元組變體的欄位） | `struct S { #[deprecated] x: i32; }`、`enum E { V(#[cfg(x)] i32) }` |
-| trait 方法 / 關聯項目               | `#[infix("+")] fn add(...);`            |
-| `use` / `extern`                    | `#[link("m")] extern "C" { ... }`       |
-| 陳述式（僅 `#[cfg]`）               | `#[cfg(test)] my_test_call();`          |
-| match 分支（僅 `#[cfg]`）           | `#[cfg(debug_assertions)] Op::Trace => trace(),` |
-| 結構字面值欄位（僅 `#[cfg]`）       | `S { #[cfg(x)] extra: 1, .. }`        |
-| 函式參數（僅 `#[cfg]`）             | `fn f(#[cfg(x)] extra: i32) { ... }`    |
+| 項目                                      | 範例                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| 函式 / 方法                               | `#[inline] fn f() { ... }`                                                 |
+| `struct` / `enum` / `union`               | `#[derive(PartialEq, Eq)] struct S { ... }`（在 `union` 上 derive 是錯誤） |
+| `trait` / `impl`                          | `#[deprecated] trait T { ... }`                                            |
+| `const` / `static`                        | `#[deprecated] const X: i32 = 0;`                                          |
+| 模組                                      | `#[cfg(test)] mod tests { ... }`                                           |
+| 項目內的欄位 / 變體（包括元組變體的欄位） | `struct S { #[deprecated] x: i32; }`、`enum E { V(#[cfg(x)] i32) }`        |
+| trait 方法 / 關聯項目                     | `#[infix("+")] fn add(...);`                                               |
+| `use` / `extern`                          | `#[link("m")] extern "C" { ... }`                                          |
+| 陳述式（僅 `#[cfg]`）                     | `#[cfg(test)] my_test_call();`                                             |
+| match 分支（僅 `#[cfg]`）                 | `#[cfg(debug_assertions)] Op::Trace => trace(),`                           |
+| 結構字面值欄位（僅 `#[cfg]`）             | `S { #[cfg(x)] extra: 1, .. }`                                             |
+| 函式參數（僅 `#[cfg]`）                   | `fn f(#[cfg(x)] extra: i32) { ... }`                                       |
 
 哪些屬性在各位置有意義，取決於各屬性的定義；例如 `#[derive]` 只適用於型別，`#[inline]` 只適用於函式。
 

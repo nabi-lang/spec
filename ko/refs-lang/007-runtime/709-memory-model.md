@@ -17,13 +17,13 @@
 
 `Atomic<T>`([stdlib 2.16.2](../../refs-standard-libraries/200-core/216-sync.md#2162-atomict-lock-free-원자-타입))는 C++20의 다섯 순서를 C++20의 뜻 그대로 받습니다.
 
-| 순서      | C++20                        | 뜻 |
-|-----------|------------------------------|----|
-| `Relaxed` | `memory_order_relaxed`       | 원자적이며 수정 순서에 들어감. 동기화 없음. |
-| `Acquire` | `memory_order_acquire`       | 읽은 값을 쓴 release와 동기화하는 load(또는 read-modify-write의 load 쪽). |
-| `Release` | `memory_order_release`       | release sequence를 시작하는 store(또는 read-modify-write의 store 쪽). |
-| `AcqRel`  | `memory_order_acq_rel`       | 둘 다인 read-modify-write. |
-| `SeqCst`  | `memory_order_seq_cst`       | load는 acquire, store는 release이며, 모든 `SeqCst` 연산의 단일 전순서에 들어감. 기본값. |
+| 순서      | C++20                  | 뜻                                                                                      |
+| --------- | ---------------------- | --------------------------------------------------------------------------------------- |
+| `Relaxed` | `memory_order_relaxed` | 원자적이며 수정 순서에 들어감. 동기화 없음.                                             |
+| `Acquire` | `memory_order_acquire` | 읽은 값을 쓴 release와 동기화하는 load(또는 read-modify-write의 load 쪽).               |
+| `Release` | `memory_order_release` | release sequence를 시작하는 store(또는 read-modify-write의 store 쪽).                   |
+| `AcqRel`  | `memory_order_acq_rel` | 둘 다인 read-modify-write.                                                              |
+| `SeqCst`  | `memory_order_seq_cst` | load는 acquire, store는 release이며, 모든 `SeqCst` 연산의 단일 전순서에 들어감. 기본값. |
 
 실패한 compare-exchange는 실패 순서를 가진 load입니다. 연산마다 순서 타입이 그 연산이 받을 수 있는 순서만 담으므로(2.16.2) `consume`과 acquire store는 없습니다. 한 객체에 대한 원자 연산은 순서와 관계없이 찢어지지 않으며 서로 데이터 경쟁을 이루지 않습니다.
 
@@ -33,21 +33,21 @@ Nabi에는 단독 fence가 없습니다. 모든 순서는 원자 연산에 붙�
 
 다음 각 쌍에서 앞 연산은 뒤 연산과 동기화합니다. 그래서 앞 연산보다 sequenced before인 모든 것은 뒤 연산보다 sequenced after인 모든 것보다 happens before입니다.
 
-| 앞 | 뒤 |
-|----|----|
-| `Mutex` 잠금 해제(가드 해제) | 그 `Mutex`의 다음 성공한 잠금(`lock`, `try_lock`, `lock_async`) |
-| `RwLock` 쓰기 잠금 해제 | 다음 `read` / `write` 획득 |
-| `RwLock` 읽기 잠금 해제 | 다음 `write` 획득 |
-| `Condvar::wait`의 잠금 해제 | `Mutex` 잠금 해제와 같음. 다시 잠그는 것은 `Mutex` 잠금과 같음 |
-| `Once::call_once`의 `f`가 돌아옴 | 그 `Once`의 모든 `call_once`가 돌아옴, `true`를 돌려주는 `is_completed` |
-| 지연 초기화되는 `static`의 초기값 계산이 끝남 | 그 `static`의 모든 접근([5.3.9](../005-modules/503-static.md#539-초기값과-const)) |
-| 채널의 `send` / `try_send` / `send_async` | 그 값을 받는 `recv`([stdlib 2.17](../../refs-standard-libraries/200-core/217-channel.md)) |
-| `thread::spawn` / `Builder::spawn` | 새 스레드의 첫 단계 |
-| 스레드의 마지막 단계 | 그 결과를 돌려주는 `join`(또는 `JoinHandle`의 `await`)([stdlib 3.4](../../refs-standard-libraries/300-std/304-thread.md)) |
-| `task::spawn` / `spawn_blocking` | task의 첫 단계 |
-| task의 마지막 단계 | 결과를 돌려주는 그 `Task`의 `await`([stdlib 2.18](../../refs-standard-libraries/200-core/218-task.md)) |
-| `par` 호출이나 `par::scope`의 시작 | 각 작업의 첫 단계 |
-| 각 `par` 작업의 마지막 단계 | `par` 호출의 반환, 또는 scope의 끝([stdlib 2.19](../../refs-standard-libraries/200-core/219-par.md)) |
+| 앞                                            | 뒤                                                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `Mutex` 잠금 해제(가드 해제)                  | 그 `Mutex`의 다음 성공한 잠금(`lock`, `try_lock`, `lock_async`)                                                           |
+| `RwLock` 쓰기 잠금 해제                       | 다음 `read` / `write` 획득                                                                                                |
+| `RwLock` 읽기 잠금 해제                       | 다음 `write` 획득                                                                                                         |
+| `Condvar::wait`의 잠금 해제                   | `Mutex` 잠금 해제와 같음. 다시 잠그는 것은 `Mutex` 잠금과 같음                                                            |
+| `Once::call_once`의 `f`가 돌아옴              | 그 `Once`의 모든 `call_once`가 돌아옴, `true`를 돌려주는 `is_completed`                                                   |
+| 지연 초기화되는 `static`의 초기값 계산이 끝남 | 그 `static`의 모든 접근([5.3.9](../005-modules/503-static.md#539-초기값과-const))                                         |
+| 채널의 `send` / `try_send` / `send_async`     | 그 값을 받는 `recv`([stdlib 2.17](../../refs-standard-libraries/200-core/217-channel.md))                                 |
+| `thread::spawn` / `Builder::spawn`            | 새 스레드의 첫 단계                                                                                                       |
+| 스레드의 마지막 단계                          | 그 결과를 돌려주는 `join`(또는 `JoinHandle`의 `await`)([stdlib 3.4](../../refs-standard-libraries/300-std/304-thread.md)) |
+| `task::spawn` / `spawn_blocking`              | task의 첫 단계                                                                                                            |
+| task의 마지막 단계                            | 결과를 돌려주는 그 `Task`의 `await`([stdlib 2.18](../../refs-standard-libraries/200-core/218-task.md))                    |
+| `par` 호출이나 `par::scope`의 시작            | 각 작업의 첫 단계                                                                                                         |
+| 각 `par` 작업의 마지막 단계                   | `par` 호출의 반환, 또는 scope의 끝([stdlib 2.19](../../refs-standard-libraries/200-core/219-par.md))                      |
 
 참조 라이브러리에서 잠금, `Once`, 채널은 `SeqCst` 원자 연산으로 만들어져 있으므로, 위 순서는 `SeqCst` 전순서에도 들어갑니다. `Atomic<i32>::wait` / `wake`는 막고 깨울 뿐입니다. 그 자체로는 아무것도 동기화하지 않으며, `wait`가 비교하는 값은 그 원자 객체 자신의 순서로 읽습니다.
 

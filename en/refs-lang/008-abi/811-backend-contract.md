@@ -6,16 +6,16 @@ This section collects what a code generator must guarantee so that the objects i
 
 A code generator turns the functions of one codegen unit ([9.2.16](../009-tools/902-aot-pipeline.md#codegen-units)) into one relocatable object. `nabic` decides everything that more than one object must agree on, before any code generator runs, and hands the result over with the unit's nabi-mir:
 
-| `nabic` decides | The code generator decides |
-|-----------------|----------------------------|
+| `nabic` decides                                                                                                                                                    | The code generator decides                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | Optimization of nabi-mir (inlining, [8.7.3](807-code-generation.md#873-optimization-levels)); coroutine state machines ([8.10](810-lowering-coroutine-generic.md)) | Instruction selection, register allocation, scheduling, frame layout within one function |
-| The units, and which functions each defines | Its own optimizations within the rules of 8.11.6 and 8.11.7 |
-| The symbol of every function and static, its linkage and visibility (8.11.3) | Local symbols of its own (8.11.3) |
-| The layout of every type (8.11.5) | |
-| GC type ids and their ScanTables ([8.2](802-scan-table.md)) | |
-| Which functions never reach a safepoint, which poll at entry, which back edges poll (8.11.7) | Where the poll sits on a polled edge |
-| The shared unit: the C `main`, statics, `nabi.register_types`, lazy-static initializers ([9.2.16](../009-tools/902-aot-pipeline.md#codegen-units)) | |
-| Linking ([9.2.14](../009-tools/902-aot-pipeline.md#9214-linking-for-executables)) | |
+| The units, and which functions each defines                                                                                                                        | Its own optimizations within the rules of 8.11.6 and 8.11.7                              |
+| The symbol of every function and static, its linkage and visibility (8.11.3)                                                                                       | Local symbols of its own (8.11.3)                                                        |
+| The layout of every type (8.11.5)                                                                                                                                  |                                                                                          |
+| GC type ids and their ScanTables ([8.2](802-scan-table.md))                                                                                                        |                                                                                          |
+| Which functions never reach a safepoint, which poll at entry, which back edges poll (8.11.7)                                                                       | Where the poll sits on a polled edge                                                     |
+| The shared unit: the C `main`, statics, `nabi.register_types`, lazy-static initializers ([9.2.16](../009-tools/902-aot-pipeline.md#codegen-units))                 |                                                                                          |
+| Linking ([9.2.14](../009-tools/902-aot-pipeline.md#9214-linking-for-executables))                                                                                  |                                                                                          |
 
 The shared unit is always compiled by `nabic`'s own code generator. Objects of different code generators in one program, and objects of one unit compiled again by another code generator, must link and behave the same.
 
@@ -31,18 +31,18 @@ Every function and static carries its symbol in the input: the mangled name ([9.
 
 `nabic` and its code generator also use these derived symbols:
 
-| Symbol | Defined by | What it is |
-|--------|-----------|------------|
-| `<symbol>` of a Nabi function | the unit that defines the function | The body, in the Nabi convention with the hidden `nabi_tls` argument ([8.6.6](806-calling-convention.md#866-nabi-to-nabi-calling-convention)) |
-| `<symbol>.c` | the unit that defines an `extern "C"` function without `#[export_name]` (with one, the export name) | Its C entry (8.11.8) |
-| `<symbol>.v` | every object that takes the function's address, as a local symbol | The thunk a function value calls: no `nabi_tls` argument; it reads the block's address and calls `<symbol>` ([8.6.11](806-calling-convention.md#8611-function-pointer-abi)) |
-| `<static>.state`, `<static>.init` | the shared unit | A lazy static's state byte and initializer (8.11.10) |
-| `_Y<pkg>_gctype.<hash>` | the shared unit, in a unit build | A `u32` holding a GC type id (8.11.6) |
-| `nabi.scan.<hash>` | the shared unit, weak and hidden | A ScanTable's bytes, named by their content ([8.2.13](802-scan-table.md#8213-registration-time)) |
-| `nabi.register_types`, `nabi.register_types.<lib>` | the shared unit | GC type and static root registration ([8.2.13](802-scan-table.md#8213-registration-time)) |
-| `nabi.any.<hash>` | the unit of the `any` dispatcher; weak in a library | The `any` method dispatcher ([9.4.8](../009-tools/904-nabihir-bytecode.md#948-rules-for-separate-compilation)) |
-| `nabi.str.<hash>` | any object, as a local symbol | A string literal's bytes followed by a NUL byte |
-| `nabi_tls` | the runtime | The thread-local block ([8.3](803-tls-slots.md)) |
+| Symbol                                             | Defined by                                                                                          | What it is                                                                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<symbol>` of a Nabi function                      | the unit that defines the function                                                                  | The body, in the Nabi convention with the hidden `nabi_tls` argument ([8.6.6](806-calling-convention.md#866-nabi-to-nabi-calling-convention))                               |
+| `<symbol>.c`                                       | the unit that defines an `extern "C"` function without `#[export_name]` (with one, the export name) | Its C entry (8.11.8)                                                                                                                                                        |
+| `<symbol>.v`                                       | every object that takes the function's address, as a local symbol                                   | The thunk a function value calls: no `nabi_tls` argument; it reads the block's address and calls `<symbol>` ([8.6.11](806-calling-convention.md#8611-function-pointer-abi)) |
+| `<static>.state`, `<static>.init`                  | the shared unit                                                                                     | A lazy static's state byte and initializer (8.11.10)                                                                                                                        |
+| `_Y<pkg>_gctype.<hash>`                            | the shared unit, in a unit build                                                                    | A `u32` holding a GC type id (8.11.6)                                                                                                                                       |
+| `nabi.scan.<hash>`                                 | the shared unit, weak and hidden                                                                    | A ScanTable's bytes, named by their content ([8.2.13](802-scan-table.md#8213-registration-time))                                                                            |
+| `nabi.register_types`, `nabi.register_types.<lib>` | the shared unit                                                                                     | GC type and static root registration ([8.2.13](802-scan-table.md#8213-registration-time))                                                                                   |
+| `nabi.any.<hash>`                                  | the unit of the `any` dispatcher; weak in a library                                                 | The `any` method dispatcher ([9.4.8](../009-tools/904-nabihir-bytecode.md#948-rules-for-separate-compilation))                                                              |
+| `nabi.str.<hash>`                                  | any object, as a local symbol                                                                       | A string literal's bytes followed by a NUL byte                                                                                                                             |
+| `nabi_tls`                                         | the runtime                                                                                         | The thread-local block ([8.3](803-tls-slots.md))                                                                                                                            |
 
 Any other symbol a code generator makes itself is local to its object. `nabic`'s own use names starting with `nabi.` (`nabi.i386.udivmod64`, ..).
 
@@ -64,21 +64,21 @@ A string literal's bytes end with a NUL byte that is not part of the `str`: a th
 
 The layout of every nabi-mir type is fixed by the target, and the input gives each type's size, alignment and field offsets ([9.11.6](../009-tools/911-mir-format.md#9116-types)). A code generator uses them as given:
 
-| nabi-mir type | Layout |
-|---------------|--------|
-| `()` | size 0, alignment 1 |
-| `i8` `u8` `bool` `c_char` | 1 byte; a `bool` is 0 or 1 |
-| `i16` `u16` | 2 bytes |
-| `i32` `u32` `f32` `char` | 4 bytes; a `char` is a Unicode scalar value |
-| `i64` `u64` `f64` | 8 bytes, aligned to the target's `wide_align` (4 on i686 Linux, else 8) |
-| `isize` `usize`, a GC reference, a function pointer, an unresolved word | one pointer-width word |
-| `str` | two words `(ptr, len)`; `ptr` may point into a GC object |
-| tuple, struct | C layout of the fields in order; `#[repr(packed)]`: no padding, alignment 1; `#[repr(align(N))]`: at least `N` |
-| `[T; N]` | `N` elements of `T`'s size |
-| union of `n` words | `n` words, aligned to its most aligned variant and at least to a word |
-| sum, enum | `(i32 tag, payload)` or a niche layout ([8.8.6](808-lowering-types.md#886-representation-of-enum), [8.8.8](808-lowering-types.md#888-representation-of-sum-types-a--b)) |
-| `any Tr` | `(u32 tag, payload word)` ([8.8.9](808-lowering-types.md#889-representation-of-any-slots)) |
-| function value | `(code, env)` |
+| nabi-mir type                                                           | Layout                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `()`                                                                    | size 0, alignment 1                                                                                                                                                     |
+| `i8` `u8` `bool` `c_char`                                               | 1 byte; a `bool` is 0 or 1                                                                                                                                              |
+| `i16` `u16`                                                             | 2 bytes                                                                                                                                                                 |
+| `i32` `u32` `f32` `char`                                                | 4 bytes; a `char` is a Unicode scalar value                                                                                                                             |
+| `i64` `u64` `f64`                                                       | 8 bytes, aligned to the target's `wide_align` (4 on i686 Linux, else 8)                                                                                                 |
+| `isize` `usize`, a GC reference, a function pointer, an unresolved word | one pointer-width word                                                                                                                                                  |
+| `str`                                                                   | two words `(ptr, len)`; `ptr` may point into a GC object                                                                                                                |
+| tuple, struct                                                           | C layout of the fields in order; `#[repr(packed)]`: no padding, alignment 1; `#[repr(align(N))]`: at least `N`                                                          |
+| `[T; N]`                                                                | `N` elements of `T`'s size                                                                                                                                              |
+| union of `n` words                                                      | `n` words, aligned to its most aligned variant and at least to a word                                                                                                   |
+| sum, enum                                                               | `(i32 tag, payload)` or a niche layout ([8.8.6](808-lowering-types.md#886-representation-of-enum), [8.8.8](808-lowering-types.md#888-representation-of-sum-types-a--b)) |
+| `any Tr`                                                                | `(u32 tag, payload word)` ([8.8.9](808-lowering-types.md#889-representation-of-any-slots))                                                                              |
+| function value                                                          | `(code, env)`                                                                                                                                                           |
 
 All targets but `s390x` are little-endian. A GC object is a 16-byte header ([8.1](801-object-header-abi.md)) followed by its payload; its size is that of [8.1.7](801-object-header-abi.md#817-total-size-of-header--payload).
 
@@ -125,14 +125,14 @@ Extra polls are allowed. A vectorized loop has none inside, and runs at most 102
 
 A Nabi function reads `nabi_tls` slots at their offsets ([8.3.1](803-tls-slots.md#831-tls-slot-structure)) from the address it received as its last argument. Code entered from outside Nabi (a C entry, a function-value thunk, an exported Nabi function, the `any` dispatcher) computes the address once ([8.7.7](807-code-generation.md#877-tls-access)). The access sequence, and so the relocations, depend on the object format:
 
-| Target | Model | Relocations `nabic` uses |
-|--------|-------|--------------------------|
-| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec, thread pointer plus the offset from a GOT slot | `R_X86_64_GOTTPOFF`, `R_AARCH64_TLSIE_*`, `R_386_TLS_GOTIE`, `R_ARM_TLS_IE32`, `R_RISCV_TLS_GOT_HI20`, `R_PPC64_GOT_TPREL16_*`, `R_390_TLS_IEENT` |
-| ELF riscv32 (no OS) | local exec | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I` |
-| Mach-O arm64 | thread-local variable descriptor, called through its getter | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12` |
-| COFF | the TEB's TLS array at `_tls_index`, plus the section-relative offset | `SECREL` (arm64: `SECREL_HIGH12A` / `_LOW12A`) |
-| wasm32 with threads | `__tls_base` plus the offset | `R_WASM_MEMORY_ADDR_TLS_SLEB` |
-| wasm32 without threads | a plain global | memory address |
+| Target                                                              | Model                                                                 | Relocations `nabic` uses                                                                                                                          |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec, thread pointer plus the offset from a GOT slot          | `R_X86_64_GOTTPOFF`, `R_AARCH64_TLSIE_*`, `R_386_TLS_GOTIE`, `R_ARM_TLS_IE32`, `R_RISCV_TLS_GOT_HI20`, `R_PPC64_GOT_TPREL16_*`, `R_390_TLS_IEENT` |
+| ELF riscv32 (no OS)                                                 | local exec                                                            | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I`                                                                                                         |
+| Mach-O arm64                                                        | thread-local variable descriptor, called through its getter           | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12`                                                                                                     |
+| COFF                                                                | the TEB's TLS array at `_tls_index`, plus the section-relative offset | `SECREL` (arm64: `SECREL_HIGH12A` / `_LOW12A`)                                                                                                    |
+| wasm32 with threads                                                 | `__tls_base` plus the offset                                          | `R_WASM_MEMORY_ADDR_TLS_SLEB`                                                                                                                     |
+| wasm32 without threads                                              | a plain global                                                        | memory address                                                                                                                                    |
 
 The runtime is always linked statically, so these models suffice; a code generator may use general dynamic instead where the linker resolves it.
 
@@ -150,13 +150,13 @@ Nothing in a Nabi program unwinds the machine stack.
 - A `throw` records its position by a call to `nabi_throw_site(at: str)`; `nabic`'s code generator instead stores the literal's address into the implementation-defined slot the runtime reads ([8.3.1](803-tls-slots.md#831-tls-slot-structure)), which a code generator may do only with the runtime it ships with.
 - A panic is a call to a function that does not return (`nabi_panic_at`, ..); it ends the process and runs no `finally`. The checks a code generator emits itself panic through `nabi_panic_at(msg, at)`, `at` being the position of the statement being executed (`path:line:col`), or in a `#[track_caller]` function its last parameter; the runtime prints it as [4.14.13](../004-functions/414-throws.md#41413-panics-and-fatal-errors) shows. The checks and their messages:
 
-| Check | When | Message |
-|-------|------|---------|
-| Integer `+` `-` `*` overflow | overflow checks on, not `wrapping_*`, operands not constant-safe | `attempt to add with overflow`, `attempt to subtract with overflow`, `attempt to multiply with overflow` |
-| Integer negation of the minimum | overflow checks on | `attempt to negate with overflow` |
-| Division and remainder | always | `attempt to divide by zero`, `attempt to divide with overflow`, `attempt to calculate the remainder with a divisor of zero`, `attempt to calculate the remainder with overflow` |
-| Shift by the width or more | always | `attempt to shift left with overflow`, `attempt to shift right with overflow` |
-| Array index (`ArrayIndex`, `ArrayWrite`) | always, unless the index is a constant in range | `index out of bounds` |
+| Check                                    | When                                                             | Message                                                                                                                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Integer `+` `-` `*` overflow             | overflow checks on, not `wrapping_*`, operands not constant-safe | `attempt to add with overflow`, `attempt to subtract with overflow`, `attempt to multiply with overflow`                                                                        |
+| Integer negation of the minimum          | overflow checks on                                               | `attempt to negate with overflow`                                                                                                                                               |
+| Division and remainder                   | always                                                           | `attempt to divide by zero`, `attempt to divide with overflow`, `attempt to calculate the remainder with a divisor of zero`, `attempt to calculate the remainder with overflow` |
+| Shift by the width or more               | always                                                           | `attempt to shift left with overflow`, `attempt to shift right with overflow`                                                                                                   |
+| Array index (`ArrayIndex`, `ArrayWrite`) | always, unless the index is a constant in range                  | `index out of bounds`                                                                                                                                                           |
 
 Other checks (slices, `List`, `unwrap`) are calls in nabi-mir already.
 
@@ -166,12 +166,12 @@ Unwind tables are for debuggers, profilers and the operating system, not for the
 
 A code generator writes one relocatable object in the target's format, which `nabic`'s linker reads ([9.2.14](../009-tools/902-aot-pipeline.md#9214-linking-for-executables)):
 
-| Format | Requirements |
-|--------|--------------|
-| ELF | `ET_REL`, the machine and flags of the target's ABI (powerpc64le: ELFv2, `e_flags` 2; armv7: EABI5 hard-float; riscv: RVC, and on riscv64 the double-float ABI). 64-bit targets: RELA relocations only; 32-bit: REL or RELA. No compressed allocated section (`SHF_COMPRESSED` debug sections are dropped). A `.note.GNU-stack` section without `SHF_EXECINSTR` |
-| Mach-O | `MH_OBJECT`, arm64 only, `MH_SUBSECTIONS_VIA_SYMBOLS` |
-| COFF | the target's machine; i686 C names carry the `_` prefix; `/bigobj` format past 65279 sections |
-| wasm | a relocatable module following the WebAssembly tool conventions (`linking` section version 2, `reloc.CODE` / `reloc.DATA`), importing `__linear_memory`, `__stack_pointer`, `__indirect_function_table` and, with threads, `__tls_base` from `env`; each function's type is the one its convention gives, the `nabi_tls` address as the last `i32` parameter |
+| Format | Requirements                                                                                                                                                                                                                                                                                                                                                    |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF    | `ET_REL`, the machine and flags of the target's ABI (powerpc64le: ELFv2, `e_flags` 2; armv7: EABI5 hard-float; riscv: RVC, and on riscv64 the double-float ABI). 64-bit targets: RELA relocations only; 32-bit: REL or RELA. No compressed allocated section (`SHF_COMPRESSED` debug sections are dropped). A `.note.GNU-stack` section without `SHF_EXECINSTR` |
+| Mach-O | `MH_OBJECT`, arm64 only, `MH_SUBSECTIONS_VIA_SYMBOLS`                                                                                                                                                                                                                                                                                                           |
+| COFF   | the target's machine; i686 C names carry the `_` prefix; `/bigobj` format past 65279 sections                                                                                                                                                                                                                                                                   |
+| wasm   | a relocatable module following the WebAssembly tool conventions (`linking` section version 2, `reloc.CODE` / `reloc.DATA`), importing `__linear_memory`, `__stack_pointer`, `__indirect_function_table` and, with threads, `__tls_base` from `env`; each function's type is the one its convention gives, the `nabi_tls` address as the last `i32` parameter    |
 
 - Each function and each data object should be in a section of its own (ELF), a COMDAT (COFF), a subsection (Mach-O) or a segment of its own (wasm): the linker drops unreferenced ones and, in a `release` build, folds identical functions ([9.2.15](../009-tools/902-aot-pipeline.md#9215-output)). Things that share a section are kept or dropped together and never folded.
 - Only relocation kinds the linker resolves may appear: those `nabic`'s code generator writes, and those in the runtime library and the C libraries the toolchain ships. Any other is a link error naming it (`unsupported relocation ..`).
@@ -208,12 +208,12 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 **Exit status.**
 
-| Status | Meaning |
-|--------|---------|
-| `0` | The object was written |
-| `1` | Errors were reported on standard output |
-| `2` | Usage error, or an input format version the component does not read (it names both versions) |
-| `70` | Internal error of the component |
+| Status | Meaning                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------- |
+| `0`    | The object was written                                                                       |
+| `1`    | Errors were reported on standard output                                                      |
+| `2`    | Usage error, or an input format version the component does not read (it names both versions) |
+| `70`   | Internal error of the component                                                              |
 
 `nabic` reports any status but `0` and `1`, and status `1` without an error printed, as `E0127`, naming the component, the unit and its input file.
 

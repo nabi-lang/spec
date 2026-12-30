@@ -32,13 +32,13 @@ The kernel loads the package it starts in (the current directory or the nearest 
 
 ### Socket channels
 
-| Channel     | Purpose                                                    |
-|-------------|------------------------------------------------------------|
-| `shell`     | Requests (execute, kernel_info, complete, is_complete, etc.) |
-| `iopub`     | Output and status broadcast (status, stream, execute_result, etc.) |
+| Channel     | Purpose                                                             |
+| ----------- | ------------------------------------------------------------------- |
+| `shell`     | Requests (execute, kernel_info, complete, is_complete, etc.)        |
+| `iopub`     | Output and status broadcast (status, stream, execute_result, etc.)  |
 | `stdin`     | `input_request` / `input_reply` for a cell that reads stdin (9.8.1) |
-| `control`   | interrupt, shutdown                                        |
-| `heartbeat` | Sends back whatever it receives (echo)                     |
+| `control`   | interrupt, shutdown                                                 |
+| `heartbeat` | Sends back whatever it receives (echo)                              |
 
 ### Message format
 
@@ -59,20 +59,20 @@ The detailed format follows the Jupyter wire protocol standard. Every request is
 
 ### Supported messages
 
-| Request                | Reply                                                                                  |
-|------------------------|----------------------------------------------------------------------------------------|
-| `kernel_info_request`  | `language_info` with name `nabi`, mimetype `text/x-nabi`, file_extension `.nabi`, codemirror_mode and pygments_lexer `rust` (highlighting until front ends know Nabi); `help_links` to the documentation (`https://docs.nabi-lang.org/latest/`) and this REPL chapter; `banner` the REPL's toolchain line ([9.7.8](907-jit-cells.md#line-editing)); `protocol_version` `"5.3"` |
-| `execute_request`      | See "Execution" below                                                                  |
-| `is_complete_request`  | `complete` / `incomplete` decided by the REPL continuation rules; `indent` is four spaces per bracket still open |
-| `complete_request`     | The REPL's completion candidates (9.8.5)                                               |
-| `inspect_request`      | `found: true` with `text/plain` help for the name at the cursor (9.8.6), else `false`  |
-| `history_request`      | The cells executed by this kernel                                                      |
-| `comm_info_request`    | The comms the session opened and has not closed, as `{ <comm_id>: { target_name } }`; with `target_name`, only that target's |
-| `comm_open`            | On shell, no reply. The kernel has no comm targets: iopub `comm_close` for it at once  |
-| `comm_msg`             | On shell, no reply. Queued for `recv` on the session's comm (see "Comms")              |
-| `comm_close`           | On shell, no reply. Closes the session's comm; what it had not received is dropped     |
-| `shutdown_request`     | On shell or control. Exits after replying                                              |
-| `interrupt_request`    | On control (9.8.4)                                                                     |
+| Request               | Reply                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kernel_info_request` | `language_info` with name `nabi`, mimetype `text/x-nabi`, file_extension `.nabi`, codemirror_mode and pygments_lexer `rust` (highlighting until front ends know Nabi); `help_links` to the documentation (`https://docs.nabi-lang.org/latest/`) and this REPL chapter; `banner` the REPL's toolchain line ([9.7.8](907-jit-cells.md#line-editing)); `protocol_version` `"5.3"` |
+| `execute_request`     | See "Execution" below                                                                                                                                                                                                                                                                                                                                                          |
+| `is_complete_request` | `complete` / `incomplete` decided by the REPL continuation rules; `indent` is four spaces per bracket still open                                                                                                                                                                                                                                                               |
+| `complete_request`    | The REPL's completion candidates (9.8.5)                                                                                                                                                                                                                                                                                                                                       |
+| `inspect_request`     | `found: true` with `text/plain` help for the name at the cursor (9.8.6), else `false`                                                                                                                                                                                                                                                                                          |
+| `history_request`     | The cells executed by this kernel                                                                                                                                                                                                                                                                                                                                              |
+| `comm_info_request`   | The comms the session opened and has not closed, as `{ <comm_id>: { target_name } }`; with `target_name`, only that target's                                                                                                                                                                                                                                                   |
+| `comm_open`           | On shell, no reply. The kernel has no comm targets: iopub `comm_close` for it at once                                                                                                                                                                                                                                                                                          |
+| `comm_msg`            | On shell, no reply. Queued for `recv` on the session's comm (see "Comms")                                                                                                                                                                                                                                                                                                      |
+| `comm_close`          | On shell, no reply. Closes the session's comm; what it had not received is dropped                                                                                                                                                                                                                                                                                             |
+| `shutdown_request`    | On shell or control. Exits after replying                                                                                                                                                                                                                                                                                                                                      |
+| `interrupt_request`   | On control (9.8.4)                                                                                                                                                                                                                                                                                                                                                             |
 
 ### Execution
 
@@ -149,12 +149,12 @@ Code written in the REPL can be moved to Jupyter cells unchanged, and vice versa
 
 The two surfaces differ in a few respects, summarized below.
 
-| Aspect      | REPL              | Jupyter                      |
-|-------------|-------------------|------------------------------|
-| Input       | One line / one expression | One cell (multiple lines) |
-| Output      | text only (`display(x)` prints its `text/plain`) | text, and the MIME types of `RichDisplay` |
-| stdin       | The terminal; empty when piped | `input_request` with `allow_stdin` |
-| State       | Discarded on exit | Cells kept in the notebook file |
+| Aspect | REPL                                             | Jupyter                                   |
+| ------ | ------------------------------------------------ | ----------------------------------------- |
+| Input  | One line / one expression                        | One cell (multiple lines)                 |
+| Output | text only (`display(x)` prints its `text/plain`) | text, and the MIME types of `RichDisplay` |
+| stdin  | The terminal; empty when piped                   | `input_request` with `allow_stdin`        |
+| State  | Discarded on exit                                | Cells kept in the notebook file           |
 
 ## 9.8.8. Security / isolation
 

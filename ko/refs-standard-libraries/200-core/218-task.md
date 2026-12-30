@@ -358,13 +358,13 @@ let r = try t.join();          // OS-level 동기 대기
 
 두 모델의 차이는 다음과 같습니다.
 
-| 측면        | `task::spawn`              | `thread::spawn`         |
-|-------------|----------------------------|-------------------------|
-| 모델        | M:N (사용자 공간 스케줄러) | 1:1 (OS thread)         |
-| 비용        | 가벼움 (~1KB 프레임)       | 무거움 (~MB 스택)       |
-| 협력적 취소 | ✓                          | ✗ (OS 수준 kill 필요)   |
-| async 통합  | ✓                          | △ (joiner만 await)     |
-| 사용처      | 일반 동시성 (기본)         | CPU-bound, 블로킹 I/O   |
+| 측면        | `task::spawn`              | `thread::spawn`       |
+| ----------- | -------------------------- | --------------------- |
+| 모델        | M:N (사용자 공간 스케줄러) | 1:1 (OS thread)       |
+| 비용        | 가벼움 (~1KB 프레임)       | 무거움 (~MB 스택)     |
+| 협력적 취소 | ✓                          | ✗ (OS 수준 kill 필요) |
+| async 통합  | ✓                          | △ (joiner만 await)    |
+| 사용처      | 일반 동시성 (기본)         | CPU-bound, 블로킹 I/O |
 
 기본으로는 `task::spawn`을 쓰고, OS 스레드가 꼭 필요할 때만 `thread::spawn`을 고르세요.
 
@@ -378,16 +378,16 @@ task 함수가 받는 시간 타입은 `core::time::Duration`(부호 있는 `i64
 
 각 항목이 있는 모듈입니다.
 
-| 항목                 | 모듈                                 | 동작                     |
-|----------------------|--------------------------------------|--------------------------|
-| `task::spawn`        | `core::task` + scheduler runtime | scheduler push           |
-| `task::race`         | `core::task`                     | first-completed selector |
-| `task::join`         | `core::task`                     | join all                 |
-| `task::timeout`      | `core::task`                     | race + timer             |
-| `task::within`, `Within` | `core::task`                 | select + timer, 기다리는 task 안에서 |
-| `task::interval`, `Interval`, `Tick` | `core::task`     | 고정 격자 위의 timer     |
-| `TaskGroup`, `JoinNext` | `core::task`                  | 띄운 task, 끝나는 대로 합류 |
-| `Task<T>`            | `core::task`                     | coroutine frame ref      |
-| `Duration`/`Instant` | `core::time`                     | i64 ns + monotonic clock |
-| `Future` (lang slot) | `core::future`                   | poll-based               |
-| `IntoFuture`         | `core::future`                   | await 진입점             |
+| 항목                                 | 모듈                             | 동작                                 |
+| ------------------------------------ | -------------------------------- | ------------------------------------ |
+| `task::spawn`                        | `core::task` + scheduler runtime | scheduler push                       |
+| `task::race`                         | `core::task`                     | first-completed selector             |
+| `task::join`                         | `core::task`                     | join all                             |
+| `task::timeout`                      | `core::task`                     | race + timer                         |
+| `task::within`, `Within`             | `core::task`                     | select + timer, 기다리는 task 안에서 |
+| `task::interval`, `Interval`, `Tick` | `core::task`                     | 고정 격자 위의 timer                 |
+| `TaskGroup`, `JoinNext`              | `core::task`                     | 띄운 task, 끝나는 대로 합류          |
+| `Task<T>`                            | `core::task`                     | coroutine frame ref                  |
+| `Duration`/`Instant`                 | `core::time`                     | i64 ns + monotonic clock             |
+| `Future` (lang slot)                 | `core::future`                   | poll-based                           |
+| `IntoFuture`                         | `core::future`                   | await 진입점                         |

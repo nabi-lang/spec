@@ -146,26 +146,26 @@ arr[a : b]            →   slice_mut(arr, a..b)                  // SliceMut �
 
 `n`은 `arr.len()`이고 `arr`은 한 번만 평가합니다. 모든 `Sliceable<Range<usize>>` 구현은 범위를 `clamp_range`로 잘라 맞추므로, `arr.slice(9..2)`를 직접 호출해도 panic이 일어나지 않습니다. 여기에 쓰는 도우미 함수는 `core::index`에 있습니다. 이 함수들은 `pub(pkg)`이어서 낮춰진 코드가 호출할 뿐 API가 아닙니다(사용자 코드에서 호출하면 E0034).
 
-| 도우미 함수                                                    | 의미                                                               |
-|----------------------------------------------------------------|--------------------------------------------------------------------|
-| `clamp_range(r: Range<usize>, n: usize) -> Range<usize>`       | 끝을 `n`으로, 시작을 끝으로 잘라 맞춤                               |
-| `slice_bound(i: isize, len: usize) -> usize`                   | 음수면 `len + i`, 0 아래는 0                                       |
-| `slice_range(start: isize \| none, stop: isize \| none, step: isize, len: usize) -> Range<usize>` | Python `slice.indices`와 같은 정방향 범위. `.step(step)`을 붙이면 `arr[start:stop:step]`   |
-| `index_from_end(i: isize, len: usize) -> usize`                | 단일 인덱스용. 음수면 `len + i`, 넘치면 panic                      |
-| `slice_mut(xs: List<T>, r: Range<usize> \| none) -> SliceMut<T>` | `xs[r]`의 쓰기 가능한 뷰(`none`이면 `xs` 전체), `r`은 잘라 맞춤. 낮춘 코드 전용 |
+| 도우미 함수                                                                                       | 의미                                                                                     |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `clamp_range(r: Range<usize>, n: usize) -> Range<usize>`                                          | 끝을 `n`으로, 시작을 끝으로 잘라 맞춤                                                    |
+| `slice_bound(i: isize, len: usize) -> usize`                                                      | 음수면 `len + i`, 0 아래는 0                                                             |
+| `slice_range(start: isize \| none, stop: isize \| none, step: isize, len: usize) -> Range<usize>` | Python `slice.indices`와 같은 정방향 범위. `.step(step)`을 붙이면 `arr[start:stop:step]` |
+| `index_from_end(i: isize, len: usize) -> usize`                                                   | 단일 인덱스용. 음수면 `len + i`, 넘치면 panic                                            |
+| `slice_mut(xs: List<T>, r: Range<usize> \| none) -> SliceMut<T>`                                  | `xs[r]`의 쓰기 가능한 뷰(`none`이면 `xs` 전체), `r`은 잘라 맞춤. 낮춘 코드 전용          |
 
 ### 슬라이스 결과의 종류
 
 결과 타입은 `Sliceable`의 연관 타입이 정합니다. 표준 라이브러리에서는 다음과 같습니다([stdlib 2.9.7](../../refs-standard-libraries/200-core/209-collections.md#297-slicet-뷰)).
 
-| 대상                 | 결과                                                                 |
-|----------------------|----------------------------------------------------------------------|
-| `List<T>`            | `Slice<T>`: 리스트 버퍼의 뷰 (원소 쓰기가 보임)                      |
-| `Slice<T>`           | `Slice<T>`: 뷰의 뷰                                                  |
-| `[T; N]`             | `Slice<T>`: 배열 사본의 뷰 (배열은 값)                               |
+| 대상                                      | 결과                                                                                                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `List<T>`                                 | `Slice<T>`: 리스트 버퍼의 뷰 (원소 쓰기가 보임)                                                                                                      |
+| `Slice<T>`                                | `Slice<T>`: 뷰의 뷰                                                                                                                                  |
+| `[T; N]`                                  | `Slice<T>`: 배열 사본의 뷰 (배열은 값)                                                                                                               |
 | `SliceMut<T>`을 기대하는 자리의 `List<T>` | `SliceMut<T>`: 리스트에 쓰는 뷰([stdlib 2.9.7a](../../refs-standard-libraries/200-core/209-collections.md#297a-slicemutt-쓰기-가능한-뷰)), step 없음 |
-| `SliceMut<T>`        | `SliceMut<T>`: 뷰의 쓰기 가능한 뷰                                   |
-| `str`, `StrBuf`      | 새 `str`: 바이트 사본 (`str`은 C 문자열로 남아야 하므로), UTF-8 경계 검사  |
+| `SliceMut<T>`                             | `SliceMut<T>`: 뷰의 쓰기 가능한 뷰                                                                                                                   |
+| `str`, `StrBuf`                           | 새 `str`: 바이트 사본 (`str`은 C 문자열로 남아야 하므로), UTF-8 경계 검사                                                                            |
 
 ### 슬라이스 대입
 
@@ -194,13 +194,13 @@ m[1:3, :] = x       →   IndexSet::index_set(m, (SliceArg::new(1, 3, none), Sli
 
 표시 trait `core::index::AxisIndexed`를 구현한 타입(`Array`가 구현합니다, [stdlib 2.9.14](../../refs-standard-libraries/200-core/209-collections.md#2914-arrayt-const-n-usize-n차원-배열))은 모든 부분을 *축 인자*로 받습니다. 그래서 `isize`에 대한 impl 한 벌이 인덱스를 쓰는 모든 방식을 받습니다.
 
-| 부분                         | 축 인자                           | 의미 (`Array`)                                |
-|-----------------------------|----------------------------------|-----------------------------------------------|
-| 아무 타입의 정수              | `isize` (리터럴은 `isize`, 리터럴로만 타입이 정해진 변수(`for i in 0..4`의 `i`)는 그 `i64`, `usize`·`u64`·`i64`·`u32`는 검사, 그 밖은 넓힘) | 위치 하나. 그 축은 빠짐. 음수는 끝에서 셈(3.6.1) |
-| `a:b:k`                     | `SliceArg`                       | 축의 보폭 있는 범위(3.6.2 규칙)                  |
-| 다른 부분 옆의 `..`          | `core::index::Rest`         | 다른 부분이 남긴 모든 축, 통째로                  |
-| `none`                      | `core::index::NewAxis`      | 길이 1인 새 축                                  |
-| 그 밖(마스크)                 | 쓴 그대로                         | impl이 정함 (`Array<bool, N>`: 마스크)          |
+| 부분                | 축 인자                                                                                                                                     | 의미 (`Array`)                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 아무 타입의 정수    | `isize` (리터럴은 `isize`, 리터럴로만 타입이 정해진 변수(`for i in 0..4`의 `i`)는 그 `i64`, `usize`·`u64`·`i64`·`u32`는 검사, 그 밖은 넓힘) | 위치 하나. 그 축은 빠짐. 음수는 끝에서 셈(3.6.1) |
+| `a:b:k`             | `SliceArg`                                                                                                                                  | 축의 보폭 있는 범위(3.6.2 규칙)                  |
+| 다른 부분 옆의 `..` | `core::index::Rest`                                                                                                                         | 다른 부분이 남긴 모든 축, 통째로                 |
+| `none`              | `core::index::NewAxis`                                                                                                                      | 길이 1인 새 축                                   |
+| 그 밖(마스크)       | 쓴 그대로                                                                                                                                   | impl이 정함 (`Array<bool, N>`: 마스크)           |
 
 ```nabi
 use core::array::Array;

@@ -30,14 +30,14 @@ offset 16 :  payload ...           // the object's actual fields
 
 表示 GC 状态的位。
 
-| 位          | 含义                                                                                    |
-|-------------|-----------------------------------------------------------------------------------------|
-| `mark`      | 在当前 GC 周期中是否已到达                                                              |
-| `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit)（分代跟踪）              |
+| 位          | 含义                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| `mark`      | 在当前 GC 周期中是否已到达                                                                 |
+| `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit)（分代跟踪）                 |
 | `pinned`    | 标记为不可移动，例如用于 [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) |
-| `forwarded` | 已被疏散到新位置（gc_word 是转发指针）                                                  |
-| `large`     | [LOS](../000-meta/007-glossary.md#los-large-object-space)（大对象空间）对象             |
-| ...         | 其他位由 GC 实现决定                                                                    |
+| `forwarded` | 已被疏散到新位置（gc_word 是转发指针）                                                     |
+| `large`     | [LOS](../000-meta/007-glossary.md#los-large-object-space)（大对象空间）对象                |
+| ...         | 其他位由 GC 实现决定                                                                       |
 
 具体的位排布由 GC 实现决定；此表只列出语义上必需的位的种类。
 

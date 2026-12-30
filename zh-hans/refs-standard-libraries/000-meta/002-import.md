@@ -14,11 +14,11 @@ prelude 不包含枚举变体。单独的变体名根据该位置所期望的类
 
 ## 0.2.1. 核心设计决策
 
-| 模型                                          | 语言                  | Nabi 是否采用  |
-|-----------------------------------------------|-----------------------|----------------|
-| 只用显式 use                                  | C / C++               | （冗长）       |
-| 核心库的所有公开名称                          | Swift、Python builtins | 不采用        |
-| **简短且经过筛选的 prelude 模块**             | Rust、Gleam、Elm      | **采用**       |
+| 模型                              | 语言                   | Nabi 是否采用 |
+| --------------------------------- | ---------------------- | ------------- |
+| 只用显式 use                      | C / C++                | （冗长）      |
+| 核心库的所有公开名称              | Swift、Python builtins | 不采用        |
+| **简短且经过筛选的 prelude 模块** | Rust、Gleam、Elm       | **采用**      |
 
 ### 为什么是筛选过的列表
 
@@ -47,26 +47,26 @@ use foo::**;             // recursive glob (foo + all submodules)
 
 **类型（37 个）**。
 
-| 分组 | 名称 |
-|---|---|
-| 集合类型 | `List` `Dict` `Set` `Deque` `BinaryHeap` `Slice` `SliceMut` `StrBuf` `FrozenList` `FrozenDict` `FrozenSet` |
-| 数值与区间 | `Range` `RangeInclusive` `Int` `Float` |
-| 通用 | `Result` `Ordering` `Duration` `Instant` |
-| 同步与通道 | `Mutex` `RwLock` `Atomic` `Cell` `Sender` `Receiver` `Task` |
-| 格式化 | `Formatter` `FmtError` |
-| 核心错误 | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
+| 分组       | 名称                                                                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 集合类型   | `List` `Dict` `Set` `Deque` `BinaryHeap` `Slice` `SliceMut` `StrBuf` `FrozenList` `FrozenDict` `FrozenSet`                                |
+| 数值与区间 | `Range` `RangeInclusive` `Int` `Float`                                                                                                    |
+| 通用       | `Result` `Ordering` `Duration` `Instant`                                                                                                  |
+| 同步与通道 | `Mutex` `RwLock` `Atomic` `Cell` `Sender` `Receiver` `Task`                                                                               |
+| 格式化     | `Formatter` `FmtError`                                                                                                                    |
+| 核心错误   | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
 
 **trait（31 个）**。
 
-| 分组 | 名称 |
-|---|---|
-| 标记 | `Clone` `Copy` `Drop` `Default` `Send` `Sync` |
-| 比较 | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash` |
-| 格式化与错误 | `Debug` `Display` `RichDisplay` `Error` |
-| 迭代与异步 | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture` |
-| I/O | `Read` `Write` `AsyncRead` `AsyncWrite` |
-| 转换 | `From` `Into` `TryFrom` `TryInto` `FromStr` |
-| 反射 | `Inspect`（也包括它的 derive，[refs-lang 6.8.11](../../refs-lang/006-meta-system/608-meta-blocks.md)） |
+| 分组         | 名称                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| 标记         | `Clone` `Copy` `Drop` `Default` `Send` `Sync`                                                          |
+| 比较         | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash`                                                             |
+| 格式化与错误 | `Debug` `Display` `RichDisplay` `Error`                                                                |
+| 迭代与异步   | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture`                           |
+| I/O          | `Read` `Write` `AsyncRead` `AsyncWrite`                                                                |
+| 转换         | `From` `Into` `TryFrom` `TryInto` `FromStr`                                                            |
+| 反射         | `Inspect`（也包括它的 derive，[refs-lang 6.8.11](../../refs-lang/006-meta-system/608-meta-blocks.md)） |
 
 运算符 trait 不在 prelude 中：写 `ops::Add`，或者 `use core::ops::Add;`。运算符本身不需要名称，在任何地方都可用（[refs-lang 6.7.8](../../refs-lang/006-meta-system/607-operator-magic.md#678-映射的可见性)），每个 `core` trait 的方法也是如此（[refs-lang 3.5](../../refs-lang/003-expressions/305-member-access-and-method-call.md)）。
 
@@ -129,11 +129,11 @@ use std::time::SystemTime;
 
 该策略与 [0.1 层级模型](001-tier-model.md)中的下表一致。
 
-| 层级            | 隐式导入                | 原因                            |
-|-----------------|-------------------------|---------------------------------|
-| `core`     | ✓ prelude（0.2.3）      | 所有目标 / 安全                 |
-| `bare`     | ✗                       | 危险信号，只能显式导入          |
-| `std`      | ✗                       | 依赖目标，只能显式导入          |
+| 层级   | 隐式导入           | 原因                   |
+| ------ | ------------------ | ---------------------- |
+| `core` | ✓ prelude（0.2.3） | 所有目标 / 安全        |
+| `bare` | ✗                  | 危险信号，只能显式导入 |
+| `std`  | ✗                  | 依赖目标，只能显式导入 |
 
 这样，用户进入了哪些范围，从文件顶部就能一眼看出。
 
@@ -171,10 +171,10 @@ Mutex::new(0);
 
 ## 0.2.8. 与其他语言的比较
 
-| 语言     | 隐式作用域                                         | 变体                                     |
-|----------|----------------------------------------------------|------------------------------------------|
-| Rust     | `std::prelude::rust_20xx`，显式列表                | 只有 `Some` `None` `Ok` `Err`            |
-| Go       | universe block：约 20 个内置函数和类型             | 需限定（`time.Second`）                  |
-| Swift    | `Swift` 的所有公开声明                             | 根据上下文类型写 `.less`                 |
-| Kotlin   | 默认包导入                                         | 上下文相关解析（2.2）                    |
-| **Nabi**  | `core::prelude`，显式列表（0.2.3）            | 单独写，根据期望类型（任何枚举）         |
+| 语言     | 隐式作用域                             | 变体                             |
+| -------- | -------------------------------------- | -------------------------------- |
+| Rust     | `std::prelude::rust_20xx`，显式列表    | 只有 `Some` `None` `Ok` `Err`    |
+| Go       | universe block：约 20 个内置函数和类型 | 需限定（`time.Second`）          |
+| Swift    | `Swift` 的所有公开声明                 | 根据上下文类型写 `.less`         |
+| Kotlin   | 默认包导入                             | 上下文相关解析（2.2）            |
+| **Nabi** | `core::prelude`，显式列表（0.2.3）     | 单独写，根据期望类型（任何枚举） |

@@ -34,13 +34,13 @@ Within one build, the same type has the same id. Ids are not stable across build
 
 The reserved id ranges are as follows.
 
-| Range          | Use                         |
-|----------------|-----------------------------|
-| `0`            | invalid / null              |
-| `1`            | runtime (GC string, not traced) |
-| `2`            | runtime (word-traced buffer) |
-| `3`            | runtime (weak cell, `Weak<T>`) |
-| `4` ~ `0xFFFF` | reserved for the runtime    |
+| Range          | Use                                                      |
+| -------------- | -------------------------------------------------------- |
+| `0`            | invalid / null                                           |
+| `1`            | runtime (GC string, not traced)                          |
+| `2`            | runtime (word-traced buffer)                             |
+| `3`            | runtime (weak cell, `Weak<T>`)                           |
+| `4` ~ `0xFFFF` | reserved for the runtime                                 |
 | `0x10000` ~    | every compiled type (standard library and user packages) |
 
 The compiler gives every type it emits, the standard library's included, an id from `0x10000` up. The runtime ignores a type registration below `0x10000`.
@@ -61,19 +61,19 @@ bit  6 ~ 31 : reserved / GC implementation-defined
 
 The following bits are used from the implementation-reserved range ([7.4.2](../007-runtime/704-barriers-and-roots.md#742-write-barrier-object-remembering)).
 
-| Bit  | Name       | Meaning                                                                                    |
-|------|------------|--------------------------------------------------------------------------------------------|
-| 6    | `UNLOGGED` | Set together with `STICKY` on objects that survive a collection. Cleared when the write barrier first records the object in the remembered set |
-| 7    | `CARDED`   | Set together with `UNLOGGED` on old objects of 8 KiB or more. The barrier marks a 512 B card dirty. The card table pointer is the word immediately before the header |
-| 8    | `NOMOVE`   | An object whose address is used as a number. Never moved, regardless of lifetime. Set by `nabi_task_key` ([8.5](805-extern-symbols.md)) |
-| 9    | `NOEVAC`   | Collector-internal, for one full collection: an ambiguous word (a root, or a word of a runtime word buffer, type id `2`) refers to the object, so that collection's evacuation leaves it in place ([7.3.1](../007-runtime/703-gc-algorithm.md#opportunistic-evacuation)). Set before evacuation on such objects in candidate blocks, cleared when evacuation visits them |
-| 10   | `SATB`     | Set while the barrier records this object's references during concurrent mark. Competing stores wait until it is cleared ([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-barrier)) |
-| 11   | `SCANNED`  | This object has been scanned in concurrent mark |
-| 12   | `WIPE`     | A secret buffer (`nabi_gc_secret_new`, [8.5.1](805-extern-symbols.md#nabi_gc_secret_new--nabi_gc_secret_wipe)). The sweep that frees it zeroes its payload first. Never cleared |
-| 13 ~ 28 | `VISIT_STAMP` | Used by a `par` visit ([stdlib 2.19.1](../../refs-standard-libraries/200-core/219-par.md#2191-core-api)): a 16-bit epoch of the last visit that reached the object. The collector keeps these bits |
-| 29   | `VISIT_OTHERS` | `par` visit: reached by more than one item, each through slices |
-| 30   | `VISIT_SLICED` | `par` visit: reached only through slices so far |
-| 31   | `VISIT_CUR` | `par` visit: reached by the item being visited |
+| Bit     | Name           | Meaning                                                                                                                                                                                                                                                                                                                                                                  |
+| ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 6       | `UNLOGGED`     | Set together with `STICKY` on objects that survive a collection. Cleared when the write barrier first records the object in the remembered set                                                                                                                                                                                                                           |
+| 7       | `CARDED`       | Set together with `UNLOGGED` on old objects of 8 KiB or more. The barrier marks a 512 B card dirty. The card table pointer is the word immediately before the header                                                                                                                                                                                                     |
+| 8       | `NOMOVE`       | An object whose address is used as a number. Never moved, regardless of lifetime. Set by `nabi_task_key` ([8.5](805-extern-symbols.md))                                                                                                                                                                                                                                  |
+| 9       | `NOEVAC`       | Collector-internal, for one full collection: an ambiguous word (a root, or a word of a runtime word buffer, type id `2`) refers to the object, so that collection's evacuation leaves it in place ([7.3.1](../007-runtime/703-gc-algorithm.md#opportunistic-evacuation)). Set before evacuation on such objects in candidate blocks, cleared when evacuation visits them |
+| 10      | `SATB`         | Set while the barrier records this object's references during concurrent mark. Competing stores wait until it is cleared ([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-barrier))                                                                                                                                                                         |
+| 11      | `SCANNED`      | This object has been scanned in concurrent mark                                                                                                                                                                                                                                                                                                                          |
+| 12      | `WIPE`         | A secret buffer (`nabi_gc_secret_new`, [8.5.1](805-extern-symbols.md#nabi_gc_secret_new--nabi_gc_secret_wipe)). The sweep that frees it zeroes its payload first. Never cleared                                                                                                                                                                                          |
+| 13 ~ 28 | `VISIT_STAMP`  | Used by a `par` visit ([stdlib 2.19.1](../../refs-standard-libraries/200-core/219-par.md#2191-core-api)): a 16-bit epoch of the last visit that reached the object. The collector keeps these bits                                                                                                                                                                       |
+| 29      | `VISIT_OTHERS` | `par` visit: reached by more than one item, each through slices                                                                                                                                                                                                                                                                                                          |
+| 30      | `VISIT_SLICED` | `par` visit: reached only through slices so far                                                                                                                                                                                                                                                                                                                          |
+| 31      | `VISIT_CUR`    | `par` visit: reached by the item being visited                                                                                                                                                                                                                                                                                                                           |
 
 ### Atomicity requirements
 
@@ -105,11 +105,11 @@ In the GC mark phase, child pointer offsets are found through the `type_id → S
 
 The alignment requirement at each location is as follows.
 
-| Location                 | Alignment                           |
-|--------------------------|-------------------------------------|
-| Object start (header)    | 8 bytes                             |
+| Location                  | Alignment                                         |
+| ------------------------- | ------------------------------------------------- |
+| Object start (header)     | 8 bytes                                           |
 | payload start (offset 16) | 8 bytes (automatic, since the header is 16 bytes) |
-| Each field               | The alignment of its type           |
+| Each field                | The alignment of its type                         |
 
 If a field inside `payload` requires alignment greater than 8 bytes (e.g. `#[repr(align(16))]`), the payload start is aligned to that amount: the header sits 16 bytes before an aligned address, and the gap before it belongs to the collector ([8.1.4](#814-gc_word-offset-8-u64-or-ptr)).
 

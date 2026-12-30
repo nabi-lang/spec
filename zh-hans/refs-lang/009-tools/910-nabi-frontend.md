@@ -6,23 +6,23 @@
 
 ## 9.10.1. 子命令与全局选项
 
-| 子命令                                                            | 作用                                    |
-|-------------------------------------------------------------------|-----------------------------------------|
-| `new`、`init`                                                     | 创建包（9.10.2）                        |
-| `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`   | 依赖（9.10.4）                          |
-| `search`、`compat`、`publish`、`yank`、`owner`、`login`、`logout`| 注册表包（9.10.4a）                     |
-| `env`                                                             | 环境（9.10.5）                          |
-| `component`                                                       | 可选部分：官方包，供无网络的构建使用，以及 LLVM 代码生成器（9.10.4a） |
-| `toolchain`、`cache`                                              | 工具链及其构建缓存（9.10.6）            |
-| `install`、`uninstall`                                            | 供 REPL / Jupyter 使用的库，以及可执行文件（9.10.5a） |
-| `build`、`check`、`emit`                                          | 附上依赖后交给 `nabic`                  |
-| `test`、`bench`                                                   | `nabic` 附上依赖构建测试框架（harness），`nabi` 运行它（[9.1](901-nabic-cli.md)） |
-| `run`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc`        | 工具，附上依赖（9.10.8）              |
-| `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附依赖（9.10.8）          |
-| `watch`                                                           | 包发生变化时重新运行命令（9.10.8）      |
-| `cc`                                                              | C 编译器 `nabicc`，实参原样传递（[9.13](913-c-compiler.md)） |
-| `version`、`help`                                                 | 版本；帮助（见下文）                    |
-| （无）                                                            | 同 `nabi repl`：启动 REPL               |
+| 子命令                                                                  | 作用                                                                              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `new`、`init`                                                           | 创建包（9.10.2）                                                                  |
+| `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`         | 依赖（9.10.4）                                                                    |
+| `search`、`compat`、`publish`、`yank`、`owner`、`login`、`logout`       | 注册表包（9.10.4a）                                                               |
+| `env`                                                                   | 环境（9.10.5）                                                                    |
+| `component`                                                             | 可选部分：官方包，供无网络的构建使用，以及 LLVM 代码生成器（9.10.4a）             |
+| `toolchain`、`cache`                                                    | 工具链及其构建缓存（9.10.6）                                                      |
+| `install`、`uninstall`                                                  | 供 REPL / Jupyter 使用的库，以及可执行文件（9.10.5a）                             |
+| `build`、`check`、`emit`                                                | 附上依赖后交给 `nabic`                                                            |
+| `test`、`bench`                                                         | `nabic` 附上依赖构建测试框架（harness），`nabi` 运行它（[9.1](901-nabic-cli.md)） |
+| `run`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc`            | 工具，附上依赖（9.10.8）                                                          |
+| `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附依赖（9.10.8）                                                          |
+| `watch`                                                                 | 包发生变化时重新运行命令（9.10.8）                                                |
+| `cc`                                                                    | C 编译器 `nabicc`，实参原样传递（[9.13](913-c-compiler.md)）                      |
+| `version`、`help`                                                       | 版本；帮助（见下文）                                                              |
+| （无）                                                                  | 同 `nabi repl`：启动 REPL                                                         |
 
 委托的子命令运行 `nabic` 中同名的子命令；工具则在 `nabi` 自己的进程中运行，编译器链接在其中（9.10.8）。两种情况下，`nabi` 只消耗它自己的全局选项（`--env` / `--offline` / `--locked` / `--frozen` / `--cwd` / `--color`，位于 `--` 之前的任意位置），把其余实参原样传给编译器，并添加以下内容。对 `test` 和 `bench`，`nabi` 让 `nabic` 构建测试框架（`--emit-harness`）而不运行它，然后由自己运行测试框架（[9.1](901-nabic-cli.md)）；运行器不属于编译器，它的选项（见下文）是 `nabi` 的选项。
 
@@ -82,15 +82,15 @@ nabi --env sci       # = nabi repl --env sci
 
 `nabi` 的全局选项如下：
 
-| 选项             | 含义                                                              |
-|------------------|-------------------------------------------------------------------|
-| `--env <name>`   | 在该具名环境中工作（REPL、Jupyter、`nabi install`）；用于针对包的命令时是错误（[9.10.5](#9105-环境)） |
-| `--offline`      | 不使用网络。git 依赖必须已在缓存中                                |
-| `--locked`       | 如果 `nabi.lock` 需要改变，则不改变它并以失败结束（用于 CI）      |
-| `--frozen`       | 同时使用 `--locked` 和 `--offline`                                |
-| `--cwd <dir>`    | 运行前切换目录                                                    |
-| `-q`、`--quiet`  | 减少输出                                                          |
-| `-v`、`--verbose` | 更多输出（也传给 `nabic`）                                       |
+| 选项                           | 含义                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--env <name>`                 | 在该具名环境中工作（REPL、Jupyter、`nabi install`）；用于针对包的命令时是错误（[9.10.5](#9105-环境)）                                          |
+| `--offline`                    | 不使用网络。git 依赖必须已在缓存中                                                                                                             |
+| `--locked`                     | 如果 `nabi.lock` 需要改变，则不改变它并以失败结束（用于 CI）                                                                                   |
+| `--frozen`                     | 同时使用 `--locked` 和 `--offline`                                                                                                             |
+| `--cwd <dir>`                  | 运行前切换目录                                                                                                                                 |
+| `-q`、`--quiet`                | 减少输出                                                                                                                                       |
+| `-v`、`--verbose`              | 更多输出（也传给 `nabic`）                                                                                                                     |
 | `--color <when>`、`--no-color` | `auto`、`always` 或 `never`：颜色，判定方式与 `nabic` 相同（[9.1.5](901-nabic-cli.md#915-全局选项)）；以 `--color=<when>` 传给它运行的 `nabic` |
 
 全局选项也可以写在子命令之后：`nabi new app -q` 就是 `nabi -q new app`。
@@ -226,13 +226,13 @@ Package {
 - `nabi` 不认识的字段是带 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，名称与某个字段相近，或是它的另一种说法时，指出该字段：`dependencies` 指出 `deps`，`dev_dependencies` 指出 `dev_deps`，`desc` 指出 `description`，`doc` 和 `docs` 指出 `documentation`），读取清单时忽略该字段；`nabi publish` 把它原样放在 `meta` 中发送（9.10.4a），以便更新的注册表可以使用它。
 - 错误：未知的 `Dep` 种类 / 具名参数、重复项、违反 9.10.4c 规则的 `features`、违反规则的包名、不是 NABION 的语法、单个 `Package { .. }` 以外的任何内容、尾随的词法单元。诊断以 `file:line:col` 和插入符号显示位置。
 
-| 依赖来源          | 形式                                                         | 是否在 `nabi.lock` 中固定 |
-|-------------------|--------------------------------------------------------------|----------------------|
-| 路径        | `Dep::path(".."[, version: "req"])`（相对于清单的路径） | 否（总是使用当前内容） |
-| git         | `Dep::git("url")`，可选 `rev:` / `tag:` / `branch:` 之一 | 提交和树哈希 |
-| 注册表      | `Dep::version("req"[, registry: "url"])` 或字符串 `"req"`（[9.10.4a](#9104a-注册表包)） | 版本、提交、树哈希（与索引一起，从不使用镜像） |
-| 原生        | `Dep::native("req")` / `Dep::native(url:, sha256:)`（[9.10.4b](#9104b-原生包)） | 版本和条目 SHA-256（索引）；无（由哈希固定） |
-| 系统        | `Dep::system(..)` / `Dep::framework()`（[9.10.4b](#9104b-原生包)） | 否（每次构建时查找） |
+| 依赖来源 | 形式                                                                                    | 是否在 `nabi.lock` 中固定                      |
+| -------- | --------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 路径     | `Dep::path(".."[, version: "req"])`（相对于清单的路径）                                 | 否（总是使用当前内容）                         |
+| git      | `Dep::git("url")`，可选 `rev:` / `tag:` / `branch:` 之一                                | 提交和树哈希                                   |
+| 注册表   | `Dep::version("req"[, registry: "url"])` 或字符串 `"req"`（[9.10.4a](#9104a-注册表包)） | 版本、提交、树哈希（与索引一起，从不使用镜像） |
+| 原生     | `Dep::native("req")` / `Dep::native(url:, sha256:)`（[9.10.4b](#9104b-原生包)）         | 版本和条目 SHA-256（索引）；无（由哈希固定）   |
+| 系统     | `Dep::system(..)` / `Dep::framework()`（[9.10.4b](#9104b-原生包)）                      | 否（每次构建时查找）                           |
 
 Nabi 没有构建脚本：包中的代码不会在构建时运行。C 库以预构建的原生包、机器上已安装的库，或由 nabicc 编译的 C 源文件（`c`，[9.13.8](913-c-compiler.md#9138-包的-c-源文件)）的形式引入，全部在清单中声明（9.10.4b）。
 
@@ -280,13 +280,13 @@ Lock {
 }
 ```
 
-| 字段      | 含义                                                                 |
-|-----------|----------------------------------------------------------------------|
-| `version` | 在 `Lock` 中是锁文件格式版本（`1`）；在 `Locked` 中仅用于注册表包：解析得到的版本 |
-| `name`    | 包名（`deps` 的键，改名时为它的 `package`）                          |
+| 字段      | 含义                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` | 在 `Lock` 中是锁文件格式版本（`1`）；在 `Locked` 中仅用于注册表包：解析得到的版本                                                                    |
+| `name`    | 包名（`deps` 的键，改名时为它的 `package`）                                                                                                          |
 | `source`  | 对 git，是与 `nabi.nabion` 中写法完全相同的 `Dep::git(..)`；对注册表包，是 `Dep::registry("<index url>")`：即索引，从不是获取时所用的镜像（9.10.4a） |
-| `commit`  | 解析得到的提交（40 位十六进制数字）                                  |
-| `tree`    | 该提交的 git 树哈希。用于验证缓存的检出                              |
+| `commit`  | 解析得到的提交（40 位十六进制数字）                                                                                                                  |
+| `tree`    | 该提交的 git 树哈希。用于验证缓存的检出                                                                                                              |
 
 - `Locked` 的 `source` 是 `Dep::git(..)` 或 `Dep::registry(..)`。
 - 缺少 `packages` 字段时读作空列表。
@@ -370,12 +370,12 @@ num v1.1.0
 
 它列出落后的包：`compatible` 或 `latest` 比固定的版本新，或者固定的版本已被撤回。`--all` 列出锁文件中的每个注册表包。表格写到标准输出，各列以两个空格分隔：
 
-| 列           | 内容 |
-|--------------|------|
-| `name`       | 包 |
-| `locked`     | `nabi.lock` 固定的版本；已被撤回时后接 ` (yanked)` |
-| `compatible` | 见上；没有时为 `-` |
-| `latest`     | 见上；没有时为 `-` |
+| 列           | 内容                                                               |
+| ------------ | ------------------------------------------------------------------ |
+| `name`       | 包                                                                 |
+| `locked`     | `nabi.lock` 固定的版本；已被撤回时后接 ` (yanked)`                 |
+| `compatible` | 见上；没有时为 `-`                                                 |
+| `latest`     | 见上；没有时为 `-`                                                 |
 | `kind`       | 根的 `deps` 或 `dev_deps` 指名它时为 `direct`，否则为 `transitive` |
 
 ```
@@ -431,16 +431,16 @@ Vendor {
 }
 ```
 
-| 字段      | 含义 |
-|-----------|------|
-| `name`    | 包名 |
-| `version` | 仅注册表包：版本 |
-| `source`  | 注册表包为索引 url；git 包为仓库 url |
-| `commit`  | 提交，与 `nabi.lock` 中相同 |
-| `tree`    | 该提交的 git 树哈希，与 `nabi.lock` 中相同 |
+| 字段      | 含义                                                              |
+| --------- | ----------------------------------------------------------------- |
+| `name`    | 包名                                                              |
+| `version` | 仅注册表包：版本                                                  |
+| `source`  | 注册表包为索引 url；git 包为仓库 url                              |
+| `commit`  | 提交，与 `nabi.lock` 中相同                                       |
+| `tree`    | 该提交的 git 树哈希，与 `nabi.lock` 中相同                        |
 | `dir`     | 副本在 vendor 目录中的目录：单个名称，不以 `.` 开头（否则是错误） |
-| `sha256`  | 副本文件的 SHA-256（见下文） |
-| `entry`   | 仅注册表包：解析时所用的索引行（[9.10.4a 索引格式](#索引格式)） |
+| `sha256`  | 副本文件的 SHA-256（见下文）                                      |
+| `entry`   | 仅注册表包：解析时所用的索引行（[9.10.4a 索引格式](#索引格式)）   |
 
 - 副本文件的 SHA-256 是这样一段文本的 SHA-256：每个文件一行 `<path>\0<sha256>\n`，按路径排序；`<path>` 相对于副本，以 `/` 作分隔符，`<sha256>` 是该文件的 SHA-256，写成 64 位小写十六进制数字。`.git` 目录不计入。
 - 缺少 `packages` 视为空列表；`Vendor` 中 `nabi` 不认识的字段会被跳过。
@@ -449,16 +449,16 @@ Vendor {
 
 获取的 git 源代码保存在 `$NABI_HOME/cache/` 中，由所有项目共享。
 
-| 路径                                       | 内容                                                    |
-|--------------------------------------------|---------------------------------------------------------|
-| `cache/git/db/<repo>-<hash>/`              | 仓库的裸克隆（每个 url 一个）                           |
-| `cache/registry/db/<repo>-<hash>/`         | 注册表索引的裸克隆（每个索引一个）                      |
-| `cache/registry/sparse/<name>-<hash>/`     | 稀疏索引的文件（最后一次获取时的样子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a） |
-| `cache/registry/src/<sha256>/`             | 注册表包的文件，来自注册表中具有该 SHA-256 的压缩包（9.10.4a）；不会再次获取 |
-| `cache/git/checkouts/<commit>/`            | 某个提交的检出。使用前按树哈希验证，不一致时重新检出    |
-| `cache/scripts/<hash>/`                    | 脚本的 `nabi.lock` 和 `target/`；`<hash>` 涵盖脚本的路径，以及它所到达的每个文件的路径和块（[9.10.7](#9107-单文件脚本的内联清单)） |
-| `cache/native/<sha256>/`                   | 原生压缩包，在其 SHA-256 匹配后解压；不会再次获取（9.10.4b） |
-| `cache/native/meta/<sha256>.nabion`         | 一个 `Dep::native(url:)` 文件                           |
+| 路径                                   | 内容                                                                                                                               |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `cache/git/db/<repo>-<hash>/`          | 仓库的裸克隆（每个 url 一个）                                                                                                      |
+| `cache/registry/db/<repo>-<hash>/`     | 注册表索引的裸克隆（每个索引一个）                                                                                                 |
+| `cache/registry/sparse/<name>-<hash>/` | 稀疏索引的文件（最后一次获取时的样子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a）                                      |
+| `cache/registry/src/<sha256>/`         | 注册表包的文件，来自注册表中具有该 SHA-256 的压缩包（9.10.4a）；不会再次获取                                                       |
+| `cache/git/checkouts/<commit>/`        | 某个提交的检出。使用前按树哈希验证，不一致时重新检出                                                                               |
+| `cache/scripts/<hash>/`                | 脚本的 `nabi.lock` 和 `target/`；`<hash>` 涵盖脚本的路径，以及它所到达的每个文件的路径和块（[9.10.7](#9107-单文件脚本的内联清单)） |
+| `cache/native/<sha256>/`               | 原生压缩包，在其 SHA-256 匹配后解压；不会再次获取（9.10.4b）                                                                       |
+| `cache/native/meta/<sha256>.nabion`    | 一个 `Dep::native(url:)` 文件                                                                                                      |
 
 ## 9.10.4a. 注册表包
 
@@ -468,14 +468,14 @@ Vendor {
 
 与 Cargo 相同。
 
-| 要求                     | 含义                                            |
-|--------------------------|-------------------------------------------------|
-| `1.2.3`、`^1.2.3`        | `>=1.2.3, <2.0.0`（`^0.2.3` 是 `<0.3.0`，`^0.0.3` 是 `<0.0.4`） |
-| `~1.2.3`                 | `>=1.2.3, <1.3.0`                               |
-| `=1.2.3`                 | 精确匹配                                        |
-| `>=` `>` `<` `<=`        | 比较                                            |
-| `*`、`1.*`、`1.2.x`      | 通配符                                          |
-| `>=1.2, <1.5`            | 逗号表示必须全部满足                            |
+| 要求                | 含义                                                            |
+| ------------------- | --------------------------------------------------------------- |
+| `1.2.3`、`^1.2.3`   | `>=1.2.3, <2.0.0`（`^0.2.3` 是 `<0.3.0`，`^0.0.3` 是 `<0.0.4`） |
+| `~1.2.3`            | `>=1.2.3, <1.3.0`                                               |
+| `=1.2.3`            | 精确匹配                                                        |
+| `>=` `>` `<` `<=`   | 比较                                                            |
+| `*`、`1.*`、`1.2.x` | 通配符                                                          |
+| `>=1.2, <1.5`       | 逗号表示必须全部满足                                            |
 
 预发布版本（`1.3.0-beta.1`）只在要求指定了同一 major.minor.patch 的预发布版本时才匹配。
 
@@ -510,12 +510,12 @@ Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
 
 索引仓库的根目录有一个 `config.nabion`，即 `Config { api: "<url>" }`：注册表 API 的基础 URL（默认注册表为 `https://packages.nabi-lang.org`）。它必须是 `https://`，`http://127.0.0.1` 和 `http://localhost` 除外。一个包是一个文件，位于其发布时的小写名称（`-` 保持原样）对应的分片路径上。
 
-| 名称长度    | 路径                     |
-|-------------|--------------------------|
-| 1           | `1/a`                    |
-| 2           | `2/ab`                   |
-| 3           | `3/a/abc`                |
-| 4 或更多    | `ab/cd/abcd..`           |
+| 名称长度 | 路径           |
+| -------- | -------------- |
+| 1        | `1/a`          |
+| 2        | `2/ab`         |
+| 3        | `3/a/abc`      |
+| 4 或更多 | `ab/cd/abcd..` |
 
 文件的每一行是一个版本，采用规范形式的单行 NABION。较旧的版本在前。一行只保存解析所需的内容，使用清单的字段名；描述性字段交给注册表 API（`meta`，见下文）。
 
@@ -523,20 +523,20 @@ Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
 Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", kind: "normal" }], source: Dep::git("https://example.com/json.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" }
 ```
 
-| 字段        | 含义 |
-|-------------|---------|
-| `name`      | 发布时的包名 |
-| `version`   | 它的版本 |
-| `deps`      | 依赖：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
-| `features`  | 可选：特性（9.10.4c） |
-| `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `path`      | 可选：包在仓库中的目录，以 `/` 分隔（见下文） |
-| `tree`      | 该提交中包目录的 git 树哈希 |
-| `archive`   | 可选，由注册表写入：注册表为该提交中包目录保存的源代码压缩包的 SHA-256（64 位小写十六进制数字） |
-| `yanked`    | 是否已撤回 |
-| `nabi_version` | 能构建它的最旧工具链，`x.y.z`（9.10.3） |
-| `links`     | 可选：它链接的原生库（9.10.3） |
-| `official`  | 可选，由注册表写入：对 Nabi 项目发布的包为 `true`（见下文） |
+| 字段           | 含义                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `name`         | 发布时的包名                                                                                       |
+| `version`      | 它的版本                                                                                           |
+| `deps`         | 依赖：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
+| `features`     | 可选：特性（9.10.4c）                                                                              |
+| `source`       | `Dep::git("<url>", rev: "<commit>")`                                                               |
+| `path`         | 可选：包在仓库中的目录，以 `/` 分隔（见下文）                                                      |
+| `tree`         | 该提交中包目录的 git 树哈希                                                                        |
+| `archive`      | 可选，由注册表写入：注册表为该提交中包目录保存的源代码压缩包的 SHA-256（64 位小写十六进制数字）    |
+| `yanked`       | 是否已撤回                                                                                         |
+| `nabi_version` | 能构建它的最旧工具链，`x.y.z`（9.10.3）                                                            |
+| `links`        | 可选：它链接的原生库（9.10.3）                                                                     |
+| `official`     | 可选，由注册表写入：对 Nabi 项目发布的包为 `true`（见下文）                                        |
 
 - `deps` 中的 `kind` 是 `"normal"`、`"dev"` 或 `"native"`；`registry` 是可选的。改名的依赖以 `name` 为代码名、以 `package` 为包名；特定于目标的依赖带有与清单相同的 `target`，由客户端在每次构建时求值（9.10.3）。
 - 带特性的包在 `deps` 之后有 `features: { "<name>": ["<entry>", ..] }`，按 9.10.4c 检查。`normal` 依赖可以带 `optional: true`、`features: [..]` 和 `default_features: false`（只在不是默认值时写出）；`dev` / `native` 依赖不得是可选的，原生依赖没有特性。`nabi publish` 从 `nabi.nabion` 写出它们；解析从条目中读取它们。检出后，条目的 `features` 必须与该提交中包的 `nabi.nabion` 的特性相同（顺序不限）；否则是错误。
@@ -636,13 +636,13 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   失败是带有 `Error { message: ".." }` 的 4xx / 5xx 状态，`nabi` 报告其中的消息；401 表示令牌无效。`nabi` 跳过应答中不认识的字段。
 - `meta` 保存描述包、但不参与解析的内容，来自清单（9.10.3）和包。没有值的字段被省略。
 
-  | 字段 | 来源 |
-  |-------|------|
-  | `description`、`license`、`license_file`、`authors`、`homepage`、`documentation`、`repository`、`readme`（路径）、`keywords`、`categories`、`include`、`exclude`、`publish`、`metadata`、`links`、`default_run` | 清单中的同名字段 |
-  | `has_lib` | 包是否有 `src/lib.nabi` |
-  | `bin_names` | 它的可执行文件：有 `src/main.nabi` 时为 `[<name>]`，否则为 `[]` |
-  | `readme_content` | readme（9.10.3）的文本，最多 524288 字节；更长的在 `nabi publish` 时是错误 |
-  | `size` | 打包大小：包所含的 HEAD 处文件的字节数（`include` / `exclude`，9.10.3） |
+  | 字段                                                                                                                                                                                                            | 来源                                                                       |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+  | `description`、`license`、`license_file`、`authors`、`homepage`、`documentation`、`repository`、`readme`（路径）、`keywords`、`categories`、`include`、`exclude`、`publish`、`metadata`、`links`、`default_run` | 清单中的同名字段                                                           |
+  | `has_lib`                                                                                                                                                                                                       | 包是否有 `src/lib.nabi`                                                    |
+  | `bin_names`                                                                                                                                                                                                     | 它的可执行文件：有 `src/main.nabi` 时为 `[<name>]`，否则为 `[]`            |
+  | `readme_content`                                                                                                                                                                                                | readme（9.10.3）的文本，最多 524288 字节；更长的在 `nabi publish` 时是错误 |
+  | `size`                                                                                                                                                                                                          | 打包大小：包所含的 HEAD 处文件的字节数（`include` / `exclude`，9.10.3）    |
 
   `nabi` 不认识的清单字段原样放在 `meta` 中发送，以便更新的注册表能够存储它们。对 `publish --native`，`meta` 是该文件的 `description`、`license` 和 `repository`。
 - 注册表 API 需要令牌；`--index-dir` 检出不需要。默认注册表的令牌是 `NABI_REGISTRY_TOKEN`（如果已设置且非空），否则是 `nabi login` 保存的令牌。对其他索引，是 `nabi login --registry <url>` 保存的令牌；`NABI_REGISTRY_TOKEN` 从不发送到那里（已设置时警告一次：``NABI_REGISTRY_TOKEN goes only to https://github.com/nabi-lang/packages-index; for <url> run `nabi login --registry <url>` ``）。没有令牌时是错误“run `nabi login` first”（对其他索引为 ``run `nabi login --registry <url>` first``）。
@@ -744,12 +744,12 @@ native: {
 
 包在 `features` 中声明特性，这是一个从特性名到该特性所启用内容的列表的字典。名称为 `[a-z0-9][a-z0-9_-]*`，用能说明其含义的词（`http1`、`http2`、`tls`）。每个条目是以下之一：
 
-| 条目        | 启用                                                                 |
-|-------------|----------------------------------------------------------------------|
-| `<f>`       | 本包的特性 `f`                                                       |
-| `dep:<d>`   | 可选依赖 `d`                                                         |
-| `<d>/<f>`   | 依赖 `d` 的特性 `f`，如果 `d` 是可选的，还启用 `d` 本身              |
-| `<d>?/<f>`  | 可选依赖 `d` 的特性 `f`，仅当有其他内容启用了 `d` 时                 |
+| 条目       | 启用                                                    |
+| ---------- | ------------------------------------------------------- |
+| `<f>`      | 本包的特性 `f`                                          |
+| `dep:<d>`  | 可选依赖 `d`                                            |
+| `<d>/<f>`  | 依赖 `d` 的特性 `f`，如果 `d` 是可选的，还启用 `d` 本身 |
+| `<d>?/<f>` | 可选依赖 `d` 的特性 `f`，仅当有其他内容启用了 `d` 时    |
 
 - `default` 是一个普通特性，除非被关闭，否则处于开启状态：对正在构建的包用 `--no-default-features` 关闭，对依赖用 `default_features: false` 关闭。
 - 可选依赖（`optional: true`）只有在某个已启用特性的 `dep:<d>` 或 `<d>/<f>` 条目启用它时才进入构建。不存在以它的名称命名的隐式特性，没有任何条目启用它时是错误。
@@ -772,11 +772,11 @@ native: {
 
 ### 依赖从哪里来
 
-| 编译对象 | 依赖 | 锁文件 | 预先构建到 |
-|---|---|---|---|
-| 包 | 其 `nabi.nabion` 的 `deps`（test / bench 时为 `dev_deps`） | `<package>/nabi.lock` | `<package>/target/<profile>/deps/` |
-| 脚本 | 它自身以及它的 `mod` 所加载文件中 `//! nabion` 块的 `deps` 合并结果 | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/` |
-| 包之外的 REPL / Jupyter | 活动环境中已安装的库 | 该环境的锁文件 | 该环境的 `target/` |
+| 编译对象                | 依赖                                                                | 锁文件                           | 预先构建到                         |
+| ----------------------- | ------------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| 包                      | 其 `nabi.nabion` 的 `deps`（test / bench 时为 `dev_deps`）          | `<package>/nabi.lock`            | `<package>/target/<profile>/deps/` |
+| 脚本                    | 它自身以及它的 `mod` 所加载文件中 `//! nabion` 块的 `deps` 合并结果 | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/`     |
+| 包之外的 REPL / Jupyter | 活动环境中已安装的库                                                | 该环境的锁文件                   | 该环境的 `target/`                 |
 
 ```
 nabi env create <name>
@@ -1047,19 +1047,19 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 
 `nabi fix` 像 `nabi lint` 那样检查包，并应用检查结果所带的修复：恰好带有一处编辑的 lint 结果或编译器警告（有多个备选方案的诊断留给编辑器的快速修复）。只要还能找到编辑，它就再次检查并重复，最多 8 轮；与同一轮中另一处编辑重叠的编辑等到下一轮。只修改该包的文件；依赖和标准库的文件永远不改。带修复的 lint：
 
-| Lint | 修复 |
-|------|-----|
-| `unused_variables` | 在 `let` 的名称前加 `_`（`let _y = 2;`） |
-| `unused_imports` | 当 `use` 只导入该名称、单独占一行且上方没有属性时，删除该 `use` |
-| `bool_comparison` | `x == true` 变为 `x`，`x == false` / `x != true` 变为 `!x`（含运算符时为 `!(x)`） |
-| `while_true` | `while true` 变为 `loop` |
-| `redundant_cast` | `x as T` 变为 `x` |
-| `redundant_clone` | 删除 `.clone()` |
-| `missing_f_prefix` | 字符串加上 `f` 前缀 |
-| `needless_bool` | `if` 变成 `c` 或 `!c`（含运算符时为 `!(c)`） |
-| `identity_op` | `x + 0` 之类变成 `x`（`x` 不需要另加括号时） |
-| `needless_format` | `f"{s}"` 变成 `s`（含运算符时为 `(s)`） |
-| `needless_return` | `return x;` 变成 `x` |
+| Lint               | 修复                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `unused_variables` | 在 `let` 的名称前加 `_`（`let _y = 2;`）                                          |
+| `unused_imports`   | 当 `use` 只导入该名称、单独占一行且上方没有属性时，删除该 `use`                   |
+| `bool_comparison`  | `x == true` 变为 `x`，`x == false` / `x != true` 变为 `!x`（含运算符时为 `!(x)`） |
+| `while_true`       | `while true` 变为 `loop`                                                          |
+| `redundant_cast`   | `x as T` 变为 `x`                                                                 |
+| `redundant_clone`  | 删除 `.clone()`                                                                   |
+| `missing_f_prefix` | 字符串加上 `f` 前缀                                                               |
+| `needless_bool`    | `if` 变成 `c` 或 `!c`（含运算符时为 `!(c)`）                                      |
+| `identity_op`      | `x + 0` 之类变成 `x`（`x` 不需要另加括号时）                                      |
+| `needless_format`  | `f"{s}"` 变成 `s`（含运算符时为 `(s)`）                                           |
+| `needless_return`  | `return x;` 变成 `x`                                                              |
 
 lint 级别（`-A` / `-W` / `-D`、清单的 `lints`、属性）决定报告什么，因而决定修复什么：`nabi fix -A unused_imports` 保留未使用的导入。当包位于 git 工作树中，且其目录下有未提交的改动时，`nabi fix` 拒绝执行（``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``）；`--allow-dirty` 照样修复。在 git 之外没有这项检查。`--diff` 像 `nabi fmt --diff` 那样打印第一轮的编辑，不写入任何内容。没有修复能解决的错误会使它以退出码 `1` 停止，并打印 ``N errors to fix by hand first; nothing was changed``（在某一轮之后则为 ``the files fixed so far are kept``）。最后，它对每个改动的文件打印 `Fixed <file> (N fixes)`，或打印 `<name>: nothing to fix`。
 
@@ -1223,32 +1223,32 @@ Api {
 }
 ```
 
-| 字段 | 含义 |
-|------|------|
-| `Api.format_version` | `1`。之后删除字段或改变字段含义的布局使用另一个编号；增加字段可以不改编号 |
-| `Api.package` | 清单的 `name`（`my-pkg`） |
-| `Api.version` | 清单的 `version`；没有时为 `""` |
-| `Api.toolchain` | 写出该文件的 `nabi` 的版本 |
-| `Api.modules` | 公开模块：根模块在前，然后按名称深度优先列出各模块的公开子模块 |
-| `Module.path` | 代码中书写的模块路径（`my_pkg::geo`） |
-| `Module.file` | 其源文件，相对于包目录，以 `/` 分隔；内联模块为它所在的文件 |
-| `Module.doc` | 模块的文档 |
-| `Module.items` | 其项，按页面列出的顺序 |
-| `Module.impls` | 在别处声明的类型的固有 impl，每个都是 kind 为 `impl`、以类型名为名称的 `Item` |
-| `Module.children` | 其公开子模块的名称 |
-| `Item.kind` | `fn`、`struct`（含 union）、`enum`、`trait`、`type`、`const`、`static` 或 `use`；在 `impls` 中为 `impl` |
-| `Item.name` | 名称；`use` 为原样书写的树（`buffer::{BufReader, LineWriter as Lines}`） |
-| `Item.sig` | 原样书写的签名；改名重新导出的项使用新名称 |
-| `Item.doc` | 文档；显示在 `pub use` 下的项为 `pub use` 的文档、一个空行、再是项自己的文档 |
-| `Item.line` | 声明所在的行（从 1 开始），在属性和文档注释之后；未知时为 `0` |
-| `Item.file` | 不是模块的文件时（显示在 `pub use` 下的项）为其源文件；否则为 `""` |
-| `Item.origin` | 显示在 `pub use` 下的项为声明它的模块及其在那里的名称（`my_pkg::buffer::LineWriter`）；否则为 `""` |
-| `Item.members` | 公开字段、变体、trait 项，以及其固有 impl 的公开方法和常量，每个都是 `Member` |
-| `Item.traits` | 其 trait 实现，以 `impl Trait for Type` 头部表示 |
-| `Item.uses` | `use` 的每个未内联显示的引入名称，形式为 `Use { path, name }`；`path` 指向已文档化的模块或项时为绝对路径，否则原样，glob 以 `::*` 结尾 |
-| `Item.skip` | `use` 引入的、改为内联显示的名称 |
-| `Member.name`、`.sig`、`.doc`、`.line` | 与项相同 |
-| `Member.file` | 不是其项的文件时（写在另一个模块中的 `impl` 的方法）为其源文件；否则为 `""` |
+| 字段                                   | 含义                                                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Api.format_version`                   | `1`。之后删除字段或改变字段含义的布局使用另一个编号；增加字段可以不改编号                                                              |
+| `Api.package`                          | 清单的 `name`（`my-pkg`）                                                                                                              |
+| `Api.version`                          | 清单的 `version`；没有时为 `""`                                                                                                        |
+| `Api.toolchain`                        | 写出该文件的 `nabi` 的版本                                                                                                             |
+| `Api.modules`                          | 公开模块：根模块在前，然后按名称深度优先列出各模块的公开子模块                                                                         |
+| `Module.path`                          | 代码中书写的模块路径（`my_pkg::geo`）                                                                                                  |
+| `Module.file`                          | 其源文件，相对于包目录，以 `/` 分隔；内联模块为它所在的文件                                                                            |
+| `Module.doc`                           | 模块的文档                                                                                                                             |
+| `Module.items`                         | 其项，按页面列出的顺序                                                                                                                 |
+| `Module.impls`                         | 在别处声明的类型的固有 impl，每个都是 kind 为 `impl`、以类型名为名称的 `Item`                                                          |
+| `Module.children`                      | 其公开子模块的名称                                                                                                                     |
+| `Item.kind`                            | `fn`、`struct`（含 union）、`enum`、`trait`、`type`、`const`、`static` 或 `use`；在 `impls` 中为 `impl`                                |
+| `Item.name`                            | 名称；`use` 为原样书写的树（`buffer::{BufReader, LineWriter as Lines}`）                                                               |
+| `Item.sig`                             | 原样书写的签名；改名重新导出的项使用新名称                                                                                             |
+| `Item.doc`                             | 文档；显示在 `pub use` 下的项为 `pub use` 的文档、一个空行、再是项自己的文档                                                           |
+| `Item.line`                            | 声明所在的行（从 1 开始），在属性和文档注释之后；未知时为 `0`                                                                          |
+| `Item.file`                            | 不是模块的文件时（显示在 `pub use` 下的项）为其源文件；否则为 `""`                                                                     |
+| `Item.origin`                          | 显示在 `pub use` 下的项为声明它的模块及其在那里的名称（`my_pkg::buffer::LineWriter`）；否则为 `""`                                     |
+| `Item.members`                         | 公开字段、变体、trait 项，以及其固有 impl 的公开方法和常量，每个都是 `Member`                                                          |
+| `Item.traits`                          | 其 trait 实现，以 `impl Trait for Type` 头部表示                                                                                       |
+| `Item.uses`                            | `use` 的每个未内联显示的引入名称，形式为 `Use { path, name }`；`path` 指向已文档化的模块或项时为绝对路径，否则原样，glob 以 `::*` 结尾 |
+| `Item.skip`                            | `use` 引入的、改为内联显示的名称                                                                                                       |
+| `Member.name`、`.sig`、`.doc`、`.line` | 与项相同                                                                                                                               |
+| `Member.file`                          | 不是其项的文件时（写在另一个模块中的 `impl` 的方法）为其源文件；否则为 `""`                                                            |
 
 #### `--sandbox`
 

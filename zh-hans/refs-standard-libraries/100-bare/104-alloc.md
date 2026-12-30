@@ -82,12 +82,12 @@ impl<T> Drop for Allocation<T> { /* frees the block */ }
 
 ## 1.4.3. 与 GC 的关系
 
-| 区域                     | 分配 / 释放                 | 由 GC 管理？       |
-|--------------------------|-----------------------------|--------------------|
-| 普通对象（`List<i32>`）  | GC TLAB 指针碰撞（bump）    | ✓                  |
-| `bare::alloc::alloc` | 系统 malloc                 | ✗（手动）          |
-| FFI `malloc`             | C `malloc`                  | ✗                  |
-| 大对象（≥8KB）           | LOS（不移动的标记-清除）    | ✓（但不移动）      |
+| 区域                    | 分配 / 释放              | 由 GC 管理？  |
+| ----------------------- | ------------------------ | ------------- |
+| 普通对象（`List<i32>`） | GC TLAB 指针碰撞（bump） | ✓             |
+| `bare::alloc::alloc`    | 系统 malloc              | ✗（手动）     |
+| FFI `malloc`            | C `malloc`               | ✗             |
+| 大对象（≥8KB）          | LOS（不移动的标记-清除） | ✓（但不移动） |
 
 如果需要由 GC 管理的裸缓冲区，请使用 `bare::mem::GcBuf<T>`（[2.9.12](../200-core/209-collections.md#2912-gcbuft原始-gc-缓冲区)），而不是本模块。
 

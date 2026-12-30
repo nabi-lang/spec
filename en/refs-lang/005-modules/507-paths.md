@@ -18,13 +18,13 @@ The grammar above defines only the turbofish (`name::<T>`) of value and module p
 
 The first identifier of a path is one of:
 
-| Start token          | Meaning                                                  |
-|----------------------|----------------------------------------------------------|
-| `pkg`                | From the root of the current package                     |
-| `sup`                | From the parent module                                   |
-| `std`, `core`, `bare` | A standard library tier, unless a local name takes it    |
-| `::`                 | The packages: a tier or one of the package's dependencies, past any local name |
-| Ordinary identifier  | A currently visible name (child module, `use`d name)     |
+| Start token           | Meaning                                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `pkg`                 | From the root of the current package                                           |
+| `sup`                 | From the parent module                                                         |
+| `std`, `core`, `bare` | A standard library tier, unless a local name takes it                          |
+| `::`                  | The packages: a tier or one of the package's dependencies, past any local name |
+| Ordinary identifier   | A currently visible name (child module, `use`d name)                           |
 
 `pkg` shares its stem with the visibility keyword `pub(pkg)`, and `sup` is the **mirror** direction of the visibility `pub(sub)` (sub means descendants, sup means ancestors). Both are path roots only when immediately followed by `::`; elsewhere they are ordinary names ([1.5.4 Contextual keywords](../001-lexical/105-keywords.md)). The tier names `std`, `core` and `bare` are ordinary identifiers ([5.7.4](#574-std-core-bare-the-standard-library-tiers)).
 
@@ -84,11 +84,11 @@ std::fs::File
 
 The standard library is three packages, one per tier ([0.5 Standard library tiers](../000-meta/005-standard-libraries-tiers.md)), and each tier's name is the root of its paths.
 
-| Path           | Meaning                              |
-|----------------|--------------------------------------|
-| `bare::*` | raw / unsafe area                    |
-| `core::*` | foundation / commonly used traits    |
-| `std::*`  | OS integration / I/O etc.            |
+| Path      | Meaning                           |
+| --------- | --------------------------------- |
+| `bare::*` | raw / unsafe area                 |
+| `core::*` | foundation / commonly used traits |
+| `std::*`  | OS integration / I/O etc.         |
 
 The three packages ship with the toolchain, and the compiler builds and links them automatically ([0.5.4](../000-meta/005-standard-libraries-tiers.md#054-distribution-form-and-linking-mechanism)); they are not user package dependencies and need no `--extern`. No other package may be named `std`, `core` or `bare` ([9.10.3](../009-tools/910-nabi-frontend.md#9103-nabinabion--nabilock)).
 
@@ -128,7 +128,7 @@ Each segment is a module or (for the last one) an item. The last identifier is t
 ## 5.7.7. Paths by item kind
 
 | Designates                                   | Form                  |
-|----------------------------------------------|-----------------------|
+| -------------------------------------------- | --------------------- |
 | Function                                     | `path::function_name` |
 | Type (`struct` / `enum` / `union` / `trait`) | `path::TypeName`      |
 | `const`                                      | `path::CONST_NAME`    |

@@ -90,10 +90,10 @@ With `nabi bench --format=nabibench` or `--format=json` the line is the frozen m
 
 ## 2.25.5. Comparison with other languages
 
-| Language | Benchmark handle                     | Timed region                | Throughput                          |
-|----------|--------------------------------------|-----------------------------|-------------------------------------|
-| Rust     | `Bencher` (nightly), `criterion`     | `b.iter(\|\| ..)`           | `Throughput::Bytes` (criterion)     |
-| Go       | `*testing.B`                         | `for b.Loop() { .. }`       | `b.SetBytes(n)`                     |
-| Nabi     | `bench::Bench`                       | `b.iter(\|\| ..)`           | `b.set_bytes(n)`, `b.set_items(n)`  |
+| Language | Benchmark handle                 | Timed region          | Throughput                         |
+| -------- | -------------------------------- | --------------------- | ---------------------------------- |
+| Rust     | `Bencher` (nightly), `criterion` | `b.iter(\|\| ..)`     | `Throughput::Bytes` (criterion)    |
+| Go       | `*testing.B`                     | `for b.Loop() { .. }` | `b.SetBytes(n)`                    |
+| Nabi     | `bench::Bench`                   | `b.iter(\|\| ..)`     | `b.set_bytes(n)`, `b.set_items(n)` |
 
 Nabi follows Rust's closure form, so setup outside the closure is never timed, and takes Go's in-library statistics: there is no separate benchmarking package to add.

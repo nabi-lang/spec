@@ -24,17 +24,17 @@ Why `Step` is a trait of its own is explained in [2.7.3](207-iter.md), and how e
 
 ## 2.28.1. Trait implementations
 
-| Trait                 | `Range`    | `RangeInclusive` | `RangeFrom` | `RangeTo` | `RangeToInclusive` | `RangeFull` |
-|-----------------------|------------|------------------|-------------|-----------|--------------------|-------------|
-| `Clone`               | `T: Clone` | `T: Clone`       | `T: Clone`  | `T: Clone`| `T: Clone`         | yes         |
-| `Copy`                | `T: Copy`  | no               | no          | no        | no                 | yes         |
-| `PartialEq` / `Eq`    | from `T`   | from `T`         | from `T`    | from `T`  | from `T`           | yes         |
-| `Hash`                | `T: Hash`  | `T: Hash`        | `T: Hash`   | `T: Hash` | `T: Hash`          | yes         |
-| `Debug`               | `T: Debug` | `T: Debug`       | `T: Debug`  | `T: Debug`| `T: Debug`         | yes         |
-| `Iterator`            | `T: Step`  | `T: Step`        | `T: Step`   | no        | no                 | no          |
-| `DoubleEndedIterator` | `T: Step`  | `T: Step`        | no          | no        | no                 | no          |
-| `ExactSizeIterator`   | `T: Step`  | `T: Step`        | no          | no        | no                 | no          |
-| `Contains<T>` (`in`)  | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | any `T` |
+| Trait                 | `Range`         | `RangeInclusive` | `RangeFrom`     | `RangeTo`       | `RangeToInclusive` | `RangeFull` |
+| --------------------- | --------------- | ---------------- | --------------- | --------------- | ------------------ | ----------- |
+| `Clone`               | `T: Clone`      | `T: Clone`       | `T: Clone`      | `T: Clone`      | `T: Clone`         | yes         |
+| `Copy`                | `T: Copy`       | no               | no              | no              | no                 | yes         |
+| `PartialEq` / `Eq`    | from `T`        | from `T`         | from `T`        | from `T`        | from `T`           | yes         |
+| `Hash`                | `T: Hash`       | `T: Hash`        | `T: Hash`       | `T: Hash`       | `T: Hash`          | yes         |
+| `Debug`               | `T: Debug`      | `T: Debug`       | `T: Debug`      | `T: Debug`      | `T: Debug`         | yes         |
+| `Iterator`            | `T: Step`       | `T: Step`        | `T: Step`       | no              | no                 | no          |
+| `DoubleEndedIterator` | `T: Step`       | `T: Step`        | no              | no              | no                 | no          |
+| `ExactSizeIterator`   | `T: Step`       | `T: Step`        | no              | no              | no                 | no          |
+| `Contains<T>` (`in`)  | `T: PartialOrd` | `T: PartialOrd`  | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd`    | any `T`     |
 
 Equality and hashing of `RangeInclusive` include its private field, so a range that has been iterated to the end is not equal to a fresh one with the same bounds.
 
@@ -42,14 +42,14 @@ Equality and hashing of `RangeInclusive` include its private field, so a range t
 
 `x in r` is `Contains::contains(r, x)` ([2.3](203-ops.md)), and needs only `PartialOrd`, so float ranges test membership even though they do not iterate:
 
-| Range    | `x in r` is true when      |
-|----------|----------------------------|
-| `a..b`   | `a <= x && x < b`          |
-| `a..=b`  | `a <= x && x <= b`         |
-| `a..`    | `a <= x`                   |
-| `..b`    | `x < b`                    |
-| `..=b`   | `x <= b`                   |
-| `..`     | always                     |
+| Range   | `x in r` is true when |
+| ------- | --------------------- |
+| `a..b`  | `a <= x && x < b`     |
+| `a..=b` | `a <= x && x <= b`    |
+| `a..`   | `a <= x`              |
+| `..b`   | `x < b`               |
+| `..=b`  | `x <= b`              |
+| `..`    | always                |
 
 The sorted collections take any of the six as a key range ([2.9.5c](209-collections.md)), and `std::random` samples from `Range` and `RangeInclusive` ([3.9](../300-std/309-random.md)).
 

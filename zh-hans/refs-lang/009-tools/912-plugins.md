@@ -8,12 +8,12 @@
 
 程序只要用到了 `std::plugin` 就是宿主，无需任何声明。宿主保留完整的运行时，并在导出表中列出其 Nabi 符号；对于不加载插件的程序，这不产生任何开销，因为只有宿主才有导出表。
 
-| | cdylib | 插件 |
-|-|--------|--------|
-| 加载者 | 任何 C 宿主 | Nabi 程序 |
-| 运行时 | 自己的一份，加载时启动 | 宿主的运行时 |
-| 接口 | `pub extern "C" fn`、`#[repr(C)]` 类型 | 每个 `pub fn`、任何 Nabi 值 |
-| GC 堆、调度器、静态变量 | 私有 | 与宿主共享 |
+|                         | cdylib                                 | 插件                        |
+| ----------------------- | -------------------------------------- | --------------------------- |
+| 加载者                  | 任何 C 宿主                            | Nabi 程序                   |
+| 运行时                  | 自己的一份，加载时启动                 | 宿主的运行时                |
+| 接口                    | `pub extern "C" fn`、`#[repr(C)]` 类型 | 每个 `pub fn`、任何 Nabi 值 |
+| GC 堆、调度器、静态变量 | 私有                                   | 与宿主共享                  |
 
 ## 9.12.2. 构建
 
@@ -73,28 +73,28 @@ Package {
 
 不存在跨工具链构建稳定的插件 ABI。一个进程中的每个模块都必须来自同一个工具链构建：描述符的 `toolchain` 是编译器 id，进行精确比较（`` the plugin was built by nabic 0.1.3 (a1b2c3), this program by nabic 0.1.4 (d4e5f6); rebuild the plugin with this program's toolchain ``）。
 
-| `PluginError` | 何时 | 消息提示的做法 |
-|---|---|---|
-| `NotFound` | 路径处没有文件 | 给出 `nabi build` 写出的文件 |
-| `NotAPlugin` | 文件没有 Nabi 描述符 | 用 `lib: { kind: "plugin" }` 构建该包，或用 `bare::ffi` 加载 C 库 |
-| `Toolchain` / `Target` | 编译器 id / 目标不同 | 重新构建插件 |
-| `MissingPackages` | 进程缺少 `needs` 下的某个包 | 把它添加到程序中，或在插件中使用 `bundle: true` |
-| `MissingSymbols` | 某个导入没有提供者 | 针对程序的包构建插件 |
-| `Layout` | 同一个键，两种布局 | 用相同的特性构建两者 |
-| `NoSuchItem` | 路径处没有 `pub fn` / 静态变量 | 与之相近的名称；导出一个具体函数 |
-| `WrongType` | 签名不同 | 应当书写的类型 |
-| `NotLoaded` | 插件已被卸载 | 重新加载它 |
-| `Os` | 系统加载器失败 | 系统加载器的消息 |
+| `PluginError`          | 何时                           | 消息提示的做法                                                    |
+| ---------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| `NotFound`             | 路径处没有文件                 | 给出 `nabi build` 写出的文件                                      |
+| `NotAPlugin`           | 文件没有 Nabi 描述符           | 用 `lib: { kind: "plugin" }` 构建该包，或用 `bare::ffi` 加载 C 库 |
+| `Toolchain` / `Target` | 编译器 id / 目标不同           | 重新构建插件                                                      |
+| `MissingPackages`      | 进程缺少 `needs` 下的某个包    | 把它添加到程序中，或在插件中使用 `bundle: true`                   |
+| `MissingSymbols`       | 某个导入没有提供者             | 针对程序的包构建插件                                              |
+| `Layout`               | 同一个键，两种布局             | 用相同的特性构建两者                                              |
+| `NoSuchItem`           | 路径处没有 `pub fn` / 静态变量 | 与之相近的名称；导出一个具体函数                                  |
+| `WrongType`            | 签名不同                       | 应当书写的类型                                                    |
+| `NotLoaded`            | 插件已被卸载                   | 重新加载它                                                        |
+| `Os`                   | 系统加载器失败                 | 系统加载器的消息                                                  |
 
 ## 9.12.7. 目标
 
-| 目标 | 文件 | 状态 |
-|---|---|---|
-| aarch64-apple-darwin | `MH_DYLIB`，install name 为 `@rpath/lib<name>.dylib`，ad hoc 签名，只导出 `_nabi_module` | 已支持；启用 hardened runtime 的宿主需要 `disable-library-validation` entitlement 才能加载他人签名的插件 |
-| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu、i686-unknown-linux-gnu、armv7-unknown-linux-gnueabihf、riscv64gc-unknown-linux-gnu、powerpc64le-unknown-linux-gnu、s390x-unknown-linux-gnu | `ET_DYN`，只导出 `nabi_module` | 已支持 |
-| x86_64-pc-windows-msvc、aarch64-pc-windows-msvc | 导出 `nabi_module` 的 DLL，带有自己的入口；用 `LoadLibraryExW` 加载 | 已支持；已加载 DLL 的文件被锁定 |
-| *-linux-musl | | 错误：C 库静态链接，无法加载代码（`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``） |
-| wasm32-* | | 错误：`` `--crate-type=plugin` needs a native target ``；用到 `std::plugin` 的 wasm 程序会以同样的方式链接失败（`` on wasm, build one program: make the plugin's package an ordinary dependency ``） |
-| 其他目标 | | 尚未实现链接 |
+| 目标                                                                                                                                                                                            | 文件                                                                                     | 状态                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aarch64-apple-darwin                                                                                                                                                                            | `MH_DYLIB`，install name 为 `@rpath/lib<name>.dylib`，ad hoc 签名，只导出 `_nabi_module` | 已支持；启用 hardened runtime 的宿主需要 `disable-library-validation` entitlement 才能加载他人签名的插件                                                                                             |
+| x86_64-unknown-linux-gnu、aarch64-unknown-linux-gnu、i686-unknown-linux-gnu、armv7-unknown-linux-gnueabihf、riscv64gc-unknown-linux-gnu、powerpc64le-unknown-linux-gnu、s390x-unknown-linux-gnu | `ET_DYN`，只导出 `nabi_module`                                                           | 已支持                                                                                                                                                                                               |
+| x86_64-pc-windows-msvc、aarch64-pc-windows-msvc                                                                                                                                                 | 导出 `nabi_module` 的 DLL，带有自己的入口；用 `LoadLibraryExW` 加载                      | 已支持；已加载 DLL 的文件被锁定                                                                                                                                                                      |
+| *-linux-musl                                                                                                                                                                                    |                                                                                          | 错误：C 库静态链接，无法加载代码（`` build plugins and the program for `x86_64-unknown-linux-gnu`, or build one program ``）                                                                         |
+| wasm32-*                                                                                                                                                                                        |                                                                                          | 错误：`` `--crate-type=plugin` needs a native target ``；用到 `std::plugin` 的 wasm 程序会以同样的方式链接失败（`` on wasm, build one program: make the plugin's package an ordinary dependency ``） |
+| 其他目标                                                                                                                                                                                        |                                                                                          | 尚未实现链接                                                                                                                                                                                         |
 
 `NABI_CC` 无法链接插件或宿主：它们需要 Nabi 自己的链接器，由它生成导入桩和各种表。

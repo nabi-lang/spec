@@ -70,11 +70,11 @@ takes_strs(empty());                // T = str, 매개변수 타입 List<str> �
 
 진단은 다음과 같습니다.
 
-| 경우         | 위치                                         | 메시지 예                                                                  |
-|--------------|----------------------------------------------|----------------------------------------------------------------------------|
-| 끝까지 안 정해짐 | 그 `let`                                    | `` type annotations needed: cannot infer the type of `d` (`Dict<_, _>`) `` |
-| 충돌         | 쓰임 자리, 타입을 정한 자리를 보조 레이블로 | `` conflicting uses of `c` (`List<_>`): `str` here, but `i32` fixed at 8:5 `` |
-| 리터럴을 실수로 씀 | 쓰임 자리, 선언을 보조 레이블로 | `` `t` is used as `f64` here, but it holds an integer (`i64`) from `0` at 3:13 ``, 도움말 `` make it a float at the declaration: `let t = 0.0;` `` |
+| 경우               | 위치                                        | 메시지 예                                                                                                                                          |
+| ------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 끝까지 안 정해짐   | 그 `let`                                    | `` type annotations needed: cannot infer the type of `d` (`Dict<_, _>`) ``                                                                         |
+| 충돌               | 쓰임 자리, 타입을 정한 자리를 보조 레이블로 | `` conflicting uses of `c` (`List<_>`): `str` here, but `i32` fixed at 8:5 ``                                                                      |
+| 리터럴을 실수로 씀 | 쓰임 자리, 선언을 보조 레이블로             | `` `t` is used as `f64` here, but it holds an integer (`i64`) from `0` at 3:13 ``, 도움말 `` make it a float at the declaration: `let t = 0.0;` `` |
 
 ```nabi
 let xs = empty();                   // 아직 List<?>

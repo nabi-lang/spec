@@ -20,10 +20,10 @@ trait Add<Rhs = Self> {
 
 定义了多个方法的 trait 还会以表格形式总结，如下所示。
 
-| 方法   | 签名                           | 含义                |
-|--------|--------------------------------|---------------------|
-| `add`  | `fn(self, rhs: Rhs) -> Output` | 算术加法            |
-| `sub`  | `fn(self, rhs: Rhs) -> Output` | 算术减法            |
+| 方法  | 签名                           | 含义     |
+| ----- | ------------------------------ | -------- |
+| `add` | `fn(self, rhs: Rhs) -> Output` | 算术加法 |
+| `sub` | `fn(self, rhs: Rhs) -> Output` | 算术减法 |
 
 ## 0.5.3. trait 实现矩阵
 
@@ -93,11 +93,11 @@ let z = x + y;        //→ 4.0 (f64)
 
 每个函数只通过一种渠道报告失败，渠道按失败的性质选择：
 
-| 失败 | 渠道 | 示例 |
-|---|---|---|
-| 只有一种原因的普通“没有结果” | `-> T \| none` | `List::get`、`Iterator::find`、`Path::parent`、`Path::strip_prefix`、`checked_*`、`char::from_u32`、`NonZero::new` |
-| 由输入、环境或 I/O 引起，或有多种调用方可能需要区分的原因 | `throws (E)` | `FromStr::from_str`、`str::from_utf8`、`Int::parse_radix`、`FormatSpec::parse`、`ClientConfig::new`、`fs` 和 `net` 的操作 |
-| 调用方可以事先廉价检查的调用方缺陷 | panic，`#[track_caller]` | 运算符索引越界、基数不在 2..=36 内、块大小为零 |
+| 失败                                                      | 渠道                     | 示例                                                                                                                      |
+| --------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| 只有一种原因的普通“没有结果”                              | `-> T \| none`           | `List::get`、`Iterator::find`、`Path::parent`、`Path::strip_prefix`、`checked_*`、`char::from_u32`、`NonZero::new`        |
+| 由输入、环境或 I/O 引起，或有多种调用方可能需要区分的原因 | `throws (E)`             | `FromStr::from_str`、`str::from_utf8`、`Int::parse_radix`、`FormatSpec::parse`、`ClientConfig::new`、`fs` 和 `net` 的操作 |
+| 调用方可以事先廉价检查的调用方缺陷                        | panic，`#[track_caller]` | 运算符索引越界、基数不在 2..=36 内、块大小为零                                                                            |
 
 1. **没有孪生函数**。不存在只在失败渠道上不同的两个函数。`try? f()` 就是每个抛出调用的 `T | none` 形式（[refs-lang 3.14.3](../../refs-lang/003-expressions/314-error-control-flow.md)），所以库中没有抛出函数的 `_or_none` 孪生版本，也没有它的 panic 孪生版本。
 2. **没有哨兵值**。结果从不用其自身类型的某个值（`0`、`-1`、`""`）编码失败：它要么是 `T | none`，要么函数抛出错误。
@@ -122,22 +122,22 @@ let z = x + y;        //→ 4.0 (f64)
 
 标准库中的每个名称都遵循下表。违反它的名称是库的缺陷，而不是先例。
 
-| 种类 | 规则 |
-|---|---|
-| 构造函数 | `new`（必需实参）、`with_<x>`（额外实参）、`from_<src>`（转换，`Formatter::from_sink`），特殊值用 `empty()` / `zeroed()`；单位构造函数以其单位命名（`Duration::secs(n)`、`ms`、`ns`）；`List::filled(n, x)`（n 个副本）和 `BinaryHeap::by_ordering(cmp)` 是具名的例外；从不使用 `to_<x>` |
-| 转换 | `as_` 是无开销的视图，`to_` 是新的自有值（有开销），`into_` 消耗原值；`str` 就是字符串类型，所以写 `to_str`、`read_to_str`、`from_str`，从不写 `to_string` |
-| 数值转换 | 无损和检查（checked）转换通过 `From` / `TryFrom` / `SaturatingFrom` / `WrappingFrom`；固有的 `to_<num>` 只用于有损舍入（`to_f64`），以及 `Int` / `Float` 上与 `TryFrom` 并存的检查版 `to_<num>() -> T \| none`（[2.1.2](../200-core/201-numbers.md)）；`Ipv4Addr::to_bits` / `from_bits` 与 `From<Ipv4Addr> for u32` 和 `From<u32> for Ipv4Addr` 并存，与 Rust 相同 |
-| getter | 不用 `get_` 前缀；`get` 只用于按键或按索引的查找，或包装类型的值（`NonZero::get`）；唯一具名的例外是守卫的 `get_clone()`，它是与有作用域限制的 `get()` 并存的深拷贝（[2.16](../200-core/216-sync.md)） |
-| 谓词 | `is_` / `has_`，或 Rust 已确立的词（`success`、`readonly`） |
-| setter | `set_<x>(ref self, ..)` 返回 unit；句柄（文件、套接字、游标或读取器）改变的是操作系统状态或共享状态，所以其 setter 接收 `self`（`File::set_len`、`TcpStream::set_nodelay`、`Cursor::set_position`）；构建器使用不带前缀的字段名并返回 `Self` |
-| 大小 | `len` = 容器的元素数或字节数；`<x>_len` = 某个长度属性；`count` = 计数得到的数（`count_ones`）；`size` = 内存大小 |
-| 添加 / 删除 | 两端用 `push` / `pop`，按键或按索引用 `insert` / `remove`，多个用 `extend`，以及 `clear`、`retain`，`take` 表示移出 |
-| 迭代 | `iter()` 返回 `<Type>Iter`（`BinaryHeap::iter` 返回 `HeapIter`）；其他迭代器方法返回以其自身名称的 CamelCase 命名、位于定义模块中的类型（见下文），例外是 `Iterator::inspect`，它返回 `InspectIter`，因为 `Inspect` 是反射 trait（2.12），以及拥有所有权的流适配器（`into_lines`、`into_bytes`、`into_split`、`into_take`、它们的 `_async` 形式、`into_incoming`），它们返回包裹视图类型的 `io::Owned<V, R>`（[2.23.1](../200-core/223-io.md#2231-read)） |
-| 反射 | 普通形式是类型给出的答案（`T::type_name()`、`T::size()`），`_of_val` 形式是值在运行时给出的答案（`x.type_name_of_val()`、`x.size_of_val()`、`x.field_names_of_val()`） |
-| 异步 | `<name>_async` 是阻塞的 `<name>` 的孪生版本；从不用 `async_` 前缀 |
-| 缩写 | 写全称，固定集合除外：`len`、`fd`、`io`、`utf8`、`ns` / `us` / `ms` / `secs` / `mins`、`tls`、`der` / `pem`、`mmap`、`pid`、`alpn`、`ocsp`、`dns`，以及 Rust 已确立的简写：`addr`、`dir`、`temp`、`exe`、`env`、`var` / `vars`、`args`、`arg`、`ty`、`os`、`std`（`Stdio`）、`ptr`、`buf`、`recv`、`ttl`、`subsec`，还有数学名称 `abs`、`rem`、`ln`、`exp`、`cbrt`、`min` / `max` |
-| 常量 | `SCREAMING_SNAKE`；常量没有函数孪生版本（`f64::INFINITY`） |
-| 模块 | 单数名词或领域（`fs`、`net`、`iter`）；`collections` 和 `ops` 保持复数 |
+| 种类        | 规则                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 构造函数    | `new`（必需实参）、`with_<x>`（额外实参）、`from_<src>`（转换，`Formatter::from_sink`），特殊值用 `empty()` / `zeroed()`；单位构造函数以其单位命名（`Duration::secs(n)`、`ms`、`ns`）；`List::filled(n, x)`（n 个副本）和 `BinaryHeap::by_ordering(cmp)` 是具名的例外；从不使用 `to_<x>`                                                                                                                                                                  |
+| 转换        | `as_` 是无开销的视图，`to_` 是新的自有值（有开销），`into_` 消耗原值；`str` 就是字符串类型，所以写 `to_str`、`read_to_str`、`from_str`，从不写 `to_string`                                                                                                                                                                                                                                                                                                |
+| 数值转换    | 无损和检查（checked）转换通过 `From` / `TryFrom` / `SaturatingFrom` / `WrappingFrom`；固有的 `to_<num>` 只用于有损舍入（`to_f64`），以及 `Int` / `Float` 上与 `TryFrom` 并存的检查版 `to_<num>() -> T \| none`（[2.1.2](../200-core/201-numbers.md)）；`Ipv4Addr::to_bits` / `from_bits` 与 `From<Ipv4Addr> for u32` 和 `From<u32> for Ipv4Addr` 并存，与 Rust 相同                                                                                       |
+| getter      | 不用 `get_` 前缀；`get` 只用于按键或按索引的查找，或包装类型的值（`NonZero::get`）；唯一具名的例外是守卫的 `get_clone()`，它是与有作用域限制的 `get()` 并存的深拷贝（[2.16](../200-core/216-sync.md)）                                                                                                                                                                                                                                                    |
+| 谓词        | `is_` / `has_`，或 Rust 已确立的词（`success`、`readonly`）                                                                                                                                                                                                                                                                                                                                                                                               |
+| setter      | `set_<x>(ref self, ..)` 返回 unit；句柄（文件、套接字、游标或读取器）改变的是操作系统状态或共享状态，所以其 setter 接收 `self`（`File::set_len`、`TcpStream::set_nodelay`、`Cursor::set_position`）；构建器使用不带前缀的字段名并返回 `Self`                                                                                                                                                                                                              |
+| 大小        | `len` = 容器的元素数或字节数；`<x>_len` = 某个长度属性；`count` = 计数得到的数（`count_ones`）；`size` = 内存大小                                                                                                                                                                                                                                                                                                                                         |
+| 添加 / 删除 | 两端用 `push` / `pop`，按键或按索引用 `insert` / `remove`，多个用 `extend`，以及 `clear`、`retain`，`take` 表示移出                                                                                                                                                                                                                                                                                                                                       |
+| 迭代        | `iter()` 返回 `<Type>Iter`（`BinaryHeap::iter` 返回 `HeapIter`）；其他迭代器方法返回以其自身名称的 CamelCase 命名、位于定义模块中的类型（见下文），例外是 `Iterator::inspect`，它返回 `InspectIter`，因为 `Inspect` 是反射 trait（2.12），以及拥有所有权的流适配器（`into_lines`、`into_bytes`、`into_split`、`into_take`、它们的 `_async` 形式、`into_incoming`），它们返回包裹视图类型的 `io::Owned<V, R>`（[2.23.1](../200-core/223-io.md#2231-read)） |
+| 反射        | 普通形式是类型给出的答案（`T::type_name()`、`T::size()`），`_of_val` 形式是值在运行时给出的答案（`x.type_name_of_val()`、`x.size_of_val()`、`x.field_names_of_val()`）                                                                                                                                                                                                                                                                                    |
+| 异步        | `<name>_async` 是阻塞的 `<name>` 的孪生版本；从不用 `async_` 前缀                                                                                                                                                                                                                                                                                                                                                                                         |
+| 缩写        | 写全称，固定集合除外：`len`、`fd`、`io`、`utf8`、`ns` / `us` / `ms` / `secs` / `mins`、`tls`、`der` / `pem`、`mmap`、`pid`、`alpn`、`ocsp`、`dns`，以及 Rust 已确立的简写：`addr`、`dir`、`temp`、`exe`、`env`、`var` / `vars`、`args`、`arg`、`ty`、`os`、`std`（`Stdio`）、`ptr`、`buf`、`recv`、`ttl`、`subsec`，还有数学名称 `abs`、`rem`、`ln`、`exp`、`cbrt`、`min` / `max`                                                                         |
+| 常量        | `SCREAMING_SNAKE`；常量没有函数孪生版本（`f64::INFINITY`）                                                                                                                                                                                                                                                                                                                                                                                                |
+| 模块        | 单数名词或领域（`fs`、`net`、`iter`）；`collections` 和 `ops` 保持复数                                                                                                                                                                                                                                                                                                                                                                                    |
 
 迭代器类型。`str`：`chars()` -> `Chars`、`bytes()` -> `Bytes`、`char_indices()` -> `CharIndices`、`lines()` -> `Lines`、`split()` -> `Split`、`splitn()` -> `SplitN`、`rsplit()` -> `RSplit`、`rsplitn()` -> `RSplitN`、`split_whitespace()` -> `SplitWhitespace`、`match_indices()` -> `MatchIndices`。`Dict`：`keys()` -> `Keys`、`values()` -> `Values`。`List` / `Slice`：`windows()` -> `slice::Windows`、`chunks()` -> `slice::Chunks`（与适配器 `iter::Windows` / `iter::Chunks` 并存）。`Receiver::iter()` -> `ReceiverIter`。两个模块共用的末段名称连同其模块一起写（`slice::Windows`、`str::Bytes`）。
 
@@ -145,12 +145,12 @@ let z = x + y;        //→ 4.0 (f64)
 
 标准库的每个公开类型都实现其所属类别的 trait：
 
-| 类型类别 | 实现 |
-|---|---|
-| 每个公开类型 | `Debug` |
+| 类型类别                                                 | 实现                                                                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 每个公开类型                                             | `Debug`                                                                                                                              |
 | 值类型（地址、路径、ID、时间、种类、算法、区间、说明符） | `Clone`、`PartialEq`；相等关系为全关系时实现 `Eq`；实现 `Eq` 时实现 `Hash`；值有顺序时实现 `PartialOrd` / `Ord`；体积小时实现 `Copy` |
-| 有明显的空值或零值的类型 | `Default` |
-| 类文本类型 | `Display` |
+| 有明显的空值或零值的类型                                 | `Default`                                                                                                                            |
+| 类文本类型                                               | `Display`                                                                                                                            |
 
 按种类划分的 `Debug` 输出：
 
@@ -161,25 +161,25 @@ let z = x + y;        //→ 4.0 (f64)
 
 用作 `Dict` 键和 `Set` 元素、会被比较和排序的库类型的值 trait：
 
-| 类型 | trait |
-|---|---|
-| `Path` | `Clone`、`Eq`、`Hash`、`PartialOrd`、`Ord`（按文本）、`Default`（空）、`Display`（其文本） |
-| `Ipv4Addr`、`Ipv6Addr` | `Clone`、`Copy`、`Eq`、`Hash`、`PartialOrd`、`Ord` |
-| `IpAddr` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
-| `Domain`、`SocketType`、`Protocol`、`Access`、`TlsVersion` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
-| `SocketAddr`、`SocketAddrV4`、`SocketAddrV6` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
-| `Ordering` | `Clone`、`Copy`、`Hash`、`PartialOrd`、`Ord`（`Less < Equal < Greater`） |
-| `IoErrorKind` | `Clone`、`Copy`、`Eq`、`Hash`、`Display`（`not found`） |
-| `TlsErrorKind`、`CipherSuite`、`AeadAlgorithm`、`EcCurve`、`HashAlgorithm` | `Hash` |
-| `Signal`、`FileType`、`JoinErrorKind` | `Clone`、`Copy`、`Eq`、`Hash` |
-| `Component`、`RawStr`、`RawPath` | `Clone`、`Eq`、`Hash` |
-| `SeekFrom`、`Shutdown`、`Alignment`、`Sign`、`LoadOrdering`、`StoreOrdering`、`UpdateOrdering` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug` |
-| `ThreadId` | `Clone`、`Copy`、`Eq`、`Hash`、`Debug` |
-| `Permissions`、`Layout`、`ExitStatus` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash` |
-| `CStr`、`CString`、`Certificate`（按其 DER 字节）、`FormatSpec` | `Clone`、`PartialEq`、`Eq`、`Hash` |
-| `Range` | `Debug`、`Hash` |
-| `RangeInclusive`、`RangeFrom`、`RangeTo`、`RangeToInclusive`、`RangeFull` | `Clone`、`PartialEq`、`Eq`、`Hash`、`Debug` |
-| `Duration`（`ZERO`）、`StrBuf`（空）、`FormatSpec`（`FormatSpec::new()`） | `Default` |
+| 类型                                                                                           | trait                                                                                      |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `Path`                                                                                         | `Clone`、`Eq`、`Hash`、`PartialOrd`、`Ord`（按文本）、`Default`（空）、`Display`（其文本） |
+| `Ipv4Addr`、`Ipv6Addr`                                                                         | `Clone`、`Copy`、`Eq`、`Hash`、`PartialOrd`、`Ord`                                         |
+| `IpAddr`                                                                                       | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug`                                        |
+| `Domain`、`SocketType`、`Protocol`、`Access`、`TlsVersion`                                     | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug`                                        |
+| `SocketAddr`、`SocketAddrV4`、`SocketAddrV6`                                                   | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug`                                        |
+| `Ordering`                                                                                     | `Clone`、`Copy`、`Hash`、`PartialOrd`、`Ord`（`Less < Equal < Greater`）                   |
+| `IoErrorKind`                                                                                  | `Clone`、`Copy`、`Eq`、`Hash`、`Display`（`not found`）                                    |
+| `TlsErrorKind`、`CipherSuite`、`AeadAlgorithm`、`EcCurve`、`HashAlgorithm`                     | `Hash`                                                                                     |
+| `Signal`、`FileType`、`JoinErrorKind`                                                          | `Clone`、`Copy`、`Eq`、`Hash`                                                              |
+| `Component`、`RawStr`、`RawPath`                                                               | `Clone`、`Eq`、`Hash`                                                                      |
+| `SeekFrom`、`Shutdown`、`Alignment`、`Sign`、`LoadOrdering`、`StoreOrdering`、`UpdateOrdering` | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`、`Debug`                                        |
+| `ThreadId`                                                                                     | `Clone`、`Copy`、`Eq`、`Hash`、`Debug`                                                     |
+| `Permissions`、`Layout`、`ExitStatus`                                                          | `Clone`、`Copy`、`PartialEq`、`Eq`、`Hash`                                                 |
+| `CStr`、`CString`、`Certificate`（按其 DER 字节）、`FormatSpec`                                | `Clone`、`PartialEq`、`Eq`、`Hash`                                                         |
+| `Range`                                                                                        | `Debug`、`Hash`                                                                            |
+| `RangeInclusive`、`RangeFrom`、`RangeTo`、`RangeToInclusive`、`RangeFull`                      | `Clone`、`PartialEq`、`Eq`、`Hash`、`Debug`                                                |
+| `Duration`（`ZERO`）、`StrBuf`（空）、`FormatSpec`（`FormatSpec::new()`）                      | `Default`                                                                                  |
 
 `#[non_exhaustive]`（[refs-lang 6.2.10](../../refs-lang/006-meta-system/602-built-in-attributes.md)）标记每个可能增加变体的公开枚举，以及每个可能增加字段的选项记录。在其所属包之外对它们做 `match` 需要 `_` 分支，结构体模式需要 `..`：
 
@@ -196,25 +196,25 @@ let z = x + y;        //→ 4.0 (f64)
 
 流操作的孪生版本来自 trait，而不是各类型的方法：实现了 `Read`、`BufRead`、`Write`、`Seek` 或 `Close` 的类型，通过实现 `AsyncRead`、`AsyncBufRead`、`AsyncWrite`、`AsyncSeek` 或 `AsyncClose` 获得 `read_async`、`fill_buf_async`、`write_async`、`flush_async`、`seek_async` 或 `close_async`（[2.23.5](../200-core/223-io.md#2235-异步-trait)）。只有不属于流 I/O 的操作才是固有的 `_async` 方法：打开和连接（`open_async`、`connect_async`）、`accept_async`、`shutdown_async`、数据报和 fd 传递调用、TLS 控制以及进程等待（`wait_async`、`output_async`、`status_async`）。
 
-| 类型 | 异步 trait | 固有孪生版本 |
-|---|---|---|
-| `File` | `AsyncRead`、`AsyncWrite`、`AsyncSeek`、`AsyncClose` | `open_async` 及其他打开函数、`sync_all_async`、`set_len_async`、`metadata_async`、`lock_exclusive_async`、`lock_shared_async`（`unlock` 从不等待） |
-| `TcpStream` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`shutdown_async`、`peek_async` |
-| `TcpListener` | `AsyncClose` | `accept_async` |
-| `UdpSocket` | `AsyncClose` | `connect_async`、`send_async`、`recv_async`、`send_to_async`、`recv_from_async`、`peek_async`、`peek_from_async` |
-| `Socket` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`accept_async`、`shutdown_async`、`send_to_async`、`recv_from_async`、`peek_async`、`peek_from_async` |
-| `UnixStream` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `connect_async`、`shutdown_async`、`send_with_fd_async`、`recv_with_fd_async` (unix, `UnixSocketExt`) |
-| `UnixListener` | `AsyncClose` | `accept_async` |
-| `UnixDatagram` | `AsyncClose` | `connect_async`、`send_async`、`recv_async`、`send_with_fd_async`、`recv_with_fd_async` (unix, `UnixSocketExt`) |
-| `tls::Client`、`tls::Server` | `AsyncRead`、`AsyncWrite`、`AsyncClose` | `new_async`、`with_config_async`、`with_stream_async`、`close_notify_async`、`key_update_async` |
-| `net::ReadHalf<T>` | `AsyncRead`、`AsyncClose` | `shutdown_async` |
-| `net::WriteHalf<T>` | `AsyncWrite`、`AsyncClose` | `shutdown_async`、`key_update_async`（TLS） |
-| `ChildStdin` | `AsyncWrite`、`AsyncClose` | |
-| `ChildStdout`、`ChildStderr` | `AsyncRead`、`AsyncClose` | |
-| `Child` | | `wait_async` |
-| `Command` | | `output_async`、`status_async` |
-| `BufReader`、`BufWriter`、`LineWriter`、`Cursor` | 与其内部流相同（[2.23.6](../200-core/223-io.md#2236-缓冲区与-cursor)） | |
-| `io::Owned<V, R>`、`io::Chain<A, B>` | 与其读取器（`R`；`A` 和 `B`）相同的 `AsyncClose`（[2.23.5](../200-core/223-io.md#2235-异步-trait)） | |
+| 类型                                             | 异步 trait                                                                                          | 固有孪生版本                                                                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `File`                                           | `AsyncRead`、`AsyncWrite`、`AsyncSeek`、`AsyncClose`                                                | `open_async` 及其他打开函数、`sync_all_async`、`set_len_async`、`metadata_async`、`lock_exclusive_async`、`lock_shared_async`（`unlock` 从不等待） |
+| `TcpStream`                                      | `AsyncRead`、`AsyncWrite`、`AsyncClose`                                                             | `connect_async`、`shutdown_async`、`peek_async`                                                                                                    |
+| `TcpListener`                                    | `AsyncClose`                                                                                        | `accept_async`                                                                                                                                     |
+| `UdpSocket`                                      | `AsyncClose`                                                                                        | `connect_async`、`send_async`、`recv_async`、`send_to_async`、`recv_from_async`、`peek_async`、`peek_from_async`                                   |
+| `Socket`                                         | `AsyncRead`、`AsyncWrite`、`AsyncClose`                                                             | `connect_async`、`accept_async`、`shutdown_async`、`send_to_async`、`recv_from_async`、`peek_async`、`peek_from_async`                             |
+| `UnixStream`                                     | `AsyncRead`、`AsyncWrite`、`AsyncClose`                                                             | `connect_async`、`shutdown_async`、`send_with_fd_async`、`recv_with_fd_async` (unix, `UnixSocketExt`)                                              |
+| `UnixListener`                                   | `AsyncClose`                                                                                        | `accept_async`                                                                                                                                     |
+| `UnixDatagram`                                   | `AsyncClose`                                                                                        | `connect_async`、`send_async`、`recv_async`、`send_with_fd_async`、`recv_with_fd_async` (unix, `UnixSocketExt`)                                    |
+| `tls::Client`、`tls::Server`                     | `AsyncRead`、`AsyncWrite`、`AsyncClose`                                                             | `new_async`、`with_config_async`、`with_stream_async`、`close_notify_async`、`key_update_async`                                                    |
+| `net::ReadHalf<T>`                               | `AsyncRead`、`AsyncClose`                                                                           | `shutdown_async`                                                                                                                                   |
+| `net::WriteHalf<T>`                              | `AsyncWrite`、`AsyncClose`                                                                          | `shutdown_async`、`key_update_async`（TLS）                                                                                                        |
+| `ChildStdin`                                     | `AsyncWrite`、`AsyncClose`                                                                          |                                                                                                                                                    |
+| `ChildStdout`、`ChildStderr`                     | `AsyncRead`、`AsyncClose`                                                                           |                                                                                                                                                    |
+| `Child`                                          |                                                                                                     | `wait_async`                                                                                                                                       |
+| `Command`                                        |                                                                                                     | `output_async`、`status_async`                                                                                                                     |
+| `BufReader`、`BufWriter`、`LineWriter`、`Cursor` | 与其内部流相同（[2.23.6](../200-core/223-io.md#2236-缓冲区与-cursor)）                              |                                                                                                                                                    |
+| `io::Owned<V, R>`、`io::Chain<A, B>`             | 与其读取器（`R`；`A` 和 `B`）相同的 `AsyncClose`（[2.23.5](../200-core/223-io.md#2235-异步-trait)） |                                                                                                                                                    |
 
 `Sender` 的 `close` 不是 I/O，没有孪生版本。`File` 或 `Dir` 的孪生版本接收 `ref self`；只有 `close_async` 消耗句柄。
 
@@ -224,25 +224,25 @@ let z = x + y;        //→ 4.0 (f64)
 
 结果有顺序的函数会说明其顺序：
 
-| 项 | 顺序 |
-|---|---|
-| `Dict`、`Set` 及其迭代器 | 插入顺序 |
-| `Set::union`、`Set::symmetric_difference` | 先是来自 `self` 的成员，按其顺序；然后是只在 `other` 中的成员，按其顺序 |
-| `Set::intersection`、`Set::difference` | `self` 的顺序 |
-| `fs::walk` | 深度优先的前序（目录在其条目之前），每个目录的条目按名称排序 |
-| `net::resolve`、`net::resolve_async` | 系统解析器的顺序，其首选地址在前 |
-| `env::vars`、`env::vars_os` | 操作系统保存环境的顺序；不排序 |
-| `task::race` | 最先完成的任务胜出；同一次唤醒时发现已完成的多个任务中，索引最小的胜出；其他任务被取消 |
-| `task::select` | 按列表顺序轮询；平局时索引较小者胜出 |
+| 项                                        | 顺序                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Dict`、`Set` 及其迭代器                  | 插入顺序                                                                               |
+| `Set::union`、`Set::symmetric_difference` | 先是来自 `self` 的成员，按其顺序；然后是只在 `other` 中的成员，按其顺序                |
+| `Set::intersection`、`Set::difference`    | `self` 的顺序                                                                          |
+| `fs::walk`                                | 深度优先的前序（目录在其条目之前），每个目录的条目按名称排序                           |
+| `net::resolve`、`net::resolve_async`      | 系统解析器的顺序，其首选地址在前                                                       |
+| `env::vars`、`env::vars_os`               | 操作系统保存环境的顺序；不排序                                                         |
+| `task::race`                              | 最先完成的任务胜出；同一次唤醒时发现已完成的多个任务中，索引最小的胜出；其他任务被取消 |
+| `task::select`                            | 按列表顺序轮询；平局时索引较小者胜出                                                   |
 
 `#[must_use]`（[refs-lang 6.2.11](../../refs-lang/006-meta-system/602-built-in-attributes.md#6211-未使用的结果unused_resultdiscardablemust_use)）标记以下各项，每个类型都带有一条说明如何使用该值的消息：
 
-| 种类 | 项 |
-|---|---|
-| 迭代器 | `str` 的迭代器（`Chars`、`CharIndices`、`Split`、`Lines`、...）、`List`（`ListIter`）、`Slice`（`SliceIter`、`Windows`、`Chunks`）、`SliceMut`（`SliceMutIter`）、`Dict`（`Keys`、`Values`、`DictIter`）、`Set`（`SetIter`）、`Deque`（`DequeIter`）、`BinaryHeap`（`HeapIter`）和 `Receiver`（`ReceiverIter`）的迭代器；`iter` 适配器和 `TryIterator` 适配器（`TryMap`、`MapErr`、`Results`、...）；`GenIter`、`TryGenIter`；`env::Vars`、`env::VarsOs`；`fs::ReadDir`、`fs::Walk`；`io::Lines`、`io::Split`、`io::Bytes`；`net::Incoming`；`path::Components`、`path::Ancestors` |
-| 流 | `AsyncStream`、`TryAsyncStream`；`stream` 适配器和组合子，以及 `TryStream` 适配器；`io::BytesStream`、`io::LinesStream`；`fs::ReadDirStream` |
-| future | `async fn` 调用或 `async` 块的值；`LockFuture`、`ReadFuture`、`WriteFuture`、`CondvarWait`、`RecvFuture`、`SendFuture`、`task::Join`、`SelectFuture` |
-| 构建器与结果 | `process::Command`、`thread::Builder`、`thread::JoinHandle`、`Result` |
-| 函数 | `str` 和 `Path` 的值方法；每个 `Duration` 函数，以及 `Instant`、`SystemTime` 和 `BootTime` 的算术（`duration_since`、`checked_add`、`checked_sub`）；`Iterator`、`DoubleEndedIterator` 和 `TryIterator` 的纯终结方法（`find`、`rfind`、`min`、`max`、`min_by_key`、`max_by_key`、`reduce`、`last`、`position`）；`Set::union`、`intersection`、`difference`、`symmetric_difference`；整数和浮点原始类型、`Int` 和 `Float` 的每个方法 |
+| 种类         | 项                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 迭代器       | `str` 的迭代器（`Chars`、`CharIndices`、`Split`、`Lines`、...）、`List`（`ListIter`）、`Slice`（`SliceIter`、`Windows`、`Chunks`）、`SliceMut`（`SliceMutIter`）、`Dict`（`Keys`、`Values`、`DictIter`）、`Set`（`SetIter`）、`Deque`（`DequeIter`）、`BinaryHeap`（`HeapIter`）和 `Receiver`（`ReceiverIter`）的迭代器；`iter` 适配器和 `TryIterator` 适配器（`TryMap`、`MapErr`、`Results`、...）；`GenIter`、`TryGenIter`；`env::Vars`、`env::VarsOs`；`fs::ReadDir`、`fs::Walk`；`io::Lines`、`io::Split`、`io::Bytes`；`net::Incoming`；`path::Components`、`path::Ancestors` |
+| 流           | `AsyncStream`、`TryAsyncStream`；`stream` 适配器和组合子，以及 `TryStream` 适配器；`io::BytesStream`、`io::LinesStream`；`fs::ReadDirStream`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| future       | `async fn` 调用或 `async` 块的值；`LockFuture`、`ReadFuture`、`WriteFuture`、`CondvarWait`、`RecvFuture`、`SendFuture`、`task::Join`、`SelectFuture`                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 构建器与结果 | `process::Command`、`thread::Builder`、`thread::JoinHandle`、`Result`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 函数         | `str` 和 `Path` 的值方法；每个 `Duration` 函数，以及 `Instant`、`SystemTime` 和 `BootTime` 的算术（`duration_since`、`checked_add`、`checked_sub`）；`Iterator`、`DoubleEndedIterator` 和 `TryIterator` 的纯终结方法（`find`、`rfind`、`min`、`max`、`min_by_key`、`max_by_key`、`reduce`、`last`、`position`）；`Set::union`、`intersection`、`difference`、`symmetric_difference`；整数和浮点原始类型、`Int` 和 `Float` 的每个方法                                                                                                                                               |
 
 `spawn` 和 `spawn_blocking` 返回的 `Task` 不是 `#[must_use]`：无论是否 await，工作都会运行。守卫不需要标记：在语句中丢弃 `MutexGuard` 是错误。`#[discardable]` 函数就是 refs-lang 6.2.11 列出的那些。

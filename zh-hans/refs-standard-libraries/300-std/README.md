@@ -81,11 +81,11 @@ async fn fetch_async(addr: str) throws (IoError) -> List<u8> {
 
 等待就绪是**运行时的职责**（[refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)）。用户代码无需知道运行的是哪个后端。
 
-| 平台            | 后端                        |
-|-----------------|-----------------------------|
-| Linux           | epoll（边沿触发）           |
-| macOS / FreeBSD | kqueue（`EV_CLEAR`）        |
-| Windows         | IOCP                        |
+| 平台            | 后端                                                                        |
+| --------------- | --------------------------------------------------------------------------- |
+| Linux           | epoll（边沿触发）                                                           |
+| macOS / FreeBSD | kqueue（`EV_CLEAR`）                                                        |
+| Windows         | IOCP                                                                        |
 | WASI            | `wasi:io/poll`（`wasm32-wasip2`）、`poll_oneoff`（`wasm32-wasip1-threads`） |
 
 ### 3. TLS 在 std 中：HTTP 在外
@@ -162,20 +162,20 @@ fn load_config() throws (ConfigError) -> Config {
 
 各平台上的模块可用性：
 
-| 模块                | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32（浏览器） |
-|---------------------|---------------------|---------------|---------------------|------------------|
-| `std::fs`      | ✓                   | ✓（基于能力） | ✓（基于能力）       | ✗（每次调用都 `Unsupported`） |
-| `std::net`     | ✓（+ TLS 1.3、1.2） | ✓（`wasi:sockets`） | 由宿主传入监听器 | ✗（使用 `fetch`） |
-| `std::time`    | ✓                   | ✓             | ✓                   | ✓（Date.now）    |
-| `std::thread`  | ✓                   | 单线程（`Builder::spawn` 为 `Unsupported`） | ✓（wasi-threads） | 单线程（`Builder::spawn` 为 `Unsupported`） |
-| `std::env`     | ✓                   | ✓             | ✓                   | ✗                |
-| `std::process` | ✓                   | ✗             | ✗                   | ✗                |
-| `std::path`    | ✓                   | ✓             | ✓                   | ✓                |
-| `std::nabion`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::random`  | ✓                   | ✓（`random_get`） | ✓（`random_get`） | ✓（`crypto.getRandomValues`，3.9） |
-| `std::wit`     | 空                  | ✓             | ✓                   | 空               |
-| `std::os`      | 仅限各自的操作系统（3.10） | 不存在   | 不存在              | 不存在           |
-| `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::terminal` | ✓                  | 无终端（3.14） | 无终端（3.14） | 无终端（3.14） |
+| 模块            | linux/macos/windows        | wasm32-wasip2                               | wasm32-wasip1-threads | wasm32（浏览器）                            |
+| --------------- | -------------------------- | ------------------------------------------- | --------------------- | ------------------------------------------- |
+| `std::fs`       | ✓                          | ✓（基于能力）                               | ✓（基于能力）         | ✗（每次调用都 `Unsupported`）               |
+| `std::net`      | ✓（+ TLS 1.3、1.2）        | ✓（`wasi:sockets`）                         | 由宿主传入监听器      | ✗（使用 `fetch`）                           |
+| `std::time`     | ✓                          | ✓                                           | ✓                     | ✓（Date.now）                               |
+| `std::thread`   | ✓                          | 单线程（`Builder::spawn` 为 `Unsupported`） | ✓（wasi-threads）     | 单线程（`Builder::spawn` 为 `Unsupported`） |
+| `std::env`      | ✓                          | ✓                                           | ✓                     | ✗                                           |
+| `std::process`  | ✓                          | ✗                                           | ✗                     | ✗                                           |
+| `std::path`     | ✓                          | ✓                                           | ✓                     | ✓                                           |
+| `std::nabion`   | ✓                          | ✓                                           | ✓                     | ✓                                           |
+| `std::random`   | ✓                          | ✓（`random_get`）                           | ✓（`random_get`）     | ✓（`crypto.getRandomValues`，3.9）          |
+| `std::wit`      | 空                         | ✓                                           | ✓                     | 空                                          |
+| `std::os`       | 仅限各自的操作系统（3.10） | 不存在                                      | 不存在                | 不存在                                      |
+| `std::panic`    | ✓                          | ✓                                           | ✓                     | ✓                                           |
+| `std::terminal` | ✓                          | 无终端（3.14）                              | 无终端（3.14）        | 无终端（3.14）                              |
 
 ✗ 表示该模块可以构建，但其操作在运行时以 `IoErrorKind::Unsupported` 失败；这并不是编译时不存在。`os::unix`、`os::linux` 和 `os::windows` 是例外：它们只存在于各自的目标上。`wit` 在所有目标上都存在，但只在 WASI 目标上有项（“空”）。在浏览器中，stdout / stderr 输出到宿主控制台，stdin 处于 EOF。各模块规范的可用性一节会更详细地给出各平台上的行为。

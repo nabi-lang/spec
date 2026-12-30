@@ -61,9 +61,9 @@ let r: Ptr<i32> = unsafe { bare::ptr::from_exposed_provenance(addr) };  // unsaf
 ### 2. 타입에 담긴 arity: Zig 모델
 
 | 타입          | 의미                               | C 대응          |
-|---------------|------------------------------------|-----------------|
-| `Ptr<T>`      | 정확히 **하나**의 T               | `T*` (single)   |
-| `ConstPtr<T>` | 정확히 **하나**의 const T         | `const T*`      |
+| ------------- | ---------------------------------- | --------------- |
+| `Ptr<T>`      | 정확히 **하나**의 T                | `T*` (single)   |
+| `ConstPtr<T>` | 정확히 **하나**의 const T          | `const T*`      |
 | `ManyPtr<T>`  | **연속 N개** T (길이 모름, C 호환) | `T*` (array)    |
 | `Slice<T>`    | **연속 N개** T (길이 포함)         | (ptr, len)      |
 | `CPtr<T>`     | C 호환 **nullable** 포인터         | `T*` (nullable) |
@@ -72,10 +72,10 @@ let r: Ptr<i32> = unsafe { bare::ptr::from_exposed_provenance(addr) };  // unsaf
 
 ### 3. GC와 원시 포인터: 두 타입 수준 분리
 
-| type       | 의미                                | GC 이동 시    |
-|------------|-------------------------------------|---------------|
-| `GcPtr<T>` | GC 힙의 객체 참조 (보통 `T`)       | **자동 갱신** |
-| `Ptr<T>`   | 원시 포인터 (비관리 또는 고정됨)    | **무효**      |
+| type       | 의미                             | GC 이동 시    |
+| ---------- | -------------------------------- | ------------- |
+| `GcPtr<T>` | GC 힙의 객체 참조 (보통 `T`)     | **자동 갱신** |
+| `Ptr<T>`   | 원시 포인터 (비관리 또는 고정됨) | **무효**      |
 
 이 구분은 Go 1.21의 `runtime.Pinner` 모델을 따릅니다. 원시 `Ptr<T>`는 GC pin 안에서만 유효합니다. pin이 해제된 뒤에 쓰면 UB입니다.
 
@@ -91,12 +91,12 @@ using pin = bare::gc::pin(obj) {          // pin 시작
 
 C와 Rust에서 포인터에 쓰는 `as` 캐스트의 함정은 가장 큰 위험 요소입니다. 그래서 Nabi는 모든 unsafe 캐스트를 이름 붙은 함수로만 노출합니다.
 
-| C/Rust 표기       | Nabi 표기                                 | 의미                           |
-|-------------------|------------------------------------------|--------------------------------|
-| `ptr as *U`       | `bare::ptr_cast<U>(p)`               | 타입만 변경 (provenance 보존) |
+| C/Rust 표기       | Nabi 표기                            | 의미                                |
+| ----------------- | ------------------------------------ | ----------------------------------- |
+| `ptr as *U`       | `bare::ptr_cast<U>(p)`               | 타입만 변경 (provenance 보존)       |
 | `ptr as *Aligned` | `bare::align_cast(p)`                | alignment up-cast (어긋나면 `none`) |
-| `*const → *mut`   | `bare::const_cast(p)`                | const 제거                     |
-| `transmute<A,B>`  | `bare::reinterpret<A:Pod, B:Pod>(a)` | bit reinterpret (Pod 강제)     |
+| `*const → *mut`   | `bare::const_cast(p)`                | const 제거                          |
+| `transmute<A,B>`  | `bare::reinterpret<A:Pod, B:Pod>(a)` | bit reinterpret (Pod 강제)          |
 
 ### 5. `using` 블록으로 RAII: finalizer에 의존하지 않음
 

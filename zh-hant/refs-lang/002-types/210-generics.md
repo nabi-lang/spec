@@ -70,11 +70,11 @@ takes_strs(empty());                // T = str, from the parameter type List<str
 
 診斷：
 
-| 情況                 | 位置                                                      | 訊息範例                                                                   |
-|----------------------|-----------------------------------------------------------|----------------------------------------------------------------------------|
-| 始終無法決定         | 該 `let`                                                  | `` type annotations needed: cannot infer the type of `d` (`Dict<_, _>`) `` |
-| 衝突                 | 使用處，並以確定型別之處作為次要標籤                      | `` conflicting uses of `c` (`List<_>`): `str` here, but `i32` fixed at 8:5 `` |
-| 字面值被當作浮點數使用 | 使用處，並以宣告處作為次要標籤                          | `` `t` is used as `f64` here, but it holds an integer (`i64`) from `0` at 3:13 ``，說明 `` make it a float at the declaration: `let t = 0.0;` `` |
+| 情況                   | 位置                                 | 訊息範例                                                                                                                                         |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 始終無法決定           | 該 `let`                             | `` type annotations needed: cannot infer the type of `d` (`Dict<_, _>`) ``                                                                       |
+| 衝突                   | 使用處，並以確定型別之處作為次要標籤 | `` conflicting uses of `c` (`List<_>`): `str` here, but `i32` fixed at 8:5 ``                                                                    |
+| 字面值被當作浮點數使用 | 使用處，並以宣告處作為次要標籤       | `` `t` is used as `f64` here, but it holds an integer (`i64`) from `0` at 3:13 ``，說明 `` make it a float at the declaration: `let t = 0.0;` `` |
 
 ```nabi
 let xs = empty();                   // still List<?>

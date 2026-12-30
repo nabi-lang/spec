@@ -8,12 +8,12 @@ Nabi's use of a GC directly affects the meaning of these traits. The GC is respo
 
 In Nabi's runtime, the [Immix + Sticky Mark-Bit Generational GC](../../refs-lang/007-runtime/703-gc-algorithm.md) manages the lifetime of heap objects automatically. The user does not decide when an object disappears from memory. Cleanup of external resources, however, must happen deterministically, so Nabi's `Drop` operates as a mechanism separate from the GC. Compared with Rust:
 
-| Aspect               | Rust (no GC)                 | Nabi (GC)                                          |
-|----------------------|------------------------------|---------------------------------------------------|
-| Memory reclamation   | `Drop` is responsible        | GC automatically; `Drop` **does not**             |
-| Meaning of `Drop::drop` | release resource + free memory | **external resource cleanup only** (file handle, socket, ...) |
-| When called          | deterministic (scope exit)   | deterministic: where the last owner leaves scope, or at the end of a `using` block (unrelated to GC collection) |
-| Effect if omitted    | resource leak + memory leak  | resource leak only (the GC eventually reclaims memory) |
+| Aspect                  | Rust (no GC)                   | Nabi (GC)                                                                                                       |
+| ----------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Memory reclamation      | `Drop` is responsible          | GC automatically; `Drop` **does not**                                                                           |
+| Meaning of `Drop::drop` | release resource + free memory | **external resource cleanup only** (file handle, socket, ...)                                                   |
+| When called             | deterministic (scope exit)     | deterministic: where the last owner leaves scope, or at the end of a `using` block (unrelated to GC collection) |
+| Effect if omitted       | resource leak + memory leak    | resource leak only (the GC eventually reclaims memory)                                                          |
 
 > [!NOTE]
 > A `Drop` value is affine: the compiler calls `Drop::drop` where its last owner leaves scope, or at the end of the `using` block that binds it ([refs-lang 3.17 `using`](../../refs-lang/003-expressions/317-using-expression.md)); a type whose close can fail must be closed explicitly (2.13.4). The GC never calls `drop`.
@@ -111,16 +111,16 @@ In Nabi every value is copied by value. For collections and GC objects the handl
 
 ### impl policy
 
-| Type                             | `Clone`     | `Copy`             | Notes                                     |
-|----------------------------------|-------------|--------------------|-------------------------------------------|
-| `i*`, `u*`, `f*`                 | ✓           | ✓                  | primitive numbers                         |
-| `bool`, `char`, `c_char`         | ✓           | ✓                  |                                           |
-| `str`                            | ✓           | ✓                  | immutable `(ptr, len)` value              |
-| `int`, `float`                   | ✓           | ✓                  | immutable value; a heap BigInt is only shared  |
-| `List<T>`, `Dict<K,V>`, `Set<T>` | ✓ (T:Clone) | ✗                  | copying the handle shares, not an independent copy  |
-| tuples                           | ✓ (all)     | ✓ (if all Copy)    | per component                             |
-| `Range<T>`                       | ✓ (T:Clone) | ✓ (T:Copy)         | when both start/end are Copy              |
-| user struct / enum               | derive      | derive             | when every field implements the same trait |
+| Type                             | `Clone`     | `Copy`          | Notes                                              |
+| -------------------------------- | ----------- | --------------- | -------------------------------------------------- |
+| `i*`, `u*`, `f*`                 | ✓           | ✓               | primitive numbers                                  |
+| `bool`, `char`, `c_char`         | ✓           | ✓               |                                                    |
+| `str`                            | ✓           | ✓               | immutable `(ptr, len)` value                       |
+| `int`, `float`                   | ✓           | ✓               | immutable value; a heap BigInt is only shared      |
+| `List<T>`, `Dict<K,V>`, `Set<T>` | ✓ (T:Clone) | ✗               | copying the handle shares, not an independent copy |
+| tuples                           | ✓ (all)     | ✓ (if all Copy) | per component                                      |
+| `Range<T>`                       | ✓ (T:Clone) | ✓ (T:Copy)      | when both start/end are Copy                       |
+| user struct / enum               | derive      | derive          | when every field implements the same trait         |
 
 A type that implements `Drop` cannot be `Copy`.
 
@@ -275,12 +275,12 @@ impl Drop for Container {
 
 This module connects to the compiler through four lang slots. The automatic call points follow the policies described above.
 
-| slot          | Attached to                  | Automatic call point                       |
-|---------------|------------------------------|--------------------------------------------|
-| `clone_trait` | `Clone` trait                | none; used in the `#[derive(Clone)]` expansion  |
-| `drop_method` | `Drop::drop` method          | every release: the last owner leaving scope, task end, end of a `using` block (and drop glue) |
-| `send_trait`  | `Send` trait (2.13.9)        | implemented automatically, thread-boundary checks |
-| `sync_trait`  | `Sync` trait (2.13.9)        | implemented automatically, thread-boundary checks |
+| slot          | Attached to           | Automatic call point                                                                          |
+| ------------- | --------------------- | --------------------------------------------------------------------------------------------- |
+| `clone_trait` | `Clone` trait         | none; used in the `#[derive(Clone)]` expansion                                                |
+| `drop_method` | `Drop::drop` method   | every release: the last owner leaving scope, task end, end of a `using` block (and drop glue) |
+| `send_trait`  | `Send` trait (2.13.9) | implemented automatically, thread-boundary checks                                             |
+| `sync_trait`  | `Sync` trait (2.13.9) | implemented automatically, thread-boundary checks                                             |
 
 For details see sections 0.4.2 / 0.4.3 / 0.4.5 of the [0.4 lang slot table](../000-meta/004-lang-slot-table.md).
 
@@ -288,17 +288,17 @@ For details see sections 0.4.2 / 0.4.3 / 0.4.5 of the [0.4 lang slot table](../0
 
 How the main standard library types relate to the three traits:
 
-| Type                             | Clone       | Copy           | Drop                            | Behavior                             |
-|----------------------------------|-------------|----------------|---------------------------------|--------------------------------------|
-| `i*`, `u*`, `f*`                 | ✓           | ✓              | ✗                               | `nabi.clone.copy` (bitwise)           |
-| `bool`, `char`, `c_char`         | ✓           | ✓              | ✗                               | bitwise                              |
-| `str`                            | ✓           | ✓              | ✗                               | copies the immutable `(ptr, len)` value |
-| `List<T>`, `Dict<K,V>`, `Set<T>` | ✓ (T:Clone) | ✗              | ✗                               | recursive clone                      |
-| tuples                           | ✓ (all)     | ✓ (all Copy)   | ✗                               | per component                        |
-| `Range<T>`                       | ✓ (T:Clone) | ✓ (T:Copy)     | ✗                               | per field (`start`, `end`)           |
-| `File`                           | ✗           | ✗              | ✓ (plus `io::Close`)            | closes the OS handle; closed explicitly (2.13.4) |
-| `MutexGuard<T>`                  | ✗           | ✗              | ✓ (on release)                  | unlocks the mutex                    |
-| `channel::Sender<T>`             | ✓           | ✗              | ✓                               | calls `close()`; released implicitly |
+| Type                             | Clone       | Copy         | Drop                 | Behavior                                         |
+| -------------------------------- | ----------- | ------------ | -------------------- | ------------------------------------------------ |
+| `i*`, `u*`, `f*`                 | ✓           | ✓            | ✗                    | `nabi.clone.copy` (bitwise)                      |
+| `bool`, `char`, `c_char`         | ✓           | ✓            | ✗                    | bitwise                                          |
+| `str`                            | ✓           | ✓            | ✗                    | copies the immutable `(ptr, len)` value          |
+| `List<T>`, `Dict<K,V>`, `Set<T>` | ✓ (T:Clone) | ✗            | ✗                    | recursive clone                                  |
+| tuples                           | ✓ (all)     | ✓ (all Copy) | ✗                    | per component                                    |
+| `Range<T>`                       | ✓ (T:Clone) | ✓ (T:Copy)   | ✗                    | per field (`start`, `end`)                       |
+| `File`                           | ✗           | ✗            | ✓ (plus `io::Close`) | closes the OS handle; closed explicitly (2.13.4) |
+| `MutexGuard<T>`                  | ✗           | ✗            | ✓ (on release)       | unlocks the mutex                                |
+| `channel::Sender<T>`             | ✓           | ✗            | ✓                    | calls `close()`; released implicitly             |
 
 The principle behind the table is simple. Every primitive type and the collections above implement `Clone`, and only those for which a bit copy is semantically correct are `Copy`. The collections are `Clone` but not `Copy`, because a bit copy of a handle does not preserve the meaning of a deep copy. `str` is `Copy`: it is immutable, so copying its `(ptr, len)` is an independent copy. `Drop` is implemented only by wrappers around external resources such as `File`, `Socket` and `MutexGuard`. These types usually do not implement `Clone`, to prevent duplicate ownership of the resource.
 
@@ -306,13 +306,13 @@ The principle behind the table is simple. Every primitive type and the collectio
 
 Comparing Nabi's model with existing languages makes the design intent clearer.
 
-| Aspect                  | Rust                     | Java/Python (GC)                | Nabi (GC + Drop)          |
-|-------------------------|--------------------------|---------------------------------|--------------------------|
-| Memory reclamation      | `Drop` is responsible    | GC                              | GC                       |
-| Deterministic finalize  | `Drop` (compiler-guaranteed) | **none** (finalizers nondeterministic) | `Drop` (scope-bound) |
-| Meaning of Copy         | bitwise + `!Drop` enforced | **none** (every object is a ref) | bitwise + `!Drop` enforced |
-| Meaning of Clone        | deep copy                | `clone()` (Object.clone)        | deep copy                |
-| derive                  | `#[derive(Clone, Copy)]` | `Cloneable` interface           | `#[derive(Clone, Copy)]` |
+| Aspect                 | Rust                         | Java/Python (GC)                       | Nabi (GC + Drop)           |
+| ---------------------- | ---------------------------- | -------------------------------------- | -------------------------- |
+| Memory reclamation     | `Drop` is responsible        | GC                                     | GC                         |
+| Deterministic finalize | `Drop` (compiler-guaranteed) | **none** (finalizers nondeterministic) | `Drop` (scope-bound)       |
+| Meaning of Copy        | bitwise + `!Drop` enforced   | **none** (every object is a ref)       | bitwise + `!Drop` enforced |
+| Meaning of Clone       | deep copy                    | `clone()` (Object.clone)               | deep copy                  |
+| derive                 | `#[derive(Clone, Copy)]`     | `Cloneable` interface                  | `#[derive(Clone, Copy)]`   |
 
 What sets Nabi apart is the coexistence of a GC with a deterministic `Drop`. Because the GC handles memory reclamation, `Drop` does not mean memory deallocation, so ordinary objects never need to implement `Drop`. Only types that need external resource cleanup implement `Drop`; the compiler releases them where their last owner leaves scope, and users close the ones whose close can fail with `close()` or `using`.
 
@@ -427,15 +427,15 @@ trait Default {
 }
 ```
 
-| Type                                 | `default()`        |
-|--------------------------------------|--------------------|
-| integers, `int`                      | `0`                |
-| floating-point, `float`              | `0.0`              |
-| `bool`                               | `false`            |
-| `char`                               | `'\0'`             |
-| `str`                                | `""`               |
+| Type                                      | `default()`      |
+| ----------------------------------------- | ---------------- |
+| integers, `int`                           | `0`              |
+| floating-point, `float`                   | `0.0`            |
+| `bool`                                    | `false`          |
+| `char`                                    | `'\0'`           |
+| `str`                                     | `""`             |
 | collections such as `List`, `Dict`, `Set` | empty collection |
-| `T \| none`                          | `none`             |
+| `T \| none`                               | `none`           |
 
 `Default` can be derived; it builds the value from each field's declared default ([refs-lang 2.3.3](../../refs-lang/002-types/203-struct.md#233-field-default-values)), and from the field type's `default()` for a field without one: `#[derive(Default)] struct Cfg { host: str = "localhost"; port: i32; }` gives `Cfg { host: "localhost", port: 0 }`.
 
@@ -443,19 +443,19 @@ trait Default {
 
 The built-in traits that `#[derive(...)]` ([refs-lang 6.2.1](../../refs-lang/006-meta-system/602-built-in-attributes.md#621-derive-automatic-trait-implementation)) can produce are only these:
 
-| Trait         | Generated implementation                      | Requirement                            |
-|---------------|-----------------------------------------------|----------------------------------------|
-| `Clone`       | per-field `clone`                             | every field `Clone`                    |
-| `Copy`        | marker                                        | `Clone` also derived/implemented, not `Drop` |
-| `Debug`       | field names and values in `f"{x:?}"` form     | every field `Debug`                    |
-| `Default`     | per field: its declared default, else `default()` | every field without a default `Default` |
-| `PartialEq`   | AND of per-field `==`                         | every field `PartialEq`                |
-| `Eq`          | marker                                        | `PartialEq` also derived/implemented   |
-| `PartialOrd`  | lexicographic comparison in field declaration order | every field `PartialOrd`, `PartialEq` |
-| `Ord`         | lexicographic comparison in field declaration order | `Eq`, `PartialOrd` also derived/implemented |
-| `Hash`        | each field's `hash` in declaration order; an enum writes its variant index first (writes unspecified) | every field `Hash` |
-| `Error`       | `Error` with its default `source()` ([2.14.3](214-error.md#deriveerror)) | `Display` and `Debug` implemented or derived |
-| `Generate`    | any value of each field's type, any variant of an enum ([std 3.18](../300-std/318-test.md)) | every field `Generate` |
+| Trait        | Generated implementation                                                                              | Requirement                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `Clone`      | per-field `clone`                                                                                     | every field `Clone`                          |
+| `Copy`       | marker                                                                                                | `Clone` also derived/implemented, not `Drop` |
+| `Debug`      | field names and values in `f"{x:?}"` form                                                             | every field `Debug`                          |
+| `Default`    | per field: its declared default, else `default()`                                                     | every field without a default `Default`      |
+| `PartialEq`  | AND of per-field `==`                                                                                 | every field `PartialEq`                      |
+| `Eq`         | marker                                                                                                | `PartialEq` also derived/implemented         |
+| `PartialOrd` | lexicographic comparison in field declaration order                                                   | every field `PartialOrd`, `PartialEq`        |
+| `Ord`        | lexicographic comparison in field declaration order                                                   | `Eq`, `PartialOrd` also derived/implemented  |
+| `Hash`       | each field's `hash` in declaration order; an enum writes its variant index first (writes unspecified) | every field `Hash`                           |
+| `Error`      | `Error` with its default `source()` ([2.14.3](214-error.md#deriveerror))                              | `Display` and `Debug` implemented or derived |
+| `Generate`   | any value of each field's type, any variant of an enum ([std 3.18](../300-std/318-test.md))           | every field `Generate`                       |
 
 - `Display` cannot be derived; `#[display("..")]` writes it from an f-string ([2.10.14](210-fmt.md#21014-derive-policy-summary)).
 - Deriving `Eq` / `Ord` without its supertrait is a compile error.

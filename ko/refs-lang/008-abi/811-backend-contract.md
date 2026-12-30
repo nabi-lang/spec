@@ -6,16 +6,16 @@
 
 코드 생성기는 codegen unit 하나([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위))의 함수를 재배치 가능한 오브젝트 하나로 만듭니다. 오브젝트 둘 이상이 맞춰야 하는 것은 모두 코드 생성기가 실행되기 전에 `nabic`가 정하고, 그 결과를 unit의 nabi-mir와 함께 넘깁니다.
 
-| `nabic`가 정하는 것 | 코드 생성기가 정하는 것 |
-|---------------------|-------------------------|
+| `nabic`가 정하는 것                                                                                                                     | 코드 생성기가 정하는 것                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | nabi-mir 최적화(인라이닝, [8.7.3](807-code-generation.md#873-최적화-수준)), 코루틴 상태 기계([8.10](810-lowering-coroutine-generic.md)) | 함수 하나 안의 명령어 선택, 레지스터 할당, 스케줄링, 프레임 배치 |
-| unit, 그리고 각 unit이 정의하는 함수 | 8.11.6과 8.11.7의 규칙 안에서 하는 자체 최적화 |
-| 모든 함수와 static의 심볼, 그 링키지와 가시성(8.11.3) | 자기 지역 심볼(8.11.3) |
-| 모든 타입의 레이아웃(8.11.5) | |
-| GC type id와 그 ScanTable([8.2](802-scan-table.md)) | |
-| safepoint에 닿지 않는 함수, 진입에서 poll하는 함수, poll하는 back edge(8.11.7) | poll하는 edge 위에서 poll이 놓이는 자리 |
-| 공유 unit: C `main`, static, `nabi.register_types`, lazy static 초기화 함수([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위)) | |
-| 링킹([9.2.14](../009-tools/902-aot-pipeline.md#9214-링킹실행-파일의-경우)) | |
+| unit, 그리고 각 unit이 정의하는 함수                                                                                                    | 8.11.6과 8.11.7의 규칙 안에서 하는 자체 최적화                   |
+| 모든 함수와 static의 심볼, 그 링키지와 가시성(8.11.3)                                                                                   | 자기 지역 심볼(8.11.3)                                           |
+| 모든 타입의 레이아웃(8.11.5)                                                                                                            |                                                                  |
+| GC type id와 그 ScanTable([8.2](802-scan-table.md))                                                                                     |                                                                  |
+| safepoint에 닿지 않는 함수, 진입에서 poll하는 함수, poll하는 back edge(8.11.7)                                                          | poll하는 edge 위에서 poll이 놓이는 자리                          |
+| 공유 unit: C `main`, static, `nabi.register_types`, lazy static 초기화 함수([9.2.16](../009-tools/902-aot-pipeline.md#코드-생성-단위))  |                                                                  |
+| 링킹([9.2.14](../009-tools/902-aot-pipeline.md#9214-링킹실행-파일의-경우))                                                              |                                                                  |
 
 공유 unit은 언제나 `nabic` 자신의 코드 생성기가 컴파일합니다. 한 프로그램 안에 서로 다른 코드 생성기의 오브젝트가 있어도, 한 unit을 다른 코드 생성기로 다시 컴파일해도, 링크되고 똑같이 동작해야 합니다.
 
@@ -31,18 +31,18 @@
 
 `nabic`와 그 코드 생성기는 다음 파생 심볼도 씁니다.
 
-| 심볼 | 정의하는 쪽 | 뜻 |
-|------|-------------|-----|
-| Nabi 함수의 `<symbol>` | 그 함수를 정의하는 unit | 본문. 숨은 `nabi_tls` 인자가 있는 Nabi 규약을 따릅니다([8.6.6](806-calling-convention.md#866-nabi-함수-사이의-호출-규약)) |
-| `<symbol>.c` | `#[export_name]` 없는 `extern "C"` 함수를 정의하는 unit(있으면 그 export 이름) | 그 함수의 C 진입점(8.11.8) |
-| `<symbol>.v` | 그 함수의 주소를 쓰는 모든 오브젝트, 지역 심볼로 | 함수 값이 부르는 thunk. `nabi_tls` 인자가 없고, 블록 주소를 직접 읽어 `<symbol>`을 부릅니다([8.6.11](806-calling-convention.md#8611-함수-포인터-abi)) |
-| `<static>.state`, `<static>.init` | 공유 unit | lazy static의 상태 바이트와 초기화 함수(8.11.10) |
-| `_Y<pkg>_gctype.<hash>` | unit 빌드의 공유 unit | GC type id를 담은 `u32`(8.11.6) |
-| `nabi.scan.<hash>` | 공유 unit, weak이고 hidden | 내용으로 이름 붙인 ScanTable의 바이트([8.2.13](802-scan-table.md#8213-등록-시점)) |
-| `nabi.register_types`, `nabi.register_types.<lib>` | 공유 unit | GC 타입과 static 루트 등록([8.2.13](802-scan-table.md#8213-등록-시점)) |
-| `nabi.any.<hash>` | `any` 디스패처가 있는 unit, 라이브러리에서는 weak | `any` 메서드 디스패처([9.4.8](../009-tools/904-nabihir-bytecode.md#948-분리-컴파일을-위한-규칙)) |
-| `nabi.str.<hash>` | 모든 오브젝트, 지역 심볼로 | 문자열 리터럴의 바이트와 그 뒤의 NUL 바이트 |
-| `nabi_tls` | 런타임 | 스레드 로컬 블록([8.3](803-tls-slots.md)) |
+| 심볼                                               | 정의하는 쪽                                                                    | 뜻                                                                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nabi 함수의 `<symbol>`                             | 그 함수를 정의하는 unit                                                        | 본문. 숨은 `nabi_tls` 인자가 있는 Nabi 규약을 따릅니다([8.6.6](806-calling-convention.md#866-nabi-함수-사이의-호출-규약))                             |
+| `<symbol>.c`                                       | `#[export_name]` 없는 `extern "C"` 함수를 정의하는 unit(있으면 그 export 이름) | 그 함수의 C 진입점(8.11.8)                                                                                                                            |
+| `<symbol>.v`                                       | 그 함수의 주소를 쓰는 모든 오브젝트, 지역 심볼로                               | 함수 값이 부르는 thunk. `nabi_tls` 인자가 없고, 블록 주소를 직접 읽어 `<symbol>`을 부릅니다([8.6.11](806-calling-convention.md#8611-함수-포인터-abi)) |
+| `<static>.state`, `<static>.init`                  | 공유 unit                                                                      | lazy static의 상태 바이트와 초기화 함수(8.11.10)                                                                                                      |
+| `_Y<pkg>_gctype.<hash>`                            | unit 빌드의 공유 unit                                                          | GC type id를 담은 `u32`(8.11.6)                                                                                                                       |
+| `nabi.scan.<hash>`                                 | 공유 unit, weak이고 hidden                                                     | 내용으로 이름 붙인 ScanTable의 바이트([8.2.13](802-scan-table.md#8213-등록-시점))                                                                     |
+| `nabi.register_types`, `nabi.register_types.<lib>` | 공유 unit                                                                      | GC 타입과 static 루트 등록([8.2.13](802-scan-table.md#8213-등록-시점))                                                                                |
+| `nabi.any.<hash>`                                  | `any` 디스패처가 있는 unit, 라이브러리에서는 weak                              | `any` 메서드 디스패처([9.4.8](../009-tools/904-nabihir-bytecode.md#948-분리-컴파일을-위한-규칙))                                                      |
+| `nabi.str.<hash>`                                  | 모든 오브젝트, 지역 심볼로                                                     | 문자열 리터럴의 바이트와 그 뒤의 NUL 바이트                                                                                                           |
+| `nabi_tls`                                         | 런타임                                                                         | 스레드 로컬 블록([8.3](803-tls-slots.md))                                                                                                             |
 
 코드 생성기가 스스로 만드는 다른 심볼은 모두 그 오브젝트의 지역 심볼입니다. `nabic`의 것은 `nabi.`로 시작하는 이름을 씁니다(`nabi.i386.udivmod64`, ..).
 
@@ -64,21 +64,21 @@
 
 모든 nabi-mir 타입의 레이아웃은 타깃이 정하고, 입력은 타입마다 크기, 정렬, 필드 오프셋을 줍니다([9.11.6](../009-tools/911-mir-format.md#9116-타입)). 코드 생성기는 그대로 씁니다.
 
-| nabi-mir 타입 | 레이아웃 |
-|---------------|----------|
-| `()` | 크기 0, 정렬 1 |
-| `i8` `u8` `bool` `c_char` | 1바이트. `bool`은 0 또는 1 |
-| `i16` `u16` | 2바이트 |
-| `i32` `u32` `f32` `char` | 4바이트. `char`는 Unicode scalar value |
-| `i64` `u64` `f64` | 8바이트. 타깃의 `wide_align`에 정렬(i686 Linux는 4, 나머지는 8) |
-| `isize` `usize`, GC 참조, 함수 포인터, 해석되지 않은 word | 포인터 폭 word 하나 |
-| `str` | word 둘 `(ptr, len)`. `ptr`은 GC 객체 안을 가리킬 수 있습니다 |
-| 튜플, 구조체 | 필드를 순서대로 둔 C 레이아웃. `#[repr(packed)]`는 padding 없이 정렬 1, `#[repr(align(N))]`는 최소 `N` |
-| `[T; N]` | `T` 크기의 원소 `N`개 |
-| word `n`개짜리 union | word `n`개. 정렬은 가장 크게 정렬된 variant를 따르고 최소 word |
-| 합, enum | `(i32 tag, payload)` 또는 niche 레이아웃([8.8.6](808-lowering-types.md#886-enum의-표현), [8.8.8](808-lowering-types.md#888-합-타입a--b의-표현)) |
-| `any Tr` | `(u32 tag, payload word)`([8.8.9](808-lowering-types.md#889-any-슬롯의-표현)) |
-| 함수 값 | `(code, env)` |
+| nabi-mir 타입                                             | 레이아웃                                                                                                                                        |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `()`                                                      | 크기 0, 정렬 1                                                                                                                                  |
+| `i8` `u8` `bool` `c_char`                                 | 1바이트. `bool`은 0 또는 1                                                                                                                      |
+| `i16` `u16`                                               | 2바이트                                                                                                                                         |
+| `i32` `u32` `f32` `char`                                  | 4바이트. `char`는 Unicode scalar value                                                                                                          |
+| `i64` `u64` `f64`                                         | 8바이트. 타깃의 `wide_align`에 정렬(i686 Linux는 4, 나머지는 8)                                                                                 |
+| `isize` `usize`, GC 참조, 함수 포인터, 해석되지 않은 word | 포인터 폭 word 하나                                                                                                                             |
+| `str`                                                     | word 둘 `(ptr, len)`. `ptr`은 GC 객체 안을 가리킬 수 있습니다                                                                                   |
+| 튜플, 구조체                                              | 필드를 순서대로 둔 C 레이아웃. `#[repr(packed)]`는 padding 없이 정렬 1, `#[repr(align(N))]`는 최소 `N`                                          |
+| `[T; N]`                                                  | `T` 크기의 원소 `N`개                                                                                                                           |
+| word `n`개짜리 union                                      | word `n`개. 정렬은 가장 크게 정렬된 variant를 따르고 최소 word                                                                                  |
+| 합, enum                                                  | `(i32 tag, payload)` 또는 niche 레이아웃([8.8.6](808-lowering-types.md#886-enum의-표현), [8.8.8](808-lowering-types.md#888-합-타입a--b의-표현)) |
+| `any Tr`                                                  | `(u32 tag, payload word)`([8.8.9](808-lowering-types.md#889-any-슬롯의-표현))                                                                   |
+| 함수 값                                                   | `(code, env)`                                                                                                                                   |
 
 `s390x`를 뺀 모든 타깃은 little-endian입니다. GC 객체는 16바이트 헤더([8.1](801-object-header-abi.md)) 뒤에 payload가 오고, 크기는 [8.1.7](801-object-header-abi.md#817-헤더--payload-총-크기-계산)의 것입니다.
 
@@ -125,14 +125,14 @@ poll을 더 두는 것은 괜찮습니다. 벡터화한 루프 안에는 poll이
 
 Nabi 함수는 마지막 인자로 받은 주소에서 각 오프셋([8.3.1](803-tls-slots.md#831-tls-슬롯-구조))의 `nabi_tls` 슬롯을 읽습니다. Nabi 밖에서 들어오는 코드(C 진입점, 함수 값 thunk, export한 Nabi 함수, `any` 디스패처)는 주소를 한 번 계산합니다([8.7.7](807-code-generation.md#877-tls-접근)). 접근 순서와 그에 따른 재배치는 오브젝트 형식에 따라 다릅니다.
 
-| 타깃 | 모델 | `nabic`가 쓰는 재배치 |
-|------|------|------------------------|
-| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec. 스레드 포인터에 GOT 슬롯의 오프셋을 더합니다 | `R_X86_64_GOTTPOFF`, `R_AARCH64_TLSIE_*`, `R_386_TLS_GOTIE`, `R_ARM_TLS_IE32`, `R_RISCV_TLS_GOT_HI20`, `R_PPC64_GOT_TPREL16_*`, `R_390_TLS_IEENT` |
-| ELF riscv32(OS 없음) | local exec | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I` |
-| Mach-O arm64 | 스레드 로컬 변수 descriptor. getter를 통해 부릅니다 | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12` |
-| COFF | `_tls_index`에 있는 TEB의 TLS 배열에 섹션 기준 오프셋을 더합니다 | `SECREL`(arm64: `SECREL_HIGH12A` / `_LOW12A`) |
-| 스레드가 있는 wasm32 | `__tls_base`에 오프셋을 더합니다 | `R_WASM_MEMORY_ADDR_TLS_SLEB` |
-| 스레드가 없는 wasm32 | 평범한 전역 | 메모리 주소 |
+| 타깃                                                                | 모델                                                             | `nabic`가 쓰는 재배치                                                                                                                             |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF x86_64 / aarch64 / i686 / armv7 / riscv64 / powerpc64le / s390x | initial exec. 스레드 포인터에 GOT 슬롯의 오프셋을 더합니다       | `R_X86_64_GOTTPOFF`, `R_AARCH64_TLSIE_*`, `R_386_TLS_GOTIE`, `R_ARM_TLS_IE32`, `R_RISCV_TLS_GOT_HI20`, `R_PPC64_GOT_TPREL16_*`, `R_390_TLS_IEENT` |
+| ELF riscv32(OS 없음)                                                | local exec                                                       | `R_RISCV_TPREL_HI20` / `_ADD` / `_LO12_I`                                                                                                         |
+| Mach-O arm64                                                        | 스레드 로컬 변수 descriptor. getter를 통해 부릅니다              | `ARM64_RELOC_TLVP_LOAD_PAGE21` / `_PAGEOFF12`                                                                                                     |
+| COFF                                                                | `_tls_index`에 있는 TEB의 TLS 배열에 섹션 기준 오프셋을 더합니다 | `SECREL`(arm64: `SECREL_HIGH12A` / `_LOW12A`)                                                                                                     |
+| 스레드가 있는 wasm32                                                | `__tls_base`에 오프셋을 더합니다                                 | `R_WASM_MEMORY_ADDR_TLS_SLEB`                                                                                                                     |
+| 스레드가 없는 wasm32                                                | 평범한 전역                                                      | 메모리 주소                                                                                                                                       |
 
 런타임은 언제나 정적으로 링크하므로 이 모델로 충분합니다. 링커가 처리하는 곳이라면 코드 생성기는 대신 general dynamic을 써도 됩니다.
 
@@ -150,13 +150,13 @@ Nabi 프로그램의 어떤 것도 머신 스택을 unwind하지 않습니다.
 - `throw`는 `nabi_throw_site(at: str)`를 불러 자기 위치를 남깁니다. `nabic`의 코드 생성기는 호출 대신 리터럴의 주소를 런타임이 읽는 구현 정의 슬롯([8.3.1](803-tls-slots.md#831-tls-슬롯-구조))에 저장합니다. 코드 생성기는 함께 배포되는 런타임에 대해서만 이렇게 할 수 있습니다.
 - panic은 돌아오지 않는 함수(`nabi_panic_at`, ..)의 호출입니다. 프로세스를 끝내고 `finally`는 실행하지 않습니다. 코드 생성기가 스스로 내보내는 검사는 `nabi_panic_at(msg, at)`으로 panic합니다. `at`은 실행 중인 문장의 위치(`path:line:col`)이고, `#[track_caller]` 함수에서는 마지막 매개변수입니다. 런타임은 [4.14.13](../004-functions/414-throws.md#41413-panic과-fatal-에러)처럼 출력합니다. 검사와 그 메시지는 다음과 같습니다.
 
-| 검사 | 언제 | 메시지 |
-|------|------|--------|
-| 정수 `+` `-` `*` 오버플로 | overflow 검사가 켜져 있고, `wrapping_*`가 아니고, 피연산자로 안전이 확인되지 않을 때 | `attempt to add with overflow`, `attempt to subtract with overflow`, `attempt to multiply with overflow` |
-| 최솟값의 정수 부정 | overflow 검사가 켜져 있을 때 | `attempt to negate with overflow` |
-| 나눗셈과 나머지 | 언제나 | `attempt to divide by zero`, `attempt to divide with overflow`, `attempt to calculate the remainder with a divisor of zero`, `attempt to calculate the remainder with overflow` |
-| 폭 이상의 시프트 | 언제나 | `attempt to shift left with overflow`, `attempt to shift right with overflow` |
-| 배열 인덱스(`ArrayIndex`, `ArrayWrite`) | 인덱스가 범위 안의 상수가 아니면 언제나 | `index out of bounds` |
+| 검사                                    | 언제                                                                                 | 메시지                                                                                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 정수 `+` `-` `*` 오버플로               | overflow 검사가 켜져 있고, `wrapping_*`가 아니고, 피연산자로 안전이 확인되지 않을 때 | `attempt to add with overflow`, `attempt to subtract with overflow`, `attempt to multiply with overflow`                                                                        |
+| 최솟값의 정수 부정                      | overflow 검사가 켜져 있을 때                                                         | `attempt to negate with overflow`                                                                                                                                               |
+| 나눗셈과 나머지                         | 언제나                                                                               | `attempt to divide by zero`, `attempt to divide with overflow`, `attempt to calculate the remainder with a divisor of zero`, `attempt to calculate the remainder with overflow` |
+| 폭 이상의 시프트                        | 언제나                                                                               | `attempt to shift left with overflow`, `attempt to shift right with overflow`                                                                                                   |
+| 배열 인덱스(`ArrayIndex`, `ArrayWrite`) | 인덱스가 범위 안의 상수가 아니면 언제나                                              | `index out of bounds`                                                                                                                                                           |
 
 다른 검사(slice, `List`, `unwrap`)는 이미 nabi-mir 안의 호출입니다.
 
@@ -166,12 +166,12 @@ unwind 테이블은 프로그램이 아니라 디버거, 프로파일러, 운영
 
 코드 생성기는 `nabic`의 링커가 읽는 타깃 형식의 재배치 가능한 오브젝트 하나를 씁니다([9.2.14](../009-tools/902-aot-pipeline.md#9214-링킹실행-파일의-경우)).
 
-| 형식 | 요구 사항 |
-|------|-----------|
-| ELF | `ET_REL`, 타깃 ABI의 machine과 flag(powerpc64le: ELFv2, `e_flags` 2. armv7: EABI5 hard-float. riscv: RVC, riscv64는 double-float ABI도). 64비트 타깃은 RELA 재배치만, 32비트는 REL 또는 RELA. 압축한 할당 섹션은 없습니다(`SHF_COMPRESSED` 디버그 섹션은 버립니다). `SHF_EXECINSTR` 없는 `.note.GNU-stack` 섹션 |
-| Mach-O | `MH_OBJECT`, arm64만, `MH_SUBSECTIONS_VIA_SYMBOLS` |
-| COFF | 타깃의 machine. i686의 C 이름에는 접두사 `_`가 붙습니다. 섹션이 65279개를 넘으면 `/bigobj` 형식 |
-| wasm | WebAssembly tool conventions를 따르는 재배치 가능 모듈(`linking` 섹션 버전 2, `reloc.CODE` / `reloc.DATA`). `env`에서 `__linear_memory`, `__stack_pointer`, `__indirect_function_table`을, 스레드가 있으면 `__tls_base`도 import합니다. 각 함수의 타입은 그 규약이 정하는 것이고, `nabi_tls` 주소는 마지막 `i32` 매개변수입니다 |
+| 형식   | 요구 사항                                                                                                                                                                                                                                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELF    | `ET_REL`, 타깃 ABI의 machine과 flag(powerpc64le: ELFv2, `e_flags` 2. armv7: EABI5 hard-float. riscv: RVC, riscv64는 double-float ABI도). 64비트 타깃은 RELA 재배치만, 32비트는 REL 또는 RELA. 압축한 할당 섹션은 없습니다(`SHF_COMPRESSED` 디버그 섹션은 버립니다). `SHF_EXECINSTR` 없는 `.note.GNU-stack` 섹션                 |
+| Mach-O | `MH_OBJECT`, arm64만, `MH_SUBSECTIONS_VIA_SYMBOLS`                                                                                                                                                                                                                                                                              |
+| COFF   | 타깃의 machine. i686의 C 이름에는 접두사 `_`가 붙습니다. 섹션이 65279개를 넘으면 `/bigobj` 형식                                                                                                                                                                                                                                 |
+| wasm   | WebAssembly tool conventions를 따르는 재배치 가능 모듈(`linking` 섹션 버전 2, `reloc.CODE` / `reloc.DATA`). `env`에서 `__linear_memory`, `__stack_pointer`, `__indirect_function_table`을, 스레드가 있으면 `__tls_base`도 import합니다. 각 함수의 타입은 그 규약이 정하는 것이고, `nabi_tls` 주소는 마지막 `i32` 매개변수입니다 |
 
 - 함수와 데이터 객체는 각자 자기 섹션(ELF), COMDAT(COFF), subsection(Mach-O), 자기 segment(wasm)에 두는 것이 좋습니다. 링커는 참조되지 않는 것을 버리고, `release` 빌드에서는 같은 함수를 하나로 합칩니다([9.2.15](../009-tools/902-aot-pipeline.md#9215-산출물)). 섹션을 함께 쓰는 것들은 함께 남거나 함께 버려지고, 합쳐지지 않습니다.
 - 링커가 처리하는 재배치 종류만 쓸 수 있습니다. `nabic`의 코드 생성기가 쓰는 것, 그리고 toolchain이 함께 배포하는 런타임 라이브러리와 C 라이브러리에 있는 것입니다. 그 밖의 것은 그 이름을 대는 링크 에러입니다(`unsupported relocation ..`).
@@ -208,12 +208,12 @@ nabic-codegen-<name> <unit>.nabimir -o <unit>.o
 
 **종료 상태.**
 
-| 상태 | 뜻 |
-|------|-----|
-| `0` | 오브젝트를 썼습니다 |
-| `1` | 에러를 표준 출력에 보고했습니다 |
-| `2` | 사용법 에러, 또는 컴포넌트가 읽지 못하는 입력 형식 버전(두 버전을 모두 알립니다) |
-| `70` | 컴포넌트의 내부 에러 |
+| 상태 | 뜻                                                                               |
+| ---- | -------------------------------------------------------------------------------- |
+| `0`  | 오브젝트를 썼습니다                                                              |
+| `1`  | 에러를 표준 출력에 보고했습니다                                                  |
+| `2`  | 사용법 에러, 또는 컴포넌트가 읽지 못하는 입력 형식 버전(두 버전을 모두 알립니다) |
+| `70` | 컴포넌트의 내부 에러                                                             |
 
 `nabic`는 `0`과 `1`이 아닌 상태, 그리고 에러를 출력하지 않은 상태 `1`을 컴포넌트, unit, 그 입력 파일을 알리는 `E0127`로 보고합니다.
 

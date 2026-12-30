@@ -218,30 +218,30 @@ impl<T, E> TryAsyncFuture<T, E> {
 
 The module location and lang slot / role of each item; each has that one path ([0.1.6](../000-meta/001-tier-model.md#016-one-path-per-item)):
 
-| Item             | Module              | Role                        |
-|------------------|---------------------|-----------------------------|
-| `Future`         | `core::future` | `#[lang("future_trait")]`   |
-| `Poll<T>`        | `core::future` | enum Ready/Pending          |
-| `Context`        | `core::future` | waker holder                |
-| `Waker`          | `core::future` | scheduler callback          |
-| `IntoFuture`     | `core::future` | ordinary trait (no lang slot) |
-| `AsyncFuture<T>` | `core::future` | value of an `async fn` / `async { }` |
-| `TryAsyncFuture<T, E>` | `core::future` | value of a throwing `async fn` |
-| `task::block_on` | `core::task`   | sync entry point            |
+| Item                   | Module         | Role                                 |
+| ---------------------- | -------------- | ------------------------------------ |
+| `Future`               | `core::future` | `#[lang("future_trait")]`            |
+| `Poll<T>`              | `core::future` | enum Ready/Pending                   |
+| `Context`              | `core::future` | waker holder                         |
+| `Waker`                | `core::future` | scheduler callback                   |
+| `IntoFuture`           | `core::future` | ordinary trait (no lang slot)        |
+| `AsyncFuture<T>`       | `core::future` | value of an `async fn` / `async { }` |
+| `TryAsyncFuture<T, E>` | `core::future` | value of a throwing `async fn`       |
+| `task::block_on`       | `core::task`   | sync entry point                     |
 
 ## 2.20.10. Comparison with other languages
 
 The asynchronous models of each language compare as follows.
 
-| Aspect               | Rust                    | C#                 | Swift                  | Nabi                               |
-|----------------------|-------------------------|--------------------|------------------------|-----------------------------------|
-| Model                | poll-based              | callback (state)   | continuation           | poll-based (isomorphic to Rust)   |
-| `async fn`           | ✓                       | ✓                  | ✓                      | ✓                                 |
-| `await`              | postfix `.await`        | prefix `await`     | prefix `await`         | prefix `await`                    |
-| Coroutine implementation | compiler-generated  | compiler-generated | compiler-generated     | compiler state machine            |
-| Stackless            | ✓                       | ✓                  | ✓                      | ✓                                 |
-| Color unification    | ✗ (sync/async split)    | ✗                  | ✗                      | ✗ (adopts the industry standard)  |
-| await generalization | `Future` + external libs | unified `Task<T>` | `Task` + AsyncSequence | generalized via `IntoFuture`      |
+| Aspect                   | Rust                     | C#                 | Swift                  | Nabi                             |
+| ------------------------ | ------------------------ | ------------------ | ---------------------- | -------------------------------- |
+| Model                    | poll-based               | callback (state)   | continuation           | poll-based (isomorphic to Rust)  |
+| `async fn`               | ✓                        | ✓                  | ✓                      | ✓                                |
+| `await`                  | postfix `.await`         | prefix `await`     | prefix `await`         | prefix `await`                   |
+| Coroutine implementation | compiler-generated       | compiler-generated | compiler-generated     | compiler state machine           |
+| Stackless                | ✓                        | ✓                  | ✓                      | ✓                                |
+| Color unification        | ✗ (sync/async split)     | ✗                  | ✗                      | ✗ (adopts the industry standard) |
+| await generalization     | `Future` + external libs | unified `Task<T>`  | `Task` + AsyncSequence | generalized via `IntoFuture`     |
 
 Nabi differs in two main ways.
 

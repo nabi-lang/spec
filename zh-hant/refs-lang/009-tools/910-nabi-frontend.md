@@ -6,23 +6,23 @@
 
 ## 9.10.1. 子指令與全域選項
 
-| 子指令                                                            | 動作                                    |
-|-------------------------------------------------------------------|-----------------------------------------|
-| `new`、`init`                                                     | 建立套件（9.10.2）                      |
-| `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`   | 相依套件（9.10.4）                      |
-| `search`、`compat`、`publish`、`yank`、`owner`、`login`、`logout`| 登錄庫套件（9.10.4a）                   |
-| `env`                                                             | 環境（9.10.5）                          |
-| `component`                                                       | 選用元件：官方套件，供沒有網路的建置使用，以及 LLVM 程式碼產生器（9.10.4a） |
-| `toolchain`、`cache`                                              | 工具鏈及其建置快取（9.10.6）            |
-| `install`、`uninstall`                                            | 供 REPL / Jupyter 使用的函式庫，以及執行檔（9.10.5a） |
-| `build`、`check`、`emit`                                          | 附上相依套件後委派給 `nabic`            |
-| `test`、`bench`                                                   | `nabic` 附上相依套件建置 harness；`nabi` 執行它（[9.1](901-nabic-cli.md)） |
-| `run`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc`        | 工具，附上相依套件（9.10.8）          |
-| `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附相依套件（9.10.8）     |
-| `watch`                                                           | 套件有變更時重新執行指令（9.10.8）      |
-| `cc`                                                              | C 編譯器 `nabicc`，引數原樣傳入（[9.13](913-c-compiler.md)） |
-| `version`、`help`                                                 | 版本；說明（見下文）                    |
-| （無）                                                            | 與 `nabi repl` 相同：啟動 REPL          |
+| 子指令                                                                  | 動作                                                                        |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `new`、`init`                                                           | 建立套件（9.10.2）                                                          |
+| `add`、`remove`、`update`、`deps`、`tree`、`outdated`、`vendor`         | 相依套件（9.10.4）                                                          |
+| `search`、`compat`、`publish`、`yank`、`owner`、`login`、`logout`       | 登錄庫套件（9.10.4a）                                                       |
+| `env`                                                                   | 環境（9.10.5）                                                              |
+| `component`                                                             | 選用元件：官方套件，供沒有網路的建置使用，以及 LLVM 程式碼產生器（9.10.4a） |
+| `toolchain`、`cache`                                                    | 工具鏈及其建置快取（9.10.6）                                                |
+| `install`、`uninstall`                                                  | 供 REPL / Jupyter 使用的函式庫，以及執行檔（9.10.5a）                       |
+| `build`、`check`、`emit`                                                | 附上相依套件後委派給 `nabic`                                                |
+| `test`、`bench`                                                         | `nabic` 附上相依套件建置 harness；`nabi` 執行它（[9.1](901-nabic-cli.md)）  |
+| `run`、`lint`、`fix`、`repl [path]`、`jupyter`、`lsp`、`doc`            | 工具，附上相依套件（9.10.8）                                                |
+| `fmt`、`clean`、`bindgen`、`inspect`、`demangle`、`completions <shell>` | 工具，不附相依套件（9.10.8）                                                |
+| `watch`                                                                 | 套件有變更時重新執行指令（9.10.8）                                          |
+| `cc`                                                                    | C 編譯器 `nabicc`，引數原樣傳入（[9.13](913-c-compiler.md)）                |
+| `version`、`help`                                                       | 版本；說明（見下文）                                                        |
+| （無）                                                                  | 與 `nabi repl` 相同：啟動 REPL                                              |
 
 委派的子指令執行同名的 `nabic` 子指令；工具則在 `nabi` 自己的行程中、連結了編譯器的情況下執行（9.10.8）。對兩者，`nabi` 只消耗它自己的全域選項（`--env` / `--offline` / `--locked` / `--frozen` / `--cwd` / `--color`，位於 `--` 之前的任何位置），把其餘引數原樣傳給編譯器，並加上下列內容。對 `test` 與 `bench`，`nabi` 讓 `nabic` 建置 harness（`--emit-harness`）而不是執行它，然後自己執行 harness（[9.1](901-nabic-cli.md)）；執行器不屬於編譯器，其選項（見下文）是 `nabi` 的選項。
 
@@ -82,15 +82,15 @@ nabi --env sci       # = nabi repl --env sci
 
 `nabi` 的全域選項如下：
 
-| 選項             | 意義                                                              |
-|------------------|-------------------------------------------------------------------|
-| `--env <name>`   | 在該具名環境中工作（REPL、Jupyter、`nabi install`）；用在作用於套件的指令上是錯誤（[9.10.5](#9105-環境)） |
-| `--offline`      | 不使用網路。git 相依套件必須已在快取中                            |
-| `--locked`       | 若 `nabi.lock` 需要改變，就不改變它並失敗（供 CI 使用）           |
-| `--frozen`       | 同時為 `--locked` 與 `--offline`                                  |
-| `--cwd <dir>`    | 執行之前變更目錄                                                  |
-| `-q`、`--quiet`  | 減少輸出                                                          |
-| `-v`、`--verbose` | 更多輸出（也會傳給 `nabic`）                                     |
+| 選項                           | 意義                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--env <name>`                 | 在該具名環境中工作（REPL、Jupyter、`nabi install`）；用在作用於套件的指令上是錯誤（[9.10.5](#9105-環境)）                                        |
+| `--offline`                    | 不使用網路。git 相依套件必須已在快取中                                                                                                           |
+| `--locked`                     | 若 `nabi.lock` 需要改變，就不改變它並失敗（供 CI 使用）                                                                                          |
+| `--frozen`                     | 同時為 `--locked` 與 `--offline`                                                                                                                 |
+| `--cwd <dir>`                  | 執行之前變更目錄                                                                                                                                 |
+| `-q`、`--quiet`                | 減少輸出                                                                                                                                         |
+| `-v`、`--verbose`              | 更多輸出（也會傳給 `nabic`）                                                                                                                     |
 | `--color <when>`、`--no-color` | `auto`、`always` 或 `never`：色彩，決定方式與 `nabic` 相同（[9.1.5](901-nabic-cli.md#915-全域選項)）；以 `--color=<when>` 傳給它所執行的 `nabic` |
 
 全域選項也可以接在子指令之後：`nabi new app -q` 就是 `nabi -q new app`。
@@ -226,13 +226,13 @@ Package {
 - `nabi` 不認識的欄位是帶有 `file:line:col` 的警告（`` unknown field `licence` is ignored; did you mean `license`? ``，名稱與某個欄位接近，或是它的另一種說法時，指出該欄位：`dependencies` 指出 `deps`，`dev_dependencies` 指出 `dev_deps`，`desc` 指出 `description`，`doc` 與 `docs` 指出 `documentation`），清單在沒有它的情況下被讀取；`nabi publish` 會把它依寫出的樣子放在 `meta` 中送出（9.10.4a），讓較新的登錄庫可以使用它。
 - 錯誤：未知的 `Dep` 種類 / 具名引數、重複、違反 9.10.4c 規則的 `features`、違反規則的套件名稱、不是 NABION 的語法、單一 `Package { .. }` 以外的任何東西、結尾多餘的語彙單元。診斷以 `file:line:col` 與插入符號顯示位置。
 
-| 相依套件來源 | 形式                                                         | 在 `nabi.lock` 中釘選 |
-|-------------------|--------------------------------------------------------------|----------------------|
-| path        | `Dep::path(".."[, version: "req"])`（相對於清單的路徑）  | 否（一律為目前的內容） |
-| git         | `Dep::git("url")`，可選擇 `rev:` / `tag:` / `branch:` 其中之一 | 提交與 tree 雜湊     |
-| registry    | `Dep::version("req"[, registry: "url"])` 或字串 `"req"`（[9.10.4a](#9104a-登錄庫套件)） | 版本、提交、tree 雜湊（連同索引，絕不是鏡像站） |
-| native      | `Dep::native("req")` / `Dep::native(url:, sha256:)`（[9.10.4b](#9104b-原生套件)） | 版本與項目 SHA-256（索引）；無（由雜湊釘選） |
-| system      | `Dep::system(..)` / `Dep::framework()`（[9.10.4b](#9104b-原生套件)） | 否（每次建置時尋找） |
+| 相依套件來源 | 形式                                                                                    | 在 `nabi.lock` 中釘選                           |
+| ------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| path         | `Dep::path(".."[, version: "req"])`（相對於清單的路徑）                                 | 否（一律為目前的內容）                          |
+| git          | `Dep::git("url")`，可選擇 `rev:` / `tag:` / `branch:` 其中之一                          | 提交與 tree 雜湊                                |
+| registry     | `Dep::version("req"[, registry: "url"])` 或字串 `"req"`（[9.10.4a](#9104a-登錄庫套件)） | 版本、提交、tree 雜湊（連同索引，絕不是鏡像站） |
+| native       | `Dep::native("req")` / `Dep::native(url:, sha256:)`（[9.10.4b](#9104b-原生套件)）       | 版本與項目 SHA-256（索引）；無（由雜湊釘選）    |
+| system       | `Dep::system(..)` / `Dep::framework()`（[9.10.4b](#9104b-原生套件)）                    | 否（每次建置時尋找）                            |
 
 Nabi 沒有建置指令碼：套件的程式碼不會在建置時執行。C 函式庫以預先建置的原生套件、安裝在機器上的函式庫，或由 nabicc 編譯的 C 原始碼（`c`，[9.13.8](913-c-compiler.md#9138-套件的-c-原始碼)）的形式引入，全都在清單中宣告（9.10.4b）。
 
@@ -280,13 +280,13 @@ Lock {
 }
 ```
 
-| 欄位      | 意義                                                                 |
-|-----------|----------------------------------------------------------------------|
-| `version` | 在 `Lock` 中，是鎖定檔格式版本（`1`）；在 `Locked` 中，僅限登錄庫套件：解析出的版本 |
-| `name`    | 套件的名稱（`deps` 的鍵，重新命名時則為其 `package`）                |
+| 欄位      | 意義                                                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` | 在 `Lock` 中，是鎖定檔格式版本（`1`）；在 `Locked` 中，僅限登錄庫套件：解析出的版本                                                                               |
+| `name`    | 套件的名稱（`deps` 的鍵，重新命名時則為其 `package`）                                                                                                             |
 | `source`  | 對 git 而言，是與 `nabi.nabion` 中寫法完全相同的 `Dep::git(..)`；對登錄庫套件而言，是 `Dep::registry("<index url>")`：即索引，絕不是擷取它所用的鏡像站（9.10.4a） |
-| `commit`  | 解析出的提交（40 個十六進位數字）                                    |
-| `tree`    | 該提交的 git tree 雜湊。用於驗證快取中的 checkout                    |
+| `commit`  | 解析出的提交（40 個十六進位數字）                                                                                                                                 |
+| `tree`    | 該提交的 git tree 雜湊。用於驗證快取中的 checkout                                                                                                                 |
 
 - `Locked` 的 `source` 是 `Dep::git(..)` 或 `Dep::registry(..)`。
 - 缺少 `packages` 欄位時讀取為空清單。
@@ -370,12 +370,12 @@ num v1.1.0
 
 它列出落後的套件：`compatible` 或 `latest` 比釘選的版本新，或釘選的版本已被撤回。`--all` 列出鎖定檔中的每個登錄庫套件。表格寫到標準輸出，各欄以兩個空格分隔：
 
-| 欄           | 內容 |
-|--------------|------|
-| `name`       | 套件 |
-| `locked`     | `nabi.lock` 釘選的版本；已被撤回時後接 ` (yanked)` |
-| `compatible` | 見上；沒有時為 `-` |
-| `latest`     | 見上；沒有時為 `-` |
+| 欄           | 內容                                                               |
+| ------------ | ------------------------------------------------------------------ |
+| `name`       | 套件                                                               |
+| `locked`     | `nabi.lock` 釘選的版本；已被撤回時後接 ` (yanked)`                 |
+| `compatible` | 見上；沒有時為 `-`                                                 |
+| `latest`     | 見上；沒有時為 `-`                                                 |
 | `kind`       | 根的 `deps` 或 `dev_deps` 指名它時為 `direct`，否則為 `transitive` |
 
 ```
@@ -431,15 +431,15 @@ Vendor {
 }
 ```
 
-| 欄位      | 意義 |
-|-----------|------|
-| `name`    | 套件名稱 |
-| `version` | 僅限登錄庫套件：版本 |
-| `source`  | 登錄庫套件為索引 url；git 套件為儲存庫 url |
-| `commit`  | 提交，與 `nabi.lock` 中相同 |
-| `tree`    | 該提交的 git tree 雜湊，與 `nabi.lock` 中相同 |
-| `dir`     | 副本在 vendor 目錄中的目錄：單一名稱，不以 `.` 開頭（否則是錯誤） |
-| `sha256`  | 副本檔案的 SHA-256（見下文） |
+| 欄位      | 意義                                                                |
+| --------- | ------------------------------------------------------------------- |
+| `name`    | 套件名稱                                                            |
+| `version` | 僅限登錄庫套件：版本                                                |
+| `source`  | 登錄庫套件為索引 url；git 套件為儲存庫 url                          |
+| `commit`  | 提交，與 `nabi.lock` 中相同                                         |
+| `tree`    | 該提交的 git tree 雜湊，與 `nabi.lock` 中相同                       |
+| `dir`     | 副本在 vendor 目錄中的目錄：單一名稱，不以 `.` 開頭（否則是錯誤）   |
+| `sha256`  | 副本檔案的 SHA-256（見下文）                                        |
 | `entry`   | 僅限登錄庫套件：解析時所用的索引行（[9.10.4a 索引格式](#索引格式)） |
 
 - 副本檔案的 SHA-256 是這樣一段文字的 SHA-256：每個檔案一行 `<path>\0<sha256>\n`，依路徑排序；`<path>` 相對於副本，以 `/` 作為分隔符號，`<sha256>` 是該檔案的 SHA-256，寫成 64 個小寫十六進位數字。`.git` 目錄不計入。
@@ -449,16 +449,16 @@ Vendor {
 
 擷取的 git 原始碼保存在 `$NABI_HOME/cache/` 中，由所有專案共用。
 
-| 路徑                                       | 內容                                                    |
-|--------------------------------------------|---------------------------------------------------------|
-| `cache/git/db/<repo>-<hash>/`              | 儲存庫的 bare clone（每個 url 一個）                    |
-| `cache/registry/db/<repo>-<hash>/`         | 登錄庫索引的 bare clone（每個索引一個）                 |
-| `cache/registry/sparse/<name>-<hash>/`     | 稀疏索引的檔案（最後一次擷取時的樣子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a） |
-| `cache/registry/src/<sha256>/`             | 來自登錄庫之該 SHA-256 封存檔的登錄庫套件檔案（9.10.4a）；絕不會再次擷取 |
-| `cache/git/checkouts/<commit>/`            | 某個提交的 checkout。使用前以 tree 雜湊驗證，不同時會重新解開 |
-| `cache/scripts/<hash>/`                    | 指令碼的 `nabi.lock` 與 `target/`；`<hash>` 涵蓋指令碼的路徑，以及它所到達之每個檔案的路徑與區塊（[9.10.7](#9107-單檔指令碼的行內清單)） |
-| `cache/native/<sha256>/`                   | 原生封存檔，在其 SHA-256 相符之後解開；絕不會再次擷取（9.10.4b） |
-| `cache/native/meta/<sha256>.nabion`         | `Dep::native(url:)` 檔案                                |
+| 路徑                                   | 內容                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `cache/git/db/<repo>-<hash>/`          | 儲存庫的 bare clone（每個 url 一個）                                                                                                     |
+| `cache/registry/db/<repo>-<hash>/`     | 登錄庫索引的 bare clone（每個索引一個）                                                                                                  |
+| `cache/registry/sparse/<name>-<hash>/` | 稀疏索引的檔案（最後一次擷取時的樣子），其 `ETag` / `Last-Modified` 在 `.meta/` 下（9.10.4a）                                            |
+| `cache/registry/src/<sha256>/`         | 來自登錄庫之該 SHA-256 封存檔的登錄庫套件檔案（9.10.4a）；絕不會再次擷取                                                                 |
+| `cache/git/checkouts/<commit>/`        | 某個提交的 checkout。使用前以 tree 雜湊驗證，不同時會重新解開                                                                            |
+| `cache/scripts/<hash>/`                | 指令碼的 `nabi.lock` 與 `target/`；`<hash>` 涵蓋指令碼的路徑，以及它所到達之每個檔案的路徑與區塊（[9.10.7](#9107-單檔指令碼的行內清單)） |
+| `cache/native/<sha256>/`               | 原生封存檔，在其 SHA-256 相符之後解開；絕不會再次擷取（9.10.4b）                                                                         |
+| `cache/native/meta/<sha256>.nabion`    | `Dep::native(url:)` 檔案                                                                                                                 |
 
 ## 9.10.4a. 登錄庫套件
 
@@ -468,14 +468,14 @@ Vendor {
 
 與 Cargo 相同。
 
-| 需求                     | 意義                                            |
-|--------------------------|-------------------------------------------------|
-| `1.2.3`、`^1.2.3`        | `>=1.2.3, <2.0.0`（`^0.2.3` 是 `<0.3.0`，`^0.0.3` 是 `<0.0.4`） |
-| `~1.2.3`                 | `>=1.2.3, <1.3.0`                               |
-| `=1.2.3`                 | 完全相同                                        |
-| `>=` `>` `<` `<=`        | 比較                                            |
-| `*`、`1.*`、`1.2.x`      | 萬用字元                                        |
-| `>=1.2, <1.5`            | 逗號表示全部都必須滿足                          |
+| 需求                | 意義                                                            |
+| ------------------- | --------------------------------------------------------------- |
+| `1.2.3`、`^1.2.3`   | `>=1.2.3, <2.0.0`（`^0.2.3` 是 `<0.3.0`，`^0.0.3` 是 `<0.0.4`） |
+| `~1.2.3`            | `>=1.2.3, <1.3.0`                                               |
+| `=1.2.3`            | 完全相同                                                        |
+| `>=` `>` `<` `<=`   | 比較                                                            |
+| `*`、`1.*`、`1.2.x` | 萬用字元                                                        |
+| `>=1.2, <1.5`       | 逗號表示全部都必須滿足                                          |
 
 預發行版本（`1.3.0-beta.1`）只在需求指名了相同 major.minor.patch 的預發行版本時才會相符。
 
@@ -510,12 +510,12 @@ Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
 
 索引儲存庫的根部有一個 `config.nabion`，即 `Config { api: "<url>" }`：登錄庫 API 的基底 URL（預設登錄庫為 `https://packages.nabi-lang.org`）。它必須是 `https://`，`http://127.0.0.1` 與 `http://localhost` 除外。一個套件是位於其發布時小寫名稱（`-` 保持原樣）之分片路徑上的一個檔案。
 
-| 名稱長度    | 路徑                     |
-|-------------|--------------------------|
-| 1           | `1/a`                    |
-| 2           | `2/ab`                   |
-| 3           | `3/a/abc`                |
-| 4 以上      | `ab/cd/abcd..`           |
+| 名稱長度 | 路徑           |
+| -------- | -------------- |
+| 1        | `1/a`          |
+| 2        | `2/ab`         |
+| 3        | `3/a/abc`      |
+| 4 以上   | `ab/cd/abcd..` |
 
 檔案的每一行是一個版本，以標準形式的單行 NABION 表示。較舊的版本在前。一行只容納解析所需的東西，使用清單的欄位名稱；描述性欄位送到登錄庫 API（`meta`，見下文）。
 
@@ -523,20 +523,20 @@ Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
 Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", kind: "normal" }], source: Dep::git("https://example.com/json.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" }
 ```
 
-| 欄位        | 意義 |
-|-------------|---------|
-| `name`      | 套件發布時的名稱 |
-| `version`   | 其版本 |
-| `deps`      | 相依套件：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
-| `features`  | 選用：feature（9.10.4c） |
-| `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `path`      | 選用：套件在儲存庫中的目錄，以 `/` 分隔（見下文） |
-| `tree`      | 該提交中套件目錄的 git tree 雜湊 |
-| `archive`   | 選用，由登錄庫寫入：它為該提交中套件目錄保存之原始碼封存檔的 SHA-256（64 個小寫十六進位數字） |
-| `yanked`    | 是否已撤回 |
-| `nabi_version` | 能建置它的最舊工具鏈，`x.y.z`（9.10.3） |
-| `links`     | 選用：它所連結的原生函式庫（9.10.3） |
-| `official`  | 選用，由登錄庫寫入：對 Nabi 專案所發布的套件為 `true`（見下文） |
+| 欄位           | 意義                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `name`         | 套件發布時的名稱                                                                                       |
+| `version`      | 其版本                                                                                                 |
+| `deps`         | 相依套件：`{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
+| `features`     | 選用：feature（9.10.4c）                                                                               |
+| `source`       | `Dep::git("<url>", rev: "<commit>")`                                                                   |
+| `path`         | 選用：套件在儲存庫中的目錄，以 `/` 分隔（見下文）                                                      |
+| `tree`         | 該提交中套件目錄的 git tree 雜湊                                                                       |
+| `archive`      | 選用，由登錄庫寫入：它為該提交中套件目錄保存之原始碼封存檔的 SHA-256（64 個小寫十六進位數字）          |
+| `yanked`       | 是否已撤回                                                                                             |
+| `nabi_version` | 能建置它的最舊工具鏈，`x.y.z`（9.10.3）                                                                |
+| `links`        | 選用：它所連結的原生函式庫（9.10.3）                                                                   |
+| `official`     | 選用，由登錄庫寫入：對 Nabi 專案所發布的套件為 `true`（見下文）                                        |
 
 - `deps` 中的 `kind` 是 `"normal"`、`"dev"` 或 `"native"`；`registry` 是選用的。被重新命名的相依套件以 `name` 表示程式碼名稱，以 `package` 表示套件的名稱；限定目標的相依套件帶有與清單相同的 `target`，由用戶端在每次建置時求值（9.10.3）。
 - 帶有 feature 的套件在 `deps` 之後有 `features: { "<name>": ["<entry>", ..] }`，依 9.10.4c 檢查。`normal` 相依套件可以有 `optional: true`、`features: [..]` 與 `default_features: false`（只在不是預設值時寫入）；`dev` / `native` 相依套件不得是選用的，原生相依套件沒有 feature。`nabi publish` 從 `nabi.nabion` 寫入它們；解析從項目中讀取它們。checkout 之後，項目的 `features` 必須等於該提交時套件之 `nabi.nabion` 的 `features`（順序不拘）；否則是錯誤。
@@ -636,13 +636,13 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   失敗是帶有 `Error { message: ".." }` 的 4xx / 5xx 狀態，`nabi` 會回報其訊息；401 表示權杖無效。`nabi` 會略過它不認識的回覆欄位。
 - `meta` 容納描述套件、不參與解析的內容，來自清單（9.10.3）與套件。沒有值的欄位會被省略。
 
-  | 欄位 | 來源 |
-  |-------|------|
-  | `description`、`license`、`license_file`、`authors`、`homepage`、`documentation`、`repository`、`readme`（路徑）、`keywords`、`categories`、`include`、`exclude`、`publish`、`metadata`、`links`、`default_run` | 清單中同名的欄位 |
-  | `has_lib` | 套件是否有 `src/lib.nabi` |
-  | `bin_names` | 其執行檔：有 `src/main.nabi` 時為 `[<name>]`，否則為 `[]` |
-  | `readme_content` | readme 的文字（9.10.3），最多 524288 位元組；更長的在 `nabi publish` 時是錯誤 |
-  | `size` | 打包大小：套件所容納之 HEAD 檔案的位元組數（`include` / `exclude`，9.10.3） |
+  | 欄位                                                                                                                                                                                                            | 來源                                                                          |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+  | `description`、`license`、`license_file`、`authors`、`homepage`、`documentation`、`repository`、`readme`（路徑）、`keywords`、`categories`、`include`、`exclude`、`publish`、`metadata`、`links`、`default_run` | 清單中同名的欄位                                                              |
+  | `has_lib`                                                                                                                                                                                                       | 套件是否有 `src/lib.nabi`                                                     |
+  | `bin_names`                                                                                                                                                                                                     | 其執行檔：有 `src/main.nabi` 時為 `[<name>]`，否則為 `[]`                     |
+  | `readme_content`                                                                                                                                                                                                | readme 的文字（9.10.3），最多 524288 位元組；更長的在 `nabi publish` 時是錯誤 |
+  | `size`                                                                                                                                                                                                          | 打包大小：套件所容納之 HEAD 檔案的位元組數（`include` / `exclude`，9.10.3）   |
 
   `nabi` 不認識的清單欄位會依寫出的樣子放在 `meta` 中送出，讓較新的登錄庫可以儲存它們。對 `publish --native`，`meta` 是該檔案的 `description`、`license` 與 `repository`。
 - 登錄庫 API 需要權杖；`--index-dir` checkout 不需要。預設登錄庫的權杖是有設定且非空時的 `NABI_REGISTRY_TOKEN`，否則是 `nabi login` 所儲存的權杖。對其他索引，是 `nabi login --registry <url>` 所儲存的權杖；`NABI_REGISTRY_TOKEN` 絕不會送到那裡（有設定時，會警告一次：``NABI_REGISTRY_TOKEN goes only to https://github.com/nabi-lang/packages-index; for <url> run `nabi login --registry <url>` ``）。沒有權杖時，是錯誤「run `nabi login` first」（對其他索引是 ``run `nabi login --registry <url>` first``）。
@@ -744,12 +744,12 @@ native: {
 
 套件在 `features` 中宣告 feature，即一個從 feature 名稱對應到該 feature 所啟用之東西清單的字典。名稱是 `[a-z0-9][a-z0-9_-]*`，以字詞說明它們是什麼（`http1`、`http2`、`tls`）。每個項目是下列其中之一：
 
-| 項目        | 啟用                                                                 |
-|-------------|----------------------------------------------------------------------|
-| `<f>`       | 這個套件的 feature `f`                                               |
-| `dep:<d>`   | 選用的相依套件 `d`                                                   |
-| `<d>/<f>`   | 相依套件 `d` 的 feature `f`，若 `d` 是選用的，也啟用 `d` 本身        |
-| `<d>?/<f>`  | 選用相依套件 `d` 的 feature `f`，只在有其他東西啟用 `d` 時           |
+| 項目       | 啟用                                                          |
+| ---------- | ------------------------------------------------------------- |
+| `<f>`      | 這個套件的 feature `f`                                        |
+| `dep:<d>`  | 選用的相依套件 `d`                                            |
+| `<d>/<f>`  | 相依套件 `d` 的 feature `f`，若 `d` 是選用的，也啟用 `d` 本身 |
+| `<d>?/<f>` | 選用相依套件 `d` 的 feature `f`，只在有其他東西啟用 `d` 時    |
 
 - `default` 是一個一般的 feature，除非被關閉，否則是開啟的：對正在建置的套件是 `--no-default-features`，對相依套件是 `default_features: false`。
 - 選用的相依套件（`optional: true`）只在某個已啟用之 feature 的 `dep:<d>` 或 `<d>/<f>` 項目啟用它時才會在建置中。沒有以其名稱命名的隱含 feature，沒有任何項目啟用它是錯誤。
@@ -772,11 +772,11 @@ native: {
 
 ### 相依套件從哪裡來
 
-| 編譯為 | 相依套件 | 鎖定檔 | 預先建置到 |
-|---|---|---|---|
-| 套件 | 其 `nabi.nabion` 的 `deps`（test / bench 時為 `dev_deps`） | `<package>/nabi.lock` | `<package>/target/<profile>/deps/` |
-| 指令碼 | 它以及其 `mod` 所載入之檔案的 `//! nabion` 區塊合併後的 `deps` | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/` |
-| 套件之外的 REPL / Jupyter | 作用中環境的已安裝函式庫 | 該環境的 | 該環境的 `target/` |
+| 編譯為                    | 相依套件                                                       | 鎖定檔                           | 預先建置到                         |
+| ------------------------- | -------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| 套件                      | 其 `nabi.nabion` 的 `deps`（test / bench 時為 `dev_deps`）     | `<package>/nabi.lock`            | `<package>/target/<profile>/deps/` |
+| 指令碼                    | 它以及其 `mod` 所載入之檔案的 `//! nabion` 區塊合併後的 `deps` | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/`     |
+| 套件之外的 REPL / Jupyter | 作用中環境的已安裝函式庫                                       | 該環境的                         | 該環境的 `target/`                 |
 
 ```
 nabi env create <name>
@@ -1047,19 +1047,19 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 
 `nabi fix` 與 `nabi lint` 一樣檢查套件，並套用發現項目所帶的修正：恰好帶有一個編輯的 lint 發現項目或編譯器警告（帶有多個替代方案的診斷留給編輯器的快速修正）。只要找到編輯，它就會再次檢查並重複，最多 8 輪；與同一輪中另一個編輯重疊的編輯會等到下一輪。只會改變套件的檔案；絕不會改變相依套件與標準函式庫的檔案。帶有修正的 lint：
 
-| lint | 修正 |
-|------|-----|
-| `unused_variables` | `let` 名稱前面加上 `_`（`let _y = 2;`） |
-| `unused_imports` | 當 `use` 只匯入該名稱、單獨占一行，且上方沒有屬性時，刪除該 `use` |
-| `bool_comparison` | `x == true` 變成 `x`，`x == false` / `x != true` 變成 `!x`（運算子周圍為 `!(x)`） |
-| `while_true` | `while true` 變成 `loop` |
-| `redundant_cast` | `x as T` 變成 `x` |
-| `redundant_clone` | 刪除 `.clone()` |
-| `missing_f_prefix` | 字串加上 `f` 前綴 |
-| `needless_bool` | `if` 變成 `c` 或 `!c`（含運算子時為 `!(c)`） |
-| `identity_op` | `x + 0` 之類變成 `x`（`x` 不需要另加括號時） |
-| `needless_format` | `f"{s}"` 變成 `s`（含運算子時為 `(s)`） |
-| `needless_return` | `return x;` 變成 `x` |
+| lint               | 修正                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `unused_variables` | `let` 名稱前面加上 `_`（`let _y = 2;`）                                           |
+| `unused_imports`   | 當 `use` 只匯入該名稱、單獨占一行，且上方沒有屬性時，刪除該 `use`                 |
+| `bool_comparison`  | `x == true` 變成 `x`，`x == false` / `x != true` 變成 `!x`（運算子周圍為 `!(x)`） |
+| `while_true`       | `while true` 變成 `loop`                                                          |
+| `redundant_cast`   | `x as T` 變成 `x`                                                                 |
+| `redundant_clone`  | 刪除 `.clone()`                                                                   |
+| `missing_f_prefix` | 字串加上 `f` 前綴                                                                 |
+| `needless_bool`    | `if` 變成 `c` 或 `!c`（含運算子時為 `!(c)`）                                      |
+| `identity_op`      | `x + 0` 之類變成 `x`（`x` 不需要另加括號時）                                      |
+| `needless_format`  | `f"{s}"` 變成 `s`（含運算子時為 `(s)`）                                           |
+| `needless_return`  | `return x;` 變成 `x`                                                              |
 
 lint 等級（`-A` / `-W` / `-D`、清單的 `lints`、屬性）決定回報什麼，因而也決定修正什麼：`nabi fix -A unused_imports` 會保留未使用的匯入。當套件位於其目錄下有未提交變更的 git 工作樹中時，`nabi fix` 會拒絕（``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``）；`--allow-dirty` 仍會修正。在 git 之外沒有這項檢查。`--diff` 與 `nabi fmt --diff` 一樣印出第一輪的編輯，不寫入任何東西。沒有任何修正能解決的錯誤會以結束碼 `1` 與 ``N errors to fix by hand first; nothing was changed`` 停止它（在某一輪之後則是 ``the files fixed so far are kept``）。它以每個被改變之檔案的 `Fixed <file> (N fixes)`，或 `<name>: nothing to fix` 結束。
 
@@ -1223,32 +1223,32 @@ Api {
 }
 ```
 
-| 欄位 | 意義 |
-|------|------|
-| `Api.format_version` | `1`。之後移除欄位或改變欄位意義的配置使用另一個編號；新增欄位可以不改編號 |
-| `Api.package` | 清單的 `name`（`my-pkg`） |
-| `Api.version` | 清單的 `version`；沒有時為 `""` |
-| `Api.toolchain` | 寫出該檔案的 `nabi` 的版本 |
-| `Api.modules` | 公開模組：根模組在前，接著依名稱深度優先列出各模組的公開子模組 |
-| `Module.path` | 程式碼中書寫的模組路徑（`my_pkg::geo`） |
-| `Module.file` | 其原始檔，相對於套件目錄，以 `/` 分隔；內嵌模組為它所在的檔案 |
-| `Module.doc` | 模組的文件 |
-| `Module.items` | 其項目，依頁面列出的順序 |
-| `Module.impls` | 在別處宣告之型別的固有 impl，每個都是 kind 為 `impl`、以型別名稱為名稱的 `Item` |
-| `Module.children` | 其公開子模組的名稱 |
-| `Item.kind` | `fn`、`struct`（含 union）、`enum`、`trait`、`type`、`const`、`static` 或 `use`；在 `impls` 中為 `impl` |
-| `Item.name` | 名稱；`use` 為原樣書寫的樹（`buffer::{BufReader, LineWriter as Lines}`） |
-| `Item.sig` | 原樣書寫的簽章；改名重新匯出的項目使用新名稱 |
-| `Item.doc` | 文件；顯示在 `pub use` 下的項目為 `pub use` 的文件、一個空行、再是項目自己的文件 |
-| `Item.line` | 宣告所在的行（從 1 開始），在屬性與文件註解之後；未知時為 `0` |
-| `Item.file` | 不是模組的檔案時（顯示在 `pub use` 下的項目）為其原始檔；否則為 `""` |
-| `Item.origin` | 顯示在 `pub use` 下的項目為宣告它的模組及其在那裡的名稱（`my_pkg::buffer::LineWriter`）；否則為 `""` |
-| `Item.members` | 公開欄位、變體、trait 項目，以及其固有 impl 的公開方法與常數，每個都是 `Member` |
-| `Item.traits` | 其 trait 實作，以 `impl Trait for Type` 標頭表示 |
-| `Item.uses` | `use` 的每個未內嵌顯示的引入名稱，形式為 `Use { path, name }`；`path` 指向已文件化的模組或項目時為絕對路徑，否則原樣，glob 以 `::*` 結尾 |
-| `Item.skip` | `use` 引入的、改為內嵌顯示的名稱 |
-| `Member.name`、`.sig`、`.doc`、`.line` | 與項目相同 |
-| `Member.file` | 不是其項目的檔案時（寫在另一個模組中之 `impl` 的方法）為其原始檔；否則為 `""` |
+| 欄位                                   | 意義                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Api.format_version`                   | `1`。之後移除欄位或改變欄位意義的配置使用另一個編號；新增欄位可以不改編號                                                                |
+| `Api.package`                          | 清單的 `name`（`my-pkg`）                                                                                                                |
+| `Api.version`                          | 清單的 `version`；沒有時為 `""`                                                                                                          |
+| `Api.toolchain`                        | 寫出該檔案的 `nabi` 的版本                                                                                                               |
+| `Api.modules`                          | 公開模組：根模組在前，接著依名稱深度優先列出各模組的公開子模組                                                                           |
+| `Module.path`                          | 程式碼中書寫的模組路徑（`my_pkg::geo`）                                                                                                  |
+| `Module.file`                          | 其原始檔，相對於套件目錄，以 `/` 分隔；內嵌模組為它所在的檔案                                                                            |
+| `Module.doc`                           | 模組的文件                                                                                                                               |
+| `Module.items`                         | 其項目，依頁面列出的順序                                                                                                                 |
+| `Module.impls`                         | 在別處宣告之型別的固有 impl，每個都是 kind 為 `impl`、以型別名稱為名稱的 `Item`                                                          |
+| `Module.children`                      | 其公開子模組的名稱                                                                                                                       |
+| `Item.kind`                            | `fn`、`struct`（含 union）、`enum`、`trait`、`type`、`const`、`static` 或 `use`；在 `impls` 中為 `impl`                                  |
+| `Item.name`                            | 名稱；`use` 為原樣書寫的樹（`buffer::{BufReader, LineWriter as Lines}`）                                                                 |
+| `Item.sig`                             | 原樣書寫的簽章；改名重新匯出的項目使用新名稱                                                                                             |
+| `Item.doc`                             | 文件；顯示在 `pub use` 下的項目為 `pub use` 的文件、一個空行、再是項目自己的文件                                                         |
+| `Item.line`                            | 宣告所在的行（從 1 開始），在屬性與文件註解之後；未知時為 `0`                                                                            |
+| `Item.file`                            | 不是模組的檔案時（顯示在 `pub use` 下的項目）為其原始檔；否則為 `""`                                                                     |
+| `Item.origin`                          | 顯示在 `pub use` 下的項目為宣告它的模組及其在那裡的名稱（`my_pkg::buffer::LineWriter`）；否則為 `""`                                     |
+| `Item.members`                         | 公開欄位、變體、trait 項目，以及其固有 impl 的公開方法與常數，每個都是 `Member`                                                          |
+| `Item.traits`                          | 其 trait 實作，以 `impl Trait for Type` 標頭表示                                                                                         |
+| `Item.uses`                            | `use` 的每個未內嵌顯示的引入名稱，形式為 `Use { path, name }`；`path` 指向已文件化的模組或項目時為絕對路徑，否則原樣，glob 以 `::*` 結尾 |
+| `Item.skip`                            | `use` 引入的、改為內嵌顯示的名稱                                                                                                         |
+| `Member.name`、`.sig`、`.doc`、`.line` | 與項目相同                                                                                                                               |
+| `Member.file`                          | 不是其項目的檔案時（寫在另一個模組中之 `impl` 的方法）為其原始檔；否則為 `""`                                                            |
 
 #### `--sandbox`
 

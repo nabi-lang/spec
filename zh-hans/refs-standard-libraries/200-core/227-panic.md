@@ -68,11 +68,11 @@ assertion `left == right` failed: lists differ
  right: [1, 3]
 ```
 
-| 函数        | 消息                                                                                      |
-|-------------|-------------------------------------------------------------------------------------------|
-| `assert`    | `assertion failed`，或 `assertion failed: <msg>`                                          |
+| 函数        | 消息                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `assert`    | `assertion failed`，或 `assertion failed: <msg>`                                             |
 | `assert_eq` | ``assertion `left == right` failed[: <msg>]``，然后是 `  left: <Debug>` 和 ` right: <Debug>` |
-| `assert_ne` | ``assertion `left != right` failed[: <msg>]``，然后是同样的两行                           |
+| `assert_ne` | ``assertion `left != right` failed[: <msg>]``，然后是同样的两行                              |
 
 操作数只在断言失败时才用 `{:?}` 格式化。断言总是会检查：没有任何构建配置或优化级别会移除它们。
 

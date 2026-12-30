@@ -6,23 +6,23 @@
 
 ## 9.10.1. 서브명령과 전역 옵션
 
-| 서브명령                                                          | 동작                                    |
-|-------------------------------------------------------------------|-----------------------------------------|
-| `new`, `init`                                                     | 패키지 생성(9.10.2)                     |
-| `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`   | 의존성(9.10.4)                          |
-| `search`, `compat`, `publish`, `yank`, `owner`, `login`, `logout`| 레지스트리 패키지(9.10.4a)               |
-| `env`                                                             | 환경(9.10.5)                            |
-| `component`                                                       | 선택 구성 요소: 네트워크 없는 빌드를 위한 공식 패키지와 LLVM 코드 생성기(9.10.4a) |
-| `toolchain`, `cache`                                              | toolchain과 그 빌드 캐시(9.10.6)        |
-| `install`, `uninstall`                                            | REPL / Jupyter용 라이브러리와 실행 파일(9.10.5a) |
-| `build`, `check`, `emit`                                          | 의존성을 붙여 `nabic`에 위임            |
-| `test`, `bench`                                                   | `nabic`가 의존성을 붙여 하네스를 빌드하고, `nabi`가 실행([9.1](901-nabic-cli.md)) |
-| `run`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc`        | 도구. 의존성을 붙임(9.10.8)             |
-| `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | 도구. 의존성 없음(9.10.8)        |
-| `watch`                                                           | 패키지가 바뀌면 명령을 다시 실행(9.10.8) |
-| `cc`                                                              | C 컴파일러 `nabicc`. 인자는 그대로([9.13](913-c-compiler.md)) |
-| `version`, `help`                                                 | 버전, 도움말(아래)                      |
-| (없음)                                                            | `nabi repl`과 같음. REPL 시작           |
+| 서브명령                                                                | 동작                                                                              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `new`, `init`                                                           | 패키지 생성(9.10.2)                                                               |
+| `add`, `remove`, `update`, `deps`, `tree`, `outdated`, `vendor`         | 의존성(9.10.4)                                                                    |
+| `search`, `compat`, `publish`, `yank`, `owner`, `login`, `logout`       | 레지스트리 패키지(9.10.4a)                                                        |
+| `env`                                                                   | 환경(9.10.5)                                                                      |
+| `component`                                                             | 선택 구성 요소: 네트워크 없는 빌드를 위한 공식 패키지와 LLVM 코드 생성기(9.10.4a) |
+| `toolchain`, `cache`                                                    | toolchain과 그 빌드 캐시(9.10.6)                                                  |
+| `install`, `uninstall`                                                  | REPL / Jupyter용 라이브러리와 실행 파일(9.10.5a)                                  |
+| `build`, `check`, `emit`                                                | 의존성을 붙여 `nabic`에 위임                                                      |
+| `test`, `bench`                                                         | `nabic`가 의존성을 붙여 하네스를 빌드하고, `nabi`가 실행([9.1](901-nabic-cli.md)) |
+| `run`, `lint`, `fix`, `repl [path]`, `jupyter`, `lsp`, `doc`            | 도구. 의존성을 붙임(9.10.8)                                                       |
+| `fmt`, `clean`, `bindgen`, `inspect`, `demangle`, `completions <shell>` | 도구. 의존성 없음(9.10.8)                                                         |
+| `watch`                                                                 | 패키지가 바뀌면 명령을 다시 실행(9.10.8)                                          |
+| `cc`                                                                    | C 컴파일러 `nabicc`. 인자는 그대로([9.13](913-c-compiler.md))                     |
+| `version`, `help`                                                       | 버전, 도움말(아래)                                                                |
+| (없음)                                                                  | `nabi repl`과 같음. REPL 시작                                                     |
 
 위임하는 서브명령은 같은 이름의 `nabic` 서브명령을 실행합니다. 도구는 컴파일러를 링크해 담은 `nabi`의 프로세스 안에서 실행합니다(9.10.8). 어느 쪽이든 `nabi`는 자기 전역 옵션(`--env` / `--offline` / `--locked` / `--frozen` / `--cwd` / `--color`, `--` 앞 어디든)만 소비합니다. 나머지 인자는 그대로 컴파일러에 넘기고 다음을 더합니다. `test`와 `bench`에서 `nabi`는 `nabic`로 하네스를 빌드하게만 하고(`--emit-harness`) 실행은 직접 합니다([9.1](901-nabic-cli.md)). 그래서 러너는 컴파일러에 속하지 않고, 러너의 옵션(아래)도 `nabi`의 것입니다.
 
@@ -82,15 +82,15 @@ nabi --env sci       # = nabi repl --env sci
 
 `nabi`의 전역 옵션은 다음과 같습니다.
 
-| 옵션             | 의미                                                              |
-|------------------|-------------------------------------------------------------------|
-| `--env <name>`   | 그 이름의 환경에서 작업함(REPL, Jupyter, `nabi install`). 패키지에 작용하는 명령에서는 에러([9.10.5](#9105-환경)) |
-| `--offline`      | 네트워크를 쓰지 않음. git 의존은 캐시에 있어야 함                 |
-| `--locked`       | `nabi.lock`을 바꿔야 하면 바꾸지 않고 에러(CI용)                 |
-| `--frozen`       | `--locked`와 `--offline`을 함께                                   |
-| `--cwd <dir>`    | 디렉터리를 바꾼 뒤 실행                                           |
-| `-q`, `--quiet`  | 출력을 줄임                                                       |
-| `-v`, `--verbose` | 출력을 늘림(`nabic`에도 넘김)                                    |
+| 옵션                           | 의미                                                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--env <name>`                 | 그 이름의 환경에서 작업함(REPL, Jupyter, `nabi install`). 패키지에 작용하는 명령에서는 에러([9.10.5](#9105-환경))                                         |
+| `--offline`                    | 네트워크를 쓰지 않음. git 의존은 캐시에 있어야 함                                                                                                         |
+| `--locked`                     | `nabi.lock`을 바꿔야 하면 바꾸지 않고 에러(CI용)                                                                                                          |
+| `--frozen`                     | `--locked`와 `--offline`을 함께                                                                                                                           |
+| `--cwd <dir>`                  | 디렉터리를 바꾼 뒤 실행                                                                                                                                   |
+| `-q`, `--quiet`                | 출력을 줄임                                                                                                                                               |
+| `-v`, `--verbose`              | 출력을 늘림(`nabic`에도 넘김)                                                                                                                             |
 | `--color <when>`, `--no-color` | `auto`, `always`, `never` 중 하나로 색을 정함. `nabic`와 같은 방식([9.1.5](901-nabic-cli.md#915-전역-옵션)). 실행하는 `nabic`에 `--color=<when>`으로 넘김 |
 
 전역 옵션은 서브명령 뒤에 와도 됩니다. `nabi new app -q`는 `nabi -q new app`과 같습니다.
@@ -233,13 +233,13 @@ Package {
 - `nabi`가 모르는 필드는 `file:line:col`이 붙은 경고이고(`` unknown field `licence` is ignored; did you mean `license`? ``, 이름이 어떤 필드와 비슷하거나 같은 뜻의 다른 말이면 그 필드를 알려 줌: `dependencies`는 `deps`, `dev_dependencies`는 `dev_deps`, `desc`는 `description`, `doc`과 `docs`는 `documentation`), 매니페스트는 그 필드 없이 읽습니다. `nabi publish`는 그 필드를 적은 그대로 `meta`에 담아 보냅니다(9.10.4a). 그래서 새 레지스트리가 그 필드를 쓸 수 있습니다.
 - 다음은 에러입니다. 모르는 `Dep` 종류 / 이름 있는 인자, 중복, 9.10.4c의 규칙을 어기는 `features`, 규칙에 맞지 않는 패키지 이름, NABION이 아닌 문법, `Package { .. }` 하나가 아닌 값, 뒤에 남은 토큰. 진단은 `file:line:col`과 캐럿(^)으로 위치를 보여 줍니다.
 
-| 의존성 출처 | 형태                                                         | `nabi.lock`에 고정  |
-|-------------|--------------------------------------------------------------|---------------------|
-| path        | `Dep::path(".."[, version: "req"])`(매니페스트 기준 상대 경로) | 없음(늘 현재 내용)  |
-| git         | `Dep::git("url")`, 선택으로 `rev:` / `tag:` / `branch:` 중 하나 | 커밋과 tree 해시    |
+| 의존성 출처 | 형태                                                                                              | `nabi.lock`에 고정                                    |
+| ----------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| path        | `Dep::path(".."[, version: "req"])`(매니페스트 기준 상대 경로)                                    | 없음(늘 현재 내용)                                    |
+| git         | `Dep::git("url")`, 선택으로 `rev:` / `tag:` / `branch:` 중 하나                                   | 커밋과 tree 해시                                      |
 | registry    | `Dep::version("req"[, registry: "url"])` 또는 문자열 `"req"`([9.10.4a](#9104a-레지스트리-패키지)) | 버전, 커밋, tree 해시(index와 함께, 미러는 적지 않음) |
-| native      | `Dep::native("req")` / `Dep::native(url:, sha256:)`([9.10.4b](#9104b-네이티브-패키지)) | 버전과 항목 SHA-256(index), 없음(해시가 고정) |
-| system      | `Dep::system(..)` / `Dep::framework()`([9.10.4b](#9104b-네이티브-패키지)) | 안 됨(빌드마다 찾음) |
+| native      | `Dep::native("req")` / `Dep::native(url:, sha256:)`([9.10.4b](#9104b-네이티브-패키지))            | 버전과 항목 SHA-256(index), 없음(해시가 고정)         |
+| system      | `Dep::system(..)` / `Dep::framework()`([9.10.4b](#9104b-네이티브-패키지))                         | 안 됨(빌드마다 찾음)                                  |
 
 Nabi에는 빌드 스크립트가 없습니다. 빌드할 때 패키지의 코드는 실행되지 않습니다. C 라이브러리는 미리 빌드된 native 패키지, 기계에 설치된 라이브러리, 또는 nabicc가 컴파일하는 C 소스(`c`, [9.13.8](913-c-compiler.md#9138-패키지의-c-소스))로 들어오고, 모두 매니페스트에 적습니다(9.10.4b).
 
@@ -287,13 +287,13 @@ Lock {
 }
 ```
 
-| 필드      | 뜻                                                                   |
-|-----------|----------------------------------------------------------------------|
-| `version` | `Lock`에서는 lock 형식 버전(`1`), `Locked`에서는 레지스트리 패키지만: 해소된 버전 |
-| `name`    | 패키지 이름(`deps` 키, 이름을 바꿨으면 그 `package`)                 |
+| 필드      | 뜻                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` | `Lock`에서는 lock 형식 버전(`1`), `Locked`에서는 레지스트리 패키지만: 해소된 버전                                                                 |
+| `name`    | 패키지 이름(`deps` 키, 이름을 바꿨으면 그 `package`)                                                                                              |
 | `source`  | git은 `nabi.nabion`에 적은 `Dep::git(..)` 그대로, 레지스트리 패키지는 `Dep::registry("<index url>")`. 받아 온 미러가 아니라 index를 적음(9.10.4a) |
-| `commit`  | 해소된 커밋(40자리 16진수)                                         |
-| `tree`    | 그 커밋의 git tree 해시. 캐시의 checkout을 검증하는 데 씀           |
+| `commit`  | 해소된 커밋(40자리 16진수)                                                                                                                        |
+| `tree`    | 그 커밋의 git tree 해시. 캐시의 checkout을 검증하는 데 씀                                                                                         |
 
 - `Locked`의 `source`는 `Dep::git(..)` 또는 `Dep::registry(..)`입니다.
 - `packages` 필드가 없으면 빈 리스트로 읽습니다.
@@ -381,12 +381,12 @@ index는 해소할 때처럼 가져옵니다. `--offline`이면 캐시한 index�
 
 뒤처진 패키지를 나열합니다. 뒤처졌다는 것은 `compatible`이나 `latest`가 고정한 버전보다 새롭거나, 고정한 버전이 철회되었다는 뜻입니다. `--all`이면 lock의 레지스트리 패키지를 모두 나열합니다. 표는 표준 출력으로 나가고, 열은 공백 두 칸으로 나눕니다.
 
-| 열           | 내용 |
-|--------------|------|
-| `name`       | 패키지 |
-| `locked`     | `nabi.lock`이 고정한 버전. 철회되었으면 뒤에 ` (yanked)` |
-| `compatible` | 위와 같음. 없으면 `-` |
-| `latest`     | 위와 같음. 없으면 `-` |
+| 열           | 내용                                                                |
+| ------------ | ------------------------------------------------------------------- |
+| `name`       | 패키지                                                              |
+| `locked`     | `nabi.lock`이 고정한 버전. 철회되었으면 뒤에 ` (yanked)`            |
+| `compatible` | 위와 같음. 없으면 `-`                                               |
+| `latest`     | 위와 같음. 없으면 `-`                                               |
 | `kind`       | 루트의 `deps`나 `dev_deps`가 가리키면 `direct`, 아니면 `transitive` |
 
 ```
@@ -442,16 +442,16 @@ Vendor {
 }
 ```
 
-| 필드      | 뜻 |
-|-----------|----|
-| `name`    | 패키지 이름 |
-| `version` | 레지스트리 패키지만: 버전 |
-| `source`  | 레지스트리 패키지는 index url, git 패키지는 저장소 url |
-| `commit`  | 커밋. `nabi.lock`과 같음 |
-| `tree`    | 그 커밋의 git tree 해시. `nabi.lock`과 같음 |
+| 필드      | 뜻                                                                                  |
+| --------- | ----------------------------------------------------------------------------------- |
+| `name`    | 패키지 이름                                                                         |
+| `version` | 레지스트리 패키지만: 버전                                                           |
+| `source`  | 레지스트리 패키지는 index url, git 패키지는 저장소 url                              |
+| `commit`  | 커밋. `nabi.lock`과 같음                                                            |
+| `tree`    | 그 커밋의 git tree 해시. `nabi.lock`과 같음                                         |
 | `dir`     | vendor 디렉터리 안의 복사본 디렉터리. `.`로 시작하지 않는 이름 하나(그 밖에는 에러) |
-| `sha256`  | 복사본 파일들의 SHA-256(아래) |
-| `entry`   | 레지스트리 패키지만: 해소에 쓴 index 줄([9.10.4a index 형식](#index-형식)) |
+| `sha256`  | 복사본 파일들의 SHA-256(아래)                                                       |
+| `entry`   | 레지스트리 패키지만: 해소에 쓴 index 줄([9.10.4a index 형식](#index-형식))          |
 
 - 복사본 파일들의 SHA-256은 파일마다 한 줄 `<path>\0<sha256>\n`을 경로 순으로 이은 텍스트의 SHA-256입니다. `<path>`는 복사본 기준 경로이고 구분자는 `/`이며, `<sha256>`은 그 파일의 SHA-256을 소문자 16진 64자리로 쓴 것입니다. `.git` 디렉터리는 뺍니다.
 - `packages`가 없으면 빈 목록입니다. `Vendor`에서 `nabi`가 모르는 필드는 건너뜁니다.
@@ -460,16 +460,16 @@ Vendor {
 
 가져온 git 소스는 `$NABI_HOME/cache/`에 두고 모든 프로젝트가 공유합니다.
 
-| 경로                                       | 내용                                                    |
-|--------------------------------------------|---------------------------------------------------------|
-| `cache/git/db/<repo>-<hash>/`              | 저장소의 bare clone(url마다 하나)                      |
-| `cache/registry/db/<repo>-<hash>/`         | 레지스트리 index의 bare clone(index마다 하나)          |
-| `cache/registry/sparse/<name>-<hash>/`     | sparse index의 파일(마지막으로 받은 그대로). 그 `ETag` / `Last-Modified`는 `.meta/` 아래에 둡니다(9.10.4a) |
-| `cache/registry/src/<sha256>/`             | 그 SHA-256의 레지스트리 아카이브에서 푼 레지스트리 패키지의 파일(9.10.4a). 다시 받지 않음 |
-| `cache/git/checkouts/<commit>/`            | 커밋의 checkout. 쓰기 전에 tree 해시로 검증하고, 다르면 다시 풀어 놓음 |
-| `cache/scripts/<hash>/`                    | 스크립트의 `nabi.lock`과 `target/`. `<hash>`는 스크립트의 경로와, 스크립트가 닿는 모든 파일의 경로와 블록을 반영함([9.10.7](#9107-단일-파일-스크립트의-인라인-매니페스트)) |
-| `cache/native/<sha256>/`                   | SHA-256이 맞은 뒤 푼 native 아카이브. 다시 받지 않음(9.10.4b) |
-| `cache/native/meta/<sha256>.nabion`         | `Dep::native(url:)` 파일                                |
+| 경로                                   | 내용                                                                                                                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cache/git/db/<repo>-<hash>/`          | 저장소의 bare clone(url마다 하나)                                                                                                                                          |
+| `cache/registry/db/<repo>-<hash>/`     | 레지스트리 index의 bare clone(index마다 하나)                                                                                                                              |
+| `cache/registry/sparse/<name>-<hash>/` | sparse index의 파일(마지막으로 받은 그대로). 그 `ETag` / `Last-Modified`는 `.meta/` 아래에 둡니다(9.10.4a)                                                                 |
+| `cache/registry/src/<sha256>/`         | 그 SHA-256의 레지스트리 아카이브에서 푼 레지스트리 패키지의 파일(9.10.4a). 다시 받지 않음                                                                                  |
+| `cache/git/checkouts/<commit>/`        | 커밋의 checkout. 쓰기 전에 tree 해시로 검증하고, 다르면 다시 풀어 놓음                                                                                                     |
+| `cache/scripts/<hash>/`                | 스크립트의 `nabi.lock`과 `target/`. `<hash>`는 스크립트의 경로와, 스크립트가 닿는 모든 파일의 경로와 블록을 반영함([9.10.7](#9107-단일-파일-스크립트의-인라인-매니페스트)) |
+| `cache/native/<sha256>/`               | SHA-256이 맞은 뒤 푼 native 아카이브. 다시 받지 않음(9.10.4b)                                                                                                              |
+| `cache/native/meta/<sha256>.nabion`    | `Dep::native(url:)` 파일                                                                                                                                                   |
 
 ## 9.10.4a. 레지스트리 패키지
 
@@ -479,14 +479,14 @@ Vendor {
 
 Cargo와 같습니다.
 
-| 요구                     | 뜻                                              |
-|--------------------------|-------------------------------------------------|
-| `1.2.3`, `^1.2.3`        | `>=1.2.3, <2.0.0`(`^0.2.3`은 `<0.3.0`, `^0.0.3`은 `<0.0.4`) |
-| `~1.2.3`                 | `>=1.2.3, <1.3.0`                               |
-| `=1.2.3`                 | 정확히                                          |
-| `>=` `>` `<` `<=`        | 비교                                            |
-| `*`, `1.*`, `1.2.x`      | 와일드카드                                      |
-| `>=1.2, <1.5`            | 쉼표로 이은 조건을 모두 만족                    |
+| 요구                | 뜻                                                          |
+| ------------------- | ----------------------------------------------------------- |
+| `1.2.3`, `^1.2.3`   | `>=1.2.3, <2.0.0`(`^0.2.3`은 `<0.3.0`, `^0.0.3`은 `<0.0.4`) |
+| `~1.2.3`            | `>=1.2.3, <1.3.0`                                           |
+| `=1.2.3`            | 정확히                                                      |
+| `>=` `>` `<` `<=`   | 비교                                                        |
+| `*`, `1.*`, `1.2.x` | 와일드카드                                                  |
+| `>=1.2, <1.5`       | 쉼표로 이은 조건을 모두 만족                                |
 
 pre-release 버전(`1.3.0-beta.1`)은 요구에 같은 major.minor.patch의 pre-release를 적었을 때만 맞습니다.
 
@@ -521,12 +521,12 @@ Dep::version("^0.3", registry: "sparse+https://index.example.com/packages")
 
 index 저장소의 루트에는 `config.nabion`, `Config { api: "<url>" }`가 있습니다. 이 값은 레지스트리 API의 기준 URL입니다(기본 레지스트리는 `https://packages.nabi-lang.org`). URL은 `https://`여야 하고, `http://127.0.0.1`과 `http://localhost`만 예외입니다. 패키지 하나는 파일 하나이고, 파일은 공개한 소문자 이름(`-`는 그대로)의 shard 경로에 있습니다.
 
-| 이름 길이 | 경로                     |
-|-----------|--------------------------|
-| 1         | `1/a`                    |
-| 2         | `2/ab`                   |
-| 3         | `3/a/abc`                |
-| 4 이상    | `ab/cd/abcd..`           |
+| 이름 길이 | 경로           |
+| --------- | -------------- |
+| 1         | `1/a`          |
+| 2         | `2/ab`         |
+| 3         | `3/a/abc`      |
+| 4 이상    | `ab/cd/abcd..` |
 
 파일의 각 줄은 버전 하나이고, 정규 형식의 한 줄 NABION입니다. 오래된 버전이 먼저 옵니다. 줄에는 해소에 필요한 것만 매니페스트의 필드 이름으로 담습니다. 설명하는 필드는 레지스트리 API로 갑니다(아래 `meta`).
 
@@ -534,20 +534,20 @@ index 저장소의 루트에는 `config.nabion`, `Config { api: "<url>" }`가 �
 Package { name: "json", version: "1.4.2", deps: [{ name: "util", req: "^0.3", kind: "normal" }], source: Dep::git("https://example.com/json.git", rev: "0b6d.."), tree: "77e1..", yanked: false, nabi_version: "0.1.0" }
 ```
 
-| 필드        | 뜻 |
-|-------------|----|
-| `name`      | 게시한 패키지 이름 |
-| `version`   | 그 버전 |
-| `deps`      | 의존: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }` |
-| `features`  | 선택: feature(9.10.4c) |
-| `source`    | `Dep::git("<url>", rev: "<commit>")` |
-| `path`      | 선택: 저장소 안에서 패키지의 디렉터리, `/`로 구분(아래) |
-| `tree`      | 그 커밋에서 패키지 디렉터리의 git tree 해시 |
-| `archive`   | 선택, 레지스트리가 적음: 레지스트리가 보관하는 그 커밋 패키지 디렉터리의 소스 아카이브의 SHA-256(소문자 16진 64자리) |
-| `yanked`    | 철회 여부 |
-| `nabi_version` | 패키지를 빌드하는 가장 오래된 toolchain, `x.y.z`(9.10.3) |
-| `links`     | 선택: 링크하는 native 라이브러리(9.10.3) |
-| `official`  | 선택, 레지스트리가 적음: Nabi 프로젝트가 게시하는 패키지이면 `true`(아래) |
+| 필드           | 뜻                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `name`         | 게시한 패키지 이름                                                                                                   |
+| `version`      | 그 버전                                                                                                              |
+| `deps`         | 의존: `{ name, req, kind, registry?, optional?, features?, default_features?, package?, target? }`                   |
+| `features`     | 선택: feature(9.10.4c)                                                                                               |
+| `source`       | `Dep::git("<url>", rev: "<commit>")`                                                                                 |
+| `path`         | 선택: 저장소 안에서 패키지의 디렉터리, `/`로 구분(아래)                                                              |
+| `tree`         | 그 커밋에서 패키지 디렉터리의 git tree 해시                                                                          |
+| `archive`      | 선택, 레지스트리가 적음: 레지스트리가 보관하는 그 커밋 패키지 디렉터리의 소스 아카이브의 SHA-256(소문자 16진 64자리) |
+| `yanked`       | 철회 여부                                                                                                            |
+| `nabi_version` | 패키지를 빌드하는 가장 오래된 toolchain, `x.y.z`(9.10.3)                                                             |
+| `links`        | 선택: 링크하는 native 라이브러리(9.10.3)                                                                             |
+| `official`     | 선택, 레지스트리가 적음: Nabi 프로젝트가 게시하는 패키지이면 `true`(아래)                                            |
 
 - `deps`의 `kind`는 `"normal"`, `"dev"`, `"native"` 중 하나이고, `registry`는 선택입니다. 이름을 바꾼 의존은 `name`이 코드 이름이고 `package`가 패키지 이름입니다. target별 의존은 매니페스트처럼 `target`을 담고, 클라이언트가 빌드마다 판단합니다(9.10.3).
 - feature가 있는 패키지는 `deps` 뒤에 `features: { "<name>": ["<entry>", ..] }`를 두고, 9.10.4c처럼 검사합니다. `normal` 의존에는 `optional: true`, `features: [..]`, `default_features: false`를 둘 수 있습니다(기본값이 아닐 때만 적음). `dev` / `native` 의존은 optional일 수 없고, native 의존에는 feature가 없습니다. `nabi publish`가 `nabi.nabion`에서 이 값을 옮겨 적고, 해소할 때는 항목에서 읽습니다. checkout한 뒤 항목의 `features`는 그 커밋에 있는 패키지의 `nabi.nabion`과 같아야 합니다(순서 무관). 다르면 에러입니다.
@@ -654,13 +654,13 @@ nabi yank [--native] <name>@<version> [--undo] [--message <why>] [--registry <ur
   실패는 4xx / 5xx 상태와 `Error { message: ".." }`로 옵니다. `nabi`는 그 message를 보고합니다. 401은 토큰이 유효하지 않다는 뜻입니다. `nabi`는 응답에서 모르는 필드를 건너뜁니다.
 - `meta`는 패키지를 설명하고 해소에는 쓰지 않는 것을 매니페스트(9.10.3)와 패키지에서 모아 담습니다. 값이 없는 필드는 뺍니다.
 
-  | 필드 | 출처 |
-  |------|------|
-  | `description`, `license`, `license_file`, `authors`, `homepage`, `documentation`, `repository`, `readme`(경로), `keywords`, `categories`, `include`, `exclude`, `publish`, `metadata`, `links`, `default_run` | 같은 이름의 매니페스트 필드 |
-  | `has_lib` | 패키지에 `src/lib.nabi`가 있는지 |
-  | `bin_names` | 실행 파일: `src/main.nabi`가 있으면 `[<name>]`, 없으면 `[]` |
-  | `readme_content` | readme(9.10.3)의 내용, 많아야 524288바이트. 더 길면 `nabi publish`에서 에러 |
-  | `size` | 묶음 크기: 패키지가 담는 HEAD의 파일 바이트 합(`include` / `exclude`, 9.10.3) |
+  | 필드                                                                                                                                                                                                          | 출처                                                                          |
+  | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+  | `description`, `license`, `license_file`, `authors`, `homepage`, `documentation`, `repository`, `readme`(경로), `keywords`, `categories`, `include`, `exclude`, `publish`, `metadata`, `links`, `default_run` | 같은 이름의 매니페스트 필드                                                   |
+  | `has_lib`                                                                                                                                                                                                     | 패키지에 `src/lib.nabi`가 있는지                                              |
+  | `bin_names`                                                                                                                                                                                                   | 실행 파일: `src/main.nabi`가 있으면 `[<name>]`, 없으면 `[]`                   |
+  | `readme_content`                                                                                                                                                                                              | readme(9.10.3)의 내용, 많아야 524288바이트. 더 길면 `nabi publish`에서 에러   |
+  | `size`                                                                                                                                                                                                        | 묶음 크기: 패키지가 담는 HEAD의 파일 바이트 합(`include` / `exclude`, 9.10.3) |
 
   `nabi`가 모르는 매니페스트 필드는 적은 그대로 `meta`에 담아 보내므로, 새 레지스트리가 저장할 수 있습니다. `publish --native`의 `meta`는 그 파일의 `description`, `license`, `repository`입니다.
 - 레지스트리 API에는 토큰이 필요하고, `--index-dir` checkout에는 필요 없습니다. 기본 레지스트리의 토큰은 `NABI_REGISTRY_TOKEN`이 설정되어 있고 비어 있지 않으면 그 값, 아니면 `nabi login`이 저장한 토큰입니다. 다른 index의 토큰은 `nabi login --registry <url>`이 저장한 것입니다. `NABI_REGISTRY_TOKEN`은 거기로 보내지 않습니다(설정되어 있으면 경고를 한 번 냄: ``NABI_REGISTRY_TOKEN goes only to https://github.com/nabi-lang/packages-index; for <url> run `nabi login --registry <url>` ``). 토큰이 없으면 "run `nabi login` first" 에러이고, 다른 index에서는 ``run `nabi login --registry <url>` first``입니다.
@@ -762,12 +762,12 @@ native: {
 
 패키지는 `features`에 feature를 선언합니다. 이 dict는 feature 이름마다 그 feature가 켜는 항목의 리스트를 적습니다. 이름은 `[a-z0-9][a-z0-9_-]*`이고, 무엇을 켜는지 말해 주는 단어로 짓습니다(`http1`, `http2`, `tls`). 각 항목은 다음 중 하나입니다.
 
-| 항목        | 켜는 것                                                              |
-|-------------|----------------------------------------------------------------------|
-| `<f>`       | 이 패키지의 feature `f`                                              |
-| `dep:<d>`   | optional 의존 `d`                                                    |
-| `<d>/<f>`   | 의존 `d`의 feature `f`, 그리고 `d`가 optional이면 `d` 자체        |
-| `<d>?/<f>`  | optional 의존 `d`의 feature `f`. 다른 무언가가 `d`를 켤 때만       |
+| 항목       | 켜는 것                                                      |
+| ---------- | ------------------------------------------------------------ |
+| `<f>`      | 이 패키지의 feature `f`                                      |
+| `dep:<d>`  | optional 의존 `d`                                            |
+| `<d>/<f>`  | 의존 `d`의 feature `f`, 그리고 `d`가 optional이면 `d` 자체   |
+| `<d>?/<f>` | optional 의존 `d`의 feature `f`. 다른 무언가가 `d`를 켤 때만 |
 
 - `default`는 끄지 않는 한 켜져 있는 보통의 feature입니다. 빌드하는 패키지에서는 `--no-default-features`로, 의존에서는 `default_features: false`로 끕니다.
 - optional 의존(`optional: true`)은 켜진 feature의 `dep:<d>`나 `<d>/<f>` 항목이 켤 때만 빌드에 들어갑니다. 그 이름의 암묵 feature는 없습니다. 켜는 항목이 하나도 없으면 에러입니다.
@@ -790,11 +790,11 @@ native: {
 
 ### 의존성의 출처
 
-| 컴파일 대상 | 의존성 | Lock | 미리 빌드하는 곳 |
-|---|---|---|---|
-| 패키지 | 그 `nabi.nabion`의 `deps`(test / bench는 `dev_deps`) | `<package>/nabi.lock` | `<package>/target/<profile>/deps/` |
-| 스크립트 | 스크립트와 그 `mod`가 읽는 파일의 `//! nabion` 블록을 합친 `deps` | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/` |
-| 패키지 밖의 REPL / Jupyter | 활성 환경에 설치한 라이브러리 | 환경의 것 | 환경의 `target/` |
+| 컴파일 대상                | 의존성                                                            | Lock                             | 미리 빌드하는 곳                   |
+| -------------------------- | ----------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| 패키지                     | 그 `nabi.nabion`의 `deps`(test / bench는 `dev_deps`)              | `<package>/nabi.lock`            | `<package>/target/<profile>/deps/` |
+| 스크립트                   | 스크립트와 그 `mod`가 읽는 파일의 `//! nabion` 블록을 합친 `deps` | `cache/scripts/<hash>/nabi.lock` | `cache/scripts/<hash>/target/`     |
+| 패키지 밖의 REPL / Jupyter | 활성 환경에 설치한 라이브러리                                     | 환경의 것                        | 환경의 `target/`                   |
 
 ```
 nabi env create <name>
@@ -1089,19 +1089,19 @@ nabi fix [path] [--allow-dirty] [--diff] [-A|-W|-D <lint | group>..]
 
 `nabi fix`는 `nabi lint`처럼 패키지를 검사하고, 찾은 것에 딸린 수정을 적용합니다. 대상은 편집이 정확히 하나인 린트 결과와 컴파일러 경고입니다(대안이 여럿인 진단은 에디터의 빠른 수정에 맡김). 다시 검사해 편집이 있는 동안 되풀이하며, 최대 8번입니다. 같은 차례의 다른 편집과 겹치는 편집은 다음 차례로 미룹니다. 패키지의 파일만 바꾸고, 의존 패키지와 표준 라이브러리는 바꾸지 않습니다. 수정이 있는 린트는 다음과 같습니다.
 
-| 린트 | 수정 |
-|------|-----|
-| `unused_variables` | `let` 이름 앞에 `_`를 붙임(`let _y = 2;`) |
-| `unused_imports` | 그 이름만 가져오고 한 줄에 홀로 있으며 위에 속성이 없는 `use`를 지움 |
-| `bool_comparison` | `x == true`는 `x`로, `x == false` / `x != true`는 `!x`로 바꿈(연산자가 있으면 `!(x)`) |
-| `while_true` | `while true`를 `loop`로 바꿈 |
-| `redundant_cast` | `x as T`를 `x`로 바꿈 |
-| `redundant_clone` | `.clone()`을 지움 |
-| `missing_f_prefix` | 문자열에 `f` 접두사를 붙임 |
-| `needless_bool` | `if`가 `c` 또는 `!c`가 됨(연산자가 있으면 `!(c)`) |
-| `identity_op` | `x + 0` 같은 식이 `x`가 됨(`x`에 괄호를 더할 필요가 없을 때) |
-| `needless_format` | `f"{s}"`가 `s`가 됨(연산자가 있으면 `(s)`) |
-| `needless_return` | `return x;`가 `x`가 됨 |
+| 린트               | 수정                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `unused_variables` | `let` 이름 앞에 `_`를 붙임(`let _y = 2;`)                                             |
+| `unused_imports`   | 그 이름만 가져오고 한 줄에 홀로 있으며 위에 속성이 없는 `use`를 지움                  |
+| `bool_comparison`  | `x == true`는 `x`로, `x == false` / `x != true`는 `!x`로 바꿈(연산자가 있으면 `!(x)`) |
+| `while_true`       | `while true`를 `loop`로 바꿈                                                          |
+| `redundant_cast`   | `x as T`를 `x`로 바꿈                                                                 |
+| `redundant_clone`  | `.clone()`을 지움                                                                     |
+| `missing_f_prefix` | 문자열에 `f` 접두사를 붙임                                                            |
+| `needless_bool`    | `if`가 `c` 또는 `!c`가 됨(연산자가 있으면 `!(c)`)                                     |
+| `identity_op`      | `x + 0` 같은 식이 `x`가 됨(`x`에 괄호를 더할 필요가 없을 때)                          |
+| `needless_format`  | `f"{s}"`가 `s`가 됨(연산자가 있으면 `(s)`)                                            |
+| `needless_return`  | `return x;`가 `x`가 됨                                                                |
 
 린트 수준(`-A` / `-W` / `-D`, 매니페스트의 `lints`, 속성)이 무엇을 보고할지, 곧 무엇을 고칠지 정합니다. `nabi fix -A unused_imports`는 쓰지 않는 import를 남깁니다. 패키지가 git 작업 트리 안에 있고 그 디렉터리 아래에 커밋하지 않은 변경이 있으면 `nabi fix`는 거절합니다(``the work tree has uncommitted changes (src/main.nabi); commit them first so the fixes can be reviewed and undone, or run `nabi fix --allow-dirty` ``). `--allow-dirty`이면 그래도 고칩니다. git 밖에서는 이 검사가 없습니다. `--diff`는 첫 차례의 편집을 `nabi fmt --diff`처럼 출력하고 아무것도 쓰지 않습니다. 수정으로 풀리지 않는 에러가 있으면 종료 코드 `1`과 ``N errors to fix by hand first; nothing was changed``로 멈춥니다(한 차례 뒤라면 ``the files fixed so far are kept``). 끝에 바뀐 파일마다 `Fixed <file> (N fixes)`, 없으면 `<name>: nothing to fix`를 알립니다.
 
@@ -1265,32 +1265,32 @@ Api {
 }
 ```
 
-| 필드 | 뜻 |
-|------|----|
-| `Api.format_version` | `1`. 필드를 없애거나 뜻을 바꾸는 이후 배치는 다른 번호를 씁니다. 필드를 더할 때는 번호를 바꾸지 않을 수 있습니다 |
-| `Api.package` | 매니페스트의 `name`(`my-pkg`) |
-| `Api.version` | 매니페스트의 `version`. 없으면 `""` |
-| `Api.toolchain` | 파일을 쓴 `nabi`의 버전 |
-| `Api.modules` | 공개 모듈. 루트가 먼저이고, 그다음 각 모듈의 공개 자식 모듈을 이름순으로 깊이 우선 |
-| `Module.path` | 코드에서 쓰는 모듈 경로(`my_pkg::geo`) |
-| `Module.file` | 소스 파일. 패키지 디렉터리 기준 상대 경로이고 `/`로 구분합니다. 인라인 모듈은 그것이 적힌 파일 |
-| `Module.doc` | 모듈의 문서 |
-| `Module.items` | 항목. 쪽에 나열되는 순서 |
-| `Module.impls` | 다른 곳에 선언된 타입의 inherent impl. 각각 종류가 `impl`이고 타입 이름을 이름으로 갖는 `Item` |
-| `Module.children` | 공개 자식 모듈의 이름 |
-| `Item.kind` | `fn`, `struct`(union 포함), `enum`, `trait`, `type`, `const`, `static`, `use`. `impls` 안에서는 `impl` |
-| `Item.name` | 이름. `use`는 적힌 그대로의 트리(`buffer::{BufReader, LineWriter as Lines}`) |
-| `Item.sig` | 적힌 그대로의 시그니처. 이름을 바꿔 다시 내보낸 항목은 새 이름으로 |
-| `Item.doc` | 문서. `pub use` 아래에 보이는 항목은 `pub use`의 문서, 빈 줄, 항목의 문서 순 |
-| `Item.line` | 속성과 문서 주석 다음, 선언이 있는 줄(1부터). 모르면 `0` |
-| `Item.file` | 모듈의 파일이 아닐 때(`pub use` 아래에 보이는 항목) 그 소스 파일. 아니면 `""` |
-| `Item.origin` | `pub use` 아래에 보이는 항목이면 그것을 선언한 모듈과 거기서의 이름(`my_pkg::buffer::LineWriter`). 아니면 `""` |
-| `Item.members` | 공개 필드, variant, 트레이트 항목, inherent impl의 공개 메서드와 상수. 각각 `Member` |
-| `Item.traits` | 트레이트 구현. `impl Trait for Type` 머리 |
-| `Item.uses` | `use`에서, 가져오는 이름 중 인라인으로 보이지 않는 것마다 `Use { path, name }`. `path`는 문서화된 모듈이나 항목을 가리키면 절대 경로, 아니면 적힌 그대로이고, glob은 `::*`로 끝납니다 |
-| `Item.skip` | `use`에서, 가져오는 이름 중 대신 인라인으로 보이는 것 |
-| `Member.name`, `.sig`, `.doc`, `.line` | 항목과 같음 |
-| `Member.file` | 그 항목의 파일이 아닐 때(다른 모듈에 적힌 `impl`의 메서드) 그 소스 파일. 아니면 `""` |
+| 필드                                   | 뜻                                                                                                                                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Api.format_version`                   | `1`. 필드를 없애거나 뜻을 바꾸는 이후 배치는 다른 번호를 씁니다. 필드를 더할 때는 번호를 바꾸지 않을 수 있습니다                                                                      |
+| `Api.package`                          | 매니페스트의 `name`(`my-pkg`)                                                                                                                                                         |
+| `Api.version`                          | 매니페스트의 `version`. 없으면 `""`                                                                                                                                                   |
+| `Api.toolchain`                        | 파일을 쓴 `nabi`의 버전                                                                                                                                                               |
+| `Api.modules`                          | 공개 모듈. 루트가 먼저이고, 그다음 각 모듈의 공개 자식 모듈을 이름순으로 깊이 우선                                                                                                    |
+| `Module.path`                          | 코드에서 쓰는 모듈 경로(`my_pkg::geo`)                                                                                                                                                |
+| `Module.file`                          | 소스 파일. 패키지 디렉터리 기준 상대 경로이고 `/`로 구분합니다. 인라인 모듈은 그것이 적힌 파일                                                                                        |
+| `Module.doc`                           | 모듈의 문서                                                                                                                                                                           |
+| `Module.items`                         | 항목. 쪽에 나열되는 순서                                                                                                                                                              |
+| `Module.impls`                         | 다른 곳에 선언된 타입의 inherent impl. 각각 종류가 `impl`이고 타입 이름을 이름으로 갖는 `Item`                                                                                        |
+| `Module.children`                      | 공개 자식 모듈의 이름                                                                                                                                                                 |
+| `Item.kind`                            | `fn`, `struct`(union 포함), `enum`, `trait`, `type`, `const`, `static`, `use`. `impls` 안에서는 `impl`                                                                                |
+| `Item.name`                            | 이름. `use`는 적힌 그대로의 트리(`buffer::{BufReader, LineWriter as Lines}`)                                                                                                          |
+| `Item.sig`                             | 적힌 그대로의 시그니처. 이름을 바꿔 다시 내보낸 항목은 새 이름으로                                                                                                                    |
+| `Item.doc`                             | 문서. `pub use` 아래에 보이는 항목은 `pub use`의 문서, 빈 줄, 항목의 문서 순                                                                                                          |
+| `Item.line`                            | 속성과 문서 주석 다음, 선언이 있는 줄(1부터). 모르면 `0`                                                                                                                              |
+| `Item.file`                            | 모듈의 파일이 아닐 때(`pub use` 아래에 보이는 항목) 그 소스 파일. 아니면 `""`                                                                                                         |
+| `Item.origin`                          | `pub use` 아래에 보이는 항목이면 그것을 선언한 모듈과 거기서의 이름(`my_pkg::buffer::LineWriter`). 아니면 `""`                                                                        |
+| `Item.members`                         | 공개 필드, variant, 트레이트 항목, inherent impl의 공개 메서드와 상수. 각각 `Member`                                                                                                  |
+| `Item.traits`                          | 트레이트 구현. `impl Trait for Type` 머리                                                                                                                                             |
+| `Item.uses`                            | `use`에서, 가져오는 이름 중 인라인으로 보이지 않는 것마다 `Use { path, name }`. `path`는 문서화된 모듈이나 항목을 가리키면 절대 경로, 아니면 적힌 그대로이고, glob은 `::*`로 끝납니다 |
+| `Item.skip`                            | `use`에서, 가져오는 이름 중 대신 인라인으로 보이는 것                                                                                                                                 |
+| `Member.name`, `.sig`, `.doc`, `.line` | 항목과 같음                                                                                                                                                                           |
+| `Member.file`                          | 그 항목의 파일이 아닐 때(다른 모듈에 적힌 `impl`의 메서드) 그 소스 파일. 아니면 `""`                                                                                                  |
 
 #### `--sandbox`
 

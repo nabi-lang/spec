@@ -90,10 +90,10 @@ fn sum_1000(b: bench::Bench) {
 
 ## 2.25.5. 다른 언어와 비교
 
-| 언어     | 벤치마크 핸들                        | 측정 구간                   | 처리량                              |
-|----------|--------------------------------------|-----------------------------|-------------------------------------|
-| Rust     | `Bencher` (nightly), `criterion`     | `b.iter(\|\| ..)`           | `Throughput::Bytes` (criterion)     |
-| Go       | `*testing.B`                         | `for b.Loop() { .. }`       | `b.SetBytes(n)`                     |
-| Nabi     | `bench::Bench`                       | `b.iter(\|\| ..)`           | `b.set_bytes(n)`, `b.set_items(n)`  |
+| 언어 | 벤치마크 핸들                    | 측정 구간             | 처리량                             |
+| ---- | -------------------------------- | --------------------- | ---------------------------------- |
+| Rust | `Bencher` (nightly), `criterion` | `b.iter(\|\| ..)`     | `Throughput::Bytes` (criterion)    |
+| Go   | `*testing.B`                     | `for b.Loop() { .. }` | `b.SetBytes(n)`                    |
+| Nabi | `bench::Bench`                   | `b.iter(\|\| ..)`     | `b.set_bytes(n)`, `b.set_items(n)` |
 
 Nabi는 Rust의 클로저 형태를 따르므로 클로저 밖의 준비 코드는 절대 측정되지 않습니다. 그리고 Go처럼 통계를 라이브러리 안에 둡니다. 따로 더할 벤치마크 패키지가 없습니다.

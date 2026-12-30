@@ -30,11 +30,11 @@ std   (target-dep; uses core + bare)
 
 `bare` exposes only raw capabilities at the bottom, and `core` provides a safe foundation on top of it, identically on every target. `std` adds host-dependent features on top of `core`, completing the surface an ordinary application expects. Everyday code needs only `core`; it reaches for `std` the moment OS resources are needed, and imports `bare` explicitly only when it must cross an abstraction boundary directly. The detailed dependency rules are covered in [0.1 Tier model](000-meta/001-tier-model.md).
 
-| Tier        | Path           | Directory                          | Area                                           |
-|-------------|----------------|------------------------------------|------------------------------------------------|
-| `bare` | `bare::*` | [`100-bare/`](100-bare/README.md)  | `Ptr`, `ConstPtr`, `reinterpret`, raw alloc, pin, FFI |
-| `core` | `core::*` | [`200-core/`](200-core/README.md)  | Numbers, operators, iter, collections, fmt, sync, task, io, crypto |
-| `std` | `std::*` | [`300-std/`](300-std/README.md)    | fs, net, time, thread, env, process, path, nabion, random, os |
+| Tier   | Path      | Directory                         | Area                                                               |
+| ------ | --------- | --------------------------------- | ------------------------------------------------------------------ |
+| `bare` | `bare::*` | [`100-bare/`](100-bare/README.md) | `Ptr`, `ConstPtr`, `reinterpret`, raw alloc, pin, FFI              |
+| `core` | `core::*` | [`200-core/`](200-core/README.md) | Numbers, operators, iter, collections, fmt, sync, task, io, crypto |
+| `std`  | `std::*`  | [`300-std/`](300-std/README.md)   | fs, net, time, thread, env, process, path, nabion, random, os      |
 
 ---
 
@@ -154,18 +154,18 @@ rg "fn into" spec/en/refs-standard-libraries/
 
 This document follows a different directory convention from `refs-lang`, because the two specifications have different shapes: refs-lang is a flat structure in which chapters 0 through 9 all have equal authority, whereas refs-standard-libraries is a hierarchical structure in which the three tiers act as the key information in cross-references. This structural difference is reflected directly in the number of digits in directory names.
 
-| Specification           | Prefix                 | Reason                                                          |
-|-------------------------|------------------------|-----------------------------------------------------------------|
-| refs-lang               | One digit (`002-`)     | 10 chapters (0-9), all with equal authority; flat shape         |
-| refs-standard-libraries | Three digits (`200-`)  | 3 tiers × N modules; the tier is key cross-reference information |
+| Specification           | Prefix                | Reason                                                           |
+| ----------------------- | --------------------- | ---------------------------------------------------------------- |
+| refs-lang               | One digit (`002-`)    | 10 chapters (0-9), all with equal authority; flat shape          |
+| refs-standard-libraries | Three digits (`200-`) | 3 tiers × N modules; the tier is key cross-reference information |
 
 The concrete file naming rules are as follows. Tier directories have prefixes in units of 100, and module files within them start with a three-digit prefix combining one tier digit and two module digits.
 
-| Location | Form                                   | Example                           |
-|----------|----------------------------------------|-----------------------------------|
-| Tier     | `<TNN>-<descriptive-name>/`            | `100-bare/`, `200-core/`          |
-| Module   | `<tier><module>-<name>.md`             | `203-ops.md`, `211-conversion.md` |
-|          | (one tier digit + two module digits)   |                                   |
-| README   | `README.md` in each tier / chapter     | TOC + overview                    |
+| Location | Form                                 | Example                           |
+| -------- | ------------------------------------ | --------------------------------- |
+| Tier     | `<TNN>-<descriptive-name>/`          | `100-bare/`, `200-core/`          |
+| Module   | `<tier><module>-<name>.md`           | `203-ops.md`, `211-conversion.md` |
+|          | (one tier digit + two module digits) |                                   |
+| README   | `README.md` in each tier / chapter   | TOC + overview                    |
 
 Although tier information is encoded in the file path itself, the stable section number (`2.3.1`, etc.) is the formal notation when citing this document externally. File paths serve only as an auxiliary notation for navigation convenience in IDEs and GitHub.

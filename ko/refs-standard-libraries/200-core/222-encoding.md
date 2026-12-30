@@ -73,22 +73,22 @@ const URL_SAFE_NO_PAD: Codec;          // UrlSafe, Absent
 
 `Alphabet::Standard`는 RFC 4648 4절의 알파벳(`A`-`Z`, `a`-`z`, `0`-`9`, `+`, `/`)입니다. `Alphabet::UrlSafe`는 5절의 URL과 파일 이름에 안전한 알파벳으로, `+`와 `/` 대신 `-`와 `_`를 씁니다. 패딩은 `encode`가 무엇을 쓰고 `decode`가 무엇을 받는지 정합니다.
 
-| `Padding`         | `encode`가 `=`를 씀 | `decode`가 받는 텍스트   |
-|-------------------|---------------------|--------------------------|
-| `Present`         | 예                  | 패딩 있는 텍스트만       |
-| `Absent`          | 아니요              | 패딩 없는 텍스트만       |
-| `PresentOptional` | 예                  | 패딩이 있든 없든         |
-| `AbsentOptional`  | 아니요              | 패딩이 있든 없든         |
+| `Padding`         | `encode`가 `=`를 씀 | `decode`가 받는 텍스트 |
+| ----------------- | ------------------- | ---------------------- |
+| `Present`         | 예                  | 패딩 있는 텍스트만     |
+| `Absent`          | 아니요              | 패딩 없는 텍스트만     |
+| `PresentOptional` | 예                  | 패딩이 있든 없든       |
+| `AbsentOptional`  | 아니요              | 패딩이 있든 없든       |
 
 기본 인자는 `STANDARD`입니다. 인코딩할 때 패딩을 쓰고, 디코딩할 때는 두 형태를 모두 받습니다. 엄격한 디코더는 코덱 하나로 얻습니다. `Codec::new(Alphabet::Standard, Padding::Present)`입니다.
 
-| 입력       | `STANDARD`     | `STANDARD_NO_PAD` |
-|------------|----------------|-------------------|
-| `""`       | `""`           | `""`              |
-| `"f"`      | `"Zg=="`       | `"Zg"`            |
-| `"fo"`     | `"Zm8="`       | `"Zm8"`           |
-| `"foo"`    | `"Zm9v"`       | `"Zm9v"`          |
-| `"foobar"` | `"Zm9vYmFy"`   | `"Zm9vYmFy"`      |
+| 입력       | `STANDARD`   | `STANDARD_NO_PAD` |
+| ---------- | ------------ | ----------------- |
+| `""`       | `""`         | `""`              |
+| `"f"`      | `"Zg=="`     | `"Zg"`            |
+| `"fo"`     | `"Zm8="`     | `"Zm8"`           |
+| `"foo"`    | `"Zm9v"`     | `"Zm9v"`          |
+| `"foobar"` | `"Zm9vYmFy"` | `"Zm9vYmFy"`      |
 
 패딩이 있다면 올발라야 합니다. 끝에 `=`가 하나나 둘 있어서 길이를 4의 배수로 맞춰야 합니다. 마지막 글자에 남는 비트는 무시합니다. 공백과 줄바꿈은 건너뛰지 않습니다. 여러 줄로 나뉜 텍스트(PEM, MIME)는 먼저 이어 붙입니다. 예를 들어 `split_whitespace`([2.15.2](215-string.md#2152-str-불변-utf-8-문자열))로 이어 붙일 수 있습니다.
 
@@ -125,7 +125,7 @@ const HEX_NO_PAD: Codec;               // Hex, Absent
 `base32::encode`는 5바이트마다 5비트 값 여덟 개로 나누고 값마다 글자 하나를 씁니다. 마지막 묶음이 1, 2, 3, 4바이트이면 글자는 2, 4, 5, 7개이고, `=`로 8개까지 패딩할 수 있습니다. `Alphabet::Standard`는 RFC 4648 6절(`A`-`Z`, `2`-`7`)이고, `Alphabet::Hex`는 7절의 base32hex(`0`-`9`, `A`-`V`)로, 텍스트가 인코딩한 바이트와 같은 순서로 정렬됩니다. 패딩 방식은 `base64::Padding`을 그대로 쓰고 뜻도 같습니다([2.22.2](#2222-base64)). 함수, `encoded_len`, `decoded_len_max`, `_into` 형태도 base64와 똑같이 동작합니다.
 
 | 입력       | `STANDARD`           | `HEX`                |
-|------------|----------------------|----------------------|
+| ---------- | -------------------- | -------------------- |
 | `""`       | `""`                 | `""`                 |
 | `"f"`      | `"MY======"`         | `"CO======"`         |
 | `"fo"`     | `"MZXQ===="`         | `"CPNG===="`         |
@@ -153,15 +153,15 @@ enum EncodeSet { Unreserved, Path, PathSegment, Query, Fragment, UserInfo, Form 
 
 퍼센트 인코딩(RFC 3986 2.1절)은 바이트 하나를 `%`와 hex 숫자 두 개로 씁니다. 텍스트는 UTF-8 바이트로 인코딩하므로 `"é"`는 `%C3%A9`입니다. `EncodeSet`은 URI의 각 부분이 그대로 두는 글자를 정합니다. `encode`는 나머지 바이트를 모두 이스케이프하고, `%`는 언제나 이스케이프합니다.
 
-| `EncodeSet`   | 그대로 두는 글자                                                  | 문법                                           |
-|---------------|-------------------------------------------------------------------|------------------------------------------------|
-| `Unreserved`  | `A-Z a-z 0-9 - . _ ~`                                             | RFC 3986 2.3 `unreserved`                      |
-| `Path`        | unreserved, sub-delims `! $ & ' ( ) * + , ; =`, `:`, `@`, `/`     | RFC 3986 3.3 `path`                            |
-| `PathSegment` | `Path`에서 `/`를 뺀 것                                            | RFC 3986 3.3 `segment`                         |
-| `Query`       | `Path`와 `?`                                                      | RFC 3986 3.4 `query`                           |
-| `Fragment`    | `Query`와 같음                                                    | RFC 3986 3.5 `fragment`                        |
-| `UserInfo`    | unreserved, sub-delims, `:`                                       | RFC 3986 3.2.1 `userinfo`                      |
-| `Form`        | `A-Z a-z 0-9 * - . _`, 공백은 `+`로 씀                            | WHATWG URL `application/x-www-form-urlencoded` |
+| `EncodeSet`   | 그대로 두는 글자                                              | 문법                                           |
+| ------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| `Unreserved`  | `A-Z a-z 0-9 - . _ ~`                                         | RFC 3986 2.3 `unreserved`                      |
+| `Path`        | unreserved, sub-delims `! $ & ' ( ) * + , ; =`, `:`, `@`, `/` | RFC 3986 3.3 `path`                            |
+| `PathSegment` | `Path`에서 `/`를 뺀 것                                        | RFC 3986 3.3 `segment`                         |
+| `Query`       | `Path`와 `?`                                                  | RFC 3986 3.4 `query`                           |
+| `Fragment`    | `Query`와 같음                                                | RFC 3986 3.5 `fragment`                        |
+| `UserInfo`    | unreserved, sub-delims, `:`                                   | RFC 3986 3.2.1 `userinfo`                      |
+| `Form`        | `A-Z a-z 0-9 * - . _`, 공백은 `+`로 씀                        | WHATWG URL `application/x-www-form-urlencoded` |
 
 기본값인 `Unreserved`는 어느 부분에서나 안전하고 넣은 그대로 돌아옵니다. 쿼리 키나 값 하나, 사용자 입력에서 온 경로 세그먼트에 쓰는 집합입니다. `Query`와 `Fragment`는 구분자가 이미 들어 있는 쿼리 전체를 인코딩하므로 `&`, `=`, `+`를 그대로 둡니다. 키와 값은 하나씩 `Unreserved`나 `Form`으로 만든 뒤 이어 붙입니다. 이스케이프는 RFC 3986이 권하는 대로 대문자로 씁니다. `encoded_len`은 `encode`가 내는 길이입니다.
 
@@ -198,43 +198,43 @@ impl Clone for DecodeError; impl PartialEq for DecodeError; impl Eq for DecodeEr
 
 디코더는 처음 만난 문제에서 `DecodeError`를 던집니다. `kind`는 문제의 종류를, `position`은 문제가 있는 `text` 안의 바이트 오프셋을 알려 줍니다. 메시지는 인코딩 이름으로 시작하고, 오프셋을 밝히고, 대신 무엇을 쓸지 말합니다.
 
-| 문제                                     | `kind`           | 메시지 예                                                                       |
-|------------------------------------------|------------------|---------------------------------------------------------------------------------|
-| 길이가 홀수인 hex                        | `InvalidLength`  | `hex: odd length 3; every byte takes two digits, so write "0f" rather than "f"` |
-| hex 숫자가 아님                          | `InvalidByte`    | `hex: 'g' at byte 1 is not a hex digit; use 0-9, a-f or A-F`                    |
-| 다른 base64 알파벳의 글자                | `InvalidByte`    | `base64: '-' at byte 2 is url-safe base64; decode with base64::URL_SAFE`        |
-| base64 글자가 아님                       | `InvalidByte`    | `base64: '*' at byte 1 is not base64; use A-Z, a-z, 0-9, + and /`               |
-| 끝이 아닌 곳의 `=`                       | `InvalidPadding` | `base64: '=' at byte 1: '=' pads only the end of the text`                      |
-| 4글자 묶음을 끝맺지 않는 패딩            | `InvalidPadding` | `base64: padded text must be a multiple of 4 characters long, not 7; fix the '=' count or drop the padding` |
-| 코덱이 받지 않는 패딩                    | `InvalidPadding` | `base64: '=' at byte 2, but this codec takes no padding; drop the '=' or decode with base64::STANDARD` |
-| 코덱이 요구하는 패딩이 없음              | `InvalidPadding` | `base64: text of 2 characters has no '=' padding, which this codec requires; pad it to a multiple of 4 or decode with base64::STANDARD` |
-| 마지막 묶음에 글자 하나만 남음           | `InvalidLength`  | `base64: text is cut short at byte 4; a last group needs 2 to 4 characters`     |
-| 다른 base32 알파벳의 글자 | `InvalidByte` | `base32: '1' at byte 1 is base32hex; decode with base32::HEX` |
-| 데이터 끝을 넘는 비트가 켜짐 | `InvalidByte` | `base32: 'Z' at byte 1 sets bits past the end of the data; the last character must be 'Y'` |
-| 1, 3, 6글자인 base32 마지막 묶음 | `InvalidLength` | `base32: text is cut short at byte 2; a last group has 2, 4, 5, 7 or 8 characters, not 3` |
-| hex 숫자 두 개가 뒤따르지 않는 `%` | `InvalidByte` | `percent: '%' at byte 0 is followed by 'G', not two hex digits; write a '%' itself as %25` |
-| 끝에서 잘린 `%` | `InvalidLength` | `percent: '%' at byte 3 is cut short; an escape is '%' and two hex digits, and a '%' itself is written %25` |
-| UTF-8이 아닌 디코딩 결과 | `InvalidUtf8` | `percent: the text decodes to bytes that are not UTF-8, from byte 2; escape each UTF-8 byte of the text, as %C3%A9 for U+00E9, or decode to bytes with percent::decode` |
+| 문제                               | `kind`           | 메시지 예                                                                                                                                                               |
+| ---------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 길이가 홀수인 hex                  | `InvalidLength`  | `hex: odd length 3; every byte takes two digits, so write "0f" rather than "f"`                                                                                         |
+| hex 숫자가 아님                    | `InvalidByte`    | `hex: 'g' at byte 1 is not a hex digit; use 0-9, a-f or A-F`                                                                                                            |
+| 다른 base64 알파벳의 글자          | `InvalidByte`    | `base64: '-' at byte 2 is url-safe base64; decode with base64::URL_SAFE`                                                                                                |
+| base64 글자가 아님                 | `InvalidByte`    | `base64: '*' at byte 1 is not base64; use A-Z, a-z, 0-9, + and /`                                                                                                       |
+| 끝이 아닌 곳의 `=`                 | `InvalidPadding` | `base64: '=' at byte 1: '=' pads only the end of the text`                                                                                                              |
+| 4글자 묶음을 끝맺지 않는 패딩      | `InvalidPadding` | `base64: padded text must be a multiple of 4 characters long, not 7; fix the '=' count or drop the padding`                                                             |
+| 코덱이 받지 않는 패딩              | `InvalidPadding` | `base64: '=' at byte 2, but this codec takes no padding; drop the '=' or decode with base64::STANDARD`                                                                  |
+| 코덱이 요구하는 패딩이 없음        | `InvalidPadding` | `base64: text of 2 characters has no '=' padding, which this codec requires; pad it to a multiple of 4 or decode with base64::STANDARD`                                 |
+| 마지막 묶음에 글자 하나만 남음     | `InvalidLength`  | `base64: text is cut short at byte 4; a last group needs 2 to 4 characters`                                                                                             |
+| 다른 base32 알파벳의 글자          | `InvalidByte`    | `base32: '1' at byte 1 is base32hex; decode with base32::HEX`                                                                                                           |
+| 데이터 끝을 넘는 비트가 켜짐       | `InvalidByte`    | `base32: 'Z' at byte 1 sets bits past the end of the data; the last character must be 'Y'`                                                                              |
+| 1, 3, 6글자인 base32 마지막 묶음   | `InvalidLength`  | `base32: text is cut short at byte 2; a last group has 2, 4, 5, 7 or 8 characters, not 3`                                                                               |
+| hex 숫자 두 개가 뒤따르지 않는 `%` | `InvalidByte`    | `percent: '%' at byte 0 is followed by 'G', not two hex digits; write a '%' itself as %25`                                                                              |
+| 끝에서 잘린 `%`                    | `InvalidLength`  | `percent: '%' at byte 3 is cut short; an escape is '%' and two hex digits, and a '%' itself is written %25`                                                             |
+| UTF-8이 아닌 디코딩 결과           | `InvalidUtf8`    | `percent: the text decodes to bytes that are not UTF-8, from byte 2; escape each UTF-8 byte of the text, as %C3%A9 for U+00E9, or decode to bytes with percent::decode` |
 
 hex 길이가 홀수이면 위치는 마지막 숫자, 패딩이 없으면 텍스트의 끝, 패딩 길이가 틀리면 첫 `=`입니다. 공백이나 출력 가능한 ASCII 밖의 바이트는 그 값으로 보입니다(`byte 0x20`, `byte 0x0a`). 모든 인코딩에서 디코더는 처음부터 훑으며 글자 에러를 길이나 패딩 에러보다 먼저 보고합니다. hex `"0g1"`은 홀수 길이가 아니라 바이트 1의 `InvalidByte`입니다. base32는 패딩과 길이를 base64처럼 보고하되 묶음이 8글자입니다. 깨진 이스케이프의 위치는 첫 잘못된 숫자이고, 텍스트가 끝나 버렸으면 `%`입니다. UTF-8이 아닌 텍스트의 위치는 잘못된 시퀀스가 시작하는 이스케이프나 바이트입니다.
 
 ## 2.22.6. 다른 언어와 비교
 
-| 언어   | Hex                          | Base64                                                    |
-|--------|------------------------------|-----------------------------------------------------------|
-| Rust   | 서드파티 `hex` 크레이트      | 서드파티 `base64` 크레이트(`STANDARD`, `URL_SAFE_NO_PAD` 등 engine) |
-| Python | `bytes.hex`, `bytes.fromhex` | `base64.b64encode`, `base64.urlsafe_b64encode`, ...       |
-| Go     | `encoding/hex`               | `encoding/base64` (`StdEncoding`, `RawURLEncoding`, ...)  |
-| Zig    | `std.fmt.hex`                | `std.base64` (`standard`, `url_safe_no_pad`, ...)         |
-| Nabi    | `hex::encode`, `hex::decode` | `base64::encode`, `base64::decode` (`STANDARD`, `URL_SAFE_NO_PAD` 등 코덱) |
+| 언어   | Hex                          | Base64                                                                     |
+| ------ | ---------------------------- | -------------------------------------------------------------------------- |
+| Rust   | 서드파티 `hex` 크레이트      | 서드파티 `base64` 크레이트(`STANDARD`, `URL_SAFE_NO_PAD` 등 engine)        |
+| Python | `bytes.hex`, `bytes.fromhex` | `base64.b64encode`, `base64.urlsafe_b64encode`, ...                        |
+| Go     | `encoding/hex`               | `encoding/base64` (`StdEncoding`, `RawURLEncoding`, ...)                   |
+| Zig    | `std.fmt.hex`                | `std.base64` (`standard`, `url_safe_no_pad`, ...)                          |
+| Nabi   | `hex::encode`, `hex::decode` | `base64::encode`, `base64::decode` (`STANDARD`, `URL_SAFE_NO_PAD` 등 코덱) |
 
 Nabi는 Go와 Zig처럼 인코딩마다 모듈을 하나 두고, 변형을 플래그가 아니라 코덱 값으로 고릅니다. 흔한 경우를 위한 `str` 형태와, 할당하지 않는 버퍼 형태(`_into`)를 함께 둡니다. 패딩 정책은 Kotlin의 `PaddingOption`처럼 양쪽을 모두 정하므로, `STANDARD`는 패딩을 쓰면서도 패딩 없는 텍스트를 받습니다.
 
-| 언어   | Base32                                        | 퍼센트 인코딩                                                  |
-|--------|-----------------------------------------------|----------------------------------------------------------------|
-| Rust   | 서드파티 `data-encoding` 크레이트             | 서드파티 `percent-encoding` 크레이트(`AsciiSet`)와 `form_urlencoded` |
-| Python | `base64.b32encode`, `base64.b32hexencode`     | `urllib.parse.quote(s, safe=...)`, `quote_plus`, `unquote`    |
-| Go     | `encoding/base32` (`StdEncoding`, `HexEncoding`) | `net/url` (`PathEscape`, `QueryEscape`, `PathUnescape`)     |
-| Nabi   | `base32::encode`, `base32::decode` (`STANDARD`, `HEX` 등 코덱) | `percent::encode(x, EncodeSet::Path)`, `decode_str`, `decode_form` |
+| 언어   | Base32                                                         | 퍼센트 인코딩                                                        |
+| ------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Rust   | 서드파티 `data-encoding` 크레이트                              | 서드파티 `percent-encoding` 크레이트(`AsciiSet`)와 `form_urlencoded` |
+| Python | `base64.b32encode`, `base64.b32hexencode`                      | `urllib.parse.quote(s, safe=...)`, `quote_plus`, `unquote`           |
+| Go     | `encoding/base32` (`StdEncoding`, `HexEncoding`)               | `net/url` (`PathEscape`, `QueryEscape`, `PathUnescape`)              |
+| Nabi   | `base32::encode`, `base32::decode` (`STANDARD`, `HEX` 등 코덱) | `percent::encode(x, EncodeSet::Path)`, `decode_str`, `decode_form`   |
 
 Python의 `quote`, Go의 `url.PathEscape`처럼 집합은 URI의 부분마다 고릅니다. 깨진 이스케이프를 그대로 통과시키는 Python의 `unquote`와 달리 `percent::decode`는 에러를 던지므로, 오타가 다른 텍스트로 조용히 디코딩되지 않습니다.

@@ -24,17 +24,17 @@ pub trait Step: PartialOrd + Clone {
 
 ## 2.28.1. trait 实现
 
-| trait                 | `Range`    | `RangeInclusive` | `RangeFrom` | `RangeTo` | `RangeToInclusive` | `RangeFull` |
-|-----------------------|------------|------------------|-------------|-----------|--------------------|-------------|
-| `Clone`               | `T: Clone` | `T: Clone`       | `T: Clone`  | `T: Clone`| `T: Clone`         | 有          |
-| `Copy`                | `T: Copy`  | 无               | 无          | 无        | 无                 | 有          |
-| `PartialEq` / `Eq`    | 来自 `T`   | 来自 `T`         | 来自 `T`    | 来自 `T`  | 来自 `T`           | 有          |
-| `Hash`                | `T: Hash`  | `T: Hash`        | `T: Hash`   | `T: Hash` | `T: Hash`          | 有          |
-| `Debug`               | `T: Debug` | `T: Debug`       | `T: Debug`  | `T: Debug`| `T: Debug`         | 有          |
-| `Iterator`            | `T: Step`  | `T: Step`        | `T: Step`   | 无        | 无                 | 无          |
-| `DoubleEndedIterator` | `T: Step`  | `T: Step`        | 无          | 无        | 无                 | 无          |
-| `ExactSizeIterator`   | `T: Step`  | `T: Step`        | 无          | 无        | 无                 | 无          |
-| `Contains<T>`（`in`） | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd` | 任何 `T` |
+| trait                 | `Range`         | `RangeInclusive` | `RangeFrom`     | `RangeTo`       | `RangeToInclusive` | `RangeFull` |
+| --------------------- | --------------- | ---------------- | --------------- | --------------- | ------------------ | ----------- |
+| `Clone`               | `T: Clone`      | `T: Clone`       | `T: Clone`      | `T: Clone`      | `T: Clone`         | 有          |
+| `Copy`                | `T: Copy`       | 无               | 无              | 无              | 无                 | 有          |
+| `PartialEq` / `Eq`    | 来自 `T`        | 来自 `T`         | 来自 `T`        | 来自 `T`        | 来自 `T`           | 有          |
+| `Hash`                | `T: Hash`       | `T: Hash`        | `T: Hash`       | `T: Hash`       | `T: Hash`          | 有          |
+| `Debug`               | `T: Debug`      | `T: Debug`       | `T: Debug`      | `T: Debug`      | `T: Debug`         | 有          |
+| `Iterator`            | `T: Step`       | `T: Step`        | `T: Step`       | 无              | 无                 | 无          |
+| `DoubleEndedIterator` | `T: Step`       | `T: Step`        | 无              | 无              | 无                 | 无          |
+| `ExactSizeIterator`   | `T: Step`       | `T: Step`        | 无              | 无              | 无                 | 无          |
+| `Contains<T>`（`in`） | `T: PartialOrd` | `T: PartialOrd`  | `T: PartialOrd` | `T: PartialOrd` | `T: PartialOrd`    | 任何 `T`    |
 
 `RangeInclusive` 的相等比较和哈希包括其私有字段，所以已迭代到末尾的区间与边界相同的新区间不相等。
 
@@ -42,14 +42,14 @@ pub trait Step: PartialOrd + Clone {
 
 `x in r` 就是 `Contains::contains(r, x)`（[2.3](203-ops.md)），只需要 `PartialOrd`，所以浮点数区间虽然不能迭代，却可以判断成员关系：
 
-| 区间     | `x in r` 为真的条件        |
-|----------|----------------------------|
-| `a..b`   | `a <= x && x < b`          |
-| `a..=b`  | `a <= x && x <= b`         |
-| `a..`    | `a <= x`                   |
-| `..b`    | `x < b`                    |
-| `..=b`   | `x <= b`                   |
-| `..`     | 总是                       |
+| 区间    | `x in r` 为真的条件 |
+| ------- | ------------------- |
+| `a..b`  | `a <= x && x < b`   |
+| `a..=b` | `a <= x && x <= b`  |
+| `a..`   | `a <= x`            |
+| `..b`   | `x < b`             |
+| `..=b`  | `x <= b`            |
+| `..`    | 总是                |
 
 有序集合接受这六种中的任何一种作为键区间（[2.9.5c](209-collections.md)），`std::random` 从 `Range` 和 `RangeInclusive` 中采样（[3.9](../300-std/309-random.md)）。
 

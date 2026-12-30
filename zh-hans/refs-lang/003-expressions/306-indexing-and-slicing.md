@@ -146,26 +146,26 @@ arr[a : b]            →   slice_mut(arr, a..b)                  // a List wher
 
 `n` 是 `arr.len()`，`arr` 只求值一次。每个 `Sliceable<Range<usize>>` 实现都用 `clamp_range` 钳制区间，所以直接调用 `arr.slice(9..2)` 也不会触发 panic。所用的辅助函数位于 `core::index`；它们是 `pub(pkg)` 的，由降级后的代码调用，不属于 API（从用户代码调用是 E0034）。
 
-| 辅助函数                                                       | 含义                                                               |
-|----------------------------------------------------------------|--------------------------------------------------------------------|
-| `clamp_range(r: Range<usize>, n: usize) -> Range<usize>`       | 把终点钳制到 `n`，把起点钳制到终点                                 |
-| `slice_bound(i: isize, len: usize) -> usize`                   | 为负时取 `len + i`；小于 0 时变为 0                                |
+| 辅助函数                                                                                          | 含义                                                                                          |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `clamp_range(r: Range<usize>, n: usize) -> Range<usize>`                                          | 把终点钳制到 `n`，把起点钳制到终点                                                            |
+| `slice_bound(i: isize, len: usize) -> usize`                                                      | 为负时取 `len + i`；小于 0 时变为 0                                                           |
 | `slice_range(start: isize \| none, stop: isize \| none, step: isize, len: usize) -> Range<usize>` | 与 Python 的 `slice.indices` 等价的正向区间。附加 `.step(step)` 后即得 `arr[start:stop:step]` |
-| `index_from_end(i: isize, len: usize) -> usize`                | 用于单个索引。为负时取 `len + i`；溢出时触发 panic                 |
-| `slice_mut(xs: List<T>, r: Range<usize> \| none) -> SliceMut<T>` | `xs[r]` 的可写视图（`none`：整个 `xs`），`r` 被钳制；仅供降级后的代码使用 |
+| `index_from_end(i: isize, len: usize) -> usize`                                                   | 用于单个索引。为负时取 `len + i`；溢出时触发 panic                                            |
+| `slice_mut(xs: List<T>, r: Range<usize> \| none) -> SliceMut<T>`                                  | `xs[r]` 的可写视图（`none`：整个 `xs`），`r` 被钳制；仅供降级后的代码使用                     |
 
 ### `Slice` 结果的种类
 
 结果类型由 `Sliceable` 的关联类型确定。在标准库中如下（[标准库 2.9.7](../../refs-standard-libraries/200-core/209-collections.md#297-slicet视图)）。
 
-| 目标                 | 结果                                                                 |
-|----------------------|----------------------------------------------------------------------|
-| `List<T>`            | `Slice<T>`：列表缓冲区的视图（元素写入可见）                         |
-| `Slice<T>`           | `Slice<T>`：视图的视图                                               |
-| `[T; N]`             | `Slice<T>`：数组副本的视图（数组是值）                               |
+| 目标                              | 结果                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `List<T>`                         | `Slice<T>`：列表缓冲区的视图（元素写入可见）                                                                                               |
+| `Slice<T>`                        | `Slice<T>`：视图的视图                                                                                                                     |
+| `[T; N]`                          | `Slice<T>`：数组副本的视图（数组是值）                                                                                                     |
 | 期望 `SliceMut<T>` 处的 `List<T>` | `SliceMut<T>`：列表的可写视图（[标准库 2.9.7a](../../refs-standard-libraries/200-core/209-collections.md#297a-slicemutt可写视图)）；无步长 |
-| `SliceMut<T>`        | `SliceMut<T>`：视图的可写视图                                        |
-| `str`、`StrBuf`      | 新的 `str`：字节副本（因为 `str` 必须保持为 C 字符串），带 UTF-8 边界检查 |
+| `SliceMut<T>`                     | `SliceMut<T>`：视图的可写视图                                                                                                              |
+| `str`、`StrBuf`                   | 新的 `str`：字节副本（因为 `str` 必须保持为 C 字符串），带 UTF-8 边界检查                                                                  |
 
 ### 切片赋值
 
@@ -194,13 +194,13 @@ m[1:3, :] = x       →   IndexSet::index_set(m, (SliceArg::new(1, 3, none), Sli
 
 实现标记 trait `core::index::AxisIndexed` 的类型（`Array` 实现了它，[标准库 2.9.14](../../refs-standard-libraries/200-core/209-collections.md#2914-arrayt-const-n-usizen-维数组)）把每个部分作为一个*轴实参*接收，因此一组基于 `isize` 的 impl 就能服务于索引的所有写法：
 
-| 部分                        | 轴实参                           | 含义（对 `Array`）                             |
-|-----------------------------|----------------------------------|-----------------------------------------------|
-| 任意类型的整数              | `isize`（字面量就是它；类型仅由字面量给出的变量，如 `for i in 0..4` 的 `i`，按其 `i64` 处理；`usize`、`u64`、`i64` 和 `u32` 会被检查，其他类型会被拓宽） | 一个位置；该轴被去掉；负值从末尾计数（3.6.1） |
-| `a:b:k`                     | `SliceArg`                       | 该轴上带步长的区间（3.6.2 的规则）             |
-| 与其他部分并列的 `..`       | `core::index::Rest`         | 其他部分剩下的每个轴，整个保留                 |
-| `none`                      | `core::index::NewAxis`      | 一个长度为 1 的新轴                            |
-| 其他任何东西（掩码）        | 按原样                           | 由 impl 决定（`Array<bool, N>`：掩码）         |
+| 部分                  | 轴实参                                                                                                                                                   | 含义（对 `Array`）                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 任意类型的整数        | `isize`（字面量就是它；类型仅由字面量给出的变量，如 `for i in 0..4` 的 `i`，按其 `i64` 处理；`usize`、`u64`、`i64` 和 `u32` 会被检查，其他类型会被拓宽） | 一个位置；该轴被去掉；负值从末尾计数（3.6.1） |
+| `a:b:k`               | `SliceArg`                                                                                                                                               | 该轴上带步长的区间（3.6.2 的规则）            |
+| 与其他部分并列的 `..` | `core::index::Rest`                                                                                                                                      | 其他部分剩下的每个轴，整个保留                |
+| `none`                | `core::index::NewAxis`                                                                                                                                   | 一个长度为 1 的新轴                           |
+| 其他任何东西（掩码）  | 按原样                                                                                                                                                   | 由 impl 决定（`Array<bool, N>`：掩码）        |
 
 ```nabi
 use core::array::Array;

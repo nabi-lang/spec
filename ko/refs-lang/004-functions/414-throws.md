@@ -220,12 +220,12 @@ try for await ev in events() { try handle(ev); }
 for line in lines("a.txt") { ... }          // ERROR (E0062): `next`가 던질 수 있음, `try for`로 쓸 것
 ```
 
-| 형태 | 단계에서 에러가 나면 |
-|---|---|
-| `try for` | 가장 가까운 `catch`로, 없으면 함수 밖으로 전파 |
-| `try! for` | panic([3.14.3](../003-expressions/314-error-control-flow.md#3143-try와-try)) |
-| `try? for` | 루프를 끝냄. `for` 식의 값은 `none`(아니면 `()`) |
-| `try for .. catch e: E { .. }` | `catch`는 `try for` 식 전체에 붙음 |
+| 형태                           | 단계에서 에러가 나면                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `try for`                      | 가장 가까운 `catch`로, 없으면 함수 밖으로 전파                               |
+| `try! for`                     | panic([3.14.3](../003-expressions/314-error-control-flow.md#3143-try와-try)) |
+| `try? for`                     | 루프를 끝냄. `for` 식의 값은 `none`(아니면 `()`)                             |
+| `try for .. catch e: E { .. }` | `catch`는 `try for` 식 전체에 붙음                                           |
 
 본체 안의 `try`는 다른 중첩 `try`처럼 에러를 보냅니다. 루프 뒤의 `catch`나 루프의 `try?` / `try!`로 가고, 없으면 함수 밖으로 나갑니다. 에러가 나도 계속 돌려면 `.results()`를 도십시오. 각 단계를 `Result`로 줍니다([stdlib 2.7.13](../../refs-standard-libraries/200-core/207-iter.md#2713-tryiterator-실패할-수-있는-반복)).
 

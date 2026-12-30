@@ -44,23 +44,23 @@ trait Display { ... }              // the default f"{x}" format
 
 代表性的槽：
 
-| 槽                      | 所连接项的种类         | 编译器用途                        |
-|-------------------------|------------------------|-----------------------------------|
-| `"add_trait"`           | trait                  | `+` 运算符的脱糖                  |
-| `"sub_trait"`           | trait                  | `-` 运算符的脱糖                  |
-| `"mul_trait"`           | trait                  | `*` 运算符的脱糖                  |
-| ...                     | ...                    | ...                               |
-| `"none_type"`           | 类型                   | `none` 字面量的类型               |
-| `"iterator_trait"`      | trait                  | `for` 循环的脱糖                  |
-| `"into_iterator_trait"` | trait                  | `for` 循环的脱糖                  |
-| `"future_trait"`        | trait                  | `await` 的脱糖                    |
-| `"index_trait"`         | trait                  | `[i]` 索引的脱糖                  |
-| `"slice_trait"`         | trait                  | `[1:3]` 切片的脱糖                |
-| `"display_trait"`       | trait                  | `f"{x}"` 格式化                   |
-| `"debug_trait"`         | trait                  | `f"{x:?}"` 调试格式               |
-| `"clone_trait"`         | trait                  | `#[derive(Clone)]`                |
-| `"eq_trait"`            | trait                  | `==` / `!=` 运算符（`PartialEq`） |
-| ...                     | ...                    | ...                               |
+| 槽                      | 所连接项的种类 | 编译器用途                        |
+| ----------------------- | -------------- | --------------------------------- |
+| `"add_trait"`           | trait          | `+` 运算符的脱糖                  |
+| `"sub_trait"`           | trait          | `-` 运算符的脱糖                  |
+| `"mul_trait"`           | trait          | `*` 运算符的脱糖                  |
+| ...                     | ...            | ...                               |
+| `"none_type"`           | 类型           | `none` 字面量的类型               |
+| `"iterator_trait"`      | trait          | `for` 循环的脱糖                  |
+| `"into_iterator_trait"` | trait          | `for` 循环的脱糖                  |
+| `"future_trait"`        | trait          | `await` 的脱糖                    |
+| `"index_trait"`         | trait          | `[i]` 索引的脱糖                  |
+| `"slice_trait"`         | trait          | `[1:3]` 切片的脱糖                |
+| `"display_trait"`       | trait          | `f"{x}"` 格式化                   |
+| `"debug_trait"`         | trait          | `f"{x:?}"` 调试格式               |
+| `"clone_trait"`         | trait          | `#[derive(Clone)]`                |
+| `"eq_trait"`            | trait          | `==` / `!=` 运算符（`PartialEq`） |
+| ...                     | ...            | ...                               |
 
 完整的槽列表以及每个槽所附着的项，以[标准库 0.4 `#[lang]` 槽映射表](../../refs-standard-libraries/000-meta/004-lang-slot-table.md)为准；上表只是摘录。对槽集合的修改从 0.4 的表开始。
 
@@ -123,11 +123,11 @@ trait T { ... }
 
 ## 6.4.10. 魔法属性与普通属性的区别
 
-| 方面          | `#[derive]`、`#[inline]` 等             | `#[lang]`                       |
-|---------------|-----------------------------------------|---------------------------------|
-| 由谁附着      | 用户                                    | 标准库（大多数情况）            |
-| 效果          | 代码生成或编译器提示                    | 绑定到语言含义                  |
-| 槽或键        | 自由（以属性名识别）                    | 固定的槽集合                    |
+| 方面     | `#[derive]`、`#[inline]` 等 | `#[lang]`            |
+| -------- | --------------------------- | -------------------- |
+| 由谁附着 | 用户                        | 标准库（大多数情况） |
+| 效果     | 代码生成或编译器提示        | 绑定到语言含义       |
+| 槽或键   | 自由（以属性名识别）        | 固定的槽集合         |
 
 `#[lang]` 是元系统中特权最高的属性。其他魔法（`#[literal]`、`#[keyword]` 以及运算符魔法）都可以看作 `#[lang]` 的细化形式。
 

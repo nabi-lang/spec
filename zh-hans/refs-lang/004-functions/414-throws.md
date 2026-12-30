@@ -220,12 +220,12 @@ try for await ev in events() { try handle(ev); }
 for line in lines("a.txt") { ... }          // ERROR (E0062): `next` can throw; write `try for`
 ```
 
-| 形式 | 某一步出错时 |
-|---|---|
-| `try for` | 传播到最近的 `catch`，否则传出函数 |
-| `try! for` | 触发 panic（[3.14.3](../003-expressions/314-error-control-flow.md#3143-try-与-try)） |
-| `try? for` | 结束循环；`for` 表达式的值为 `none`（否则为 `()`） |
-| `try for .. catch e: E { .. }` | `catch` 附加在整个 `try for` 表达式上 |
+| 形式                           | 某一步出错时                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| `try for`                      | 传播到最近的 `catch`，否则传出函数                                                   |
+| `try! for`                     | 触发 panic（[3.14.3](../003-expressions/314-error-control-flow.md#3143-try-与-try)） |
+| `try? for`                     | 结束循环；`for` 表达式的值为 `none`（否则为 `()`）                                   |
+| `try for .. catch e: E { .. }` | `catch` 附加在整个 `try for` 表达式上                                                |
 
 循环体中的 `try` 像任何嵌套的 `try` 一样路由其错误：交给循环之后的 `catch`，或交给循环的 `try?` / `try!`，否则传出函数。要在出错后继续，请对 `.results()` 进行循环，它把每一步作为 `Result` 给出（[标准库 2.7.13](../../refs-standard-libraries/200-core/207-iter.md#2713-tryiterator可能失败的迭代)）。
 

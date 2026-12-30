@@ -146,26 +146,26 @@ arr[a : b]            →   slice_mut(arr, a..b)                  // a List wher
 
 `n` is `arr.len()`, and `arr` is evaluated only once. Every `Sliceable<Range<usize>>` implementation clamps the range with `clamp_range`, so calling `arr.slice(9..2)` directly does not panic either. The helpers used live in `core::index`; they are `pub(pkg)`, called by lowered code and not part of the API (a call from user code is E0034).
 
-| helper                                                         | Meaning                                                            |
-|----------------------------------------------------------------|--------------------------------------------------------------------|
-| `clamp_range(r: Range<usize>, n: usize) -> Range<usize>`       | clamps the end to `n` and the start to the end                     |
-| `slice_bound(i: isize, len: usize) -> usize`                   | `len + i` if negative; below 0 becomes 0                           |
+| helper                                                                                            | Meaning                                                                                                            |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `clamp_range(r: Range<usize>, n: usize) -> Range<usize>`                                          | clamps the end to `n` and the start to the end                                                                     |
+| `slice_bound(i: isize, len: usize) -> usize`                                                      | `len + i` if negative; below 0 becomes 0                                                                           |
 | `slice_range(start: isize \| none, stop: isize \| none, step: isize, len: usize) -> Range<usize>` | forward range equivalent to Python's `slice.indices`. With `.step(step)` appended, it gives `arr[start:stop:step]` |
-| `index_from_end(i: isize, len: usize) -> usize`                | for a single index. `len + i` if negative; panics on overflow      |
-| `slice_mut(xs: List<T>, r: Range<usize> \| none) -> SliceMut<T>` | the writable view of `xs[r]` (`none`: all of `xs`), `r` clamped; lowered code only |
+| `index_from_end(i: isize, len: usize) -> usize`                                                   | for a single index. `len + i` if negative; panics on overflow                                                      |
+| `slice_mut(xs: List<T>, r: Range<usize> \| none) -> SliceMut<T>`                                  | the writable view of `xs[r]` (`none`: all of `xs`), `r` clamped; lowered code only                                 |
 
 ### Kinds of `Slice` results
 
 The result type is determined by an associated type of `Sliceable`. In the standard library it is as follows ([stdlib 2.9.7](../../refs-standard-libraries/200-core/209-collections.md#297-slicet---view)).
 
-| Target               | Result                                                               |
-|----------------------|----------------------------------------------------------------------|
-| `List<T>`            | `Slice<T>`: a view of the list buffer (element writes are visible)   |
-| `Slice<T>`           | `Slice<T>`: a view of a view                                         |
-| `[T; N]`             | `Slice<T>`: a view of a copy of the array (arrays are values)        |
+| Target                                      | Result                                                                                                                                                          |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `List<T>`                                   | `Slice<T>`: a view of the list buffer (element writes are visible)                                                                                              |
+| `Slice<T>`                                  | `Slice<T>`: a view of a view                                                                                                                                    |
+| `[T; N]`                                    | `Slice<T>`: a view of a copy of the array (arrays are values)                                                                                                   |
 | `List<T>` where a `SliceMut<T>` is expected | `SliceMut<T>`: a writable view of the list ([stdlib 2.9.7a](../../refs-standard-libraries/200-core/209-collections.md#297a-slicemutt---writable-view)); no step |
-| `SliceMut<T>`        | `SliceMut<T>`: a writable view of the view                           |
-| `str`, `StrBuf`      | new `str`: a byte copy (because `str` must remain a C string), with UTF-8 boundary checks |
+| `SliceMut<T>`                               | `SliceMut<T>`: a writable view of the view                                                                                                                      |
+| `str`, `StrBuf`                             | new `str`: a byte copy (because `str` must remain a C string), with UTF-8 boundary checks                                                                       |
 
 ### Slice assignment
 
@@ -194,13 +194,13 @@ m[1:3, :] = x       →   IndexSet::index_set(m, (SliceArg::new(1, 3, none), Sli
 
 A type that implements the marker trait `core::index::AxisIndexed` (`Array` does, [stdlib 2.9.14](../../refs-standard-libraries/200-core/209-collections.md#2914-arrayt-const-n-usize---n-dimensional-array)) receives every part as an *axis argument*, so one set of impls over `isize` serves every way of writing the index:
 
-| Part                        | Axis argument                    | Meaning (for `Array`)                         |
-|-----------------------------|----------------------------------|-----------------------------------------------|
-| an integer of any type      | `isize` (a literal is one; a variable whose type only a literal gave, `i` of `for i in 0..4`, is its `i64`; `usize`, `u64`, `i64` and `u32` are checked, other types widen) | one position; the axis is dropped; negative counts from the end (3.6.1) |
-| `a:b:k`                     | `SliceArg`                       | a strided range of the axis (3.6.2 rules)      |
-| `..` beside other parts     | `core::index::Rest`         | every axis the other parts leave, whole        |
-| `none`                      | `core::index::NewAxis`      | a new axis of length 1                         |
-| anything else (a mask)      | as written                       | the impl decides (`Array<bool, N>`: a mask)    |
+| Part                    | Axis argument                                                                                                                                                               | Meaning (for `Array`)                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| an integer of any type  | `isize` (a literal is one; a variable whose type only a literal gave, `i` of `for i in 0..4`, is its `i64`; `usize`, `u64`, `i64` and `u32` are checked, other types widen) | one position; the axis is dropped; negative counts from the end (3.6.1) |
+| `a:b:k`                 | `SliceArg`                                                                                                                                                                  | a strided range of the axis (3.6.2 rules)                               |
+| `..` beside other parts | `core::index::Rest`                                                                                                                                                         | every axis the other parts leave, whole                                 |
+| `none`                  | `core::index::NewAxis`                                                                                                                                                      | a new axis of length 1                                                  |
+| anything else (a mask)  | as written                                                                                                                                                                  | the impl decides (`Array<bool, N>`: a mask)                             |
 
 ```nabi
 use core::array::Array;

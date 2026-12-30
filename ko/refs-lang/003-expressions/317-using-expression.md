@@ -114,16 +114,16 @@ using x = 42 { ... }   // ERROR (E0066): using 에는 Drop 구현 타입이 필�
 
 ## 3.17.8. 다른 언어와 비교
 
-| 언어   | 형태                          | 스코프 단위  | 비고                            |
-|--------|-------------------------------|--------------|---------------------------------|
-| Nabi    | `using x = try e { ... }`, `using x = e;` | block | 표현식, 다중 자원, `try` 통합 |
-| C#     | `using (var x = e) { ... }`   | block        | `IDisposable` 필요              |
-| Java   | `try (var x = e) { ... }`     | try block    | `AutoCloseable` 필요, 다중 자원 |
-| Python | `with x as f: ...`            | block        | `__enter__` / `__exit__`        |
-| Swift  | `defer { x.close() }`         | function     | 명시적 작성 필요                |
-| Go     | `defer x.Close()`             | **함수**     | 블록 단위 아님                  |
-| Zig    | `defer x.close();`            | block        | `errdefer` 변형                 |
-| Rust   | (RAII 자동, 별도 키워드 없음) | block        | GC 없음, drop 시점 자동 결정    |
+| 언어   | 형태                                      | 스코프 단위 | 비고                            |
+| ------ | ----------------------------------------- | ----------- | ------------------------------- |
+| Nabi   | `using x = try e { ... }`, `using x = e;` | block       | 표현식, 다중 자원, `try` 통합   |
+| C#     | `using (var x = e) { ... }`               | block       | `IDisposable` 필요              |
+| Java   | `try (var x = e) { ... }`                 | try block   | `AutoCloseable` 필요, 다중 자원 |
+| Python | `with x as f: ...`                        | block       | `__enter__` / `__exit__`        |
+| Swift  | `defer { x.close() }`                     | function    | 명시적 작성 필요                |
+| Go     | `defer x.Close()`                         | **함수**    | 블록 단위 아님                  |
+| Zig    | `defer x.close();`                        | block       | `errdefer` 변형                 |
+| Rust   | (RAII 자동, 별도 키워드 없음)             | block       | GC 없음, drop 시점 자동 결정    |
 
 Nabi의 `using`은 GC 언어(C#, Java, Python)의 명시적 블록 패턴에 세 가지를 더했습니다. 식으로 합성할 수 있고, `try`와 통합되며, 다중 자원을 역순으로 해제합니다.
 

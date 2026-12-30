@@ -47,10 +47,10 @@ nabic build --extern util=../util --extern parser=target/debug/deps/libparser.a
 
 `--extern name=<path>` mounts one dependency package at the top-level path `name`. `name` is the identifier obtained from the `deps` key in `nabi.nabion` by replacing `-` with `_`. The path takes two forms.
 
-| Path                              | Dependency package                                                           |
-|-----------------------------------|------------------------------------------------------------------------------|
-| `<dir>` / `<dir>/src/lib.nabi`     | Source. That `src/lib.nabi` is compiled together in the same build            |
-| `<name>.nabihir` / `lib<name>.a`     | Prebuilt package. Given either one, the sibling file in the same directory is located. NABIHIR ([9.4](904-nabihir-bytecode.md)) is read for declarations and generics, and the archive is linked |
+| Path                             | Dependency package                                                                                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<dir>` / `<dir>/src/lib.nabi`   | Source. That `src/lib.nabi` is compiled together in the same build                                                                                                                               |
+| `<name>.nabihir` / `lib<name>.a` | Prebuilt package. Given either one, the sibling file in the same directory is located. NABIHIR ([9.4](904-nabihir-bytecode.md)) is read for declarations and generics, and the archive is linked |
 
 - User code uses that package's items via `use name::..`.
 - `pkg::` inside a dependency package refers to that dependency package itself.
@@ -141,13 +141,13 @@ MIR is an IR one level lower than HIR. In this step operator desugaring is compl
 
 The optimization level decides how nabi-mir is optimized before code generation ([8.7.3](../008-abi/807-code-generation.md#873-optimization-levels)); the code generator is the same at every level ([0.2.4](../000-meta/002-pipeline.md#024-code-generation)).
 
-| Level         | Effect |
-|---------------|--------|
-| `-O0`         | No optimization; every value in its stack slot |
-| `-O1`         | Values simplified and in registers; loops optimized as at `-O2` (calls in them inlined as at `-O2`, so a `for` loop's iterator becomes a counted loop, strip mined and vectorized), small and `#[inline]` functions inlined elsewhere, and functions called from one place everywhere; with debug information (the `debug` profile) |
-| `-O2`         | Also larger bodies inlined outside loops |
-| `-O3`         | Also larger bodies inlined in loops, and loops left scalar unrolled: a whole strip of a loop that keeps a float sum (without `-C float-reassoc`) or calls a function tests its counter once every 2 or 4 iterations |
-| `-Os`         | Inlining only where the body is about as small as the call (a few times that in a loop), loops still made counted and strip mined, and vectorized where the body is short |
+| Level | Effect                                                                                                                                                                                                                                                                                                                              |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-O0` | No optimization; every value in its stack slot                                                                                                                                                                                                                                                                                      |
+| `-O1` | Values simplified and in registers; loops optimized as at `-O2` (calls in them inlined as at `-O2`, so a `for` loop's iterator becomes a counted loop, strip mined and vectorized), small and `#[inline]` functions inlined elsewhere, and functions called from one place everywhere; with debug information (the `debug` profile) |
+| `-O2` | Also larger bodies inlined outside loops                                                                                                                                                                                                                                                                                            |
+| `-O3` | Also larger bodies inlined in loops, and loops left scalar unrolled: a whole strip of a loop that keeps a float sum (without `-C float-reassoc`) or calls a function tests its counter once every 2 or 4 iterations                                                                                                                 |
+| `-Os` | Inlining only where the body is about as small as the call (a few times that in a loop), loops still made counted and strip mined, and vectorized where the body is short                                                                                                                                                           |
 
 `-g` changes neither the optimizations nor the code (8.7.3): the debug information follows the optimized code, with inlined bodies as frames and each variable in a register, in its stack slot or optimized out ([9.9.6](909-debug-tools.md#996-debugger-integration-gdb--lldb)). The optimizer sees the whole package at once, before it is split into codegen units (9.2.16), so it inlines across modules and into and out of the standard library's functions, which every build compiles with the program ([9.3.6](903-package-archive.md#936-standard-library)). Objects built at different levels follow the same runtime ABI ([8](../008-abi/README.md)) and link together, including prebuilt dependencies built at another level. The REPL compiles cells at the level `:opt` sets ([9.9.9](909-debug-tools.md#999-repl--jupyter-debugging)), without optimizing their nabi-mir.
 
@@ -188,10 +188,10 @@ Output is placed in **per-profile** directories, as in cargo. The profiles are `
 
 The profiles differ as in cargo:
 
-| Profile | Optimization | Debug information | Link |
-|---|---|---|---|
-| `debug` | `-O0`, `-O1` | on | unreferenced code and data removed |
-| `release` | `-O2`, `-O3`, `-Os` | only with `-g` | also identical functions folded and identical string literals merged; without `-g`, no symbols beyond what the loader needs |
+| Profile   | Optimization        | Debug information | Link                                                                                                                        |
+| --------- | ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `debug`   | `-O0`, `-O1`        | on                | unreferenced code and data removed                                                                                          |
+| `release` | `-O2`, `-O3`, `-Os` | only with `-g`    | also identical functions folded and identical string literals merged; without `-g`, no symbols beyond what the loader needs |
 
 Identical code folding compares functions by their machine code and relocations: two fold into one when their bytes are the same and every reference points to the same place, or to functions that fold together themselves. A function whose address is taken (stored, compared, exported, placed in a table) is never folded, so distinct functions keep distinct addresses; only functions that are called and jumped to are, and the thunks function values call (`<symbol>.v`, [8.11](../008-abi/811-backend-contract.md)): function values cannot be compared, so two of them sharing their code changes nothing a program can see. A folded copy's unwind entry and debug information are dropped, as for removed code: a debugger, profiler or backtrace names the copy that stays. String literals with the same bytes share one copy (their addresses mean nothing). `-C icf=no` turns this off in a `release` build, and `-C icf` turns it on in a `debug` build ([9.1](901-nabic-cli.md)).
 
@@ -212,15 +212,15 @@ target/
 └── doc/                        # nabi doc
 ```
 
-| Output          | Path                                                              |
-|-----------------|-------------------------------------------------------------------|
-| Executable      | `target/<profile>/<name>`                                         |
-| Library         | `target/<profile>/lib<name>.a`                                    |
-| `--emit=<kind>` | `target/<profile>/build/<name>.<ext>` (`ast.nabi` `hir` `mir` `o` `s` `lst` `expanded.nabi`) |
-| Intermediates   | `target/<profile>/build/`                                         |
-| Dependencies    | `target/<profile>/deps/` (`lib<dep>.a`, `<dep>.nabihir`, `<dep>.fp`, 9.2.3) |
-| Cross build     | `target/<triple>/<profile>/...` (same structure as above)         |
-| Documentation   | `target/doc/`                                                     |
+| Output          | Path                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Executable      | `target/<profile>/<name>`                                                                                                                                                |
+| Library         | `target/<profile>/lib<name>.a`                                                                                                                                           |
+| `--emit=<kind>` | `target/<profile>/build/<name>.<ext>` (`ast.nabi` `hir` `mir` `o` `s` `lst` `expanded.nabi`)                                                                             |
+| Intermediates   | `target/<profile>/build/`                                                                                                                                                |
+| Dependencies    | `target/<profile>/deps/` (`lib<dep>.a`, `<dep>.nabihir`, `<dep>.fp`, 9.2.3)                                                                                              |
+| Cross build     | `target/<triple>/<profile>/...` (same structure as above)                                                                                                                |
+| Documentation   | `target/doc/`                                                                                                                                                            |
 | Incremental     | `target/<profile>/incremental/<name>/` (an executable's codegen units), `.../lib<name>/` (a library's), and `.../<name>-<hash>/` per target root (the front end), 9.2.16 |
 
 A package with both root files has both outputs, `target/<profile>/<name>` and `target/<profile>/lib<name>.a` (+ `<name>.nabihir`); `-o` names the executable.
@@ -288,12 +288,12 @@ This separation lets `nabic` and `libnabir.a` evolve under independent SemVer.
 
 `nabic` is self-contained: its code generator and linker are its own ([0.2.4](../000-meta/002-pipeline.md#024-code-generation)), and it runs no external compiler, assembler or linker. Cross-compilation is built in: the toolchain ships the C library (musl, glibc link stubs) for its supported Linux targets.
 
-| Needed from the system | Target                                   |
-|------------------------|------------------------------------------|
-| macOS SDK (Xcode Command Line Tools; not redistributable) | Apple targets |
-| nothing (shipped C library) | Linux targets                   |
-| nothing (import libraries built from shipped module definitions; UCRT) | Windows targets |
-| `NABI_CC` (optional)    | Overrides the final link (9.2.14)        |
+| Needed from the system                                                 | Target                            |
+| ---------------------------------------------------------------------- | --------------------------------- |
+| macOS SDK (Xcode Command Line Tools; not redistributable)              | Apple targets                     |
+| nothing (shipped C library)                                            | Linux targets                     |
+| nothing (import libraries built from shipped module definitions; UCRT) | Windows targets                   |
+| `NABI_CC` (optional)                                                   | Overrides the final link (9.2.14) |
 
 The C compiler `nabicc` also needs the target's C headers: the toolchain ships them for its Linux and wasm32 targets, Apple targets take them from the macOS SDK, and Windows targets from the Windows SDK and Visual Studio on a Windows host ([9.13.7](913-c-compiler.md#9137-headers-and-c-library)).
 

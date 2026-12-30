@@ -184,18 +184,18 @@ Every `*Assign` token is fixed at the same level in the [refs-lang 3.2](../../re
 
 Every `*Assign` impl for primitive types carries `#[intrinsic("nabi.OP_assign.TYPE")]`.
 
-| Type         | Traits                                      | Behavior                                        |
-|--------------|---------------------------------------------|-------------------------------------------------|
-| `i*`, `u*`   | 6 arithmetic + 5 bitwise (11 traits)        | `nabi.add_assign.i32`, `nabi.shl_assign.u32`, ... |
-| `f32`, `f64` | 6 arithmetic only                           | `nabi.add_assign.f64`, ...                       |
-| `bool`       | `BitAndAssign`/`BitOrAssign`/`BitXorAssign` | `nabi.and_assign.bool`, ...                      |
-| `int`        | Arithmetic + bitwise; `ShlAssign<u32>` / `ShrAssign<u32>` | auto-promote logic; replaced by a new value (immutable)  |
-| `float`      | Arithmetic                                  | (same as above: auto-promote)                   |
-| `List<T>`    | `AddAssign<T>`, `AddAssign<List<T>>`        | `xs += x` pushes `x`; `xs += ys` pushes every element of `ys`, in place |
-| `str`        | `AddAssign<str>`, `AddAssign<char>`         | `s = s + t`: a new str replaces `s` (str is immutable) |
-| `Dict<K,V>`  | `AddAssign<Dict<K,V>>` (`K: Hash`)          | merge in place; the right side's values win on shared keys  |
-| `Set<T>`     | `AddAssign<T>` (`T: Hash`)                  | `s += x` inserts `x`                            |
-| `Deque<T>`   | `AddAssign<T>`                              | `q += x` pushes `x` at the back                 |
+| Type         | Traits                                                    | Behavior                                                                |
+| ------------ | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `i*`, `u*`   | 6 arithmetic + 5 bitwise (11 traits)                      | `nabi.add_assign.i32`, `nabi.shl_assign.u32`, ...                       |
+| `f32`, `f64` | 6 arithmetic only                                         | `nabi.add_assign.f64`, ...                                              |
+| `bool`       | `BitAndAssign`/`BitOrAssign`/`BitXorAssign`               | `nabi.and_assign.bool`, ...                                             |
+| `int`        | Arithmetic + bitwise; `ShlAssign<u32>` / `ShrAssign<u32>` | auto-promote logic; replaced by a new value (immutable)                 |
+| `float`      | Arithmetic                                                | (same as above: auto-promote)                                           |
+| `List<T>`    | `AddAssign<T>`, `AddAssign<List<T>>`                      | `xs += x` pushes `x`; `xs += ys` pushes every element of `ys`, in place |
+| `str`        | `AddAssign<str>`, `AddAssign<char>`                       | `s = s + t`: a new str replaces `s` (str is immutable)                  |
+| `Dict<K,V>`  | `AddAssign<Dict<K,V>>` (`K: Hash`)                        | merge in place; the right side's values win on shared keys              |
+| `Set<T>`     | `AddAssign<T>` (`T: Hash`)                                | `s += x` inserts `x`                                                    |
+| `Deque<T>`   | `AddAssign<T>`                                            | `q += x` pushes `x` at the back                                         |
 
 ```nabi
 let xs: List<i32> = [1];

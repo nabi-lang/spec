@@ -12,19 +12,19 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 
 Each primitive covers a different concurrency scenario. The following table summarizes each type's meaning and where it fits.
 
-| Type        | Meaning                                    | Where used                     |
-|-------------|--------------------------------------------|--------------------------------|
-| `Atomic<T>` | lock-free atomic operations (T = primitive) | counter, flag, sequence number |
-| `Mutex<T>`  | exclusive lock (single writer)             | shared mutable state           |
-| `RwLock<T>` | multiple readers or a single writer        | read-heavy state               |
-| `Cell<T>`   | thread-local interior mutability (no lock) | single-threaded mutable        |
-| `Once`      | runs an initializer exactly once (2.16.4a) | lazy global setup              |
-| `Condvar`   | waits for a condition under a `Mutex` (2.16.4a) | producer / consumer       |
-| `Frozen<T>` | read-only sharing of a copied value (2.16.4b) | shared configuration    |
-| `Semaphore` | a count of permits (2.16.4c)              | bounded concurrency      |
-| `Barrier`   | `n` callers wait for each other (2.16.4c) | phased work              |
-| `OnceCell<T>`, `Lazy<T>` | a value set once, then only read (2.16.4d) | lazy global values |
-| `FrozenList<T>`, `FrozenDict<K, V>` | a collection no one changes, shared with no copy ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s---read-only-collections)) | tables, read-mostly maps |
+| Type                                | Meaning                                                                                                                                                 | Where used                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `Atomic<T>`                         | lock-free atomic operations (T = primitive)                                                                                                             | counter, flag, sequence number |
+| `Mutex<T>`                          | exclusive lock (single writer)                                                                                                                          | shared mutable state           |
+| `RwLock<T>`                         | multiple readers or a single writer                                                                                                                     | read-heavy state               |
+| `Cell<T>`                           | thread-local interior mutability (no lock)                                                                                                              | single-threaded mutable        |
+| `Once`                              | runs an initializer exactly once (2.16.4a)                                                                                                              | lazy global setup              |
+| `Condvar`                           | waits for a condition under a `Mutex` (2.16.4a)                                                                                                         | producer / consumer            |
+| `Frozen<T>`                         | read-only sharing of a copied value (2.16.4b)                                                                                                           | shared configuration           |
+| `Semaphore`                         | a count of permits (2.16.4c)                                                                                                                            | bounded concurrency            |
+| `Barrier`                           | `n` callers wait for each other (2.16.4c)                                                                                                               | phased work                    |
+| `OnceCell<T>`, `Lazy<T>`            | a value set once, then only read (2.16.4d)                                                                                                              | lazy global values             |
+| `FrozenList<T>`, `FrozenDict<K, V>` | a collection no one changes, shared with no copy ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s---read-only-collections)) | tables, read-mostly maps       |
 
 ## 2.16.2. `Atomic<T>` - lock-free atomics
 
@@ -82,13 +82,13 @@ enum StoreOrdering  { Relaxed, Release, SeqCst }                     // store
 enum UpdateOrdering { Relaxed, Acquire, Release, AcqRel, SeqCst }    // swap, fetch_*, a compare-exchange that succeeds
 ```
 
-| Ordering  | Meaning                                         |
-|-----------|-------------------------------------------------|
-| `Relaxed` | no synchronization (counters etc.)              |
-| `Acquire` | synchronization guaranteed after the load       |
-| `Release` | synchronization guaranteed before the store     |
-| `AcqRel`  | both directions for a read-modify-write         |
-| `SeqCst`  | global sequential consistency (default, safe)   |
+| Ordering  | Meaning                                       |
+| --------- | --------------------------------------------- |
+| `Relaxed` | no synchronization (counters etc.)            |
+| `Acquire` | synchronization guaranteed after the load     |
+| `Release` | synchronization guaranteed before the store   |
+| `AcqRel`  | both directions for a read-modify-write       |
+| `SeqCst`  | global sequential consistency (default, safe) |
 
 The orderings have their C++20 meaning; the memory model they belong to (happens-before, which library operations synchronize, data races) is [refs-lang 7.9](../../refs-lang/007-runtime/709-memory-model.md). The default is the safe `SeqCst`. A load cannot release and a store cannot acquire: `a.store(x, Acquire)` is a compile error (`StoreOrdering` has no `Acquire`; a store takes `Relaxed`, `Release` or `SeqCst`). The failure ordering of a compare-exchange is a load ordering. The variants are written without a prefix: the parameter's type picks the enum ([refs-lang 2.4.8](../../refs-lang/002-types/204-enum.md#248-bare-variants-from-the-expected-type)). The three types are not in the prelude, and their names do not clash with the comparison `cmp::Ordering`. The ordering argument must be a compile-time constant. Weak orderings should be used carefully and only where performance is critical.
 
@@ -487,20 +487,20 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 
 Every item is defined in `core::sync`, its one path ([0.1.6](../000-meta/001-tier-model.md#016-one-path-per-item)); there are no per-type submodules.
 
-| Type         | Module            | Internal structure               |
-|--------------|-------------------|----------------------------------|
-| `Atomic<T>`  | `core::sync` | atomic instructions (`nabi.atomic.*`) |
-| `Mutex<T>`   | `core::sync` | futex / wait queue (per target)  |
-| `RwLock<T>`  | `core::sync` | futex + reader counter           |
-| `Cell<T>`    | `core::sync` | plain wrapper, no lock           |
-| `MutexGuard` | `core::sync` | RAII via Drop                    |
-| `RwLockReadGuard`, `RwLockWriteGuard` | `core::sync` | RAII via Drop |
-| `LockFuture`, `ReadFuture`, `WriteFuture` | `core::sync` | futures of `lock_async` / `read_async` / `write_async` |
-| `Once`       | `core::sync` | state word + wait queue          |
-| `Condvar`, `CondvarWait` | `core::sync` | wait queue; `CondvarWait` is the future of `wait_async` |
-| `Frozen<T>`  | `core::sync` | a copy no one else reaches       |
-| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | permit count + wait queue; `AcquireFuture` is the future of `acquire_async` |
-| `Barrier`, `BarrierWait` | `core::sync` | round counter + wait queue; `BarrierWait` is the future of `wait_async` |
-| `OnceCell<T>`, `Lazy<T>` | `core::sync` | state word + wait queue + a copy no one else reaches |
-| `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | memory orderings (2.16.2) |
-| `AtomicPrimitive` | `core::sync` | sealed marker trait          |
+| Type                                              | Module       | Internal structure                                                          |
+| ------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| `Atomic<T>`                                       | `core::sync` | atomic instructions (`nabi.atomic.*`)                                       |
+| `Mutex<T>`                                        | `core::sync` | futex / wait queue (per target)                                             |
+| `RwLock<T>`                                       | `core::sync` | futex + reader counter                                                      |
+| `Cell<T>`                                         | `core::sync` | plain wrapper, no lock                                                      |
+| `MutexGuard`                                      | `core::sync` | RAII via Drop                                                               |
+| `RwLockReadGuard`, `RwLockWriteGuard`             | `core::sync` | RAII via Drop                                                               |
+| `LockFuture`, `ReadFuture`, `WriteFuture`         | `core::sync` | futures of `lock_async` / `read_async` / `write_async`                      |
+| `Once`                                            | `core::sync` | state word + wait queue                                                     |
+| `Condvar`, `CondvarWait`                          | `core::sync` | wait queue; `CondvarWait` is the future of `wait_async`                     |
+| `Frozen<T>`                                       | `core::sync` | a copy no one else reaches                                                  |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture`   | `core::sync` | permit count + wait queue; `AcquireFuture` is the future of `acquire_async` |
+| `Barrier`, `BarrierWait`                          | `core::sync` | round counter + wait queue; `BarrierWait` is the future of `wait_async`     |
+| `OnceCell<T>`, `Lazy<T>`                          | `core::sync` | state word + wait queue + a copy no one else reaches                        |
+| `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | memory orderings (2.16.2)                                                   |
+| `AtomicPrimitive`                                 | `core::sync` | sealed marker trait                                                         |

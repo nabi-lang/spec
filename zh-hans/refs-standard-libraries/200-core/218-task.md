@@ -356,13 +356,13 @@ let r = try t.join();          // OS-level synchronous wait
 
 两种模型的比较如下。
 
-| 方面                    | `task::spawn`              | `thread::spawn`         |
-|-------------------------|----------------------------|-------------------------|
-| 模型                    | M:N（用户态调度器）        | 1:1（操作系统线程）     |
-| 开销                    | 轻（约 1KB 帧）            | 重（约 MB 级栈）        |
-| 协作式取消              | ✓                          | ✗（需要操作系统级 kill） |
-| async 集成              | ✓                          | △（只有 join 的一方 await） |
-| 用途                    | 一般并发（默认）           | CPU 密集、阻塞 I/O      |
+| 方面       | `task::spawn`       | `thread::spawn`             |
+| ---------- | ------------------- | --------------------------- |
+| 模型       | M:N（用户态调度器） | 1:1（操作系统线程）         |
+| 开销       | 轻（约 1KB 帧）     | 重（约 MB 级栈）            |
+| 协作式取消 | ✓                   | ✗（需要操作系统级 kill）    |
+| async 集成 | ✓                   | △（只有 join 的一方 await） |
+| 用途       | 一般并发（默认）    | CPU 密集、阻塞 I/O          |
 
 默认使用 `task::spawn`，只有明确需要操作系统线程时才选择 `thread::spawn`。
 
@@ -376,16 +376,16 @@ let r = try t.join();          // OS-level synchronous wait
 
 各项所在的模块：
 
-| 项                   | 模块                                  | 行为                     |
-|----------------------|---------------------------------------|--------------------------|
-| `task::spawn`        | `core::task` + 调度器运行时      | 推入调度器               |
-| `task::race`         | `core::task`                     | 选出最先完成者           |
-| `task::join`         | `core::task`                     | 等待全部                 |
-| `task::timeout`      | `core::task`                     | race + 定时器            |
-| `task::within`, `Within` | `core::task`                 | select + 定时器，在等待的任务中 |
-| `task::interval`, `Interval`, `Tick` | `core::task`     | 固定网格上的定时器       |
-| `TaskGroup`, `JoinNext` | `core::task`                  | 已启动的任务，完成一个合并一个 |
-| `Task<T>`            | `core::task`                     | 协程帧引用               |
-| `Duration`/`Instant` | `core::time`                     | i64 ns + 单调时钟        |
-| `Future`（lang 槽）  | `core::future`                   | 基于轮询                 |
-| `IntoFuture`         | `core::future`                   | await 入口点             |
+| 项                                   | 模块                        | 行为                            |
+| ------------------------------------ | --------------------------- | ------------------------------- |
+| `task::spawn`                        | `core::task` + 调度器运行时 | 推入调度器                      |
+| `task::race`                         | `core::task`                | 选出最先完成者                  |
+| `task::join`                         | `core::task`                | 等待全部                        |
+| `task::timeout`                      | `core::task`                | race + 定时器                   |
+| `task::within`, `Within`             | `core::task`                | select + 定时器，在等待的任务中 |
+| `task::interval`, `Interval`, `Tick` | `core::task`                | 固定网格上的定时器              |
+| `TaskGroup`, `JoinNext`              | `core::task`                | 已启动的任务，完成一个合并一个  |
+| `Task<T>`                            | `core::task`                | 协程帧引用                      |
+| `Duration`/`Instant`                 | `core::time`                | i64 ns + 单调时钟               |
+| `Future`（lang 槽）                  | `core::future`              | 基于轮询                        |
+| `IntoFuture`                         | `core::future`              | await 入口点                    |

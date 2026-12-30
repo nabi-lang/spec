@@ -21,11 +21,11 @@ method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," par
 
 블록 하나는 다음 세 속성 가운데 하나로 클래스 하나를 정확히 가리킵니다.
 
-| 속성 | 선언하는 것 |
-|------|-------------|
-| `#[objc::class(C)]`, `#[objc::class(C, extends(S), conforms(P, Q))]` | 슈퍼클래스가 `S`(생략하면 `NSObject`)이고 프로토콜 `P`, `Q`를 따르는 클래스 `C`: 타입 `C`, 그 타입의 `Object`, 그 타입과 그것이 속하는 종류의 `IsA`, 메서드, `Id<C>::as_super() -> Id<S>` |
-| `#[objc::protocol(P)]`, `#[objc::protocol(P, extends(Q), conforms(R))]` | 이름은 알 수 없지만 프로토콜 `P`를 따르는 클래스의 객체를 위한 타입 `P`(`MTLDevice`). 부모 프로토콜은 `Q`, `R`. 인스턴스 메서드만 |
-| `#[objc::category(C)]` | 다른 블록이나 `bare::ffi::objc`(`NSObject`, `NSString`, `NSError`)가 선언한 클래스 `C`의 메서드 추가 |
+| 속성                                                                    | 선언하는 것                                                                                                                                                                               |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[objc::class(C)]`, `#[objc::class(C, extends(S), conforms(P, Q))]`    | 슈퍼클래스가 `S`(생략하면 `NSObject`)이고 프로토콜 `P`, `Q`를 따르는 클래스 `C`: 타입 `C`, 그 타입의 `Object`, 그 타입과 그것이 속하는 종류의 `IsA`, 메서드, `Id<C>::as_super() -> Id<S>` |
+| `#[objc::protocol(P)]`, `#[objc::protocol(P, extends(Q), conforms(R))]` | 이름은 알 수 없지만 프로토콜 `P`를 따르는 클래스의 객체를 위한 타입 `P`(`MTLDevice`). 부모 프로토콜은 `Q`, `R`. 인스턴스 메서드만                                                         |
+| `#[objc::category(C)]`                                                  | 다른 블록이나 `bare::ffi::objc`(`NSObject`, `NSString`, `NSError`)가 선언한 클래스 `C`의 메서드 추가                                                                                      |
 
 셋 중 어느 것도 없는 블록, 두 번 선언한 클래스, 선언되지 않은 클래스나 프로토콜을 가리키는 `extends`, `conforms`, 카테고리, 블록 안의 `static`은 오류이고, 오류는 써야 할 속성을 알려 줍니다. 블록이 만드는 타입은 모두 `pub`입니다.
 
@@ -64,16 +64,16 @@ println(f"{a.count()} {ns("héllo").length()}");      // 1 5
 
 ## 1.10.4. 매개변수와 결과
 
-| 선언한 타입 | Objective-C와 주고받는 형태 |
-|-------------|-----------------------------|
-| `Id<T>` | 객체(`T *`, nonnull). 매개변수로는 `A: IsA<T>`인 어떤 `A`의 `Id<A>`든 받습니다(서브클래스, 또는 프로토콜 `T`를 따르는 클래스) |
-| `Id<T> \| none` | 객체 또는 nil. 매개변수로는 정확히 `Id<T>`(`x.upcast::<T>()`로 만듦)나 `none`을 받습니다 |
-| `Id<NSObject>`(매개변수) | 아무 객체: 매개변수는 어떤 클래스 `A`든 받는 `Id<A>`입니다. `Id<NSObject> \| none`은 `x.as_object()`나 `none`을 받습니다 |
-| `fn(A, ..) -> R`(매개변수) | 클로저를 부르는 블록(1.10.9) |
-| `fn(A, ..) -> R`(결과) | 메서드가 돌려준 블록을 부르는 클로저(1.10.9). nil일 수 있으면 `(fn(A, ..) -> R) \| none` |
-| `bool` | `BOOL`(arm64) |
-| `Sel`, `Class` | `SEL`, `Class` |
-| 그 밖의 타입 | `extern "C"` 선언([1.7](107-ffi.md))과 같습니다. 정수, 부동소수점, 원시 포인터, 값으로 넘기는 `#[repr(C)]` 구조체, NUL로 끝나는 `char *`인 `str` |
+| 선언한 타입                | Objective-C와 주고받는 형태                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Id<T>`                    | 객체(`T *`, nonnull). 매개변수로는 `A: IsA<T>`인 어떤 `A`의 `Id<A>`든 받습니다(서브클래스, 또는 프로토콜 `T`를 따르는 클래스)                    |
+| `Id<T> \| none`            | 객체 또는 nil. 매개변수로는 정확히 `Id<T>`(`x.upcast::<T>()`로 만듦)나 `none`을 받습니다                                                         |
+| `Id<NSObject>`(매개변수)   | 아무 객체: 매개변수는 어떤 클래스 `A`든 받는 `Id<A>`입니다. `Id<NSObject> \| none`은 `x.as_object()`나 `none`을 받습니다                         |
+| `fn(A, ..) -> R`(매개변수) | 클로저를 부르는 블록(1.10.9)                                                                                                                     |
+| `fn(A, ..) -> R`(결과)     | 메서드가 돌려준 블록을 부르는 클로저(1.10.9). nil일 수 있으면 `(fn(A, ..) -> R) \| none`                                                         |
+| `bool`                     | `BOOL`(arm64)                                                                                                                                    |
+| `Sel`, `Class`             | `SEL`, `Class`                                                                                                                                   |
+| 그 밖의 타입               | `extern "C"` 선언([1.7](107-ffi.md))과 같습니다. 정수, 부동소수점, 원시 포인터, 값으로 넘기는 `#[repr(C)]` 구조체, NUL로 끝나는 `char *`인 `str` |
 
 `Id<T>`로 선언한 결과가 nil로 돌아오면 panic합니다: "`-[NSArray firstObject]` returned nil, but its declaration returns an object: declare the result `Id<T> | none`". `Id`는 늘 객체를 가지므로 nil 수신자는 생기지 않습니다.
 
@@ -102,23 +102,23 @@ let s = NSString::stringWithFormat(ns("%@ has %ld items, %.2f each"), name, 3, 2
 
 `Id<T>`는 클래스 `T`(또는 그 하위 클래스)의 Objective-C 객체를 가리키며 그 객체의 retain 하나를 쥡니다. GC 값이라서 `Id`의 사본은 그것을 함께 쓰고, retain 하나도 함께 씁니다.
 
-| 셀렉터의 메서드 패밀리 | 결과 |
-|------------------------|------|
-| `alloc`, `new`, `copy`, `mutableCopy`, `init`(ARC가 읽듯 셀렉터의 첫 단어), 또는 `#[returns_retained]` | 이미 retain된 것(`+1`): `Id`가 넘겨받습니다 |
-| 그 밖, 또는 `#[returns_not_retained]` | autorelease된 것(`+0`): 보낸 직후 `Id`가 `objc_retainAutoreleasedReturnValue`로 retain합니다 |
+| 셀렉터의 메서드 패밀리                                                                                 | 결과                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `alloc`, `new`, `copy`, `mutableCopy`, `init`(ARC가 읽듯 셀렉터의 첫 단어), 또는 `#[returns_retained]` | 이미 retain된 것(`+1`): `Id`가 넘겨받습니다                                                  |
+| 그 밖, 또는 `#[returns_not_retained]`                                                                  | autorelease된 것(`+0`): 보낸 직후 `Id`가 `objc_retainAutoreleasedReturnValue`로 retain합니다 |
 
 `init` 메서드는 Objective-C에서처럼 수신자의 retain을 넘겨받습니다. 그 뒤로는 호출한 `Id`와 그 사본이 모두 해제된 것으로 읽힙니다. 그래서 `NSArray::alloc().init()`이 남기는 retain은 결과가 쥔 하나뿐입니다.
 
-| `Id<T>` 메서드 | 뜻 |
-|----------------|----|
-| `release_now()` | 지금 객체를 해제합니다. 그 뒤로 모든 사본이 해제된 것으로 읽히고, 두 번째 호출은 아무 일도 하지 않습니다 |
-| `is_released() -> bool` | `release_now()`가 실행되었는지 |
-| `as_raw() -> CPtr<u8>` | 객체 포인터. `release_now()` 뒤에는 panic합니다: "an `Id<NSWindow>` was used after `release_now()`; release an object only once nothing uses it any more" |
-| `retained_raw() -> CPtr<u8>` | 그것을 넘겨받는 피호출자(`NS_CONSUMED`)를 위한 retain 하나 더 |
-| `unsafe cast<U: Object>() -> Id<U>` | 같은 객체와 retain을 클래스 `U`로, 검사 없이 |
-| `downcast<U: Object>() -> Id<U> \| none` | 객체가 `U`일 때(`isKindOfClass:`) 같은 것 |
-| `as_object() -> Id<NSObject>` | 같은 객체를 `NSObject`로 |
-| `unsafe Id::<T>::from_retained(p)`, `unsafe Id::<T>::retain(p)` | `+1` / `+0` 객체 포인터로 만든 `Id`. nil이면 `none` |
+| `Id<T>` 메서드                                                  | 뜻                                                                                                                                                        |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release_now()`                                                 | 지금 객체를 해제합니다. 그 뒤로 모든 사본이 해제된 것으로 읽히고, 두 번째 호출은 아무 일도 하지 않습니다                                                  |
+| `is_released() -> bool`                                         | `release_now()`가 실행되었는지                                                                                                                            |
+| `as_raw() -> CPtr<u8>`                                          | 객체 포인터. `release_now()` 뒤에는 panic합니다: "an `Id<NSWindow>` was used after `release_now()`; release an object only once nothing uses it any more" |
+| `retained_raw() -> CPtr<u8>`                                    | 그것을 넘겨받는 피호출자(`NS_CONSUMED`)를 위한 retain 하나 더                                                                                             |
+| `unsafe cast<U: Object>() -> Id<U>`                             | 같은 객체와 retain을 클래스 `U`로, 검사 없이                                                                                                              |
+| `downcast<U: Object>() -> Id<U> \| none`                        | 객체가 `U`일 때(`isKindOfClass:`) 같은 것                                                                                                                 |
+| `as_object() -> Id<NSObject>`                                   | 같은 객체를 `NSObject`로                                                                                                                                  |
+| `unsafe Id::<T>::from_retained(p)`, `unsafe Id::<T>::retain(p)` | `+1` / `+0` 객체 포인터로 만든 `Id`. nil이면 `none`                                                                                                       |
 
 `Id`의 사본이 하나도 남지 않으면 수집기가 객체를 해제합니다. `Id`는 저마다 수집기에 정리 작업(cleanup)을 등록하고, 수집기는 `Id`가 죽었다고 확인한 수집 뒤에 `objc_release`를 실행합니다. 다음에 할당하는 스레드에서, 모든 락 밖에서 실행하며, 정리 작업에는 순서가 없고 끝나는 프로그램은 아무것도 실행하지 않습니다. `release_now()`는 곧바로 해제하고 정리 작업을 취소합니다. `dealloc`이 메인 스레드에서 돌아야 하는 클래스, 곧 `NSResponder`(`NSView`, `NSWindow`, ...: 타입을 선언할 때 슈퍼클래스로 정함, `Object::main_thread()`)의 객체는 메인 스레드에서 해제합니다. 다른 스레드의 정리 작업은 해제를 메인 큐로 보냅니다(`dispatch_async_f`).
 
@@ -216,28 +216,28 @@ use ns::*;
 
 바인딩 대상은 지정한 헤더의 디렉터리에 선언된 모든 클래스, 프로토콜, 카테고리, 그곳의 모든 C 선언([1.7.6](107-ffi.md#176-자동-바인딩-생성)의 방식대로), 그리고 이들이 다른 곳에서 가져다 쓰는 클래스와 프로토콜(메서드 없이)입니다. 프로그램이 메서드를 부르는 프레임워크는 모두 `ffi::objc::import` 하나에서 가져오십시오. 두 import가 같은 클래스를 바인딩하면 그렇게 하라고 알려 주는 오류입니다. 모듈은 `Id`, `NSObject`, `NSString`, `NSError`도 받으므로 `use ns::*`는 바인딩이 쓰는 이름을 모두 가져옵니다.
 
-| Objective-C | Nabi |
-|-------------|------|
-| `@interface C : S <P, Q>` | `#[objc::class(C, extends(S), conforms(P, Q))]`. 그 카테고리와 확장도 같은 블록에 |
-| `@interface NSString (Cat)`(`NSObject`, `NSError`도) | `#[objc::category(NSString)]`: 클래스는 `bare::ffi::objc`가 선언 |
-| `@protocol P <Q, R>` | `#[objc::protocol(P, extends(Q), conforms(R))]`. 필수 인스턴스 메서드. 클래스와 이름이 같은 프로토콜은 `PProtocol`(`NSObjectProtocol`) |
-| `- (R)a:(A)x b:(B)y` | `fn a_b(self, x: A, y: B) -> R`. 이름으로 셀렉터를 되살릴 수 없으면(`_`가 든 부분, Nabi 키워드, 이미 쓰인 이름) `#[selector("..")]` |
-| `@property (readonly, getter=isX) T x` | 게터 `isX()`, `readonly`가 아니면 `setX(v)`도. `class` 프로퍼티는 클래스 메서드 |
-| `T * _Nonnull`, `T * _Nullable`, 지정 없음 | `Id<T>`, `Id<T> \| none`, `Id<T> \| none`. `NS_ASSUME_NONNULL_BEGIN/END` 안의 단일 포인터는 nonnull. 루트 클래스의 `alloc`, `new`, `init`, `copy`, `mutableCopy`는 객체를 돌려줌 |
-| `id`, `id<P>`, `instancetype`, `__kindof C *` | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>` |
-| `Class`, `SEL`, `BOOL` | `Class`, `Sel`, `bool` |
-| `NSArray<NSString *> *`, 클래스의 타입 매개변수 `ObjectType` | `Id<NSArray>`, `Id<NSObject>`: 경량 제네릭 인자는 버림 |
-| 블록 `void (^)(A)` 매개변수 | `fn(A)`(1.10.9) |
-| 블록 `R (^)(A)` 결과 | `fn(A) -> R`, nullable이면 `(fn(A) -> R) \| none`(1.10.9) |
-| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R`(1.10.4). `NSError **`도 있으면 주석을 남기고 건너뜀 |
-| `BOOL`이나 객체 결과와 마지막 `NSError **` | `throws (objc::Error)`(1.10.8) |
-| `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM` | `Copy`, `Eq`와 값마다 `const`를 가진 `#[repr(transparent)] pub struct E(pub isize)` |
-| `NS_OPTIONS(NSUInteger, O)` | 같은 구조체에 `\|`, `&`, `o.contains(flags)` |
-| `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`, `#[returns_not_retained]` |
-| 11.0보다 새로운 `API_AVAILABLE(macos(13.0))` | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` 메서드, `dealloc` / `retain` / `release` / `autorelease` | 바인딩하지 않음 |
-| 객체 매개변수나 결과가 있는 C 함수(`MTLCreateSystemDefaultDevice`) | `extern "C"` 선언 위에서 `Id`를 주고받는 함수(`NS_RETURNS_RETAINED`면 `+1`, 아니면 retain) |
-| `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
+| Objective-C                                                                                                      | Nabi                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@interface C : S <P, Q>`                                                                                        | `#[objc::class(C, extends(S), conforms(P, Q))]`. 그 카테고리와 확장도 같은 블록에                                                                                                |
+| `@interface NSString (Cat)`(`NSObject`, `NSError`도)                                                             | `#[objc::category(NSString)]`: 클래스는 `bare::ffi::objc`가 선언                                                                                                                 |
+| `@protocol P <Q, R>`                                                                                             | `#[objc::protocol(P, extends(Q), conforms(R))]`. 필수 인스턴스 메서드. 클래스와 이름이 같은 프로토콜은 `PProtocol`(`NSObjectProtocol`)                                           |
+| `- (R)a:(A)x b:(B)y`                                                                                             | `fn a_b(self, x: A, y: B) -> R`. 이름으로 셀렉터를 되살릴 수 없으면(`_`가 든 부분, Nabi 키워드, 이미 쓰인 이름) `#[selector("..")]`                                              |
+| `@property (readonly, getter=isX) T x`                                                                           | 게터 `isX()`, `readonly`가 아니면 `setX(v)`도. `class` 프로퍼티는 클래스 메서드                                                                                                  |
+| `T * _Nonnull`, `T * _Nullable`, 지정 없음                                                                       | `Id<T>`, `Id<T> \| none`, `Id<T> \| none`. `NS_ASSUME_NONNULL_BEGIN/END` 안의 단일 포인터는 nonnull. 루트 클래스의 `alloc`, `new`, `init`, `copy`, `mutableCopy`는 객체를 돌려줌 |
+| `id`, `id<P>`, `instancetype`, `__kindof C *`                                                                    | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>`                                                                                                                                     |
+| `Class`, `SEL`, `BOOL`                                                                                           | `Class`, `Sel`, `bool`                                                                                                                                                           |
+| `NSArray<NSString *> *`, 클래스의 타입 매개변수 `ObjectType`                                                     | `Id<NSArray>`, `Id<NSObject>`: 경량 제네릭 인자는 버림                                                                                                                           |
+| 블록 `void (^)(A)` 매개변수                                                                                      | `fn(A)`(1.10.9)                                                                                                                                                                  |
+| 블록 `R (^)(A)` 결과                                                                                             | `fn(A) -> R`, nullable이면 `(fn(A) -> R) \| none`(1.10.9)                                                                                                                        |
+| `- (R)a:(A)x, ...`                                                                                               | `fn a(self, x: A, ...) -> R`(1.10.4). `NSError **`도 있으면 주석을 남기고 건너뜀                                                                                                 |
+| `BOOL`이나 객체 결과와 마지막 `NSError **`                                                                       | `throws (objc::Error)`(1.10.8)                                                                                                                                                   |
+| `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM`                                                                        | `Copy`, `Eq`와 값마다 `const`를 가진 `#[repr(transparent)] pub struct E(pub isize)`                                                                                              |
+| `NS_OPTIONS(NSUInteger, O)`                                                                                      | 같은 구조체에 `\|`, `&`, `o.contains(flags)`                                                                                                                                     |
+| `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED`                                                                 | `#[returns_retained]`, `#[returns_not_retained]`                                                                                                                                 |
+| 11.0보다 새로운 `API_AVAILABLE(macos(13.0))`                                                                     | `#[available(macos = "13.0")]`                                                                                                                                                   |
+| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` 메서드, `dealloc` / `retain` / `release` / `autorelease` | 바인딩하지 않음                                                                                                                                                                  |
+| 객체 매개변수나 결과가 있는 C 함수(`MTLCreateSystemDefaultDevice`)                                               | `extern "C"` 선언 위에서 `Id`를 주고받는 함수(`NS_RETURNS_RETAINED`면 `+1`, 아니면 retain)                                                                                       |
+| `extern NSString *const NSFoo`                                                                                   | `fn NSFoo() -> Id<NSString>`                                                                                                                                                     |
 
 Nabi 형태가 없는 타입을 쓰는 메서드는 블록 안의 `// skipped -[C sel]: why` 줄이 됩니다. 프런트엔드는 `@class`, `@protocol`, `@interface`(카테고리, 클래스 확장, ivar), 메서드, 프로퍼티, `@optional` / `@required`, `@compatibility_alias`, 소유권 한정자, nullability(`_Nonnull`과 그 친척, 문맥 단어 `nullable` / `nonnull` / `null_unspecified` / `null_resettable`, `NS_ASSUME_NONNULL`), 분산(variance)과 경계가 있는 경량 제네릭, `__kindof`, 블록 타입, 가용성·소유권·열거형 속성을 읽습니다. `__OBJC__`, `__OBJC2__`, ARC의 기능(`__has_feature(objc_arc)`), Interface Builder 표시를 미리 정의하고, `#import`는 파일마다 한 번만 읽습니다. `@implementation`이나 메서드 본문이 있는 헤더는 그것을 `.m` 파일로 옮기라는 오류입니다.
 

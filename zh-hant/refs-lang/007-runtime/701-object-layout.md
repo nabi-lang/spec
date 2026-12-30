@@ -30,14 +30,14 @@ offset 16 :  payload ...           // the object's actual fields
 
 表示 GC 狀態的位元。
 
-| 位元        | 意義                                                                                    |
-|-------------|-----------------------------------------------------------------------------------------|
-| `mark`      | 在目前的 GC 週期中是否已到達                                                            |
-| `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit)（世代追蹤）              |
+| 位元        | 意義                                                                           |
+| ----------- | ------------------------------------------------------------------------------ |
+| `mark`      | 在目前的 GC 週期中是否已到達                                                   |
+| `sticky`    | [sticky mark-bit](../000-meta/007-glossary.md#sticky-mark-bit)（世代追蹤）     |
 | `pinned`    | 標示為不可移動，例如供 [FFI](../000-meta/007-glossary.md#ffi外部函式介面) 使用 |
-| `forwarded` | 已經被疏散到新位置（gc_word 是轉發指標）                                                |
-| `large`     | [LOS](../000-meta/007-glossary.md#los大型物件空間)（Large Object Space）物件     |
-| ...         | 其他位元由 GC 實作決定                                                                  |
+| `forwarded` | 已經被疏散到新位置（gc_word 是轉發指標）                                       |
+| `large`     | [LOS](../000-meta/007-glossary.md#los大型物件空間)（Large Object Space）物件   |
+| ...         | 其他位元由 GC 實作決定                                                         |
 
 確切的位元配置由 GC 實作決定；表格只列出語意上必需的位元種類。
 

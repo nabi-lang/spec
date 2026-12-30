@@ -47,22 +47,22 @@ array_type  ::= "[" type_expr ";" const_expr "]"   // const_expr: 5.2
 
 各形式整理如下。
 
-| 形式              | 範例                                        |
-|-------------------|---------------------------------------------|
-| 簡單名稱          | `i32`、`bool`、`Point`                      |
-| 路徑              | `core::time::Duration`                 |
-| 泛型套用          | `List<i32>`、`Dict<str, f64>`、`Pair<A, B>` |
-| 和型別（`\|`）    | `i32 \| f32`、`T \| none`                     |
-| 可選（`?`）       | `i32?`、`(i32 \| str)?`、`List<T>?`           |
-| 函式型別          | `fn(i32, i32) -> i32`、`fn() -> T + Send`   |
-| 元組型別          | `(i32, str)`、`(i32,)`                      |
-| 陣列型別          | `[T; N]`（固定長度）                        |
-| 動態槽位          | `any`、`any Error`、`any (Display + Hash)`  |
-| `none` / never    | `none`、`!`                                 |
-| `Self` 及其項目   | `Self`、`Self::Item`                        |
-| 限定路徑          | `<T as Iterator>::Item`                     |
-| 巨集呼叫          | `name!(..)`，展開為型別（[6.8.12](../006-meta-system/608-meta-blocks.md#6812-巨集形式)） |
-| 常數引數          | `Buf<16>`、`Buf<-1>`、`Buf<{ N + 1 }>`      |
+| 形式            | 範例                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| 簡單名稱        | `i32`、`bool`、`Point`                                                                   |
+| 路徑            | `core::time::Duration`                                                                   |
+| 泛型套用        | `List<i32>`、`Dict<str, f64>`、`Pair<A, B>`                                              |
+| 和型別（`\|`）  | `i32 \| f32`、`T \| none`                                                                |
+| 可選（`?`）     | `i32?`、`(i32 \| str)?`、`List<T>?`                                                      |
+| 函式型別        | `fn(i32, i32) -> i32`、`fn() -> T + Send`                                                |
+| 元組型別        | `(i32, str)`、`(i32,)`                                                                   |
+| 陣列型別        | `[T; N]`（固定長度）                                                                     |
+| 動態槽位        | `any`、`any Error`、`any (Display + Hash)`                                               |
+| `none` / never  | `none`、`!`                                                                              |
+| `Self` 及其項目 | `Self`、`Self::Item`                                                                     |
+| 限定路徑        | `<T as Iterator>::Item`                                                                  |
+| 巨集呼叫        | `name!(..)`，展開為型別（[6.8.12](../006-meta-system/608-meta-blocks.md#6812-巨集形式)） |
+| 常數引數        | `Buf<16>`、`Buf<-1>`、`Buf<{ N + 1 }>`                                                   |
 
 各形式的確切意義依序定義於下文。
 

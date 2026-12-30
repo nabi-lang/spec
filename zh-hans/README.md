@@ -8,14 +8,14 @@ Nabi 是一门编程语言，本仓库是它的形式规范。它从词法结构
 
 由 [Han Damin](https://github.com/miniex)（`@miniex`）设计和维护。
 
-| 内容                 | 位置                                                    |
-|----------------------|---------------------------------------------------------|
-| GitHub 组织          | [nabi-lang](https://github.com/nabi-lang)                 |
-| 规范仓库             | <https://github.com/nabi-lang/spec>                      |
-| 网站                 | <https://nabi-lang.org>                                  |
-| 文档                 | <https://docs.nabi-lang.org>                             |
-| 包注册表             | [packages.nabi-lang.org](https://packages.nabi-lang.org)        |
-| 注册表索引           | <https://github.com/nabi-lang/packages-index>          |
+| 内容        | 位置                                                     |
+| ----------- | -------------------------------------------------------- |
+| GitHub 组织 | [nabi-lang](https://github.com/nabi-lang)                |
+| 规范仓库    | <https://github.com/nabi-lang/spec>                      |
+| 网站        | <https://nabi-lang.org>                                  |
+| 文档        | <https://docs.nabi-lang.org>                             |
+| 包注册表    | [packages.nabi-lang.org](https://packages.nabi-lang.org) |
+| 注册表索引  | <https://github.com/nabi-lang/packages-index>            |
 
 ## Nabi 为何存在
 
@@ -71,39 +71,39 @@ Nabi 源于它的作者想要编写的某一类代码。它不面向特定的受
 
 简体中文版通篇一致地使用下列术语（同时列出英文版的对应词，供译者参考）。[术语表](refs-lang/000-meta/007-glossary.md)定义了核心术语。
 
-| English | 简体中文 |
-|---|---|
-| specification, chapter, section | 规范，章，节 |
-| language reference / standard library reference | 语言参考 / 标准库参考 |
-| sum type | 和类型 |
-| variant | 变体 |
-| trait; trait-as-type ban | trait；trait 不能作类型 |
-| associated type / constant | 关联类型 / 常量 |
-| monomorphization; concrete | 单态化；具体的 |
-| slot; `any` slot; lang slot ("magic") | 槽；`any` 槽；lang 槽（“魔法”） |
-| implicit promotion / conversion | 隐式提升 / 隐式转换 |
-| conversion / cast | 转换 / 强制转换 |
-| expression / statement; statement terminator | 表达式 / 语句；语句终止符 |
-| block; body | 块；主体 |
-| arm (of `match`) / branch | （`match` 的）分支 / 分支 |
-| pattern; binding; destructuring (assignment) | 模式；绑定；解构（赋值） |
-| optional chaining / coalescing | 可选链 / 空值合并 |
-| broadcast | 广播 |
-| literal; identifier; keyword; reserved word | 字面量；标识符；关键字；保留字 |
-| boolean; sentinel; floating-point; integer | 布尔值；哨兵值；浮点数；整数 |
-| punctuation; trailing comma | 标点；尾随逗号 |
-| parameter / argument | 参数 / 实参 |
-| closure; capture; coroutine; async | 闭包；捕获；协程；异步 |
-| entry point | 入口点 |
-| module; visibility; path; item | 模块；可见性；路径；项 |
-| package; registry | 包；注册表 |
-| manifest; lockfile; environment; dependency; pin | 清单；锁文件；环境；依赖；固定 |
-| meta-system; attribute; template tokens | 元系统；属性；模板记号 |
-| runtime; object; root; barrier; generation | 运行时；对象；根；屏障；代 |
-| lowering; dialect; symbol | 降级（lowering）；方言；符号 |
+| English                                                 | 简体中文                            |
+| ------------------------------------------------------- | ----------------------------------- |
+| specification, chapter, section                         | 规范，章，节                        |
+| language reference / standard library reference         | 语言参考 / 标准库参考               |
+| sum type                                                | 和类型                              |
+| variant                                                 | 变体                                |
+| trait; trait-as-type ban                                | trait；trait 不能作类型             |
+| associated type / constant                              | 关联类型 / 常量                     |
+| monomorphization; concrete                              | 单态化；具体的                      |
+| slot; `any` slot; lang slot ("magic")                   | 槽；`any` 槽；lang 槽（“魔法”）     |
+| implicit promotion / conversion                         | 隐式提升 / 隐式转换                 |
+| conversion / cast                                       | 转换 / 强制转换                     |
+| expression / statement; statement terminator            | 表达式 / 语句；语句终止符           |
+| block; body                                             | 块；主体                            |
+| arm (of `match`) / branch                               | （`match` 的）分支 / 分支           |
+| pattern; binding; destructuring (assignment)            | 模式；绑定；解构（赋值）            |
+| optional chaining / coalescing                          | 可选链 / 空值合并                   |
+| broadcast                                               | 广播                                |
+| literal; identifier; keyword; reserved word             | 字面量；标识符；关键字；保留字      |
+| boolean; sentinel; floating-point; integer              | 布尔值；哨兵值；浮点数；整数        |
+| punctuation; trailing comma                             | 标点；尾随逗号                      |
+| parameter / argument                                    | 参数 / 实参                         |
+| closure; capture; coroutine; async                      | 闭包；捕获；协程；异步              |
+| entry point                                             | 入口点                              |
+| module; visibility; path; item                          | 模块；可见性；路径；项              |
+| package; registry                                       | 包；注册表                          |
+| manifest; lockfile; environment; dependency; pin        | 清单；锁文件；环境；依赖；固定      |
+| meta-system; attribute; template tokens                 | 元系统；属性；模板记号              |
+| runtime; object; root; barrier; generation              | 运行时；对象；根；屏障；代          |
+| lowering; dialect; symbol                               | 降级（lowering）；方言；符号        |
 | error; "is an error" / "is a compile error"; diagnostic | 错误；“是错误” / “是编译错误”；诊断 |
-| raw pointer; collection; iterator | 裸指针；集合类型；迭代器 |
-| evaluation order; incremental build | 求值顺序；增量构建 |
+| raw pointer; collection; iterator                       | 裸指针；集合类型；迭代器            |
+| evaluation order; incremental build                     | 求值顺序；增量构建                  |
 
 已经是英文的名称在各版本中都保持原样：NABION、`nabi.nabion`、`nabi.lock`、`nabic`、`nabi`、`nabicc`、`nabils`、`nabir`、NABIHIR、HIR、MIR、LIR、AOT、JIT、GC、Immix、LOS、TLAB、shadow stack、`scan_table`、niche optimization、sticky mark-bit、work-stealing、ABI、FFI、toolchain、sysroot。
 

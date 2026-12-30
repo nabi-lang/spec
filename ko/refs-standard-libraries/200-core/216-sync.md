@@ -12,19 +12,19 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 
 기본 요소는 각각 다른 동시성 상황을 맡습니다. 각 타입의 의미와 쓰는 자리는 다음과 같습니다.
 
-| 타입        | 의미                                       | 사용 자리                      |
-|-------------|--------------------------------------------|--------------------------------|
-| `Atomic<T>` | lock-free 원자 연산 (T = primitive)        | counter, flag, sequence number |
-| `Mutex<T>`  | 배타적 잠금 (쓰는 쪽 하나)                 | 공유 가변 상태                 |
-| `RwLock<T>` | 읽는 쪽 여럿 또는 쓰는 쪽 하나             | 읽기가 많은 상태               |
-| `Cell<T>`   | thread-local interior mutability (no lock) | single-threaded mutable        |
-| `Once`      | 초기화를 정확히 한 번 실행 (2.16.4a)       | 지연 전역 설정                 |
-| `Condvar`   | `Mutex` 아래에서 조건을 기다림 (2.16.4a)   | 생산자 / 소비자                |
-| `Frozen<T>` | 복사한 값을 읽기 전용으로 공유 (2.16.4b)   | 공유 설정                      |
-| `Semaphore` | 허가(permit) 개수 (2.16.4c)               | 동시 실행 수 제한              |
-| `Barrier`   | `n`개 호출자가 서로를 기다림 (2.16.4c)     | 단계별 작업                    |
-| `OnceCell<T>`, `Lazy<T>` | 한 번 정한 뒤 읽기만 하는 값 (2.16.4d) | 지연 전역 값 |
-| `FrozenList<T>`, `FrozenDict<K, V>` | 아무도 바꾸지 않는 컬렉션을 복사 없이 공유 ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s-읽기-전용-컬렉션)) | 테이블, 읽기 위주 맵 |
+| 타입                                | 의미                                                                                                                                       | 사용 자리                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `Atomic<T>`                         | lock-free 원자 연산 (T = primitive)                                                                                                        | counter, flag, sequence number |
+| `Mutex<T>`                          | 배타적 잠금 (쓰는 쪽 하나)                                                                                                                 | 공유 가변 상태                 |
+| `RwLock<T>`                         | 읽는 쪽 여럿 또는 쓰는 쪽 하나                                                                                                             | 읽기가 많은 상태               |
+| `Cell<T>`                           | thread-local interior mutability (no lock)                                                                                                 | single-threaded mutable        |
+| `Once`                              | 초기화를 정확히 한 번 실행 (2.16.4a)                                                                                                       | 지연 전역 설정                 |
+| `Condvar`                           | `Mutex` 아래에서 조건을 기다림 (2.16.4a)                                                                                                   | 생산자 / 소비자                |
+| `Frozen<T>`                         | 복사한 값을 읽기 전용으로 공유 (2.16.4b)                                                                                                   | 공유 설정                      |
+| `Semaphore`                         | 허가(permit) 개수 (2.16.4c)                                                                                                                | 동시 실행 수 제한              |
+| `Barrier`                           | `n`개 호출자가 서로를 기다림 (2.16.4c)                                                                                                     | 단계별 작업                    |
+| `OnceCell<T>`, `Lazy<T>`            | 한 번 정한 뒤 읽기만 하는 값 (2.16.4d)                                                                                                     | 지연 전역 값                   |
+| `FrozenList<T>`, `FrozenDict<K, V>` | 아무도 바꾸지 않는 컬렉션을 복사 없이 공유 ([2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s-읽기-전용-컬렉션)) | 테이블, 읽기 위주 맵           |
 
 ## 2.16.2. `Atomic<T>`: lock-free 원자 타입
 
@@ -82,13 +82,13 @@ enum StoreOrdering  { Relaxed, Release, SeqCst }                     // store
 enum UpdateOrdering { Relaxed, Acquire, Release, AcqRel, SeqCst }    // swap, fetch_*, 성공한 compare-exchange
 ```
 
-| Ordering  | 의미                                   |
-|-----------|----------------------------------------|
-| `Relaxed` | 동기화 없음 (counter 등)               |
-| `Acquire` | load 후 동기화 보장                    |
-| `Release` | store 전 동기화 보장                   |
-| `AcqRel`  | read-modify-write 시 양방향            |
-| `SeqCst`  | 전역 순차 일관성 (default, 안전)       |
+| Ordering  | 의미                             |
+| --------- | -------------------------------- |
+| `Relaxed` | 동기화 없음 (counter 등)         |
+| `Acquire` | load 후 동기화 보장              |
+| `Release` | store 전 동기화 보장             |
+| `AcqRel`  | read-modify-write 시 양방향      |
+| `SeqCst`  | 전역 순차 일관성 (default, 안전) |
 
 각 ordering은 C++20의 뜻을 가집니다. ordering이 속하는 메모리 모델(happens-before, 어떤 라이브러리 연산이 동기화하는지, 데이터 경쟁)은 [refs-lang 7.9](../../refs-lang/007-runtime/709-memory-model.md)에 있습니다. 기본값은 안전한 `SeqCst`입니다. load는 release할 수 없고 store는 acquire할 수 없습니다. `a.store(x, Acquire)`는 컴파일 에러입니다(`StoreOrdering`에는 `Acquire`가 없고, store는 `Relaxed`, `Release`, `SeqCst`를 받습니다). compare-exchange의 실패 ordering은 load ordering입니다. 변형은 접두 없이 씁니다. 매개변수의 타입이 enum을 정합니다([refs-lang 2.4.8](../../refs-lang/002-types/204-enum.md#248-기대-타입으로-정하는-맨-변형)). 세 타입은 prelude에 없고, 이름이 비교용 `cmp::Ordering`과 겹치지 않습니다. ordering 인자는 컴파일 타임 상수여야 합니다. 약한 ordering은 성능이 중요한 자리에서만 신중하게 쓰기를 권장합니다.
 
@@ -495,20 +495,20 @@ task::spawn(async { c.set(100) });       // ERROR: Cell 은 cross-task 안전 X
 
 모든 항목은 `core::sync`에 정의되고, 그 경로 하나만 있습니다([0.1.6](../000-meta/001-tier-model.md#016-항목마다-경로-하나)). 타입별 하위 모듈은 없습니다.
 
-| 타입         | 모듈              | 내부 구조                        |
-|--------------|-------------------|----------------------------------|
-| `Atomic<T>`  | `core::sync` | atomic 명령어 (`nabi.atomic.*`) |
-| `Mutex<T>`   | `core::sync` | futex / wait queue (타깃별)      |
-| `RwLock<T>`  | `core::sync` | futex + reader counter           |
-| `Cell<T>`    | `core::sync` | 단순 래퍼, 잠금 없음             |
-| `MutexGuard` | `core::sync` | RAII via Drop                    |
-| `RwLockReadGuard`, `RwLockWriteGuard` | `core::sync` | RAII via Drop |
-| `LockFuture`, `ReadFuture`, `WriteFuture` | `core::sync` | `lock_async` / `read_async` / `write_async`의 future |
-| `Once`       | `core::sync` | 상태 워드 + 대기 큐              |
-| `Condvar`, `CondvarWait` | `core::sync` | 대기 큐, `CondvarWait`는 `wait_async`의 future |
-| `Frozen<T>`  | `core::sync` | 다른 것이 닿지 않는 복사본       |
-| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | 허가 수 + 대기 큐, `AcquireFuture`는 `acquire_async`의 future |
-| `Barrier`, `BarrierWait` | `core::sync` | 라운드 카운터 + 대기 큐, `BarrierWait`는 `wait_async`의 future |
-| `OnceCell<T>`, `Lazy<T>` | `core::sync` | 상태 워드 + 대기 큐 + 다른 것이 닿지 않는 복사본 |
-| `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | 메모리 순서 (2.16.2) |
-| `AtomicPrimitive` | `core::sync` | sealed 마커 트레잇           |
+| 타입                                              | 모듈         | 내부 구조                                                      |
+| ------------------------------------------------- | ------------ | -------------------------------------------------------------- |
+| `Atomic<T>`                                       | `core::sync` | atomic 명령어 (`nabi.atomic.*`)                                |
+| `Mutex<T>`                                        | `core::sync` | futex / wait queue (타깃별)                                    |
+| `RwLock<T>`                                       | `core::sync` | futex + reader counter                                         |
+| `Cell<T>`                                         | `core::sync` | 단순 래퍼, 잠금 없음                                           |
+| `MutexGuard`                                      | `core::sync` | RAII via Drop                                                  |
+| `RwLockReadGuard`, `RwLockWriteGuard`             | `core::sync` | RAII via Drop                                                  |
+| `LockFuture`, `ReadFuture`, `WriteFuture`         | `core::sync` | `lock_async` / `read_async` / `write_async`의 future           |
+| `Once`                                            | `core::sync` | 상태 워드 + 대기 큐                                            |
+| `Condvar`, `CondvarWait`                          | `core::sync` | 대기 큐, `CondvarWait`는 `wait_async`의 future                 |
+| `Frozen<T>`                                       | `core::sync` | 다른 것이 닿지 않는 복사본                                     |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture`   | `core::sync` | 허가 수 + 대기 큐, `AcquireFuture`는 `acquire_async`의 future  |
+| `Barrier`, `BarrierWait`                          | `core::sync` | 라운드 카운터 + 대기 큐, `BarrierWait`는 `wait_async`의 future |
+| `OnceCell<T>`, `Lazy<T>`                          | `core::sync` | 상태 워드 + 대기 큐 + 다른 것이 닿지 않는 복사본               |
+| `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | 메모리 순서 (2.16.2)                                           |
+| `AtomicPrimitive`                                 | `core::sync` | sealed 마커 트레잇                                             |

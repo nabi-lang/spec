@@ -218,30 +218,30 @@ impl<T, E> TryAsyncFuture<T, E> {
 
 各項目的模組位置與 lang 槽位 / 角色；每個項目只有那一個路徑（[0.1.6](../000-meta/001-tier-model.md#016-每個項目只有一條路徑)）：
 
-| 項目             | 模組              | 角色                        |
-|------------------|---------------------|-----------------------------|
-| `Future`         | `core::future` | `#[lang("future_trait")]`   |
-| `Poll<T>`        | `core::future` | 列舉 Ready/Pending          |
-| `Context`        | `core::future` | 持有喚醒器                |
-| `Waker`          | `core::future` | 排程器回呼          |
-| `IntoFuture`     | `core::future` | 普通 trait（無 lang 槽位） |
-| `AsyncFuture<T>` | `core::future` | `async fn` / `async { }` 的值 |
-| `TryAsyncFuture<T, E>` | `core::future` | 會擲回錯誤的 `async fn` 的值 |
-| `task::block_on` | `core::task`   | 同步進入點            |
+| 項目                   | 模組           | 角色                          |
+| ---------------------- | -------------- | ----------------------------- |
+| `Future`               | `core::future` | `#[lang("future_trait")]`     |
+| `Poll<T>`              | `core::future` | 列舉 Ready/Pending            |
+| `Context`              | `core::future` | 持有喚醒器                    |
+| `Waker`                | `core::future` | 排程器回呼                    |
+| `IntoFuture`           | `core::future` | 普通 trait（無 lang 槽位）    |
+| `AsyncFuture<T>`       | `core::future` | `async fn` / `async { }` 的值 |
+| `TryAsyncFuture<T, E>` | `core::future` | 會擲回錯誤的 `async fn` 的值  |
+| `task::block_on`       | `core::task`   | 同步進入點                    |
 
 ## 2.20.10. 與其他語言的比較
 
 各語言的非同步模型比較如下。
 
-| 面向               | Rust                    | C#                 | Swift                  | Nabi                               |
-|----------------------|-------------------------|--------------------|------------------------|-----------------------------------|
-| 模型                | 基於輪詢              | 回呼（狀態）   | continuation           | 基於輪詢（與 Rust 同構）   |
-| `async fn`           | ✓                       | ✓                  | ✓                      | ✓                                 |
-| `await`              | 後置 `.await`        | 前置 `await`     | 前置 `await`         | 前置 `await`                    |
-| 協程實作 | 編譯器產生  | 編譯器產生 | 編譯器產生     | 編譯器狀態機            |
-| 無堆疊            | ✓                       | ✓                  | ✓                      | ✓                                 |
-| 顏色統一    | ✗（同步/非同步分離）    | ✗                  | ✗                      | ✗（採用業界標準）  |
-| await 泛化 | `Future` + 外部函式庫 | 統一的 `Task<T>` | `Task` + AsyncSequence | 透過 `IntoFuture` 泛化      |
+| 面向       | Rust                  | C#               | Swift                  | Nabi                     |
+| ---------- | --------------------- | ---------------- | ---------------------- | ------------------------ |
+| 模型       | 基於輪詢              | 回呼（狀態）     | continuation           | 基於輪詢（與 Rust 同構） |
+| `async fn` | ✓                     | ✓                | ✓                      | ✓                        |
+| `await`    | 後置 `.await`         | 前置 `await`     | 前置 `await`           | 前置 `await`             |
+| 協程實作   | 編譯器產生            | 編譯器產生       | 編譯器產生             | 編譯器狀態機             |
+| 無堆疊     | ✓                     | ✓                | ✓                      | ✓                        |
+| 顏色統一   | ✗（同步/非同步分離）  | ✗                | ✗                      | ✗（採用業界標準）        |
+| await 泛化 | `Future` + 外部函式庫 | 統一的 `Task<T>` | `Task` + AsyncSequence | 透過 `IntoFuture` 泛化   |
 
 Nabi 的差異主要有兩點。
 

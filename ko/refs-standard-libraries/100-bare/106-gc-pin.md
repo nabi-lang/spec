@@ -113,13 +113,13 @@ struct GcPtr<T> { /* compiler-managed; root 자동 추적 */ }
 struct Ptr<T>   { /* raw; root 추적 X */ }
 ```
 
-| 측면       | `GcPtr<T>`                    | `Ptr<T>`                                         |
-|------------|-------------------------------|--------------------------------------------------|
-| GC 루트    | **자동 추적**                 | **추적하지 않음**                                |
-| 이동 시    | **자동 갱신**                 | **낡음**                                         |
-| 사용처     | 일반 코드 (`List`/`Dict`/...) | unsafe + FFI만                                  |
-| 생성       | GC 할당 (`List::new()` 등)    | `gc::pin().as_data_ptr()` 또는 `alloc::alloc(layout)` |
-| 유효 기간  | 객체에 도달할 수 있는 동안    | pin guard 스코프 안에서만                        |
+| 측면      | `GcPtr<T>`                    | `Ptr<T>`                                              |
+| --------- | ----------------------------- | ----------------------------------------------------- |
+| GC 루트   | **자동 추적**                 | **추적하지 않음**                                     |
+| 이동 시   | **자동 갱신**                 | **낡음**                                              |
+| 사용처    | 일반 코드 (`List`/`Dict`/...) | unsafe + FFI만                                        |
+| 생성      | GC 할당 (`List::new()` 등)    | `gc::pin().as_data_ptr()` 또는 `alloc::alloc(layout)` |
+| 유효 기간 | 객체에 도달할 수 있는 동안    | pin guard 스코프 안에서만                             |
 
 타입 시스템이 두 종류를 나누므로 사용자 코드는 보통 `GcPtr`만 다룹니다.
 이 포인터는 `List<T>` 등의 안에 보이지 않게 감싸여 있습니다.
@@ -190,10 +190,10 @@ drop(Pinned):
 
 원시 포인터를 들지 않는 코드에는 pin이 필요 없습니다.
 
-| 자리             | 이유                                    |
-|------------------|-----------------------------------------|
-| 일반 메서드 호출 | GcPtr 자동 갱신, 원시 포인터 안 만듦   |
-| GcPtr끼리 연산  | 모두 GC가 추적                         |
+| 자리                             | 이유                                         |
+| -------------------------------- | -------------------------------------------- |
+| 일반 메서드 호출                 | GcPtr 자동 갱신, 원시 포인터 안 만듦         |
+| GcPtr끼리 연산                   | 모두 GC가 추적                               |
 | `extern "C"` 함수에 넘기는 `str` | 인자의 루트가 호출 동안 문자열을 제자리에 둠 |
 
 ### pin된 `List`나 `StrBuf`는 늘어날 수 없음
@@ -257,35 +257,35 @@ impl Pinned<StrBuf> {
 
 각 항목에 대응하는 GC 런타임 호출은 다음과 같습니다.
 
-| 항목             | 런타임 호출                    |
-|------------------|--------------------------------|
-| `Pinned<T>`      | `nabi_gc_pin` / `nabi_gc_unpin`  |
-| `pin<T>()`       | (위와 동일)                    |
-| `collect()`      | `nabi_gc_collect`               |
-| `stats()`        | `nabi_gc_stats` (1.6.10)        |
-| `collect_young()` / `collect_young_within(ms)` | `nabi_gc_collect_young` / `nabi_gc_collect_young_within` (1.6.11) |
-| `set_pause_goal(ms)` | `nabi_gc_set_pause_goal` (1.6.12) |
-| `no_collect(f)`  | `nabi_gc_no_collect` (1.6.13)   |
-| `set_heap_limit(bytes)` | `nabi_gc_set_heap_limit` (1.6.14) |
-| `Arena<T>`       | `nabi_gc_arena_epoch` (1.6.15)  |
-| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16) |
-| `last_pauses()`  | `nabi_gc_last_pauses` (1.6.17)  |
-| `Frame`          | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
-| `heap_profile()` | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19) |
-| `GcPtr<T>`       | shadow stack 프레임 슬롯 (컴파일러가 내보냄) |
-| `as_data_ptr` 등 | 컨테이너별 레이아웃에 따름     |
-| `Weak<T>`        | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9) |
-| pin된 버퍼의 늘어남 검사 (1.6.5) | `nabi_gc_pinned` |
+| 항목                                                | 런타임 호출                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Pinned<T>`                                         | `nabi_gc_pin` / `nabi_gc_unpin`                                                                          |
+| `pin<T>()`                                          | (위와 동일)                                                                                              |
+| `collect()`                                         | `nabi_gc_collect`                                                                                        |
+| `stats()`                                           | `nabi_gc_stats` (1.6.10)                                                                                 |
+| `collect_young()` / `collect_young_within(ms)`      | `nabi_gc_collect_young` / `nabi_gc_collect_young_within` (1.6.11)                                        |
+| `set_pause_goal(ms)`                                | `nabi_gc_set_pause_goal` (1.6.12)                                                                        |
+| `no_collect(f)`                                     | `nabi_gc_no_collect` (1.6.13)                                                                            |
+| `set_heap_limit(bytes)`                             | `nabi_gc_set_heap_limit` (1.6.14)                                                                        |
+| `Arena<T>`                                          | `nabi_gc_arena_epoch` (1.6.15)                                                                           |
+| `counters()` / `allocated()` / `thread_allocated()` | `nabi_gc_counter` / `nabi_gc_allocated` / `nabi_gc_thread_allocated` (1.6.16)                            |
+| `last_pauses()`                                     | `nabi_gc_last_pauses` (1.6.17)                                                                           |
+| `Frame`                                             | `nabi_gc_lower_pause_goal` / `nabi_gc_frame_mark` / `nabi_gc_frame_close` / `nabi_gc_frame_end` (1.6.18) |
+| `heap_profile()`                                    | `nabi_gc_heap_profile` / `nabi_gc_heap_profile_free` (1.6.19)                                            |
+| `GcPtr<T>`                                          | shadow stack 프레임 슬롯 (컴파일러가 내보냄)                                                             |
+| `as_data_ptr` 등                                    | 컨테이너별 레이아웃에 따름                                                                               |
+| `Weak<T>`                                           | `nabi_gc_weak_new` / `nabi_gc_weak_get` (1.6.9)                                                          |
+| pin된 버퍼의 늘어남 검사 (1.6.5)                    | `nabi_gc_pinned`                                                                                         |
 
 ## 1.6.8. 다른 언어와 비교
 
-| 측면             | Java JNI                       | .NET fixed             | Go 1.21 Pinner           | Nabi                       |
-|------------------|--------------------------------|------------------------|--------------------------|---------------------------|
-| pin API          | `Get*Critical`                 | `fixed (T* p = ...)`   | `runtime.Pinner`         | `bare::gc::pin(obj)`  |
-| RAII guard       | `Release` 명시                 | block scope            | `defer pin.Unpin()`      | `using` block (자동 drop) |
+| 측면             | Java JNI                       | .NET fixed             | Go 1.21 Pinner              | Nabi                      |
+| ---------------- | ------------------------------ | ---------------------- | --------------------------- | ------------------------- |
+| pin API          | `Get*Critical`                 | `fixed (T* p = ...)`   | `runtime.Pinner`            | `bare::gc::pin(obj)`      |
+| RAII guard       | `Release` 명시                 | block scope            | `defer pin.Unpin()`         | `using` block (자동 drop) |
 | 타입 분리        | **없음** (`jobject` 모두 동일) | **없음**               | **없음** (모든 포인터 같음) | `GcPtr<T>` vs `Ptr<T>`    |
-| pin 후 만료 검증 | **없음**                       | 컴파일러 (block scope) | **없음** (수동)          | 타입 시스템 + 스코프      |
-| 다중 pin         | overlapping OK                 | **제한**               | overlapping OK           | overlapping OK (count)    |
+| pin 후 만료 검증 | **없음**                       | 컴파일러 (block scope) | **없음** (수동)             | 타입 시스템 + 스코프      |
+| 다중 pin         | overlapping OK                 | **제한**               | overlapping OK              | overlapping OK (count)    |
 
 Nabi가 다른 언어와 크게 다른 점은 두 가지입니다.
 

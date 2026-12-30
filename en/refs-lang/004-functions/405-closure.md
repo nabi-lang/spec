@@ -94,7 +94,7 @@ Capture semantics (value capture by default, with capture lists like `[ref x]`) 
 ## 4.5.5. Closures vs functions
 
 | Aspect                   | `fn` named function | `\| ... \|` closure     |
-|--------------------------|---------------------|-------------------------|
+| ------------------------ | ------------------- | ----------------------- |
 | Name                     | yes                 | no                      |
 | Definition position      | module or `impl`    | any expression position |
 | Captures outer variables | no                  | yes                     |

@@ -157,14 +157,14 @@ See [2.7 iter](207-iter.md) and [2.8 stream](208-stream.md) for details.
 
 Every type and function is defined in `core::channel`, its one path ([0.1.6](../000-meta/001-tier-model.md#016-one-path-per-item)):
 
-| Type           | Module               | Internal structure       |
-|----------------|----------------------|--------------------------|
-| `Sender<T>`    | `core::channel` | atomic ref count + queue |
-| `Receiver<T>`  | `core::channel` | queue + parking          |
-| `channel<T>()`, `channel_bounded<T>(cap)` | `core::channel` | Arc-like internal state |
-| `SendError<T>`, `TrySendError<T>` | `core::channel` | errors carrying the unsent value |
-| `Empty`, `Closed` | `core::channel` | `try_recv` results |
-| `ReceiverIter<T>` | `core::channel` | iterator of `for x in rx` |
-| `RecvFuture<T>`, `SendFuture<T>` | `core::channel` | futures of `recv_async` / `send_async` |
+| Type                                      | Module          | Internal structure                     |
+| ----------------------------------------- | --------------- | -------------------------------------- |
+| `Sender<T>`                               | `core::channel` | atomic ref count + queue               |
+| `Receiver<T>`                             | `core::channel` | queue + parking                        |
+| `channel<T>()`, `channel_bounded<T>(cap)` | `core::channel` | Arc-like internal state                |
+| `SendError<T>`, `TrySendError<T>`         | `core::channel` | errors carrying the unsent value       |
+| `Empty`, `Closed`                         | `core::channel` | `try_recv` results                     |
+| `ReceiverIter<T>`                         | `core::channel` | iterator of `for x in rx`              |
+| `RecvFuture<T>`, `SendFuture<T>`          | `core::channel` | futures of `recv_async` / `send_async` |
 
 For the internal queue, bounded channels use a ring buffer similar to Tokio mpsc, and unbounded channels use a segmented linked list. A bounded channel's queue is lock-free; an unbounded one's segment list may use a lock.

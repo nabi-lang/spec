@@ -2,12 +2,12 @@
 
 A **meta definition** is a user-defined code generator. All of them are one mechanism: a definition binds parts of an input and transcribes a template of Nabi code and template tokens ([6.9](609-template-tokens.md)), hygienically ([6.8.9](#689-no-token-stream-manipulation)) and to a fixed point ([6.8.8](#688-fixed-point-expansion)). They differ only in how they are *triggered* and what input they bind. There are four forms; the first three are triggered by an attribute on an item, the fourth by a call:
 
-| Form                                    | Defined as                         | Triggered by           | Binds                                   |
-|-----------------------------------------|------------------------------------|------------------------|-----------------------------------------|
-| derive                                  | `#[impl_derive(T)] @derive {}`     | `#[derive(T)]` on a type | the type's shape (`@Self`, `@for_fields`) |
-| attribute                               | `#[impl_attribute(n)] @attribute {}` | `#[n]` on an item    | the item (`@item`)                      |
-| per-field derive attribute              | `#[impl_derive_attribute(T, a)] @derive {}` | `#[derive(T)]` + `#[a]` on fields | shape + field attributes      |
-| **macro**                               | `#[impl_macro(n)] @macro { (m) => {t} }` | `n!(..)` call      | the call's tokens (`@x: expr`, `@rep`)  |
+| Form                       | Defined as                                  | Triggered by                      | Binds                                     |
+| -------------------------- | ------------------------------------------- | --------------------------------- | ----------------------------------------- |
+| derive                     | `#[impl_derive(T)] @derive {}`              | `#[derive(T)]` on a type          | the type's shape (`@Self`, `@for_fields`) |
+| attribute                  | `#[impl_attribute(n)] @attribute {}`        | `#[n]` on an item                 | the item (`@item`)                        |
+| per-field derive attribute | `#[impl_derive_attribute(T, a)] @derive {}` | `#[derive(T)]` + `#[a]` on fields | shape + field attributes                  |
+| **macro**                  | `#[impl_macro(n)] @macro { (m) => {t} }`    | `n!(..)` call                     | the call's tokens (`@x: expr`, `@rep`)    |
 
 The first three generate code *from a type or item the author attaches them to*; the macro generates code *from what the caller writes*, the one need the others cannot serve ([6.8.12](#6812-the-macro-form)). They share the template engine, the `@` tokens, hygiene and the tooling guarantees below; this chapter and [6.9](609-template-tokens.md) note where the bound input differs. These four are Nabi's entire metaprogramming surface: together they take the place of Rust's derive, attribute and function-like macros, without procedural code or raw token manipulation.
 
@@ -48,11 +48,11 @@ The three attribute-triggered forms:
 
 What each form is used for:
 
-| Form                                    | Use                                        |
-|-----------------------------------------|--------------------------------------------|
-| `#[impl_derive(TraitName)]`             | User-defined derive                        |
-| `#[impl_attribute(name)]`               | User-defined attribute (item wrapper)      |
-| `#[impl_derive_attribute(Trait, attr)]` | Per-field derive attribute                 |
+| Form                                    | Use                                   |
+| --------------------------------------- | ------------------------------------- |
+| `#[impl_derive(TraitName)]`             | User-defined derive                   |
+| `#[impl_attribute(name)]`               | User-defined attribute (item wrapper) |
+| `#[impl_derive_attribute(Trait, attr)]` | Per-field derive attribute            |
 
 The fourth, the call-triggered `macro`, is defined in [6.8.12](#6812-the-macro-form).
 
@@ -185,10 +185,10 @@ pub(pkg) @attribute { ... }
 
 The visibility keyword is attached to the template block itself. Its effect:
 
-| Visibility                    | Where it can be used                                       |
-|-------------------------------|------------------------------------------------------------|
-| `pub` (including `pub(pkg)`)  | The whole build. Another package writes it with this package's name: `#[derive(dep::X)]` / `#[dep::x]` / `dep::x!(..)` (6.8.11) |
-| private                       | Within the file that defines the meta block                |
+| Visibility                   | Where it can be used                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pub` (including `pub(pkg)`) | The whole build. Another package writes it with this package's name: `#[derive(dep::X)]` / `#[dep::x]` / `dep::x!(..)` (6.8.11) |
+| private                      | Within the file that defines the meta block                                                                                     |
 
 Meta names have no module path: a name belongs to the package whose meta block registers it, written bare in that package and with the package's name in others (6.8.11). A meta block's template sees what its module sees: the names it writes resolve, and are access-checked, there ([6.9.9](609-template-tokens.md#names-in-an-expansion)). A meta block's or keyword handler's `#[cfg]` is evaluated with the cfg of the package that defines it (its own features, [9.10.4c](../009-tools/910-nabi-frontend.md#9104c-features)).
 
@@ -196,10 +196,10 @@ Meta names have no module path: a name belongs to the package whose meta block r
 
 The body introducer indicates the kind of template.
 
-| Introducer   | Use                                                       |
-|--------------|-----------------------------------------------------------|
-| `@derive`    | derive definitions (`impl_derive`, `impl_derive_attribute`) |
-| `@attribute` | attribute definitions (`impl_attribute`)                  |
+| Introducer   | Use                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| `@derive`    | derive definitions (`impl_derive`, `impl_derive_attribute`)                              |
+| `@attribute` | attribute definitions (`impl_attribute`)                                                 |
 | `@macro`     | macro definitions (`impl_macro`); its block holds rules ([6.8.12](#6812-the-macro-form)) |
 
 The introducer determines which template tokens are meaningful in the body. For example, `@item` is attribute-only, and the matcher tokens (`@x: expr`, `@rep`) are `@macro`-only.
@@ -233,13 +233,13 @@ This restriction guarantees that the output of a meta definition is Nabi code th
 
 Comparing Rust proc macros with Nabi meta blocks:
 
-| Aspect          | Rust proc macro                | Nabi meta block                                  |
-|-----------------|--------------------------------|-------------------------------------------------|
-| Input           | Arbitrary token stream         | Structural information of the item (fields, variants, etc.) |
-| Output          | Arbitrary token stream         | Nabi code and template tokens                    |
-| Hygiene         | Up to the proc macro           | Automatic (hygienic)                            |
-| Debugging       | Inspect output tokens          | Inspect the expanded AST                        |
-| Expressiveness  | Very high                      | Limited                                         |
+| Aspect         | Rust proc macro        | Nabi meta block                                             |
+| -------------- | ---------------------- | ----------------------------------------------------------- |
+| Input          | Arbitrary token stream | Structural information of the item (fields, variants, etc.) |
+| Output         | Arbitrary token stream | Nabi code and template tokens                               |
+| Hygiene        | Up to the proc macro   | Automatic (hygienic)                                        |
+| Debugging      | Inspect output tokens  | Inspect the expanded AST                                    |
+| Expressiveness | Very high              | Limited                                                     |
 
 Nabi's choice trades expressiveness for predictability and ease of debugging.
 
@@ -309,7 +309,7 @@ let p = twice!(compute());      // (the value, the same value)
 A macro is called as `name!( .. )`, `name![ .. ]` or `name!{ .. }`, and from another package as `dep::name!( .. )`; the delimiters are interchangeable and do not change meaning. The arguments are an arbitrary **token tree**: any tokens with balanced `()` `[]` `{}`, so the lexer and formatter tokenize a call even without knowing the macro. A macro may expand at these positions, in whichever its template produces:
 
 | Position   | Example                                   | Template yields         |
-|------------|-------------------------------------------|-------------------------|
+| ---------- | ----------------------------------------- | ----------------------- |
 | expression | `let xs = grid![1, 2; 3, 4];`             | an expression           |
 | statement  | `debug!("here");`                         | zero or more statements |
 | item       | `int_impl!(i8, i16, i32);` (module level) | zero or more items      |

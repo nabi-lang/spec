@@ -82,12 +82,12 @@ impl<T> Drop for Allocation<T> { /* block 을 해제 */ }
 
 ## 1.4.3. GC와 관계
 
-| 영역                     | 할당 / 해제                 | GC 관리            |
-|--------------------------|-----------------------------|--------------------|
-| 일반 객체 (`List<i32>`)  | GC TLAB bump                | ✓                  |
-| `bare::alloc::alloc` | 시스템 malloc               | ✗ (수동)           |
-| FFI `malloc`             | C `malloc`                  | ✗                  |
-| 큰 객체 (8 KB 이상)      | LOS (이동 없는 mark-sweep)  | ✓ (단, 이동 없음)  |
+| 영역                    | 할당 / 해제                | GC 관리           |
+| ----------------------- | -------------------------- | ----------------- |
+| 일반 객체 (`List<i32>`) | GC TLAB bump               | ✓                 |
+| `bare::alloc::alloc`    | 시스템 malloc              | ✗ (수동)          |
+| FFI `malloc`            | C `malloc`                 | ✗                 |
+| 큰 객체 (8 KB 이상)     | LOS (이동 없는 mark-sweep) | ✓ (단, 이동 없음) |
 
 GC가 관리하는 원시 버퍼가 필요하면 이 모듈 대신 `bare::mem::GcBuf<T>`([2.9.12](../200-core/209-collections.md#2912-gcbuft-원시-gc-버퍼))를 씁니다.
 

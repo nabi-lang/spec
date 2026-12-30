@@ -60,22 +60,22 @@ let r: Ptr<i32> = unsafe { bare::ptr::from_exposed_provenance(addr) };  // unsaf
 
 ### 2. Arity is type-encoded - the Zig model
 
-| Type          | Meaning                                  | C equivalent    |
-|---------------|------------------------------------------|-----------------|
-| `Ptr<T>`      | Exactly **one** T                        | `T*` (single)   |
-| `ConstPtr<T>` | Exactly **one** const T                  | `const T*`      |
-| `ManyPtr<T>`  | **N contiguous** Ts (length unknown, C-compatible) | `T*` (array) |
-| `Slice<T>`    | **N contiguous** Ts (length included)    | (ptr, len)      |
-| `CPtr<T>`     | C-compatible **nullable** pointer        | `T*` (nullable) |
+| Type          | Meaning                                            | C equivalent    |
+| ------------- | -------------------------------------------------- | --------------- |
+| `Ptr<T>`      | Exactly **one** T                                  | `T*` (single)   |
+| `ConstPtr<T>` | Exactly **one** const T                            | `const T*`      |
+| `ManyPtr<T>`  | **N contiguous** Ts (length unknown, C-compatible) | `T*` (array)    |
+| `Slice<T>`    | **N contiguous** Ts (length included)              | (ptr, len)      |
+| `CPtr<T>`     | C-compatible **nullable** pointer                  | `T*` (nullable) |
 
 `Slice<T>` is a safe view defined in [2.9 collections](../200-core/209-collections.md) and does not belong to the bare tier. This chapter covers only the raw paths between a `Slice` and pointers: `ManyPtr::slice`, and a pin for the data pointer of a list.
 
 ### 3. GC + raw pointer - two separate type levels
 
-| Type       | Meaning                                    | When the GC moves the object |
-|------------|--------------------------------------------|------------------------------|
-| `GcPtr<T>` | Reference to an object on the GC heap (usually `T`) | **Updated automatically** |
-| `Ptr<T>`   | raw pointer (unmanaged or pinned)          | **Invalid**                  |
+| Type       | Meaning                                             | When the GC moves the object |
+| ---------- | --------------------------------------------------- | ---------------------------- |
+| `GcPtr<T>` | Reference to an object on the GC heap (usually `T`) | **Updated automatically**    |
+| `Ptr<T>`   | raw pointer (unmanaged or pinned)                   | **Invalid**                  |
 
 This distinction follows Go 1.21's `runtime.Pinner` model. A raw `Ptr<T>` is valid only within a GC pin, so using it after the pin is released is UB.
 
@@ -91,12 +91,12 @@ using pin = bare::gc::pin(obj) {          // pin begins
 
 The pitfalls of `as` casts on pointers in C and Rust are the biggest hazard. Nabi therefore exposes every unsafe cast only as an explicitly named function.
 
-| C/Rust notation   | Nabi notation                             | Meaning                        |
-|-------------------|------------------------------------------|--------------------------------|
-| `ptr as *U`       | `bare::ptr_cast<U>(p)`               | Type change only (provenance kept) |
+| C/Rust notation   | Nabi notation                        | Meaning                                    |
+| ----------------- | ------------------------------------ | ------------------------------------------ |
+| `ptr as *U`       | `bare::ptr_cast<U>(p)`               | Type change only (provenance kept)         |
 | `ptr as *Aligned` | `bare::align_cast(p)`                | Alignment up-cast (`none` when misaligned) |
-| `*const → *mut`   | `bare::const_cast(p)`                | Removes const                  |
-| `transmute<A,B>`  | `bare::reinterpret<A:Pod, B:Pod>(a)` | Bit reinterpretation (Pod enforced) |
+| `*const → *mut`   | `bare::const_cast(p)`                | Removes const                              |
+| `transmute<A,B>`  | `bare::reinterpret<A:Pod, B:Pod>(a)` | Bit reinterpretation (Pod enforced)        |
 
 ### 5. RAII via `using` block - no reliance on finalizers
 

@@ -6,8 +6,8 @@ The `std::path` module defines path representation. The key point is that it put
 
 Nabi's path representation is split into two types.
 
-| Type      | Meaning                                       | Frequency of use      |
-|-----------|-----------------------------------------------|-----------------------|
+| Type      | Meaning                                       | Frequency of use          |
+| --------- | --------------------------------------------- | ------------------------- |
 | `Path`    | UTF-8 path (95%+)                             | Default for ordinary code |
 | `RawPath` | OS native bytes (Unix bytes / Windows WTF-16) | 1% (non-UTF-8 file names) |
 
@@ -157,9 +157,9 @@ Most code never encounters this type. It appears only where code exchanges sysca
 
 These two functions look similar but differ clearly in behavior and cost.
 
-| Function         | Meaning                       | File system access  |
-|------------------|-------------------------------|---------------------|
-| `normalize()`    | Purely lexical cleanup (resolves "..") | **No**     |
+| Function         | Meaning                                          | File system access   |
+| ---------------- | ------------------------------------------------ | -------------------- |
+| `normalize()`    | Purely lexical cleanup (resolves "..")           | **No**               |
 | `canonicalize()` | Resolves symlinks + converts to an absolute path | **Yes** (`realpath`) |
 
 ```nabi
@@ -185,13 +185,13 @@ The capability model is covered in detail in [3.1 fs](301-fs.md).
 
 To pin down the design decision, compare with neighboring languages.
 
-| Aspect        | Rust                      | Python `pathlib` | Go `filepath`   | Nabi                         |
-|---------------|---------------------------|------------------|-----------------|-----------------------------|
-| Type          | `Path` / `PathBuf`        | `Path`           | `string`        | `Path`                      |
-| owned vs view | borrowed `&Path` / owned  | **immutable**    | **immutable**   | **immutable** (`/` gives a new Path) |
-| `/` operator  | **none** (explicit `.join()`) | `/`          | **none**        | `/`                         |
-| non-UTF-8     | `OsStr` (mixed)           | `bytes` (separate) | `string` (confusing) | separate `RawPath`   |
-| canonicalize  | `.canonicalize()`         | `.resolve()`     | `filepath.Abs`  | `.canonicalize()`           |
-| Method chaining | OK (mostly)             | excellent        | OK              | excellent                   |
+| Aspect          | Rust                          | Python `pathlib`   | Go `filepath`        | Nabi                                 |
+| --------------- | ----------------------------- | ------------------ | -------------------- | ------------------------------------ |
+| Type            | `Path` / `PathBuf`            | `Path`             | `string`             | `Path`                               |
+| owned vs view   | borrowed `&Path` / owned      | **immutable**      | **immutable**        | **immutable** (`/` gives a new Path) |
+| `/` operator    | **none** (explicit `.join()`) | `/`                | **none**             | `/`                                  |
+| non-UTF-8       | `OsStr` (mixed)               | `bytes` (separate) | `string` (confusing) | separate `RawPath`                   |
+| canonicalize    | `.canonicalize()`             | `.resolve()`       | `filepath.Abs`       | `.canonicalize()`                    |
+| Method chaining | OK (mostly)                   | excellent          | OK                   | excellent                            |
 
 In summary, Nabi's **biggest decision** is the combination of a UTF-8 default and the `/` operator, which brings Python pathlib's ergonomics together with Rust-level performance.

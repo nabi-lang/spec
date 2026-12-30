@@ -66,13 +66,13 @@ struct Aligned { ... }
 enum Status { ... }
 ```
 
-| 인자                        | 의미                                                                                                 |
-|-----------------------------|------------------------------------------------------------------------------------------------------|
-| `C`                         | C [ABI](../000-meta/007-glossary.md#abi-application-binary-interface) 레이아웃: 선언 순서, 자연 정렬. 기본 `struct` 레이아웃과 같음 |
-| `transparent`               | 필드 정확히 하나, 다른 `repr` 인자 없음. 그 필드와 같은 표현이고 C ABI에서도 그 필드처럼 건넘             |
+| 인자                        | 의미                                                                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `C`                         | C [ABI](../000-meta/007-glossary.md#abi-application-binary-interface) 레이아웃: 선언 순서, 자연 정렬. 기본 `struct` 레이아웃과 같음                       |
+| `transparent`               | 필드 정확히 하나, 다른 `repr` 인자 없음. 그 필드와 같은 표현이고 C ABI에서도 그 필드처럼 건넘                                                             |
 | `packed`                    | 정렬을 무시하고 빽빽이 묶음 ([FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) 한정). GC 참조를 담을 수 없고 `align(N)`과 함께 쓸 수 없음 |
-| `align(N)`                  | 최소 정렬을 N바이트로 강제                                                                           |
-| `u8` ~ `u64` / `i8` ~ `i64` | `enum`의 태그 타입. 32비트가 아닌 폭은 필드 없는 enum에만 씀. 데이터가 있는 enum은 `i32` / `u32` |
+| `align(N)`                  | 최소 정렬을 N바이트로 강제                                                                                                                                |
+| `u8` ~ `u64` / `i8` ~ `i64` | `enum`의 태그 타입. 32비트가 아닌 폭은 필드 없는 enum에만 씀. 데이터가 있는 enum은 `i32` / `u32`                                                          |
 
 `#[repr]`가 없으면 [`struct`](../002-types/203-struct.md)는 선언 순서와 자연 정렬을 따릅니다. `repr(C)`와 같습니다. [`enum`](../002-types/204-enum.md)과 합 타입의 레이아웃은 컴파일러가 정합니다([2.7](../002-types/207-niche-optimization.md)).
 
@@ -91,12 +91,12 @@ extern "C" { ... }
 
 `#[link(...)]`는 [`extern` 블록](../005-modules/509-extern-block.md)이 링크할 외부 라이브러리를 지정합니다. `extern` 블록에 붙여 씁니다.
 
-| 인자 형식                   | 의미                        |
-|-----------------------------|-----------------------------|
-| `"libname"`                 | 단순 라이브러리 이름        |
-| `name = "..."`              | 라이브러리 이름 (key-value) |
-| `kind = "static" / "dylib" / "framework"` | 링크 종류(`framework`: Apple 프레임워크) |
-| `wasm_import_module = "m"` | wasm32: 블록의 함수를 core module `m`에서 가져옴. 그 밖에서는 무시 |
+| 인자 형식                                 | 의미                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `"libname"`                               | 단순 라이브러리 이름                                               |
+| `name = "..."`                            | 라이브러리 이름 (key-value)                                        |
+| `kind = "static" / "dylib" / "framework"` | 링크 종류(`framework`: Apple 프레임워크)                           |
+| `wasm_import_module = "m"`                | wasm32: 블록의 함수를 core module `m`에서 가져옴. 그 밖에서는 무시 |
 
 ### `#[link_name = "sym"]`
 
@@ -124,7 +124,7 @@ fn never_inline() { ... }
 ```
 
 | 인자     | 의미                            |
-|----------|---------------------------------|
+| -------- | ------------------------------- |
 | (없음)   | 인라이닝 권장 (컴파일러가 결정) |
 | `always` | 인라이닝 강제                   |
 | `never`  | 인라이닝 금지                   |
@@ -258,59 +258,59 @@ fn strict_zone() { ... }
 
 모든 린트는 찾아내는 코드의 종류에 따라 여섯 그룹 중 하나에 속하고, 그 그룹이 기본 수준을 정합니다. `correctness`(deny: 틀린 코드), `suspicious`(warn: 실수일 가능성이 높은 코드), `complexity`(warn: 아무 일도 하지 않거나 간단한 일을 돌아서 하는 코드), `perf`(warn: 실행 중에 필요 없는 일을 하는 코드), `style`(warn: 흔히 쓰는 방식대로 쓰지 않은 코드), `pedantic`(allow: 대부분의 코드에는 필요 없는 더 엄격한 검사)입니다. 그룹 이름은 린트 이름을 쓸 수 있는 모든 곳에서 그 그룹의 모든 린트 수준을 정합니다. `-W pedantic`, `#![deny(complexity)]`, `lints`의 `"perf": "deny"`, 언어 서버의 `lints` 설정이 그렇습니다. 린트는 `unused`와 `nonstandard_style`에도 속할 수 있습니다. 도입 열은 그 린트를 추가한 릴리스입니다.
 
-| 린트                     | 도입    | 검사                                                               |
-|--------------------------|---------|--------------------------------------------------------------------|
-| `unused_variables`       | 0.1.0   | 읽지 않는 지역 변수나 매개변수. 대입하거나 `ref`로 캡처한 (`[ref n]`) `ref` 매개변수는 사용한 것으로 봄. 그 쓰기가 호출한 쪽에 닿기 때문 |
-| `unused_imports`         | 0.1.0   | 모듈이 이름을 쓰지 않는 `use`                                      |
-| `dead_code`              | 0.1.0   | 아무도 부르지 않는 비 `pub` 함수                                   |
-| `unused_fields`          | 0.1.9   | 아무 코드도 읽지 않는 이름 있는 구조체의 비공개 필드(필드 접근이나 구조체 패턴이 읽기이고, 쓰기와 구조체 리터럴은 읽기가 아님). `pub` 필드, `_`로 시작하는 필드, derive나 `repr` 같이 필드를 읽을 수 있는 속성이 붙은 구조체, 리플렉션이 기술하는 구조체는 보지 않음 |
-| `unreachable_code`       | 0.1.0   | `return` / `break` / `continue` / `throw` / `panic` 뒤의 문장      |
-| `unused_must_use`        | 0.1.0   | `#[must_use]` 함수의 결과, 또는 `#[must_use]` 타입의 값을 버림 ([6.2.11](#6211-쓰지-않은-결과-unused_result-discardable-must_use)) |
-| `unused_result`          | 0.1.0   | 값이 `()`, `none`, `Never`가 아닌 식 문장. `#[discardable]` 함수를 부르는 문장은 제외. 값을 일부러 버리려면 `_ = expr;`로 씀 ([6.2.11](#6211-쓰지-않은-결과-unused_result-discardable-must_use)) |
-| `unused_doc_comments`    | 0.1.0   | 문서화 대상이 아닌 것(문, match 가지, struct 리터럴이나 튜플 필드, 식)에 붙은 문서 주석. 일반 주석은 `//`를 씀 |
-| `ignored_error`          | 0.1.0   | `try? f();` 문장이 에러를 조용히 버림. `let _ = try? f();`는 실패해도 괜찮은 호출이라는 표시이므로 보고하지 않음 |
-| `nan_comparison`         | 0.1.0   | NaN과 비교 (늘 거짓, `!=`는 늘 참). `.is_nan()`을 씁니다 (deny) |
-| `bool_comparison`        | 0.1.0   | `bool`을 `true` / `false`와 비교                                 |
-| `self_assignment`        | 0.1.0   | `x = x;` (deny)                                                    |
-| `while_true`             | 0.1.0   | `loop` 대신 `while true`                                           |
-| `closed_type_switch`     | 0.1.0   | 대체 경로가 panic하는 `if T is ..` 사슬: 닫힌 타입 집합에는 트레잇이 맞음 |
-| `deprecated`             | 0.1.0   | `#[deprecated]` 함수, 메서드, 필드, 타입, 상수, static 사용 ([6.2.7](#627-deprecated-사용-자제-표시)) |
-| `deprecated_safe`        | 0.1.0   | `unsafe` 밖에서 `#[deprecated_safe]` 함수를 호출하거나 그런 static을 씀 ([6.2.13](#6213-deprecated_safe-지금은-안전-나중에-unsafe)) |
-| `redundant_cast`         | 0.1.0   | `x`가 이미 `T`인 `x as T`                                         |
-| `redundant_clone`        | 0.1.0   | 원시 타입 값의 `.clone()`                                          |
-| `non_snake_case`         | 0.1.0   | 함수, 지역 변수, 매개변수, 모듈 이름이 snake_case가 아님           |
-| `non_camel_case_types`   | 0.1.0   | 타입, 트레잇, 변형 이름이 UpperCamelCase가 아님. 첫 글자가 소문자가 아니고, `__`가 없으며, `_`는 대소문자가 없는 문자 사이에만 (`V1_0`) |
-| `non_upper_case_globals` | 0.1.0   | `const` / `static` 이름이 UPPER_SNAKE_CASE가 아님                  |
-| `sup_path`               | 0.1.0   | 인라인 `mod name { }` 밖의 `sup::` 경로나 `pub(sub)`. 패키지 루트부터 쓴 경로(`pkg::a::b`, note가 알려 줌)나 `pub(pkg)`로 씀 ([5.7](../005-modules/507-paths.md)) |
-| `local_use`              | 0.1.0   | 함수 본문 안의 `use`. 파일 맨 위의 다른 `use` 항목 곁으로 옮김 ([5.5.8](../005-modules/505-use.md)) |
-| `confusable_idents`      | 0.1.0   | 서로 닮은 식별자 ([1.4](../001-lexical/104-identifiers.md))        |
-| `hidden_chars`           | 0.1.0   | 문자열, 문자 리터럴, 주석에 그대로 쓴 보이지 않는 문자나 할당되지 않은 문자. `\u{..}` 이스케이프로 쓰기 ([1.1.2](../001-lexical/101-source-files.md#112-문자-인코딩)) |
-| `missing_f_prefix`       | 0.1.0   | 범위 안의 지역 변수 `name`을 가리키는 `{name}`을 담은 보통 문자열 리터럴: `f` 접두어가 빠짐 |
-| `literal_spread_mismatch` | 0.1.0   | 고정 매개변수에 펼친 `List`나 Dict 리터럴이 자리를 채울 수 없음: 길이가 다르거나 남은 매개변수 어느 것의 이름도 아닌 키가 있음([4.2](../004-functions/402-parameters.md)). 그 호출은 런타임에 panic이 일어남 |
-| `assoc_type_shadowing`   | 0.1.0   | 연관 타입이 바깥 타입과 이름이 같아 트레잇이나 `impl` 안에서 그 타입을 가림 (2.8.3) |
-| `plain_module_doc`       | 0.1.0   | 라이브러리의 루트 파일이나 공개 모듈(경로 위 모듈이 모두 `pub`)의 파일이 `//!` 문서 없이 `//` 줄로 시작함. 모듈의 문서처럼 보이지만 문서가 아님([9.10.8](../009-tools/910-nabi-frontend.md#nabi-doc-문서-생성)). 도움말이 써야 할 `//!` 줄을 보여 줌 |
-| `missing_docs`           | 0.1.0   | `///` 문서 주석이 없는 `pub` 항목, 고유 impl의 `pub` 메서드, `pub` 트레잇의 메서드, 인라인 `pub mod`. `#[doc(hidden)]`은 문서가 있는 것으로 보고, 트레잇 impl의 메서드는 검사하지 않음 (allow) |
-| `borrowed_ref_call`      | 0.1.9   | 함수가 빌리기만 하는 `Drop` 매개변수(일반 데이터, 간직하지 않고 본문의 다른 곳에서 읽지 않음)에 `ref self` 메서드를 부름. 바뀐 내용은 호출된 쪽의 복사본과 함께 사라짐. `ref x`로 받기 ([stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop-해제-시-정리)) |
-| `resize_while_iterating` | 0.1.0   | `List`를 도는 `for x in xs`의 본문이 `xs`의 길이를 바꾸고(`push`, `remove` 등), 같은 블록에서 그 뒤에 `break`, `return`, `throw`가 없음. 루프가 바뀐 길이를 봄 ([3.13.3](../003-expressions/313-loop-expressions.md#3133-for-반복자-기반-반복)) |
-| `needless_bool`          | 0.1.14  | `if c { true } else { false }` 또는 그 반대: 이 `if`는 `c`(또는 `!c`)이므로 그렇게 씀. 다른 `if`의 `else`인 `if`는 검사하지 않음 |
-| `identity_op`            | 0.1.14  | 정수의 `x + 0`, `0 + x`, `x - 0`, `x * 1`, `1 * x`, `x / 1`: 값은 `x`이므로 `x`라고 씀. 부동소수점(`-0.0 + 0`은 `0.0`)과 복합 대입은 검사하지 않음 |
-| `needless_format`        | 0.1.14  | 구멍 하나뿐이고 형식 지정도, 앞뒤 글자도 없는 `f"{s}"`에서 구멍이 `str`: `s`를 복사할 뿐이므로 `s`라고 씀 |
-| `needless_return`        | 0.1.14  | 함수나 메서드 본문(제너레이터 제외)의 마지막 문장인 `return x;`. 본문을 `x`로 끝냄. 끝에 `return`을 쓰는 것도 흔한 방식이므로 기본은 allow |
-| `too_many_params`        | 0.1.14  | 기본값 없는 매개변수가 7개보다 많은 함수나 고유 impl의 메서드(`self`는 세지 않음). 구조체로 묶거나, 잘 바꾸지 않는 것에 기본값을 줌. 트레잇의 메서드는 검사하지 않음 (allow) |
-| `unknown_cfg`            | 0.2.18  | 성립할 수 없는 `cfg` 검사: 어떤 타깃에도 없는 `target_*` 키나 값, 알려진 이름을 잘못 적은 듯한 플래그나 키 ([6.3.2](603-cfg.md#성립할-수-없는-검사)) |
+| 린트                      | 도입   | 검사                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unused_variables`        | 0.1.0  | 읽지 않는 지역 변수나 매개변수. 대입하거나 `ref`로 캡처한 (`[ref n]`) `ref` 매개변수는 사용한 것으로 봄. 그 쓰기가 호출한 쪽에 닿기 때문                                                                                                                                              |
+| `unused_imports`          | 0.1.0  | 모듈이 이름을 쓰지 않는 `use`                                                                                                                                                                                                                                                         |
+| `dead_code`               | 0.1.0  | 아무도 부르지 않는 비 `pub` 함수                                                                                                                                                                                                                                                      |
+| `unused_fields`           | 0.1.9  | 아무 코드도 읽지 않는 이름 있는 구조체의 비공개 필드(필드 접근이나 구조체 패턴이 읽기이고, 쓰기와 구조체 리터럴은 읽기가 아님). `pub` 필드, `_`로 시작하는 필드, derive나 `repr` 같이 필드를 읽을 수 있는 속성이 붙은 구조체, 리플렉션이 기술하는 구조체는 보지 않음                  |
+| `unreachable_code`        | 0.1.0  | `return` / `break` / `continue` / `throw` / `panic` 뒤의 문장                                                                                                                                                                                                                         |
+| `unused_must_use`         | 0.1.0  | `#[must_use]` 함수의 결과, 또는 `#[must_use]` 타입의 값을 버림 ([6.2.11](#6211-쓰지-않은-결과-unused_result-discardable-must_use))                                                                                                                                                    |
+| `unused_result`           | 0.1.0  | 값이 `()`, `none`, `Never`가 아닌 식 문장. `#[discardable]` 함수를 부르는 문장은 제외. 값을 일부러 버리려면 `_ = expr;`로 씀 ([6.2.11](#6211-쓰지-않은-결과-unused_result-discardable-must_use))                                                                                      |
+| `unused_doc_comments`     | 0.1.0  | 문서화 대상이 아닌 것(문, match 가지, struct 리터럴이나 튜플 필드, 식)에 붙은 문서 주석. 일반 주석은 `//`를 씀                                                                                                                                                                        |
+| `ignored_error`           | 0.1.0  | `try? f();` 문장이 에러를 조용히 버림. `let _ = try? f();`는 실패해도 괜찮은 호출이라는 표시이므로 보고하지 않음                                                                                                                                                                      |
+| `nan_comparison`          | 0.1.0  | NaN과 비교 (늘 거짓, `!=`는 늘 참). `.is_nan()`을 씁니다 (deny)                                                                                                                                                                                                                       |
+| `bool_comparison`         | 0.1.0  | `bool`을 `true` / `false`와 비교                                                                                                                                                                                                                                                      |
+| `self_assignment`         | 0.1.0  | `x = x;` (deny)                                                                                                                                                                                                                                                                       |
+| `while_true`              | 0.1.0  | `loop` 대신 `while true`                                                                                                                                                                                                                                                              |
+| `closed_type_switch`      | 0.1.0  | 대체 경로가 panic하는 `if T is ..` 사슬: 닫힌 타입 집합에는 트레잇이 맞음                                                                                                                                                                                                             |
+| `deprecated`              | 0.1.0  | `#[deprecated]` 함수, 메서드, 필드, 타입, 상수, static 사용 ([6.2.7](#627-deprecated-사용-자제-표시))                                                                                                                                                                                 |
+| `deprecated_safe`         | 0.1.0  | `unsafe` 밖에서 `#[deprecated_safe]` 함수를 호출하거나 그런 static을 씀 ([6.2.13](#6213-deprecated_safe-지금은-안전-나중에-unsafe))                                                                                                                                                   |
+| `redundant_cast`          | 0.1.0  | `x`가 이미 `T`인 `x as T`                                                                                                                                                                                                                                                             |
+| `redundant_clone`         | 0.1.0  | 원시 타입 값의 `.clone()`                                                                                                                                                                                                                                                             |
+| `non_snake_case`          | 0.1.0  | 함수, 지역 변수, 매개변수, 모듈 이름이 snake_case가 아님                                                                                                                                                                                                                              |
+| `non_camel_case_types`    | 0.1.0  | 타입, 트레잇, 변형 이름이 UpperCamelCase가 아님. 첫 글자가 소문자가 아니고, `__`가 없으며, `_`는 대소문자가 없는 문자 사이에만 (`V1_0`)                                                                                                                                               |
+| `non_upper_case_globals`  | 0.1.0  | `const` / `static` 이름이 UPPER_SNAKE_CASE가 아님                                                                                                                                                                                                                                     |
+| `sup_path`                | 0.1.0  | 인라인 `mod name { }` 밖의 `sup::` 경로나 `pub(sub)`. 패키지 루트부터 쓴 경로(`pkg::a::b`, note가 알려 줌)나 `pub(pkg)`로 씀 ([5.7](../005-modules/507-paths.md))                                                                                                                     |
+| `local_use`               | 0.1.0  | 함수 본문 안의 `use`. 파일 맨 위의 다른 `use` 항목 곁으로 옮김 ([5.5.8](../005-modules/505-use.md))                                                                                                                                                                                   |
+| `confusable_idents`       | 0.1.0  | 서로 닮은 식별자 ([1.4](../001-lexical/104-identifiers.md))                                                                                                                                                                                                                           |
+| `hidden_chars`            | 0.1.0  | 문자열, 문자 리터럴, 주석에 그대로 쓴 보이지 않는 문자나 할당되지 않은 문자. `\u{..}` 이스케이프로 쓰기 ([1.1.2](../001-lexical/101-source-files.md#112-문자-인코딩))                                                                                                                 |
+| `missing_f_prefix`        | 0.1.0  | 범위 안의 지역 변수 `name`을 가리키는 `{name}`을 담은 보통 문자열 리터럴: `f` 접두어가 빠짐                                                                                                                                                                                           |
+| `literal_spread_mismatch` | 0.1.0  | 고정 매개변수에 펼친 `List`나 Dict 리터럴이 자리를 채울 수 없음: 길이가 다르거나 남은 매개변수 어느 것의 이름도 아닌 키가 있음([4.2](../004-functions/402-parameters.md)). 그 호출은 런타임에 panic이 일어남                                                                          |
+| `assoc_type_shadowing`    | 0.1.0  | 연관 타입이 바깥 타입과 이름이 같아 트레잇이나 `impl` 안에서 그 타입을 가림 (2.8.3)                                                                                                                                                                                                   |
+| `plain_module_doc`        | 0.1.0  | 라이브러리의 루트 파일이나 공개 모듈(경로 위 모듈이 모두 `pub`)의 파일이 `//!` 문서 없이 `//` 줄로 시작함. 모듈의 문서처럼 보이지만 문서가 아님([9.10.8](../009-tools/910-nabi-frontend.md#nabi-doc-문서-생성)). 도움말이 써야 할 `//!` 줄을 보여 줌                                  |
+| `missing_docs`            | 0.1.0  | `///` 문서 주석이 없는 `pub` 항목, 고유 impl의 `pub` 메서드, `pub` 트레잇의 메서드, 인라인 `pub mod`. `#[doc(hidden)]`은 문서가 있는 것으로 보고, 트레잇 impl의 메서드는 검사하지 않음 (allow)                                                                                        |
+| `borrowed_ref_call`       | 0.1.9  | 함수가 빌리기만 하는 `Drop` 매개변수(일반 데이터, 간직하지 않고 본문의 다른 곳에서 읽지 않음)에 `ref self` 메서드를 부름. 바뀐 내용은 호출된 쪽의 복사본과 함께 사라짐. `ref x`로 받기 ([stdlib 2.13.4](../../refs-standard-libraries/200-core/213-marker.md#2134-drop-해제-시-정리)) |
+| `resize_while_iterating`  | 0.1.0  | `List`를 도는 `for x in xs`의 본문이 `xs`의 길이를 바꾸고(`push`, `remove` 등), 같은 블록에서 그 뒤에 `break`, `return`, `throw`가 없음. 루프가 바뀐 길이를 봄 ([3.13.3](../003-expressions/313-loop-expressions.md#3133-for-반복자-기반-반복))                                       |
+| `needless_bool`           | 0.1.14 | `if c { true } else { false }` 또는 그 반대: 이 `if`는 `c`(또는 `!c`)이므로 그렇게 씀. 다른 `if`의 `else`인 `if`는 검사하지 않음                                                                                                                                                      |
+| `identity_op`             | 0.1.14 | 정수의 `x + 0`, `0 + x`, `x - 0`, `x * 1`, `1 * x`, `x / 1`: 값은 `x`이므로 `x`라고 씀. 부동소수점(`-0.0 + 0`은 `0.0`)과 복합 대입은 검사하지 않음                                                                                                                                    |
+| `needless_format`         | 0.1.14 | 구멍 하나뿐이고 형식 지정도, 앞뒤 글자도 없는 `f"{s}"`에서 구멍이 `str`: `s`를 복사할 뿐이므로 `s`라고 씀                                                                                                                                                                             |
+| `needless_return`         | 0.1.14 | 함수나 메서드 본문(제너레이터 제외)의 마지막 문장인 `return x;`. 본문을 `x`로 끝냄. 끝에 `return`을 쓰는 것도 흔한 방식이므로 기본은 allow                                                                                                                                            |
+| `too_many_params`         | 0.1.14 | 기본값 없는 매개변수가 7개보다 많은 함수나 고유 impl의 메서드(`self`는 세지 않음). 구조체로 묶거나, 잘 바꾸지 않는 것에 기본값을 줌. 트레잇의 메서드는 검사하지 않음 (allow)                                                                                                          |
+| `unknown_cfg`             | 0.2.18 | 성립할 수 없는 `cfg` 검사: 어떤 타깃에도 없는 `target_*` 키나 값, 알려진 이름을 잘못 적은 듯한 플래그나 키 ([6.3.2](603-cfg.md#성립할-수-없는-검사))                                                                                                                                  |
 
-| 그룹                | 포함                                                                                         |
-|---------------------|----------------------------------------------------------------------------------------------|
-| `correctness`       | deny: `nan_comparison`, `self_assignment` |
+| 그룹                | 포함                                                                                                                                                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `correctness`       | deny: `nan_comparison`, `self_assignment`                                                                                                                                                                                                                                                                      |
 | `suspicious`        | warn: `unreachable_code`, `unused_must_use`, `unused_result`, `ignored_error`, `closed_type_switch`, `deprecated`, `deprecated_safe`, `confusable_idents`, `hidden_chars`, `missing_f_prefix`, `literal_spread_mismatch`, `assoc_type_shadowing`, `borrowed_ref_call`, `resize_while_iterating`, `unknown_cfg` |
-| `complexity`        | warn: `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `bool_comparison`, `redundant_cast`, `needless_bool`, `identity_op` |
-| `perf`              | warn: `redundant_clone`, `needless_format` |
-| `style`             | warn: `while_true`, `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`, `unused_doc_comments`, `plain_module_doc` |
-| `pedantic`          | allow: `needless_return`, `missing_docs`, `too_many_params` |
-| `unused`            | `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `unreachable_code`, `unused_must_use`, `unused_result`, `unused_doc_comments` |
-| `nonstandard_style` | `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use` |
-| `warnings`          | 수준이 warn인 모든 린트. 이후 릴리스가 추가하는 린트도 포함                                  |
-| `all`               | 이후 릴리스가 추가하는 린트까지 포함한 모든 린트                                             |
+| `complexity`        | warn: `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `bool_comparison`, `redundant_cast`, `needless_bool`, `identity_op`                                                                                                                                                                  |
+| `perf`              | warn: `redundant_clone`, `needless_format`                                                                                                                                                                                                                                                                     |
+| `style`             | warn: `while_true`, `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`, `unused_doc_comments`, `plain_module_doc`                                                                                                                                                     |
+| `pedantic`          | allow: `needless_return`, `missing_docs`, `too_many_params`                                                                                                                                                                                                                                                    |
+| `unused`            | `unused_variables`, `unused_imports`, `dead_code`, `unused_fields`, `unreachable_code`, `unused_must_use`, `unused_result`, `unused_doc_comments`                                                                                                                                                              |
+| `nonstandard_style` | `non_snake_case`, `non_camel_case_types`, `non_upper_case_globals`, `sup_path`, `local_use`                                                                                                                                                                                                                    |
+| `warnings`          | 수준이 warn인 모든 린트. 이후 릴리스가 추가하는 린트도 포함                                                                                                                                                                                                                                                    |
+| `all`               | 이후 릴리스가 추가하는 린트까지 포함한 모든 린트                                                                                                                                                                                                                                                               |
 
 `warnings`는 rustc와 같은 뜻입니다. 이 그룹을 deny하면(`lints`의 `"warnings": "deny"`, `-D warnings`, `#![deny(warnings)]`) 모든 경고가 에러가 되고, 이후 릴리스가 추가하는 린트와 사용 자제도 마찬가지입니다. 릴리스가 바뀌어도 계속 빌드되어야 하는 프로젝트는 toolchain을 고정합니다(`nabi.nabion`의 `toolchain`, [9.10.6](../009-tools/910-nabi-frontend.md)). 린트마다 적힌 릴리스 열은 참고용입니다.
 
@@ -446,25 +446,25 @@ pub fn wake_io(fd: i32) { .. }
 
 컴파일러는 다음 속성도 인식합니다. 각 속성은 해당 기능을 다루는 곳에서 정의합니다.
 
-| 속성                           | 붙는 곳                       | 의미 |
-|--------------------------------|-------------------------------|------|
-| `#[path("file.nabi")]`          | `mod name;`                   | `name.nabi` 대신 그 파일에서 모듈을 읽음 ([5.4.6](../005-modules/504-modules.md#546-사용자-정의-경로-path)) |
-| `#![no_implicit_nabi]`          | 파일 (내부)                   | 그 파일의 묵시적 `use core::prelude::*;`를 끔 ([stdlib 0.2.6](../../refs-standard-libraries/000-meta/002-import.md#026-적용-해제-no_implicit_nabi)) |
-| `#[export_name("sym")]`        | `extern "C"` / `extern "system"` fn | 함수를 맹글링하지 않은 심볼 `sym`으로 내보냄 (wasm32에서는 그 이름의 wasm export). 도달 불가 함수 제거의 루트 ([9.5.8](../009-tools/905-symbol-mangling.md)). 일반 함수에서는 에러 ([5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-정의외부에-노출)) |
-| `#[export]`                    | `extern "C"` / `extern "system"` fn | 함수 자신의 이름으로 쓰는 `#[export_name]` ([5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-정의외부에-노출)) |
-| `#[on_panic(return = v)]`, `#[on_panic]` | `extern "C"` / `extern "system"` fn | 함수 안의 panic을 보고한 뒤, 프로세스를 abort하는 대신 `v`(정수, 부동소수, `bool` 리터럴, null 포인터면 `0`, 결과가 없으면 없음)를 돌려줌 ([5.9.10](../005-modules/509-extern-block.md#on_panic-abort-대신-c에-줄-값)) |
-| `#[errno]`                     | `extern "C"` / `extern "system"` 블록이나 선언 | 호출마다 돌아오자마자 errno(Windows에서는 `GetLastError`도)를 저장해 `bare::ffi::errno()`가 읽게 함 ([stdlib 1.7.11](../../refs-standard-libraries/100-bare/107-ffi.md#1711-errno-errno와-getlasterror)). `extern "nabi"` 블록과 함수에서는 에러 |
-| `#[leaf]`                      | `extern "C"` / `extern "system"` 블록이나 선언 | 호출 앞뒤의 park를 건너뜀. 싸지만 함수가 블록하거나 콜백하면 안 됨 ([stdlib 1.7.1](../../refs-standard-libraries/100-bare/107-ffi.md#leaf-짧은-호출)). `extern "nabi"` 블록에서는 에러 |
-| `#[no_mangle]`                 | 함수                          | 함수를 이름 린트와 미사용 함수 린트에서 뺌. 심볼은 바꾸지 않음. 심볼 이름은 `#[export_name]`으로 정함 |
-| `#[wit::export]`               | 함수, `pub struct`            | WIT export를 구현함. 함수 또는 resource ([stdlib 1.8](../../refs-standard-libraries/100-bare/108-wit.md)) |
-| `#[niche(..)]`                 | newtype struct                | 타입에 없는 값을 선언함. 그 값이 `T \| none`의 niche가 됨 ([2.7.4](../002-types/207-niche-optimization.md#274-opt-in-niche-niche)) |
-| `#[display("text")]`          | `struct`, `enum`, enum variant | `f"text"`를 쓰는 `Display`를 구현함 ([stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-derive-정책-요약)) |
-| `#[intrinsic("nabi.OP.TYPE")]`  | 표준 라이브러리 전용          | 함수나 메서드를 컴파일러 연산에 묶음. 사용자 코드에서는 에러 ([stdlib 0.3](../../refs-standard-libraries/000-meta/003-intrinsics.md)) |
-| `#[no_safepoint]`              | `extern "nabi"` 블록           | toolchain 내부용. 블록의 함수는 할당도 블로킹도 하지 않으므로 그 호출은 safepoint가 아님. 다른 블록에서는 에러 ([5.9.2](../005-modules/509-extern-block.md#592-abi-명시)) |
-| `#[sealed]`                    | `trait`                       | 정의한 패키지만 그 트레잇을 구현함 ([6.2.14](#6214-sealed-정의한-패키지에서만-구현)) |
-| `#[internal]`                  | 함수, 메서드, `const`, `static`, 필드 | `bare`, `core`, `std`끼리만 공유함 ([6.2.15](#6215-internal-toolchain-패키지끼리-공유)) |
-| `#[runtime_attribute(name)]`   | `struct`                      | 런타임 속성 `#[name(..)]`을 선언합니다. 값은 `Inspect` 설명에 남습니다 ([6.10.8](610-reflection.md#6108-런타임-속성)) |
-| `#[inspect(skip)]`             | 필드                          | 그 필드를 타입의 `Inspect` 설명에서 뺍니다 ([6.10.7](610-reflection.md#6107-typeinfo-타입의-설명)) |
-| `#[renamed_from("old")]`       | 필드                          | 필드의 예전 이름을 설명에 남깁니다 ([6.10.8](610-reflection.md#6108-런타임-속성)) |
-| `#[available(macos = "13.0")]` | 함수, 메서드, `extern "objc"` 블록의 메서드 | API가 필요로 하는 macOS. 배포 타깃이나 둘러싼 `if objc::available(macos: "13.0")`이 덮지 않으면 호출이 에러 ([stdlib 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-가용성과-배포-타깃)) |
-| `#[objc::class(..)]`, `#[objc::protocol(..)]`, `#[objc::category(..)]`, `#[selector("..")]`, `#[returns_retained]`, `#[returns_not_retained]` | `extern "objc"` 블록, 그 메서드 | Objective-C 클래스와 그 메서드 ([stdlib 1.10.2](../../refs-standard-libraries/100-bare/110-objc.md#1102-extern-objc-블록)) |
+| 속성                                                                                                                                          | 붙는 곳                                        | 의미                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[path("file.nabi")]`                                                                                                                        | `mod name;`                                    | `name.nabi` 대신 그 파일에서 모듈을 읽음 ([5.4.6](../005-modules/504-modules.md#546-사용자-정의-경로-path))                                                                                                                                                      |
+| `#![no_implicit_nabi]`                                                                                                                        | 파일 (내부)                                    | 그 파일의 묵시적 `use core::prelude::*;`를 끔 ([stdlib 0.2.6](../../refs-standard-libraries/000-meta/002-import.md#026-적용-해제-no_implicit_nabi))                                                                                                              |
+| `#[export_name("sym")]`                                                                                                                       | `extern "C"` / `extern "system"` fn            | 함수를 맹글링하지 않은 심볼 `sym`으로 내보냄 (wasm32에서는 그 이름의 wasm export). 도달 불가 함수 제거의 루트 ([9.5.8](../009-tools/905-symbol-mangling.md)). 일반 함수에서는 에러 ([5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-정의외부에-노출)) |
+| `#[export]`                                                                                                                                   | `extern "C"` / `extern "system"` fn            | 함수 자신의 이름으로 쓰는 `#[export_name]` ([5.9.10](../005-modules/509-extern-block.md#5910-extern-fn-정의외부에-노출))                                                                                                                                         |
+| `#[on_panic(return = v)]`, `#[on_panic]`                                                                                                      | `extern "C"` / `extern "system"` fn            | 함수 안의 panic을 보고한 뒤, 프로세스를 abort하는 대신 `v`(정수, 부동소수, `bool` 리터럴, null 포인터면 `0`, 결과가 없으면 없음)를 돌려줌 ([5.9.10](../005-modules/509-extern-block.md#on_panic-abort-대신-c에-줄-값))                                           |
+| `#[errno]`                                                                                                                                    | `extern "C"` / `extern "system"` 블록이나 선언 | 호출마다 돌아오자마자 errno(Windows에서는 `GetLastError`도)를 저장해 `bare::ffi::errno()`가 읽게 함 ([stdlib 1.7.11](../../refs-standard-libraries/100-bare/107-ffi.md#1711-errno-errno와-getlasterror)). `extern "nabi"` 블록과 함수에서는 에러                 |
+| `#[leaf]`                                                                                                                                     | `extern "C"` / `extern "system"` 블록이나 선언 | 호출 앞뒤의 park를 건너뜀. 싸지만 함수가 블록하거나 콜백하면 안 됨 ([stdlib 1.7.1](../../refs-standard-libraries/100-bare/107-ffi.md#leaf-짧은-호출)). `extern "nabi"` 블록에서는 에러                                                                           |
+| `#[no_mangle]`                                                                                                                                | 함수                                           | 함수를 이름 린트와 미사용 함수 린트에서 뺌. 심볼은 바꾸지 않음. 심볼 이름은 `#[export_name]`으로 정함                                                                                                                                                            |
+| `#[wit::export]`                                                                                                                              | 함수, `pub struct`                             | WIT export를 구현함. 함수 또는 resource ([stdlib 1.8](../../refs-standard-libraries/100-bare/108-wit.md))                                                                                                                                                        |
+| `#[niche(..)]`                                                                                                                                | newtype struct                                 | 타입에 없는 값을 선언함. 그 값이 `T \| none`의 niche가 됨 ([2.7.4](../002-types/207-niche-optimization.md#274-opt-in-niche-niche))                                                                                                                               |
+| `#[display("text")]`                                                                                                                          | `struct`, `enum`, enum variant                 | `f"text"`를 쓰는 `Display`를 구현함 ([stdlib 2.10.14](../../refs-standard-libraries/200-core/210-fmt.md#21014-derive-정책-요약))                                                                                                                                 |
+| `#[intrinsic("nabi.OP.TYPE")]`                                                                                                                | 표준 라이브러리 전용                           | 함수나 메서드를 컴파일러 연산에 묶음. 사용자 코드에서는 에러 ([stdlib 0.3](../../refs-standard-libraries/000-meta/003-intrinsics.md))                                                                                                                            |
+| `#[no_safepoint]`                                                                                                                             | `extern "nabi"` 블록                           | toolchain 내부용. 블록의 함수는 할당도 블로킹도 하지 않으므로 그 호출은 safepoint가 아님. 다른 블록에서는 에러 ([5.9.2](../005-modules/509-extern-block.md#592-abi-명시))                                                                                        |
+| `#[sealed]`                                                                                                                                   | `trait`                                        | 정의한 패키지만 그 트레잇을 구현함 ([6.2.14](#6214-sealed-정의한-패키지에서만-구현))                                                                                                                                                                             |
+| `#[internal]`                                                                                                                                 | 함수, 메서드, `const`, `static`, 필드          | `bare`, `core`, `std`끼리만 공유함 ([6.2.15](#6215-internal-toolchain-패키지끼리-공유))                                                                                                                                                                          |
+| `#[runtime_attribute(name)]`                                                                                                                  | `struct`                                       | 런타임 속성 `#[name(..)]`을 선언합니다. 값은 `Inspect` 설명에 남습니다 ([6.10.8](610-reflection.md#6108-런타임-속성))                                                                                                                                            |
+| `#[inspect(skip)]`                                                                                                                            | 필드                                           | 그 필드를 타입의 `Inspect` 설명에서 뺍니다 ([6.10.7](610-reflection.md#6107-typeinfo-타입의-설명))                                                                                                                                                               |
+| `#[renamed_from("old")]`                                                                                                                      | 필드                                           | 필드의 예전 이름을 설명에 남깁니다 ([6.10.8](610-reflection.md#6108-런타임-속성))                                                                                                                                                                                |
+| `#[available(macos = "13.0")]`                                                                                                                | 함수, 메서드, `extern "objc"` 블록의 메서드    | API가 필요로 하는 macOS. 배포 타깃이나 둘러싼 `if objc::available(macos: "13.0")`이 덮지 않으면 호출이 에러 ([stdlib 1.10.13](../../refs-standard-libraries/100-bare/110-objc.md#11013-가용성과-배포-타깃))                                                      |
+| `#[objc::class(..)]`, `#[objc::protocol(..)]`, `#[objc::category(..)]`, `#[selector("..")]`, `#[returns_retained]`, `#[returns_not_retained]` | `extern "objc"` 블록, 그 메서드                | Objective-C 클래스와 그 메서드 ([stdlib 1.10.2](../../refs-standard-libraries/100-bare/110-objc.md#1102-extern-objc-블록))                                                                                                                                       |

@@ -34,13 +34,13 @@
 
 예약된 id 범위는 다음과 같습니다.
 
-| 범위           | 용도                        |
-|----------------|-----------------------------|
-| `0`            | invalid / null              |
-| `1`            | 런타임 (GC 문자열, traced 아님) |
-| `2`            | 런타임 (word-traced buffer) |
-| `3`            | 런타임 (weak cell, `Weak<T>`) |
-| `4` ~ `0xFFFF` | 런타임용 예약 |
+| 범위           | 용도                                                 |
+| -------------- | ---------------------------------------------------- |
+| `0`            | invalid / null                                       |
+| `1`            | 런타임 (GC 문자열, traced 아님)                      |
+| `2`            | 런타임 (word-traced buffer)                          |
+| `3`            | 런타임 (weak cell, `Weak<T>`)                        |
+| `4` ~ `0xFFFF` | 런타임용 예약                                        |
 | `0x10000` ~    | 컴파일한 모든 타입 (표준 라이브러리와 사용자 패키지) |
 
 컴파일러는 표준 라이브러리를 포함해 자기가 내보내는 모든 타입에 `0x10000`부터 id를 줍니다. 런타임은 `0x10000` 아래의 타입 등록을 무시합니다.
@@ -61,19 +61,19 @@ bit  6 ~ 31 : 예약 / GC 구현 결정
 
 구현 예약 범위에서는 다음 비트를 씁니다([7.4.2](../007-runtime/704-barriers-and-roots.md#742-write-barrier-object-remembering)).
 
-| 비트 | 이름       | 의미                                                                                       |
-|------|------------|--------------------------------------------------------------------------------------------|
-| 6    | `UNLOGGED` | 수집에서 살아남은 객체에 `STICKY`와 함께 켬. write barrier가 객체를 remembered set에 처음 기록할 때 끔    |
-| 7    | `CARDED`   | 8 KiB 이상인 old 객체에 `UNLOGGED`와 함께 켬. barrier가 512 B card를 dirty로 표시. card table 포인터는 헤더 바로 앞 word    |
-| 8    | `NOMOVE`   | 주소를 수로 쓰는 객체. 수명과 상관없이 절대 옮기지 않음. `nabi_task_key` ([8.5](805-extern-symbols.md))가 켬  |
-| 9    | `NOEVAC`   | 수집기 내부용이며 full 수집 한 번 동안만 씀. 모호한 word(root, 또는 런타임 word 버퍼(type id `2`)의 word)가 객체를 가리키므로 그 수집의 evacuation은 객체를 제자리에 둠([7.3.1](../007-runtime/703-gc-algorithm.md#opportunistic-evacuation)). evacuation 전에 후보 block의 그런 객체에 켜고, evacuation이 그 객체를 지날 때 끔      |
-| 10   | `SATB`     | 동시 mark 중 barrier가 이 객체의 참조를 기록하는 동안 켬. 경쟁하는 store는 비트가 꺼질 때까지 기다림([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-배리어))   |
-| 11   | `SCANNED`  | 동시 mark에서 이 객체를 훑었음  |
-| 12   | `WIPE`     | 비밀 버퍼(`nabi_gc_secret_new`, [8.5.1](805-extern-symbols.md#nabi_gc_secret_new--nabi_gc_secret_wipe)). 이 버퍼를 해제하는 sweep은 먼저 페이로드를 0으로 지움. 이 비트는 끄지 않음    |
-| 13 ~ 28 | `VISIT_STAMP` | `par` visit ([stdlib 2.19.1](../../refs-standard-libraries/200-core/219-par.md#2191-핵심-api))가 씀. 객체에 닿은 마지막 visit의 16비트 epoch. 수집기는 이 비트를 보존함   |
-| 29   | `VISIT_OTHERS` | `par` visit에서 둘 이상의 item이 각각 slice를 거쳐 닿음   |
-| 30   | `VISIT_SLICED` | `par` visit에서 지금까지 slice를 거쳐서만 닿음  |
-| 31   | `VISIT_CUR` | `par` visit에서 지금 방문 중인 item이 닿음  |
+| 비트    | 이름           | 의미                                                                                                                                                                                                                                                                                                                            |
+| ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6       | `UNLOGGED`     | 수집에서 살아남은 객체에 `STICKY`와 함께 켬. write barrier가 객체를 remembered set에 처음 기록할 때 끔                                                                                                                                                                                                                          |
+| 7       | `CARDED`       | 8 KiB 이상인 old 객체에 `UNLOGGED`와 함께 켬. barrier가 512 B card를 dirty로 표시. card table 포인터는 헤더 바로 앞 word                                                                                                                                                                                                        |
+| 8       | `NOMOVE`       | 주소를 수로 쓰는 객체. 수명과 상관없이 절대 옮기지 않음. `nabi_task_key` ([8.5](805-extern-symbols.md))가 켬                                                                                                                                                                                                                    |
+| 9       | `NOEVAC`       | 수집기 내부용이며 full 수집 한 번 동안만 씀. 모호한 word(root, 또는 런타임 word 버퍼(type id `2`)의 word)가 객체를 가리키므로 그 수집의 evacuation은 객체를 제자리에 둠([7.3.1](../007-runtime/703-gc-algorithm.md#opportunistic-evacuation)). evacuation 전에 후보 block의 그런 객체에 켜고, evacuation이 그 객체를 지날 때 끔 |
+| 10      | `SATB`         | 동시 mark 중 barrier가 이 객체의 참조를 기록하는 동안 켬. 경쟁하는 store는 비트가 꺼질 때까지 기다림([7.5.3](../007-runtime/705-concurrent-collection.md#753-satb-배리어))                                                                                                                                                      |
+| 11      | `SCANNED`      | 동시 mark에서 이 객체를 훑었음                                                                                                                                                                                                                                                                                                  |
+| 12      | `WIPE`         | 비밀 버퍼(`nabi_gc_secret_new`, [8.5.1](805-extern-symbols.md#nabi_gc_secret_new--nabi_gc_secret_wipe)). 이 버퍼를 해제하는 sweep은 먼저 페이로드를 0으로 지움. 이 비트는 끄지 않음                                                                                                                                             |
+| 13 ~ 28 | `VISIT_STAMP`  | `par` visit ([stdlib 2.19.1](../../refs-standard-libraries/200-core/219-par.md#2191-핵심-api))가 씀. 객체에 닿은 마지막 visit의 16비트 epoch. 수집기는 이 비트를 보존함                                                                                                                                                         |
+| 29      | `VISIT_OTHERS` | `par` visit에서 둘 이상의 item이 각각 slice를 거쳐 닿음                                                                                                                                                                                                                                                                         |
+| 30      | `VISIT_SLICED` | `par` visit에서 지금까지 slice를 거쳐서만 닿음                                                                                                                                                                                                                                                                                  |
+| 31      | `VISIT_CUR`    | `par` visit에서 지금 방문 중인 item이 닿음                                                                                                                                                                                                                                                                                      |
 
 ### 원자성 요구
 
@@ -105,11 +105,11 @@ GC의 mark 단계는 `type_id → ScanTable` 매핑으로 자식 포인터의 �
 
 위치별 정렬 요구는 다음과 같습니다.
 
-| 위치                     | 정렬                                |
-|--------------------------|-------------------------------------|
-| 객체 시작 (헤더)         | 8바이트                            |
+| 위치                     | 정렬                                 |
+| ------------------------ | ------------------------------------ |
+| 객체 시작 (헤더)         | 8바이트                              |
 | payload 시작 (offset 16) | 8바이트 (헤더가 16바이트이므로 자동) |
-| 각 필드                  | 자기 타입의 정렬                    |
+| 각 필드                  | 자기 타입의 정렬                     |
 
 `payload` 안 필드의 정렬 요구가 8바이트보다 크면(예: `#[repr(align(16))]`) 페이로드의 시작을 그만큼 정렬합니다. 헤더는 정렬된 주소의 16바이트 앞에 놓입니다. 그 앞의 틈은 수집기가 씁니다([8.1.4](#814-gc_word오프셋-8-u64-또는-ptr)).
 

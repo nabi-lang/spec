@@ -87,11 +87,11 @@ error[E0054]: operator `+` cannot be applied to `i32` and `str`
 
 Operators are classified by position into one of three kinds.
 
-| Position              | Form     | Mapping mechanism  |
-|-----------------------|----------|--------------------|
-| binary (infix)        | `a OP b` | `#[infix("OP")]`   |
-| prefix unary          | `OP a`   | `#[prefix("OP")]`  |
-| postfix unary         | `a OP`   | `#[postfix("OP")]` |
+| Position       | Form     | Mapping mechanism  |
+| -------------- | -------- | ------------------ |
+| binary (infix) | `a OP b` | `#[infix("OP")]`   |
+| prefix unary   | `OP a`   | `#[prefix("OP")]`  |
+| postfix unary  | `a OP`   | `#[postfix("OP")]` |
 
 The same token may appear in several positions. For example, `-` is used both as binary (`a - b`) and as prefix unary (`-a`). Position is determined by the context in which the token appears: with an operand only after it, it is prefix; with an operand only before it, it is postfix; with operands on both sides, it is binary.
 

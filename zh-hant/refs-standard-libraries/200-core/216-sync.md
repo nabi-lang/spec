@@ -12,18 +12,18 @@ use core::sync::{Atomic, Mutex, RwLock, Once, Condvar, Cell};
 
 每個原語各自涵蓋不同的並行情境。下表整理了各型別的意義與適用場合。
 
-| 型別        | 意義                                    | 用途                     |
-|-------------|--------------------------------------------|--------------------------------|
-| `Atomic<T>` | 無鎖原子操作（T = 基本型別） | 計數器、旗標、序號 |
-| `Mutex<T>`  | 互斥鎖（單一寫入者）             | 共用的可變狀態           |
-| `RwLock<T>` | 多個讀取者或單一寫入者        | 以讀取為主的狀態               |
-| `Cell<T>`   | 執行緒區域的內部可變性（無鎖） | 單執行緒中的可變狀態          |
-| `Once`      | 只執行一次初始化（2.16.4a） | 惰性的全域設定              |
-| `Condvar`   | 在 `Mutex` 之下等待條件（2.16.4a） | 生產者 / 消費者       |
-| `Frozen<T>` | 以唯讀方式共用複製的值（2.16.4b） | 共用的設定    |
-| `Semaphore` | 許可（permit）計數（2.16.4c）     | 限制並行數    |
-| `Barrier`   | `n` 個呼叫者互相等待（2.16.4c）    | 分階段的工作  |
-| `OnceCell<T>`, `Lazy<T>` | 只設定一次、之後唯讀的值（2.16.4d） | 延遲初始化的全域值 |
+| 型別                                | 意義                                                                                                                             | 用途                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `Atomic<T>`                         | 無鎖原子操作（T = 基本型別）                                                                                                     | 計數器、旗標、序號     |
+| `Mutex<T>`                          | 互斥鎖（單一寫入者）                                                                                                             | 共用的可變狀態         |
+| `RwLock<T>`                         | 多個讀取者或單一寫入者                                                                                                           | 以讀取為主的狀態       |
+| `Cell<T>`                           | 執行緒區域的內部可變性（無鎖）                                                                                                   | 單執行緒中的可變狀態   |
+| `Once`                              | 只執行一次初始化（2.16.4a）                                                                                                      | 惰性的全域設定         |
+| `Condvar`                           | 在 `Mutex` 之下等待條件（2.16.4a）                                                                                               | 生產者 / 消費者        |
+| `Frozen<T>`                         | 以唯讀方式共用複製的值（2.16.4b）                                                                                                | 共用的設定             |
+| `Semaphore`                         | 許可（permit）計數（2.16.4c）                                                                                                    | 限制並行數             |
+| `Barrier`                           | `n` 個呼叫者互相等待（2.16.4c）                                                                                                  | 分階段的工作           |
+| `OnceCell<T>`, `Lazy<T>`            | 只設定一次、之後唯讀的值（2.16.4d）                                                                                              | 延遲初始化的全域值     |
 | `FrozenList<T>`, `FrozenDict<K, V>` | 無人修改、不需複製即可共用的集合型別（[2.9.7b](209-collections.md#297b-frozenlistt--frozendictk-v-s--frozensett-s唯讀集合型別)） | 表格、以讀取為主的對應 |
 
 ## 2.16.2. `Atomic<T>`：無鎖原子
@@ -82,13 +82,13 @@ enum StoreOrdering  { Relaxed, Release, SeqCst }                     // store
 enum UpdateOrdering { Relaxed, Acquire, Release, AcqRel, SeqCst }    // swap, fetch_*, a compare-exchange that succeeds
 ```
 
-| 順序  | 意義                                         |
-|-----------|-------------------------------------------------|
-| `Relaxed` | 不同步（計數器等）              |
-| `Acquire` | 保證載入之後的同步       |
-| `Release` | 保證儲存之前的同步     |
-| `AcqRel`  | 讀取-修改-寫入的雙向同步         |
-| `SeqCst`  | 全域循序一致性（預設，安全）   |
+| 順序      | 意義                         |
+| --------- | ---------------------------- |
+| `Relaxed` | 不同步（計數器等）           |
+| `Acquire` | 保證載入之後的同步           |
+| `Release` | 保證儲存之前的同步           |
+| `AcqRel`  | 讀取-修改-寫入的雙向同步     |
+| `SeqCst`  | 全域循序一致性（預設，安全） |
 
 這些順序具有 C++20 中的意義；它們所屬的記憶體模型（happens-before、哪些函式庫操作會同步、資料競爭）見 [refs-lang 7.9](../../refs-lang/007-runtime/709-memory-model.md)。預設為安全的 `SeqCst`。載入不能 release，儲存也不能 acquire：`a.store(x, Acquire)` 是編譯錯誤（`StoreOrdering` 沒有 `Acquire`；儲存接受 `Relaxed`、`Release` 或 `SeqCst`）。compare-exchange 的失敗順序是載入順序。變體不加前綴書寫：由參數的型別決定列舉（[refs-lang 2.4.8](../../refs-lang/002-types/204-enum.md#248-依預期型別使用不帶路徑的變體)）。這三個型別不在 prelude 中，其名稱也不會與比較用的 `cmp::Ordering` 衝突。順序引數必須是編譯期常數。較弱的順序應當謹慎使用，且只用於效能關鍵之處。
 
@@ -487,20 +487,20 @@ task::spawn(async { c.set(100) });       // ERROR: Cell is not cross-task safe
 
 每個項目都定義在 `core::sync` 中，這是它們唯一的路徑（[0.1.6](../000-meta/001-tier-model.md#016-每個項目只有一條路徑)）；沒有依型別劃分的子模組。
 
-| 型別         | 模組            | 內部結構               |
-|--------------|-------------------|----------------------------------|
-| `Atomic<T>`  | `core::sync` | 原子指令（`nabi.atomic.*`） |
-| `Mutex<T>`   | `core::sync` | futex / 等待佇列（依目標而定）  |
-| `RwLock<T>`  | `core::sync` | futex + 讀取者計數器           |
-| `Cell<T>`    | `core::sync` | 單純的包裝，無鎖           |
-| `MutexGuard` | `core::sync` | 透過 Drop 達成 RAII                    |
-| `RwLockReadGuard`, `RwLockWriteGuard` | `core::sync` | 透過 Drop 達成 RAII |
-| `LockFuture`, `ReadFuture`, `WriteFuture` | `core::sync` | `lock_async` / `read_async` / `write_async` 的 future |
-| `Once`       | `core::sync` | 狀態字組 + 等待佇列          |
-| `Condvar`, `CondvarWait` | `core::sync` | 等待佇列；`CondvarWait` 是 `wait_async` 的 future |
-| `Frozen<T>`  | `core::sync` | 其他人無法觸及的複本       |
-| `Semaphore`, `SemaphorePermit`, `AcquireFuture` | `core::sync` | 許可計數 + 等待佇列；`AcquireFuture` 是 `acquire_async` 的 future |
-| `Barrier`, `BarrierWait` | `core::sync` | 輪次計數器 + 等待佇列；`BarrierWait` 是 `wait_async` 的 future |
-| `OnceCell<T>`, `Lazy<T>` | `core::sync` | 狀態字 + 等待佇列 + 其他人無法觸及的複本 |
-| `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | 記憶體順序（2.16.2） |
-| `AtomicPrimitive` | `core::sync` | 封閉的標記 trait          |
+| 型別                                              | 模組         | 內部結構                                                          |
+| ------------------------------------------------- | ------------ | ----------------------------------------------------------------- |
+| `Atomic<T>`                                       | `core::sync` | 原子指令（`nabi.atomic.*`）                                       |
+| `Mutex<T>`                                        | `core::sync` | futex / 等待佇列（依目標而定）                                    |
+| `RwLock<T>`                                       | `core::sync` | futex + 讀取者計數器                                              |
+| `Cell<T>`                                         | `core::sync` | 單純的包裝，無鎖                                                  |
+| `MutexGuard`                                      | `core::sync` | 透過 Drop 達成 RAII                                               |
+| `RwLockReadGuard`, `RwLockWriteGuard`             | `core::sync` | 透過 Drop 達成 RAII                                               |
+| `LockFuture`, `ReadFuture`, `WriteFuture`         | `core::sync` | `lock_async` / `read_async` / `write_async` 的 future             |
+| `Once`                                            | `core::sync` | 狀態字組 + 等待佇列                                               |
+| `Condvar`, `CondvarWait`                          | `core::sync` | 等待佇列；`CondvarWait` 是 `wait_async` 的 future                 |
+| `Frozen<T>`                                       | `core::sync` | 其他人無法觸及的複本                                              |
+| `Semaphore`, `SemaphorePermit`, `AcquireFuture`   | `core::sync` | 許可計數 + 等待佇列；`AcquireFuture` 是 `acquire_async` 的 future |
+| `Barrier`, `BarrierWait`                          | `core::sync` | 輪次計數器 + 等待佇列；`BarrierWait` 是 `wait_async` 的 future    |
+| `OnceCell<T>`, `Lazy<T>`                          | `core::sync` | 狀態字 + 等待佇列 + 其他人無法觸及的複本                          |
+| `LoadOrdering`, `StoreOrdering`, `UpdateOrdering` | `core::sync` | 記憶體順序（2.16.2）                                              |
+| `AtomicPrimitive`                                 | `core::sync` | 封閉的標記 trait                                                  |

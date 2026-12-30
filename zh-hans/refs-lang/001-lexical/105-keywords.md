@@ -44,20 +44,20 @@ macro     defer     dyn       move      gen       do
 
 以下词只在指定位置上是关键字，在其他位置是普通标识符。
 
-| 词                                 | 作为关键字的位置                                                       | 定义 |
-|------------------------------------|------------------------------------------------------------------------|------|
-| `type`                             | 位于项的开头，且后跟一个标识符，再跟 `=` 或 `<` 时（类型别名）         | [2.6](../002-types/206-sum-types.md) |
-| `any`                              | 类型位置（`any`、`any Tr`）                                            | [2.2](../002-types/202-any-slot.md) |
-| `some`                             | 函数的返回类型或参数类型中，或类型别名的右侧，位于约束之前（`-> some Tr`、`x: some Tr`、`type X = some Tr;`） | [4.1.13](../004-functions/401-function-declaration.md#4113-不透明返回类型some-trait)、[4.1.15](../004-functions/401-function-declaration.md#4115-具名不透明类型type-x--some-trait) |
-| `in`                               | `for pat in` 中的 `in`；在表达式中是成员运算符 `in` / `!in`（`∈` / `∉`） | [3.13.3](../003-expressions/313-loop-expressions.md#3133-for基于迭代器的重复)、[3.2.3](../003-expressions/302-precedence-and-associativity.md#323-优先级与结合性表) |
-| `where`                            | 函数签名、`impl` 头部，或 `struct` / `enum` / `union` / 类型别名头部之后 | [2.10.4](../002-types/210-generics.md#2104-where-子句) |
-| `throws`、`rethrows`               | 函数签名的参数 `)` 之后                                                | [4.14](../004-functions/414-throws.md) |
-| `catch`、`finally`                 | 表达式或块之后（后缀子句）                                             | [3.14](../003-expressions/314-error-control-flow.md) |
-| `const`                            | 位于项的开头，在 `impl` / `trait` 体中也是（`const` 项、`const fn`），以及在泛型参数列表中（`<const N: usize>`） | [5.2](../005-modules/502-const.md)、[2.11](../002-types/211-const-generics.md) |
-| `static`、`extern`、`mut`          | 位于项的开头（包括 `extern "C"`、`static mut`）                        | [5.3](../005-modules/503-static.md)、[5.9](../005-modules/509-extern-block.md) |
-| `union`                            | 位于项的开头，且紧跟一个标识符时                                       | [2.5](../002-types/205-union.md) |
-| `pkg`、`sub`                       | 紧跟在 `pub(` 之后                                                     | [5.6](../005-modules/506-visibility.md) |
-| `pkg`、`sup`                       | 作为路径的第一个词法单元，且紧跟 `::` 时                               | [5.7](../005-modules/507-paths.md) |
+| 词                        | 作为关键字的位置                                                                                                 | 定义                                                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                    | 位于项的开头，且后跟一个标识符，再跟 `=` 或 `<` 时（类型别名）                                                   | [2.6](../002-types/206-sum-types.md)                                                                                                                                               |
+| `any`                     | 类型位置（`any`、`any Tr`）                                                                                      | [2.2](../002-types/202-any-slot.md)                                                                                                                                                |
+| `some`                    | 函数的返回类型或参数类型中，或类型别名的右侧，位于约束之前（`-> some Tr`、`x: some Tr`、`type X = some Tr;`）    | [4.1.13](../004-functions/401-function-declaration.md#4113-不透明返回类型some-trait)、[4.1.15](../004-functions/401-function-declaration.md#4115-具名不透明类型type-x--some-trait) |
+| `in`                      | `for pat in` 中的 `in`；在表达式中是成员运算符 `in` / `!in`（`∈` / `∉`）                                         | [3.13.3](../003-expressions/313-loop-expressions.md#3133-for基于迭代器的重复)、[3.2.3](../003-expressions/302-precedence-and-associativity.md#323-优先级与结合性表)                |
+| `where`                   | 函数签名、`impl` 头部，或 `struct` / `enum` / `union` / 类型别名头部之后                                         | [2.10.4](../002-types/210-generics.md#2104-where-子句)                                                                                                                             |
+| `throws`、`rethrows`      | 函数签名的参数 `)` 之后                                                                                          | [4.14](../004-functions/414-throws.md)                                                                                                                                             |
+| `catch`、`finally`        | 表达式或块之后（后缀子句）                                                                                       | [3.14](../003-expressions/314-error-control-flow.md)                                                                                                                               |
+| `const`                   | 位于项的开头，在 `impl` / `trait` 体中也是（`const` 项、`const fn`），以及在泛型参数列表中（`<const N: usize>`） | [5.2](../005-modules/502-const.md)、[2.11](../002-types/211-const-generics.md)                                                                                                     |
+| `static`、`extern`、`mut` | 位于项的开头（包括 `extern "C"`、`static mut`）                                                                  | [5.3](../005-modules/503-static.md)、[5.9](../005-modules/509-extern-block.md)                                                                                                     |
+| `union`                   | 位于项的开头，且紧跟一个标识符时                                                                                 | [2.5](../002-types/205-union.md)                                                                                                                                                   |
+| `pkg`、`sub`              | 紧跟在 `pub(` 之后                                                                                               | [5.6](../005-modules/506-visibility.md)                                                                                                                                            |
+| `pkg`、`sup`              | 作为路径的第一个词法单元，且紧跟 `::` 时                                                                         | [5.7](../005-modules/507-paths.md)                                                                                                                                                 |
 
 ```nabi
 let type = 1;                       // identifier
@@ -119,14 +119,14 @@ struct S { self: i32; }                   // ERROR: self is the exception
 
 1.5.1 的最后一行 `macro`、`defer`、`dyn`、`move`、`gen` 和 `do` 是目前尚无任何语法使用的保留关键字，只有闭包捕获列表中的 `move`（`[move x]`，[4.6.11](../004-functions/406-capture-semantics.md#4611-移动捕获move-x-捕获列表)）除外。保留它们，是为了让以后的版本能够在不破坏代码的前提下为它们赋予语法。下表列出 Nabi 目前的写法：
 
-| 关键字  | 保留用途     | Nabi 目前的写法        |
-|---------|--------------|------------------------|
-| `macro` | 宏项         | 元块的 `@macro`（[6.8](../006-meta-system/608-meta-blocks.md)） |
-| `defer` | 在作用域结束时运行的语句 | `using`（[3.17](../003-expressions/317-using-expression.md)）或 `finally`（[3.14](../003-expressions/314-error-control-flow.md)） |
-| `dyn`   | 无：保留它是为了不让任何程序把它用作名字 | `any Trait`（[2.2](../002-types/202-any-slot.md)、[2.12](../002-types/212-trait-as-type-banned.md)） |
-| `move`  | 捕获列表之外无：保留它是为了不让任何程序把它用作名字 | `[move x]` 捕获列表（[4.6.11](../004-functions/406-capture-semantics.md#4611-移动捕获move-x-捕获列表)） |
-| `gen`   | 生成器形式   | `yield fn`、`yield { .. }`、`yield \|\| ..`（[4.11](../004-functions/411-generators.md)） |
-| `do`    | 在循环体之后检测条件的循环 | `loop { ..; if !cond { break } }`（[3.13](../003-expressions/313-loop-expressions.md)） |
+| 关键字  | 保留用途                                             | Nabi 目前的写法                                                                                                                   |
+| ------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `macro` | 宏项                                                 | 元块的 `@macro`（[6.8](../006-meta-system/608-meta-blocks.md)）                                                                   |
+| `defer` | 在作用域结束时运行的语句                             | `using`（[3.17](../003-expressions/317-using-expression.md)）或 `finally`（[3.14](../003-expressions/314-error-control-flow.md)） |
+| `dyn`   | 无：保留它是为了不让任何程序把它用作名字             | `any Trait`（[2.2](../002-types/202-any-slot.md)、[2.12](../002-types/212-trait-as-type-banned.md)）                              |
+| `move`  | 捕获列表之外无：保留它是为了不让任何程序把它用作名字 | `[move x]` 捕获列表（[4.6.11](../004-functions/406-capture-semantics.md#4611-移动捕获move-x-捕获列表)）                           |
+| `gen`   | 生成器形式                                           | `yield fn`、`yield { .. }`、`yield \|\| ..`（[4.11](../004-functions/411-generators.md)）                                         |
+| `do`    | 在循环体之后检测条件的循环                           | `loop { ..; if !cond { break } }`（[3.13](../003-expressions/313-loop-expressions.md)）                                           |
 
 与所有保留关键字一样，它们在 1.5.5 的名称位置之外不能作为名称；拼写与之相同的标识符是编译错误，其帮助信息会给出原始标识符（[1.4.4](104-identifiers.md#原始标识符)）。
 

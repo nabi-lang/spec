@@ -38,7 +38,7 @@ Errors: `InvalidInput` when standard input is not a terminal, the OS error when 
 ## 3.14.3. Platform availability
 
 | Function   | linux/macos/windows | wasm32-wasip2 | wasm32-wasip1-threads | wasm32 (browser) |
-|------------|---------------------|---------------|-----------------------|------------------|
+| ---------- | ------------------- | ------------- | --------------------- | ---------------- |
 | `size`     | ✓                   | `none`        | `none`                | `none`           |
 | `raw_mode` | ✓                   | `Unsupported` | `Unsupported`         | `Unsupported`    |
 

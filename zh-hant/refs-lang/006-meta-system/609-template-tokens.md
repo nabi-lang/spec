@@ -24,37 +24,37 @@ template_token  ::= "@" identifier
 
 ### 記號清單
 
-| 記號                                                     | 值                                                     | 節 |
-|----------------------------------------------------------|--------------------------------------------------------|---------|
-| `@Self`                                                  | 目標型別（`Name<T, ..>`）                              | 6.9.2 |
-| `@Self.name`                                             | 不帶型別引數的目標型別名稱                             | 6.9.2 |
-| `@Self.is_unit` / `.is_tuple` / `.is_named`              | 結構的形狀（布林值）                                   | 6.9.2 |
-| `@Self.field_count`、`@Self.variant_count`               | 結構 / 聯集的欄位數量、`enum` 的變體數量（整數字面值） | 6.9.2 |
-| `@if_struct` / `@if_enum` / `@if_union { .. }`           | 只在目標種類相符時產生主體                             | 6.9.2 |
-| `@for_fields { .. }`                                     | 每個欄位產生一次主體                                   | 6.9.3 |
-| `@field`、`@field.name`、`@field.type`                   | 目前的欄位（存取 / 名稱 / 型別）                       | 6.9.3 |
-| `@field.is_pub`、`@field.has_attr(x)`                    | 布林值                                                 | 6.9.3 |
-| `@field.has_default`、`@field.default`                   | 欄位是否有 `= expr`（布林值）/ 該運算式               | 6.9.3 |
-| `@field.index`、`@field.binding`                         | 欄位的位置（整數字面值）/ 其值的區域名稱               | 6.9.3 |
-| `@Self.pattern`                                          | 由 `@field.binding` 區域變數建出的結構                 | 6.9.3 |
-| `@for_variants { .. }`                                   | 每個 `enum` 變體產生一次主體                           | 6.9.4 |
-| `@variant.name`、`@variant.pattern`                      | 目前的變體（名稱 / 比對模式）                          | 6.9.4 |
-| `@variant.index`                                         | 目前變體的位置（整數字面值）                           | 6.9.4 |
-| `@variant.is_unit` / `.is_tuple` / `.is_named`           | 布林值                                                 | 6.9.4 |
-| `@for_variant_fields { .. }`                             | 目前變體的每個欄位產生一次主體                         | 6.9.4 |
-| `@apply_if(cond) { .. }`                                 | 只在 `cond` 為真時產生主體                             | 6.9.5 |
-| `@accept(kind, ..)`                                      | 限制目標種類（僅限屬性）                               | 6.9.5 |
-| `@where_all(Trait)`                                      | 每個型別參數加上 `T: Trait`                            | 6.9.5 |
-| `@has_derive_attr(a)`、`@derive_attr(a)`                 | 欄位的 derive 屬性（布林值 / 引數）                    | 6.9.6 |
-| `@has_derive_attr(a, k)`、`@derive_attr(a, k)`           | 欄位 `#[a(..)]` 的鍵 `k`（布林值 / 值）                | 6.9.6 |
-| `@Self.has_derive_key(k)`                                | 型別的 `#[attr(..)]` 列出了鍵 `k`（布林值）            | 6.9.6 |
-| `@Self.derive_key(k)`                                    | 該鍵的值                                               | 6.9.6 |
-| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | 對目前變體自己的 `#[attr(..)]` 的相同操作              | 6.9.6 |
-| `@item`、`@item.name` / `.params` / `.return_type` / `.body` | 所附加的項目及其各部分（僅限屬性）                 | 6.9.7 |
-| `@attribute`                                             | 使用處的屬性引數（僅限屬性）                           | 6.9.7 |
-| `<name token>.as_str()`                                  | 名稱的字串字面值                                       | 6.9.3 |
-| `@use_site(path)`                                        | `path`，在使用元區塊之處查找                           | 6.9.9 |
-| `@concat(a, @Self.name, ..)`                             | 由名稱、索引記號與字串接合而成的一個識別字             | 6.9.8 |
+| 記號                                                         | 值                                                     | 節    |
+| ------------------------------------------------------------ | ------------------------------------------------------ | ----- |
+| `@Self`                                                      | 目標型別（`Name<T, ..>`）                              | 6.9.2 |
+| `@Self.name`                                                 | 不帶型別引數的目標型別名稱                             | 6.9.2 |
+| `@Self.is_unit` / `.is_tuple` / `.is_named`                  | 結構的形狀（布林值）                                   | 6.9.2 |
+| `@Self.field_count`、`@Self.variant_count`                   | 結構 / 聯集的欄位數量、`enum` 的變體數量（整數字面值） | 6.9.2 |
+| `@if_struct` / `@if_enum` / `@if_union { .. }`               | 只在目標種類相符時產生主體                             | 6.9.2 |
+| `@for_fields { .. }`                                         | 每個欄位產生一次主體                                   | 6.9.3 |
+| `@field`、`@field.name`、`@field.type`                       | 目前的欄位（存取 / 名稱 / 型別）                       | 6.9.3 |
+| `@field.is_pub`、`@field.has_attr(x)`                        | 布林值                                                 | 6.9.3 |
+| `@field.has_default`、`@field.default`                       | 欄位是否有 `= expr`（布林值）/ 該運算式                | 6.9.3 |
+| `@field.index`、`@field.binding`                             | 欄位的位置（整數字面值）/ 其值的區域名稱               | 6.9.3 |
+| `@Self.pattern`                                              | 由 `@field.binding` 區域變數建出的結構                 | 6.9.3 |
+| `@for_variants { .. }`                                       | 每個 `enum` 變體產生一次主體                           | 6.9.4 |
+| `@variant.name`、`@variant.pattern`                          | 目前的變體（名稱 / 比對模式）                          | 6.9.4 |
+| `@variant.index`                                             | 目前變體的位置（整數字面值）                           | 6.9.4 |
+| `@variant.is_unit` / `.is_tuple` / `.is_named`               | 布林值                                                 | 6.9.4 |
+| `@for_variant_fields { .. }`                                 | 目前變體的每個欄位產生一次主體                         | 6.9.4 |
+| `@apply_if(cond) { .. }`                                     | 只在 `cond` 為真時產生主體                             | 6.9.5 |
+| `@accept(kind, ..)`                                          | 限制目標種類（僅限屬性）                               | 6.9.5 |
+| `@where_all(Trait)`                                          | 每個型別參數加上 `T: Trait`                            | 6.9.5 |
+| `@has_derive_attr(a)`、`@derive_attr(a)`                     | 欄位的 derive 屬性（布林值 / 引數）                    | 6.9.6 |
+| `@has_derive_attr(a, k)`、`@derive_attr(a, k)`               | 欄位 `#[a(..)]` 的鍵 `k`（布林值 / 值）                | 6.9.6 |
+| `@Self.has_derive_key(k)`                                    | 型別的 `#[attr(..)]` 列出了鍵 `k`（布林值）            | 6.9.6 |
+| `@Self.derive_key(k)`                                        | 該鍵的值                                               | 6.9.6 |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`       | 對目前變體自己的 `#[attr(..)]` 的相同操作              | 6.9.6 |
+| `@item`、`@item.name` / `.params` / `.return_type` / `.body` | 所附加的項目及其各部分（僅限屬性）                     | 6.9.7 |
+| `@attribute`                                                 | 使用處的屬性引數（僅限屬性）                           | 6.9.7 |
+| `<name token>.as_str()`                                      | 名稱的字串字面值                                       | 6.9.3 |
+| `@use_site(path)`                                            | `path`，在使用元區塊之處查找                           | 6.9.9 |
+| `@concat(a, @Self.name, ..)`                                 | 由名稱、索引記號與字串接合而成的一個識別字             | 6.9.8 |
 
 不在清單中的 `@name` 是錯誤。`@where_for_fields` 是保留名稱；使用它也是錯誤。
 
@@ -273,14 +273,14 @@ let made: @Self = @Self.pattern;
 
 可能的種類：
 
-| 種類     | 意義                    |
-|----------|-------------------------|
-| `struct` | `struct` 項目           |
-| `enum`   | `enum` 項目             |
-| `union`  | `union` 項目            |
-| `fn`     | 函式或方法              |
-| `impl`   | `impl` 區塊             |
-| `trait`  | `trait` 項目            |
+| 種類     | 意義          |
+| -------- | ------------- |
+| `struct` | `struct` 項目 |
+| `enum`   | `enum` 項目   |
+| `union`  | `union` 項目  |
+| `fn`     | 函式或方法    |
+| `impl`   | `impl` 區塊   |
+| `trait`  | `trait` 項目  |
 
 以逗號或 `|` 分隔多個種類時，符合其中任何一個就是允許的。若目標不是允許的種類，就是使用處的編譯錯誤。
 
@@ -445,13 +445,13 @@ fn run() { ... }
 
 上述記號繫結定義所附加的型別或項目。巨集（[6.8.12](608-meta-blocks.md#6812-巨集形式)）則透過匹配器繫結呼叫者的語彙單元，並使用下列記號；`@for` 也只用於巨集：在 `@attribute` 或 `@derive` 區塊中它是錯誤（它們以 `@for_fields` / `@for_variants` 重複）。`@concat` 在三種形式中都可以使用。反過來，形狀記號（`@apply_if` 以及它所測試的 `@Self` / `@field` / `@variant` 記號）在巨集中是錯誤：巨集沒有可以測試的型別形狀。
 
-| 記號                                   | 在匹配器 / 樣板中                                              | 節 |
-|----------------------------------------|----------------------------------------------------------------|---------|
-| `@name: <fragment>`                    | 匹配器：擷取一個片段（`expr`、`stmt`、`block`、`ty`、`pat`、`path`、`ident`、`literal`、`item`、`tt`） | 6.9.8 |
-| `@name`                                | 樣板：擷取的片段，或 `@for` 中目前的元素                       | 6.9.8 |
-| `@rep[sep = ",", trailing] { .. }`     | 匹配器：重複的子模式，可帶分隔符與尾隨分隔符                   | 6.9.8 |
-| `@for @name { .. }`                    | 樣板：為擷取之序列的每個元素產生一次主體（多個序列同步）       | 6.9.3 |
-| `@concat(a, @name, ..)`                | 樣板：把名稱語彙單元 / 字串字面值接合成一個被索引的識別字（在 `@derive` / `@attribute` 中也可以） | 6.9.8 |
+| 記號                               | 在匹配器 / 樣板中                                                                                      | 節    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ | ----- |
+| `@name: <fragment>`                | 匹配器：擷取一個片段（`expr`、`stmt`、`block`、`ty`、`pat`、`path`、`ident`、`literal`、`item`、`tt`） | 6.9.8 |
+| `@name`                            | 樣板：擷取的片段，或 `@for` 中目前的元素                                                               | 6.9.8 |
+| `@rep[sep = ",", trailing] { .. }` | 匹配器：重複的子模式，可帶分隔符與尾隨分隔符                                                           | 6.9.8 |
+| `@for @name { .. }`                | 樣板：為擷取之序列的每個元素產生一次主體（多個序列同步）                                               | 6.9.3 |
+| `@concat(a, @name, ..)`            | 樣板：把名稱語彙單元 / 字串字面值接合成一個被索引的識別字（在 `@derive` / `@attribute` 中也可以）      | 6.9.8 |
 
 ### `@name: <fragment>` 片段擷取
 

@@ -26,23 +26,23 @@ All steps run inside `nabic`. The code examples of 8.8 through 8.10 are pseudo-c
 
 ## 8.7.2. Responsibility of each stage
 
-| Stage | What it decides |
-|-------|-----------------|
-| nabi-mir → optimized nabi-mir | Inlining and simplification above `-O0` (8.7.3) |
-| nabi-mir → LIR | Everything that does not depend on the instruction set: the layout of every value (8.8), the calling convention ([8.6](806-calling-convention.md)), shadow stack frames, allocation fast paths, write barriers, safepoint polls (8.9), overflow and bounds checks and their panic messages |
-| LIR → machine code | The instructions of one instruction set (`x86_64`, `aarch64`, i686, armv7, riscv64, riscv32, powerpc64le, s390x, wasm32); above `-O0`, which values live in registers; the stack maps of shadow stack frames ([8.9.12](809-lowering-control.md#8912-shadow-stack-frame)) |
-| machine code → object | The container (Mach-O, ELF, COFF, wasm object) with its relocations, unwind information and, with `-g`, debug information ([9.9.6](../009-tools/909-debug-tools.md#996-debugger-integration-gdb--lldb)) |
-| objects → executable | `nabic`'s linker; `NABI_CC` overrides it ([9.2.14](../009-tools/902-aot-pipeline.md#9214-linking-for-executables)) |
+| Stage                         | What it decides                                                                                                                                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| nabi-mir → optimized nabi-mir | Inlining and simplification above `-O0` (8.7.3)                                                                                                                                                                                                                                            |
+| nabi-mir → LIR                | Everything that does not depend on the instruction set: the layout of every value (8.8), the calling convention ([8.6](806-calling-convention.md)), shadow stack frames, allocation fast paths, write barriers, safepoint polls (8.9), overflow and bounds checks and their panic messages |
+| LIR → machine code            | The instructions of one instruction set (`x86_64`, `aarch64`, i686, armv7, riscv64, riscv32, powerpc64le, s390x, wasm32); above `-O0`, which values live in registers; the stack maps of shadow stack frames ([8.9.12](809-lowering-control.md#8912-shadow-stack-frame))                   |
+| machine code → object         | The container (Mach-O, ELF, COFF, wasm object) with its relocations, unwind information and, with `-g`, debug information ([9.9.6](../009-tools/909-debug-tools.md#996-debugger-integration-gdb--lldb))                                                                                    |
+| objects → executable          | `nabic`'s linker; `NABI_CC` overrides it ([9.2.14](../009-tools/902-aot-pipeline.md#9214-linking-for-executables))                                                                                                                                                                         |
 
 ## 8.7.3. Optimization levels
 
-| Level | nabi-mir | Values |
-|-------|----------|--------|
-| `-O0` | as built | each in its stack slot |
+| Level | nabi-mir                                                                                                                          | Values                      |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `-O0` | as built                                                                                                                          | each in its stack slot      |
 | `-O1` | optimized; calls in loops inlined as at `-O2`, elsewhere only small and `#[inline]` functions and functions called from one place | in registers where they fit |
-| `-O2` | optimized; larger bodies inlined outside loops too | in registers where they fit |
-| `-O3` | as `-O2`, larger bodies inlined in loops, loops left scalar unrolled | in registers where they fit |
-| `-Os` | optimized; a call is inlined only where the body is about as small as the call (a few times that in a loop) | in registers where they fit |
+| `-O2` | optimized; larger bodies inlined outside loops too                                                                                | in registers where they fit |
+| `-O3` | as `-O2`, larger bodies inlined in loops, loops left scalar unrolled                                                              | in registers where they fit |
+| `-Os` | optimized; a call is inlined only where the body is about as small as the call (a few times that in a loop)                       | in registers where they fit |
 
 The optimizer inlines direct calls to Nabi functions whose bodies the build has: the package's own, generic instances, and the standard library's, which every build compiles with the program. A call cycle is never inlined into itself, and `#[inline(never)]` and `#[cold]` functions and calls on a path that ends in a panic stay calls. The calls of a body inlined into a loop are weighed again as calls in that loop. A call passing an array of constants (a `const` table) to a parameter its callee only reads goes to a copy of the callee that builds the array itself, so the call copies no table. A method call on an `any Tr` value whose type is known where it is made (the function, or a body inlined into it before the call, stored a value of that type there) calls that type's method with no dispatch, and is inlined as any direct call. The optimizer then propagates copies and constants, folds constant expressions, removes common subexpressions (a value every way into a block computed among them, and a repeated call, with the same arguments and no write between, of a function whose result depends only on its arguments and the memory it reads and which allocates nothing) and dead code, simplifies the control flow, takes a jump straight past a branch whose side it already knows on the way in (the `Option` an inlined iterator's `next()` returns, tested by the `for` loop around it), turns self tail calls into loops, removes overflow checks whose result always fits, and moves loop-invariant computations out of loops. At `-O3` it also unrolls the strips of the loops the vectorizer leaves scalar (8.7.8; a loop keeping a float sum without `-C float-reassoc`, or calling a function): a whole strip runs the body 4 times (2 for a longer body) between tests of its counter. Every value the program computes, every trap (overflow, division, bounds) and every side effect stays, in the same order.
 

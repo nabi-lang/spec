@@ -24,37 +24,37 @@ Every template token starts with the `@` token ([punctuation and operator tokens
 
 ### Token list
 
-| Token                                                    | Value                                                  | Section |
-|----------------------------------------------------------|--------------------------------------------------------|---------|
-| `@Self`                                                  | Target type (`Name<T, ..>`)                            | 6.9.2 |
-| `@Self.name`                                             | Target type name without type arguments                | 6.9.2 |
-| `@Self.is_unit` / `.is_tuple` / `.is_named`              | Struct shape (boolean)                                 | 6.9.2 |
-| `@Self.field_count`, `@Self.variant_count`               | Number of fields of a struct / union, variants of an `enum` (integer literal) | 6.9.2 |
-| `@if_struct` / `@if_enum` / `@if_union { .. }`           | Body only when the target kind matches                 | 6.9.2 |
-| `@for_fields { .. }`                                     | Body per field                                         | 6.9.3 |
-| `@field`, `@field.name`, `@field.type`                   | Current field (access / name / type)                   | 6.9.3 |
-| `@field.is_pub`, `@field.has_attr(x)`                    | Boolean                                                | 6.9.3 |
-| `@field.has_default`, `@field.default`                   | Whether the field has `= expr` (boolean) / that expression | 6.9.3 |
-| `@field.index`, `@field.binding`                         | The field's position (integer literal) / a local name for its value | 6.9.3 |
-| `@Self.pattern`                                          | The struct built from the `@field.binding` locals       | 6.9.3 |
-| `@for_variants { .. }`                                   | Body per `enum` variant                                | 6.9.4 |
-| `@variant.name`, `@variant.pattern`                      | Current variant (name / matching pattern)              | 6.9.4 |
-| `@variant.index`                                         | Current variant's position (integer literal)           | 6.9.4 |
-| `@variant.is_unit` / `.is_tuple` / `.is_named`           | Boolean                                                | 6.9.4 |
-| `@for_variant_fields { .. }`                             | Body per field of the current variant                  | 6.9.4 |
-| `@apply_if(cond) { .. }`                                 | Body only when `cond` is true                          | 6.9.5 |
-| `@accept(kind, ..)`                                      | Restricts the target kind (attribute only)             | 6.9.5 |
-| `@where_all(Trait)`                                      | `T: Trait` for each type parameter                     | 6.9.5 |
-| `@has_derive_attr(a)`, `@derive_attr(a)`                 | The field's derive attribute (boolean / argument)      | 6.9.6 |
-| `@has_derive_attr(a, k)`, `@derive_attr(a, k)`           | Key `k` of the field's `#[a(..)]` (boolean / value)    | 6.9.6 |
-| `@Self.has_derive_key(k)`                                | The type's `#[attr(..)]` lists key `k` (boolean)       | 6.9.6 |
-| `@Self.derive_key(k)`                                    | The value of that key                                  | 6.9.6 |
-| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`   | The same for the current variant's own `#[attr(..)]`   | 6.9.6 |
-| `@item`, `@item.name` / `.params` / `.return_type` / `.body` | The item attached to and its parts (attribute only) | 6.9.7 |
-| `@attribute`                                             | The attribute arguments at the use site (attribute only) | 6.9.7 |
-| `<name token>.as_str()`                                  | String literal of the name                             | 6.9.3 |
-| `@use_site(path)`                                        | `path`, looked up where the meta block is used         | 6.9.9 |
-| `@concat(a, @Self.name, ..)`                             | One identifier joined from names, index tokens and strings | 6.9.8 |
+| Token                                                        | Value                                                                         | Section |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------- |
+| `@Self`                                                      | Target type (`Name<T, ..>`)                                                   | 6.9.2   |
+| `@Self.name`                                                 | Target type name without type arguments                                       | 6.9.2   |
+| `@Self.is_unit` / `.is_tuple` / `.is_named`                  | Struct shape (boolean)                                                        | 6.9.2   |
+| `@Self.field_count`, `@Self.variant_count`                   | Number of fields of a struct / union, variants of an `enum` (integer literal) | 6.9.2   |
+| `@if_struct` / `@if_enum` / `@if_union { .. }`               | Body only when the target kind matches                                        | 6.9.2   |
+| `@for_fields { .. }`                                         | Body per field                                                                | 6.9.3   |
+| `@field`, `@field.name`, `@field.type`                       | Current field (access / name / type)                                          | 6.9.3   |
+| `@field.is_pub`, `@field.has_attr(x)`                        | Boolean                                                                       | 6.9.3   |
+| `@field.has_default`, `@field.default`                       | Whether the field has `= expr` (boolean) / that expression                    | 6.9.3   |
+| `@field.index`, `@field.binding`                             | The field's position (integer literal) / a local name for its value           | 6.9.3   |
+| `@Self.pattern`                                              | The struct built from the `@field.binding` locals                             | 6.9.3   |
+| `@for_variants { .. }`                                       | Body per `enum` variant                                                       | 6.9.4   |
+| `@variant.name`, `@variant.pattern`                          | Current variant (name / matching pattern)                                     | 6.9.4   |
+| `@variant.index`                                             | Current variant's position (integer literal)                                  | 6.9.4   |
+| `@variant.is_unit` / `.is_tuple` / `.is_named`               | Boolean                                                                       | 6.9.4   |
+| `@for_variant_fields { .. }`                                 | Body per field of the current variant                                         | 6.9.4   |
+| `@apply_if(cond) { .. }`                                     | Body only when `cond` is true                                                 | 6.9.5   |
+| `@accept(kind, ..)`                                          | Restricts the target kind (attribute only)                                    | 6.9.5   |
+| `@where_all(Trait)`                                          | `T: Trait` for each type parameter                                            | 6.9.5   |
+| `@has_derive_attr(a)`, `@derive_attr(a)`                     | The field's derive attribute (boolean / argument)                             | 6.9.6   |
+| `@has_derive_attr(a, k)`, `@derive_attr(a, k)`               | Key `k` of the field's `#[a(..)]` (boolean / value)                           | 6.9.6   |
+| `@Self.has_derive_key(k)`                                    | The type's `#[attr(..)]` lists key `k` (boolean)                              | 6.9.6   |
+| `@Self.derive_key(k)`                                        | The value of that key                                                         | 6.9.6   |
+| `@variant.has_derive_key(k)`, `@variant.derive_key(k)`       | The same for the current variant's own `#[attr(..)]`                          | 6.9.6   |
+| `@item`, `@item.name` / `.params` / `.return_type` / `.body` | The item attached to and its parts (attribute only)                           | 6.9.7   |
+| `@attribute`                                                 | The attribute arguments at the use site (attribute only)                      | 6.9.7   |
+| `<name token>.as_str()`                                      | String literal of the name                                                    | 6.9.3   |
+| `@use_site(path)`                                            | `path`, looked up where the meta block is used                                | 6.9.9   |
+| `@concat(a, @Self.name, ..)`                                 | One identifier joined from names, index tokens and strings                    | 6.9.8   |
 
 An `@name` not in the list is an error. `@where_for_fields` is a reserved name; using it is also an error.
 
@@ -273,14 +273,14 @@ An `else` branch is expressed without a separate keyword, by an `@apply_if` with
 
 The possible kinds:
 
-| Kind     | Meaning                 |
-|----------|-------------------------|
-| `struct` | `struct` item           |
-| `enum`   | `enum` item             |
-| `union`  | `union` item            |
-| `fn`     | Function or method      |
-| `impl`   | `impl` block            |
-| `trait`  | `trait` item            |
+| Kind     | Meaning            |
+| -------- | ------------------ |
+| `struct` | `struct` item      |
+| `enum`   | `enum` item        |
+| `union`  | `union` item       |
+| `fn`     | Function or method |
+| `impl`   | `impl` block       |
+| `trait`  | `trait` item       |
 
 With several kinds separated by commas or `|`, matching any one is allowed. If the target is not an allowed kind, it is a compile error at the use site.
 
@@ -445,13 +445,13 @@ fn run() { ... }
 
 The tokens above bind a type or item the definition is attached to. A macro ([6.8.12](608-meta-blocks.md#6812-the-macro-form)) binds the caller's tokens instead, through a matcher, and uses these tokens; `@for` is macro-only too: in an `@attribute` or `@derive` block it is an error (they repeat with `@for_fields` / `@for_variants`). `@concat` works in all three forms. Conversely, the shape tokens (`@apply_if` and the `@Self` / `@field` / `@variant` tokens it tests) are errors in a macro: a macro has no type shape to test.
 
-| Token                                  | In a matcher / template                                        | Section |
-|----------------------------------------|----------------------------------------------------------------|---------|
-| `@name: <fragment>`                    | Matcher: capture one fragment (`expr`, `stmt`, `block`, `ty`, `pat`, `path`, `ident`, `literal`, `item`, `tt`) | 6.9.8 |
-| `@name`                                | Template: the captured fragment, or the current element in a `@for` | 6.9.8 |
-| `@rep[sep = ",", trailing] { .. }`     | Matcher: a sub-pattern repeated, with an optional separator and optional trailing one | 6.9.8 |
-| `@for @name { .. }`                    | Template: the body once per element of a captured sequence (lockstep over several) | 6.9.3 |
-| `@concat(a, @name, ..)`                | Template: join name tokens / string literals into one indexed identifier (also in `@derive` / `@attribute`) | 6.9.8 |
+| Token                              | In a matcher / template                                                                                        | Section |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------- |
+| `@name: <fragment>`                | Matcher: capture one fragment (`expr`, `stmt`, `block`, `ty`, `pat`, `path`, `ident`, `literal`, `item`, `tt`) | 6.9.8   |
+| `@name`                            | Template: the captured fragment, or the current element in a `@for`                                            | 6.9.8   |
+| `@rep[sep = ",", trailing] { .. }` | Matcher: a sub-pattern repeated, with an optional separator and optional trailing one                          | 6.9.8   |
+| `@for @name { .. }`                | Template: the body once per element of a captured sequence (lockstep over several)                             | 6.9.3   |
+| `@concat(a, @name, ..)`            | Template: join name tokens / string literals into one indexed identifier (also in `@derive` / `@attribute`)    | 6.9.8   |
 
 ### `@name: <fragment>` fragment capture
 

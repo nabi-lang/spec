@@ -292,16 +292,16 @@ trait Step: PartialOrd + Clone {
 
 標準函式庫為每種整數型別與 `char` 實作 `Step`。
 
-| 型別                 | impl     | 備註                                                |
-|----------------------|----------|------------------------------------------------------|
-| `i8`..`i64`, `isize` | **有**  | `forward_checked` 在溢位時回傳 `none`         |
-| `u8`..`u64`, `usize` | **有**  | `backward_checked` 在下溢時回傳 `none`       |
-| `i128`, `u128`       | **有**  | 同上                                         |
-| `int`                | **有**  | 不會越過端點；超過 `usize::MAX` 時 `steps_between` 回傳 `none` |
-| `char`               | **有**  | 以碼位步進，跳過代理碼位（`0xD800..=0xDFFF`） |
-| `bool`               | **無**   | 標準函式庫沒有 impl                             |
-| `f32`, `f64`         | **無**   | `Range<f64>` 不是迭代器：步長有歧義     |
-| `float`              | **無**   | （同上）                                      |
+| 型別                 | impl   | 備註                                                           |
+| -------------------- | ------ | -------------------------------------------------------------- |
+| `i8`..`i64`, `isize` | **有** | `forward_checked` 在溢位時回傳 `none`                          |
+| `u8`..`u64`, `usize` | **有** | `backward_checked` 在下溢時回傳 `none`                         |
+| `i128`, `u128`       | **有** | 同上                                                           |
+| `int`                | **有** | 不會越過端點；超過 `usize::MAX` 時 `steps_between` 回傳 `none` |
+| `char`               | **有** | 以碼位步進，跳過代理碼位（`0xD800..=0xDFFF`）                  |
+| `bool`               | **無** | 標準函式庫沒有 impl                                            |
+| `f32`, `f64`         | **無** | `Range<f64>` 不是迭代器：步長有歧義                            |
+| `float`              | **無** | （同上）                                                       |
 
 使用者定義的型別可以自由加上 `impl Step for MyType`，立即就能使用 `Range<MyType>`。
 
@@ -439,14 +439,14 @@ let v: List<i32> = (0..5).collect();
 
 各集合型別實作 `IntoIterator` 的方式：
 
-| 集合型別          | `Item` 型別 | 行為                                  |
-|---------------------|-------------|-------------------------------------------|
-| `List<T>`           | `T`         | 從第一個元素依序到最後一個 |
-| `Dict<K, V>`        | `(K, V)`    | 插入順序                           |
-| `Set<T>`            | `T`         | 插入順序                           |
-| `Tuple<A, B, C>`    | （特殊）   | **不建立迭代器**；請使用模式比對  |
-| `Range<T>`          | `T`         | 從 start 到 end-1                       |
-| `Slice<T>`          | `T`         | 從檢視的開頭到結尾     |
+| 集合型別         | `Item` 型別 | 行為                             |
+| ---------------- | ----------- | -------------------------------- |
+| `List<T>`        | `T`         | 從第一個元素依序到最後一個       |
+| `Dict<K, V>`     | `(K, V)`    | 插入順序                         |
+| `Set<T>`         | `T`         | 插入順序                         |
+| `Tuple<A, B, C>` | （特殊）    | **不建立迭代器**；請使用模式比對 |
+| `Range<T>`       | `T`         | 從 start 到 end-1                |
+| `Slice<T>`       | `T`         | 從檢視的開頭到結尾               |
 
 ### Dict / Set 的迭代順序
 
@@ -545,16 +545,16 @@ impl<T, E> TryIterator for TryGenIter<T, E> {
 各 trait 對應的 lang 槽位與標準函式庫位置：
 
 | 項目                  | lang 槽位             | 標準函式庫位置 |
-|-----------------------|-----------------------|---------------------------|
-| `Iterator` trait      | `iterator_trait`      | `core::iter`         |
-| `IntoIterator` trait  | `into_iterator_trait` | `core::iter`         |
-| `Step` trait          | （無）                | `core::range`        |
-| `FromIterator` trait  | （無）                | `core::iter`         |
-| `DoubleEndedIterator` | （無）                | `core::iter`         |
-| `ExactSizeIterator`   | （無）                | `core::iter`         |
-| `TryIterator` trait   | `try_iterator_trait`  | `core::iter`         |
-| `Range<T>`            | `range_type`          | `core::range`        |
-| 其他 5 種範圍型別 | （無）              | `core::range`        |
+| --------------------- | --------------------- | -------------- |
+| `Iterator` trait      | `iterator_trait`      | `core::iter`   |
+| `IntoIterator` trait  | `into_iterator_trait` | `core::iter`   |
+| `Step` trait          | （無）                | `core::range`  |
+| `FromIterator` trait  | （無）                | `core::iter`   |
+| `DoubleEndedIterator` | （無）                | `core::iter`   |
+| `ExactSizeIterator`   | （無）                | `core::iter`   |
+| `TryIterator` trait   | `try_iterator_trait`  | `core::iter`   |
+| `Range<T>`            | `range_type`          | `core::range`  |
+| 其他 5 種範圍型別     | （無）                | `core::range`  |
 
 基本型別本身沒有 `Iterator` impl（i32 不能作為 `for` 的迭代目標）。只有集合型別與 Range 才有。
 
@@ -627,25 +627,25 @@ trait TryIterator {
 
 ### 轉換
 
-| 來源 | 目標 | 寫法 |
-|---|---|---|
-| `TryIterator` | `Iterator<Item = Result<T, E>>` | `it.results()` |
-| `IntoIterator<Item = Result<T, E>>` | `TryIterator<Item = T, Error = E>` | `iter::from_results(xs)`（`FromResults<I, T, E>`） |
-| 一般的 `IntoIterator` | 永不擲回錯誤的 `TryIterator<Error = E>` | `iter::infallible::<E, J>(xs)`（`Infallible<J::IntoIter, E>`） |
-| 函式 | `TryIterator` | `iter::try_from_fn(f)`，`f: fn() throws (E) -> (T \| none)`（`TryFromFn<T, E>`） |
-| 產生器 | `TryIterator` | `yield fn .. throws (E) -> T` 給出 `TryGenIter<T, E>`（2.7.10a） |
+| 來源                                | 目標                                    | 寫法                                                                             |
+| ----------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------- |
+| `TryIterator`                       | `Iterator<Item = Result<T, E>>`         | `it.results()`                                                                   |
+| `IntoIterator<Item = Result<T, E>>` | `TryIterator<Item = T, Error = E>`      | `iter::from_results(xs)`（`FromResults<I, T, E>`）                               |
+| 一般的 `IntoIterator`               | 永不擲回錯誤的 `TryIterator<Error = E>` | `iter::infallible::<E, J>(xs)`（`Infallible<J::IntoIter, E>`）                   |
+| 函式                                | `TryIterator`                           | `iter::try_from_fn(f)`，`f: fn() throws (E) -> (T \| none)`（`TryFromFn<T, E>`） |
+| 產生器                              | `TryIterator`                           | `yield fn .. throws (E) -> T` 給出 `TryGenIter<T, E>`（2.7.10a）                 |
 
 `results()` 在錯誤之後仍繼續呼叫 `next`，所以會繼續的來源，其每個錯誤都會成為一個 `Err` 項目；而在錯誤之後結束的來源，最後給出的就是那個 `Err`。`iter::from_results` 擲回每個 `Err` 項目並繼續。
 
 ### 寫法
 
-| 層次 | 寫法 |
-|---|---|
-| 手動步進 | `while let x: T = try it.next() { .. }` |
-| 略過並繼續 | `for r in it.results() { match r { Result::Ok(x) => .., Result::Err(e) => .. } }` |
-| 迴圈 | `try for x in it { .. }` |
-| 管線 | `let ns: List<i64> = try lines.filter(\|l\| !l.is_empty()).map(\|l\| try i64::from_str(l) catch _ { 0 }).collect();` |
-| 自行實作 | `yield fn .. throws (E) -> T { .. }`，或 `impl TryIterator for ..` |
+| 層次       | 寫法                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| 手動步進   | `while let x: T = try it.next() { .. }`                                                                              |
+| 略過並繼續 | `for r in it.results() { match r { Result::Ok(x) => .., Result::Err(e) => .. } }`                                    |
+| 迴圈       | `try for x in it { .. }`                                                                                             |
+| 管線       | `let ns: List<i64> = try lines.filter(\|l\| !l.is_empty()).map(\|l\| try i64::from_str(l) catch _ { 0 }).collect();` |
+| 自行實作   | `yield fn .. throws (E) -> T { .. }`，或 `impl TryIterator for ..`                                                   |
 
 ```nabi
 fn total(path: str) throws (IoError | ParseError) -> i64 {

@@ -44,23 +44,23 @@ Slot names form a fixed set known to the compiler in advance; users cannot creat
 
 Representative slots:
 
-| Slot                    | Kind of item connected | Compiler use                      |
-|-------------------------|------------------------|-----------------------------------|
-| `"add_trait"`           | trait                  | `+` operator desugar              |
-| `"sub_trait"`           | trait                  | `-` operator desugar              |
-| `"mul_trait"`           | trait                  | `*` operator desugar              |
-| ...                     | ...                    | ...                               |
-| `"none_type"`           | type                   | Type of the `none` literal        |
-| `"iterator_trait"`      | trait                  | `for` loop desugar                |
-| `"into_iterator_trait"` | trait                  | `for` loop desugar                |
-| `"future_trait"`        | trait                  | `await` desugar                   |
-| `"index_trait"`         | trait                  | `[i]` indexing desugar            |
-| `"slice_trait"`         | trait                  | `[1:3]` slicing desugar           |
-| `"display_trait"`       | trait                  | `f"{x}"` formatting               |
-| `"debug_trait"`         | trait                  | `f"{x:?}"` debug format           |
-| `"clone_trait"`         | trait                  | `#[derive(Clone)]`                |
+| Slot                    | Kind of item connected | Compiler use                        |
+| ----------------------- | ---------------------- | ----------------------------------- |
+| `"add_trait"`           | trait                  | `+` operator desugar                |
+| `"sub_trait"`           | trait                  | `-` operator desugar                |
+| `"mul_trait"`           | trait                  | `*` operator desugar                |
+| ...                     | ...                    | ...                                 |
+| `"none_type"`           | type                   | Type of the `none` literal          |
+| `"iterator_trait"`      | trait                  | `for` loop desugar                  |
+| `"into_iterator_trait"` | trait                  | `for` loop desugar                  |
+| `"future_trait"`        | trait                  | `await` desugar                     |
+| `"index_trait"`         | trait                  | `[i]` indexing desugar              |
+| `"slice_trait"`         | trait                  | `[1:3]` slicing desugar             |
+| `"display_trait"`       | trait                  | `f"{x}"` formatting                 |
+| `"debug_trait"`         | trait                  | `f"{x:?}"` debug format             |
+| `"clone_trait"`         | trait                  | `#[derive(Clone)]`                  |
 | `"eq_trait"`            | trait                  | `==` / `!=` operators (`PartialEq`) |
-| ...                     | ...                    | ...                               |
+| ...                     | ...                    | ...                                 |
 
 The full slot list and the item attached to each slot are given authoritatively by the [standard library 0.4 `#[lang]` slot mapping table](../../refs-standard-libraries/000-meta/004-lang-slot-table.md); the table above is an excerpt. Changes to the slot set start from the 0.4 table.
 
@@ -123,11 +123,11 @@ The set of slot names is itself part of the language specification, so adding, c
 
 ## 6.4.10. Difference between magic and ordinary attributes
 
-| Aspect        | `#[derive]`, `#[inline]`, etc.          | `#[lang]`                       |
-|---------------|-----------------------------------------|---------------------------------|
-| Attached by   | Users                                   | Standard library (mostly)       |
-| Effect        | Code generation or compiler hint        | Binds to language meaning       |
-| Slot or key   | Free (identified by attribute name)     | Fixed slot set                  |
+| Aspect      | `#[derive]`, `#[inline]`, etc.      | `#[lang]`                 |
+| ----------- | ----------------------------------- | ------------------------- |
+| Attached by | Users                               | Standard library (mostly) |
+| Effect      | Code generation or compiler hint    | Binds to language meaning |
+| Slot or key | Free (identified by attribute name) | Fixed slot set            |
 
 `#[lang]` is the most privileged attribute in the meta-system. The other magics (`#[literal]`, `#[keyword]` and the operator magics) can all be viewed as refined forms of `#[lang]`.
 

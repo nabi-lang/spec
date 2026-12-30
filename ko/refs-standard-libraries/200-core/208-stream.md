@@ -205,14 +205,14 @@ impl<T, E> TryStream for TryAsyncStream<T, E> {
 
 모든 항목은 `core::stream`에 정의됩니다. `Receiver<T>`만 `core::channel`에 있습니다. 항목마다 경로는 그 하나뿐이고([0.1.6](../000-meta/001-tier-model.md#016-항목마다-경로-하나)), 하위 모듈은 없습니다.
 
-| 항목                          | 모듈                 | 형태                         |
-|-------------------------------|----------------------|------------------------------|
-| `Stream`                      | `core::stream`  | 폴링 기반                    |
-| `IntoStream`                  | `core::stream`  |                              |
-| `Receiver<T>`                 | `core::channel` | `Stream<Item = T>` 구현      |
-| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered` | `core::stream` | 어댑터 struct(`Stream` 구현) |
-| `merge`/`zip`/`select`        | `core::stream`  | `Merge`/`Zip`/`Select` struct |
-| `TryStream`, `from_results`, `TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream` | 실패할 수 있는 스트림(2.8.11) |
+| 항목                                                                                                   | 모듈            | 형태                          |
+| ------------------------------------------------------------------------------------------------------ | --------------- | ----------------------------- |
+| `Stream`                                                                                               | `core::stream`  | 폴링 기반                     |
+| `IntoStream`                                                                                           | `core::stream`  |                               |
+| `Receiver<T>`                                                                                          | `core::channel` | `Stream<Item = T>` 구현       |
+| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered`                                   | `core::stream`  | 어댑터 struct(`Stream` 구현)  |
+| `merge`/`zip`/`select`                                                                                 | `core::stream`  | `Merge`/`Zip`/`Select` struct |
+| `TryStream`, `from_results`, `TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream`  | 실패할 수 있는 스트림(2.8.11) |
 
 ## 2.8.10. `Stream` lang slot 여부
 

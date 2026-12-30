@@ -6,10 +6,10 @@ This section defines what code runs, and in what order, when an executable packa
 
 The root file `src/main.nabi` of an executable package ([0.3.1](../000-meta/003-source-units.md#executable-package-srcmainnabi)) is the **entry module**. The entry module provides the entry point in **exactly one** of the following two forms.
 
-| Form                  | Entry point                                          | Use                              |
-|-----------------------|------------------------------------------------------|----------------------------------|
-| explicit `fn main`    | the user-declared `fn main` function                 | ordinary applications            |
-| top-level statements  | an **implicit `main`** whose body is the top-level statements | scripts, examples, short programs |
+| Form                 | Entry point                                                   | Use                               |
+| -------------------- | ------------------------------------------------------------- | --------------------------------- |
+| explicit `fn main`   | the user-declared `fn main` function                          | ordinary applications             |
+| top-level statements | an **implicit `main`** whose body is the top-level statements | scripts, examples, short programs |
 
 ```ebnf
 main_file   ::= item* fn_main item*            // form 1: explicit main
@@ -78,12 +78,12 @@ The following rules follow from this equivalence.
 
 An explicit `fn main` has no parameters and no generic parameters, and must have one of the following forms. Any other form is a compile error (E0036).
 
-| Signature                         | Exit code on normal exit | Notes                                  |
-|-----------------------------------|--------------------------|----------------------------------------|
-| `fn main()`                       | `0`                      | throws implicitly: unhandled exception → 4.16.4 |
-| `fn main() -> i32`                | the return value         | the return value is the process exit code |
-| `fn main() throws` / `throws (E)` | `0`                      | unhandled exception → 4.16.4           |
-| the three forms above with `async` | same as above           | 4.16.5                                 |
+| Signature                          | Exit code on normal exit | Notes                                           |
+| ---------------------------------- | ------------------------ | ----------------------------------------------- |
+| `fn main()`                        | `0`                      | throws implicitly: unhandled exception → 4.16.4 |
+| `fn main() -> i32`                 | the return value         | the return value is the process exit code       |
+| `fn main() throws` / `throws (E)`  | `0`                      | unhandled exception → 4.16.4                    |
+| the three forms above with `async` | same as above            | 4.16.5                                          |
 
 There is no `main` returning `Result`, and no `main` combining `throws` with `-> i32`. If a specific exit code is needed on error, call [`std::process::exit(code)`](../../refs-standard-libraries/300-std/306-process.md) in a `catch`.
 

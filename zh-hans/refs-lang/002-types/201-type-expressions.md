@@ -47,22 +47,22 @@ array_type  ::= "[" type_expr ";" const_expr "]"   // const_expr: 5.2
 
 各种形式汇总如下。
 
-| 形式              | 示例                                        |
-|-------------------|---------------------------------------------|
-| 简单名称          | `i32`、`bool`、`Point`                      |
-| 路径              | `core::time::Duration`                 |
-| 泛型应用          | `List<i32>`、`Dict<str, f64>`、`Pair<A, B>` |
-| 和类型（`\|`）    | `i32 \| f32`、`T \| none`                     |
-| 可选（`?`）       | `i32?`、`(i32 \| str)?`、`List<T>?`           |
-| 函数类型          | `fn(i32, i32) -> i32`、`fn() -> T + Send`   |
-| 元组类型          | `(i32, str)`、`(i32,)`                      |
-| 数组类型          | `[T; N]`（定长）                            |
-| 动态槽            | `any`、`any Error`、`any (Display + Hash)`  |
-| `none` / never    | `none`、`!`                                 |
-| `Self` 及其项     | `Self`、`Self::Item`                     |
-| 限定路径          | `<T as Iterator>::Item`                     |
-| 宏调用            | `name!(..)`，展开为一个类型（[6.8.12](../006-meta-system/608-meta-blocks.md#6812-宏形式)） |
-| 常量实参          | `Buf<16>`、`Buf<-1>`、`Buf<{ N + 1 }>`      |
+| 形式           | 示例                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| 简单名称       | `i32`、`bool`、`Point`                                                                     |
+| 路径           | `core::time::Duration`                                                                     |
+| 泛型应用       | `List<i32>`、`Dict<str, f64>`、`Pair<A, B>`                                                |
+| 和类型（`\|`） | `i32 \| f32`、`T \| none`                                                                  |
+| 可选（`?`）    | `i32?`、`(i32 \| str)?`、`List<T>?`                                                        |
+| 函数类型       | `fn(i32, i32) -> i32`、`fn() -> T + Send`                                                  |
+| 元组类型       | `(i32, str)`、`(i32,)`                                                                     |
+| 数组类型       | `[T; N]`（定长）                                                                           |
+| 动态槽         | `any`、`any Error`、`any (Display + Hash)`                                                 |
+| `none` / never | `none`、`!`                                                                                |
+| `Self` 及其项  | `Self`、`Self::Item`                                                                       |
+| 限定路径       | `<T as Iterator>::Item`                                                                    |
+| 宏调用         | `name!(..)`，展开为一个类型（[6.8.12](../006-meta-system/608-meta-blocks.md#6812-宏形式)） |
+| 常量实参       | `Buf<16>`、`Buf<-1>`、`Buf<{ N + 1 }>`                                                     |
 
 下文依次定义每种形式的确切含义。
 

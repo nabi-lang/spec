@@ -90,10 +90,10 @@ fn sum_1000(b: bench::Bench) {
 
 ## 2.25.5. 與其他語言的比較
 
-| 語言     | 基準測試控制代碼                     | 計時區域                    | 吞吐量                              |
-|----------|--------------------------------------|-----------------------------|-------------------------------------|
-| Rust     | `Bencher`（nightly）、`criterion`    | `b.iter(\|\| ..)`           | `Throughput::Bytes`（criterion）    |
-| Go       | `*testing.B`                         | `for b.Loop() { .. }`       | `b.SetBytes(n)`                     |
-| Nabi     | `bench::Bench`                       | `b.iter(\|\| ..)`           | `b.set_bytes(n)`、`b.set_items(n)`  |
+| 語言 | 基準測試控制代碼                  | 計時區域              | 吞吐量                             |
+| ---- | --------------------------------- | --------------------- | ---------------------------------- |
+| Rust | `Bencher`（nightly）、`criterion` | `b.iter(\|\| ..)`     | `Throughput::Bytes`（criterion）   |
+| Go   | `*testing.B`                      | `for b.Loop() { .. }` | `b.SetBytes(n)`                    |
+| Nabi | `bench::Bench`                    | `b.iter(\|\| ..)`     | `b.set_bytes(n)`、`b.set_items(n)` |
 
 Nabi 採用 Rust 的閉包形式，因此閉包外的準備工作絕不會被計時，並採用 Go 在函式庫內進行的統計：不需要另外加入基準測試套件。

@@ -47,22 +47,22 @@ array_type  ::= "[" type_expr ";" const_expr "]"   // const_expr: 5.2
 
 The forms are summarized below.
 
-| Form              | Example                                     |
-|-------------------|---------------------------------------------|
-| Simple name       | `i32`, `bool`, `Point`                      |
-| Path              | `core::time::Duration`                 |
-| Generic application | `List<i32>`, `Dict<str, f64>`, `Pair<A, B>` |
-| Sum type (`\|`)   | `i32 \| f32`, `T \| none`                     |
-| Optional (`?`)    | `i32?`, `(i32 \| str)?`, `List<T>?`           |
-| Function type     | `fn(i32, i32) -> i32`, `fn() -> T + Send`   |
-| Tuple type        | `(i32, str)`, `(i32,)`                      |
-| Array type        | `[T; N]` (fixed size)                       |
-| Dynamic slot      | `any`, `any Error`, `any (Display + Hash)`  |
-| `none` / never    | `none`, `!`                                 |
-| `Self` and its items | `Self`, `Self::Item`                     |
-| Qualified path    | `<T as Iterator>::Item`                     |
-| Macro call        | `name!(..)`, expands to a type ([6.8.12](../006-meta-system/608-meta-blocks.md#6812-the-macro-form)) |
-| Const argument    | `Buf<16>`, `Buf<-1>`, `Buf<{ N + 1 }>`      |
+| Form                 | Example                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| Simple name          | `i32`, `bool`, `Point`                                                                               |
+| Path                 | `core::time::Duration`                                                                               |
+| Generic application  | `List<i32>`, `Dict<str, f64>`, `Pair<A, B>`                                                          |
+| Sum type (`\|`)      | `i32 \| f32`, `T \| none`                                                                            |
+| Optional (`?`)       | `i32?`, `(i32 \| str)?`, `List<T>?`                                                                  |
+| Function type        | `fn(i32, i32) -> i32`, `fn() -> T + Send`                                                            |
+| Tuple type           | `(i32, str)`, `(i32,)`                                                                               |
+| Array type           | `[T; N]` (fixed size)                                                                                |
+| Dynamic slot         | `any`, `any Error`, `any (Display + Hash)`                                                           |
+| `none` / never       | `none`, `!`                                                                                          |
+| `Self` and its items | `Self`, `Self::Item`                                                                                 |
+| Qualified path       | `<T as Iterator>::Item`                                                                              |
+| Macro call           | `name!(..)`, expands to a type ([6.8.12](../006-meta-system/608-meta-blocks.md#6812-the-macro-form)) |
+| Const argument       | `Buf<16>`, `Buf<-1>`, `Buf<{ N + 1 }>`                                                               |
 
 The exact meaning of each form is defined in turn below.
 

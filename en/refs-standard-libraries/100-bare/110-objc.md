@@ -21,11 +21,11 @@ method      ::= attribute* visibility? "unsafe"? "fn" ident "(" ("self" ("," par
 
 Each block names exactly one class with one of three attributes:
 
-| Attribute | Declares |
-|-----------|----------|
-| `#[objc::class(C)]`, `#[objc::class(C, extends(S), conforms(P, Q))]` | class `C` with superclass `S` (`NSObject` when omitted) that conforms to protocols `P` and `Q`: a type `C`, `Object` for it, `IsA` for it and what it is a kind of, its methods, and `Id<C>::as_super() -> Id<S>` |
-| `#[objc::protocol(P)]`, `#[objc::protocol(P, extends(Q), conforms(R))]` | a type `P` for objects of classes that are not named but conform to protocol `P` (`MTLDevice`), whose parent protocols are `Q` and `R`; instance methods only |
-| `#[objc::category(C)]` | more methods of class `C`, declared by another block or by `bare::ffi::objc` (`NSObject`, `NSString`, `NSError`) |
+| Attribute                                                               | Declares                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[objc::class(C)]`, `#[objc::class(C, extends(S), conforms(P, Q))]`    | class `C` with superclass `S` (`NSObject` when omitted) that conforms to protocols `P` and `Q`: a type `C`, `Object` for it, `IsA` for it and what it is a kind of, its methods, and `Id<C>::as_super() -> Id<S>` |
+| `#[objc::protocol(P)]`, `#[objc::protocol(P, extends(Q), conforms(R))]` | a type `P` for objects of classes that are not named but conform to protocol `P` (`MTLDevice`), whose parent protocols are `Q` and `R`; instance methods only                                                     |
+| `#[objc::category(C)]`                                                  | more methods of class `C`, declared by another block or by `bare::ffi::objc` (`NSObject`, `NSString`, `NSError`)                                                                                                  |
 
 A block without one of them, a class declared twice, an `extends`, a `conforms` or a category naming an undeclared class or protocol, and a `static` in the block are errors that name the attribute to write. Every type the block generates is `pub`.
 
@@ -64,16 +64,16 @@ A method's selector is its name with each `_` read as the end of a part and a `:
 
 ## 1.10.4. Parameters and results
 
-| Declared type | Passed to / returned by Objective-C as |
-|---------------|-----------------------------------------|
-| `Id<T>` | the object (`T *`, nonnull); as a parameter it takes an `Id<A>` of any `A: IsA<T>` (a subclass, or a class conforming to protocol `T`) |
-| `Id<T> \| none` | the object or nil; as a parameter it takes exactly an `Id<T>` (`x.upcast::<T>()` makes one) or `none` |
-| `Id<NSObject>` (parameter) | any object: the parameter is `Id<A>` for any class `A`; `Id<NSObject> \| none` takes `x.as_object()` or `none` |
-| `fn(A, ..) -> R` (parameter) | a block that calls the closure (1.10.9) |
-| `fn(A, ..) -> R` (result) | a closure that calls the block the method returned (1.10.9); `(fn(A, ..) -> R) \| none` when it may be nil |
-| `bool` | `BOOL` (arm64) |
-| `Sel`, `Class` | `SEL`, `Class` |
-| anything else | as in an `extern "C"` declaration ([1.7](107-ffi.md)): integers, floats, raw pointers, `#[repr(C)]` structs by value, `str` as a NUL-terminated `char *` |
+| Declared type                | Passed to / returned by Objective-C as                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Id<T>`                      | the object (`T *`, nonnull); as a parameter it takes an `Id<A>` of any `A: IsA<T>` (a subclass, or a class conforming to protocol `T`)                   |
+| `Id<T> \| none`              | the object or nil; as a parameter it takes exactly an `Id<T>` (`x.upcast::<T>()` makes one) or `none`                                                    |
+| `Id<NSObject>` (parameter)   | any object: the parameter is `Id<A>` for any class `A`; `Id<NSObject> \| none` takes `x.as_object()` or `none`                                           |
+| `fn(A, ..) -> R` (parameter) | a block that calls the closure (1.10.9)                                                                                                                  |
+| `fn(A, ..) -> R` (result)    | a closure that calls the block the method returned (1.10.9); `(fn(A, ..) -> R) \| none` when it may be nil                                               |
+| `bool`                       | `BOOL` (arm64)                                                                                                                                           |
+| `Sel`, `Class`               | `SEL`, `Class`                                                                                                                                           |
+| anything else                | as in an `extern "C"` declaration ([1.7](107-ffi.md)): integers, floats, raw pointers, `#[repr(C)]` structs by value, `str` as a NUL-terminated `char *` |
 
 A result declared `Id<T>` that comes back nil panics: "`-[NSArray firstObject]` returned nil, but its declaration returns an object: declare the result `Id<T> | none`". A nil receiver cannot occur: an `Id` always holds an object.
 
@@ -102,23 +102,23 @@ A parameter `args: ...T` is an error that says to write `...` instead; a variadi
 
 `Id<T>` is a reference to an Objective-C object of class `T` (or a subclass) that holds one retain of it. It is a GC value: copies of an `Id` share it, and with it the one retain.
 
-| Method family of the selector | The result |
-|-------------------------------|------------|
-| `alloc`, `new`, `copy`, `mutableCopy`, `init` (the first word of the selector, as ARC reads it), or `#[returns_retained]` | already retained (`+1`): the `Id` takes it over |
-| any other, or `#[returns_not_retained]` | autoreleased (`+0`): the `Id` retains it with `objc_retainAutoreleasedReturnValue` right after the send |
+| Method family of the selector                                                                                             | The result                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `alloc`, `new`, `copy`, `mutableCopy`, `init` (the first word of the selector, as ARC reads it), or `#[returns_retained]` | already retained (`+1`): the `Id` takes it over                                                         |
+| any other, or `#[returns_not_retained]`                                                                                   | autoreleased (`+0`): the `Id` retains it with `objc_retainAutoreleasedReturnValue` right after the send |
 
 An `init` method takes over its receiver's retain, as in Objective-C: afterwards the `Id` it was called on, and every copy of it, reads as released. `NSArray::alloc().init()` therefore leaves one retain, held by the result.
 
-| `Id<T>` method | Meaning |
-|----------------|---------|
-| `release_now()` | release the object now; every copy then reads as released, a second call does nothing |
-| `is_released() -> bool` | whether `release_now()` ran |
-| `as_raw() -> CPtr<u8>` | the object pointer; panics after `release_now()`: "an `Id<NSWindow>` was used after `release_now()`; release an object only once nothing uses it any more" |
-| `retained_raw() -> CPtr<u8>` | one more retain, for a callee that takes it over (`NS_CONSUMED`) |
-| `unsafe cast<U: Object>() -> Id<U>` | the same object and retain as class `U`, unchecked |
-| `downcast<U: Object>() -> Id<U> \| none` | the same, when the object is a `U` (`isKindOfClass:`) |
-| `as_object() -> Id<NSObject>` | the same object as an `NSObject` |
-| `unsafe Id::<T>::from_retained(p)`, `unsafe Id::<T>::retain(p)` | an `Id` from a `+1` / `+0` object pointer; `none` for nil |
+| `Id<T>` method                                                  | Meaning                                                                                                                                                    |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release_now()`                                                 | release the object now; every copy then reads as released, a second call does nothing                                                                      |
+| `is_released() -> bool`                                         | whether `release_now()` ran                                                                                                                                |
+| `as_raw() -> CPtr<u8>`                                          | the object pointer; panics after `release_now()`: "an `Id<NSWindow>` was used after `release_now()`; release an object only once nothing uses it any more" |
+| `retained_raw() -> CPtr<u8>`                                    | one more retain, for a callee that takes it over (`NS_CONSUMED`)                                                                                           |
+| `unsafe cast<U: Object>() -> Id<U>`                             | the same object and retain as class `U`, unchecked                                                                                                         |
+| `downcast<U: Object>() -> Id<U> \| none`                        | the same, when the object is a `U` (`isKindOfClass:`)                                                                                                      |
+| `as_object() -> Id<NSObject>`                                   | the same object as an `NSObject`                                                                                                                           |
+| `unsafe Id::<T>::from_retained(p)`, `unsafe Id::<T>::retain(p)` | an `Id` from a `+1` / `+0` object pointer; `none` for nil                                                                                                  |
 
 The collector releases the object once no copy of the `Id` is left: each `Id` registers a cleanup with the collector, which runs `objc_release` after a collection found the `Id` dead (on the thread that next allocates, outside every lock; cleanups have no order and a program that exits runs none). `release_now()` releases it at once and cancels the cleanup. Objects of classes whose `dealloc` must run on the main thread, the `NSResponder`s (`NSView`, `NSWindow`, ..., chosen by superclass when the type is declared, `Object::main_thread()`), are released there: a cleanup on another thread sends the release to the main queue (`dispatch_async_f`).
 
@@ -216,28 +216,28 @@ use ns::*;
 
 What is bound: every class, protocol and category declared in the named headers' directories, every C declaration there (as [1.7.6](107-ffi.md#176-automatic-binding-generation) binds them), and, without methods, the classes and protocols those use from elsewhere. Import every framework whose methods a program calls in one `ffi::objc::import`: a class bound by two imports is an error that says so. The module also gets `Id`, `NSObject`, `NSString` and `NSError`, so `use ns::*` brings all that the bindings name.
 
-| Objective-C | Nabi |
-|-------------|------|
-| `@interface C : S <P, Q>` | `#[objc::class(C, extends(S), conforms(P, Q))]`; its categories and extensions in the same block |
-| `@interface NSString (Cat)` (also `NSObject`, `NSError`) | `#[objc::category(NSString)]`: `bare::ffi::objc` declares the class |
-| `@protocol P <Q, R>` | `#[objc::protocol(P, extends(Q), conforms(R))]`; required instance methods. A protocol named like a class is `PProtocol` (`NSObjectProtocol`) |
-| `- (R)a:(A)x b:(B)y` | `fn a_b(self, x: A, y: B) -> R`; `#[selector("..")]` when the name cannot give the selector back (a part with `_`, a Nabi keyword, a name taken) |
-| `@property (readonly, getter=isX) T x` | the getter `isX()` and, unless `readonly`, `setX(v)`; `class` properties are class methods |
-| `T * _Nonnull`, `T * _Nullable`, unspecified | `Id<T>`, `Id<T> \| none`, `Id<T> \| none`; a single pointer inside `NS_ASSUME_NONNULL_BEGIN/END` is nonnull. The root class's `alloc`, `new`, `init`, `copy`, `mutableCopy` return an object |
-| `id`, `id<P>`, `instancetype`, `__kindof C *` | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>` |
-| `Class`, `SEL`, `BOOL` | `Class`, `Sel`, `bool` |
-| `NSArray<NSString *> *`, a class's type parameter `ObjectType` | `Id<NSArray>`, `Id<NSObject>`: lightweight generic arguments are dropped |
-| block `void (^)(A)` parameter | `fn(A)` (1.10.9) |
-| block `R (^)(A)` result | `fn(A) -> R`, or `(fn(A) -> R) \| none` when nullable (1.10.9) |
-| `- (R)a:(A)x, ...` | `fn a(self, x: A, ...) -> R` (1.10.4); skipped with a comment when it also has an `NSError **` |
-| a last `NSError **` with a `BOOL` or object result | `throws (objc::Error)` (1.10.8) |
-| `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM` | `#[repr(transparent)] pub struct E(pub isize)` with `Copy`, `Eq` and a `const` per value |
-| `NS_OPTIONS(NSUInteger, O)` | the same struct with `\|`, `&` and `o.contains(flags)` |
-| `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED` | `#[returns_retained]`, `#[returns_not_retained]` |
-| `API_AVAILABLE(macos(13.0))` newer than 11.0 | `#[available(macos = "13.0")]` |
-| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` methods, `dealloc` / `retain` / `release` / `autorelease` | not bound |
-| a C function with object parameters or result (`MTLCreateSystemDefaultDevice`) | a function taking and returning `Id`s (`+1` with `NS_RETURNS_RETAINED`, else retained), over its `extern "C"` declaration |
-| `extern NSString *const NSFoo` | `fn NSFoo() -> Id<NSString>` |
+| Objective-C                                                                                                       | Nabi                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@interface C : S <P, Q>`                                                                                         | `#[objc::class(C, extends(S), conforms(P, Q))]`; its categories and extensions in the same block                                                                                             |
+| `@interface NSString (Cat)` (also `NSObject`, `NSError`)                                                          | `#[objc::category(NSString)]`: `bare::ffi::objc` declares the class                                                                                                                          |
+| `@protocol P <Q, R>`                                                                                              | `#[objc::protocol(P, extends(Q), conforms(R))]`; required instance methods. A protocol named like a class is `PProtocol` (`NSObjectProtocol`)                                                |
+| `- (R)a:(A)x b:(B)y`                                                                                              | `fn a_b(self, x: A, y: B) -> R`; `#[selector("..")]` when the name cannot give the selector back (a part with `_`, a Nabi keyword, a name taken)                                             |
+| `@property (readonly, getter=isX) T x`                                                                            | the getter `isX()` and, unless `readonly`, `setX(v)`; `class` properties are class methods                                                                                                   |
+| `T * _Nonnull`, `T * _Nullable`, unspecified                                                                      | `Id<T>`, `Id<T> \| none`, `Id<T> \| none`; a single pointer inside `NS_ASSUME_NONNULL_BEGIN/END` is nonnull. The root class's `alloc`, `new`, `init`, `copy`, `mutableCopy` return an object |
+| `id`, `id<P>`, `instancetype`, `__kindof C *`                                                                     | `Id<NSObject>`, `Id<P>`, `Id<Self>`, `Id<C>`                                                                                                                                                 |
+| `Class`, `SEL`, `BOOL`                                                                                            | `Class`, `Sel`, `bool`                                                                                                                                                                       |
+| `NSArray<NSString *> *`, a class's type parameter `ObjectType`                                                    | `Id<NSArray>`, `Id<NSObject>`: lightweight generic arguments are dropped                                                                                                                     |
+| block `void (^)(A)` parameter                                                                                     | `fn(A)` (1.10.9)                                                                                                                                                                             |
+| block `R (^)(A)` result                                                                                           | `fn(A) -> R`, or `(fn(A) -> R) \| none` when nullable (1.10.9)                                                                                                                               |
+| `- (R)a:(A)x, ...`                                                                                                | `fn a(self, x: A, ...) -> R` (1.10.4); skipped with a comment when it also has an `NSError **`                                                                                               |
+| a last `NSError **` with a `BOOL` or object result                                                                | `throws (objc::Error)` (1.10.8)                                                                                                                                                              |
+| `NS_ENUM(NSInteger, E)`, `NS_CLOSED_ENUM`                                                                         | `#[repr(transparent)] pub struct E(pub isize)` with `Copy`, `Eq` and a `const` per value                                                                                                     |
+| `NS_OPTIONS(NSUInteger, O)`                                                                                       | the same struct with `\|`, `&` and `o.contains(flags)`                                                                                                                                       |
+| `NS_RETURNS_RETAINED`, `NS_RETURNS_NOT_RETAINED`                                                                  | `#[returns_retained]`, `#[returns_not_retained]`                                                                                                                                             |
+| `API_AVAILABLE(macos(13.0))` newer than 11.0                                                                      | `#[available(macos = "13.0")]`                                                                                                                                                               |
+| `NS_UNAVAILABLE`, `API_UNAVAILABLE(macos)`, `@optional` methods, `dealloc` / `retain` / `release` / `autorelease` | not bound                                                                                                                                                                                    |
+| a C function with object parameters or result (`MTLCreateSystemDefaultDevice`)                                    | a function taking and returning `Id`s (`+1` with `NS_RETURNS_RETAINED`, else retained), over its `extern "C"` declaration                                                                    |
+| `extern NSString *const NSFoo`                                                                                    | `fn NSFoo() -> Id<NSString>`                                                                                                                                                                 |
 
 A method whose types have no Nabi form is a `// skipped -[C sel]: why` line in its block. The front end reads `@class`, `@protocol`, `@interface` (categories, class extensions, ivars), methods, properties, `@optional` / `@required`, `@compatibility_alias`, ownership qualifiers, nullability (`_Nonnull` and its kin, the context words `nullable` / `nonnull` / `null_unspecified` / `null_resettable`, `NS_ASSUME_NONNULL`), lightweight generics with variance and bounds, `__kindof`, block types and the availability, ownership and enum attributes; it predefines `__OBJC__`, `__OBJC2__`, ARC's features (`__has_feature(objc_arc)`) and Interface Builder's markers, and reads `#import` once per file. A header with `@implementation` or a method body is an error that says to move it to a `.m` file.
 

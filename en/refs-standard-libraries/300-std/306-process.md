@@ -193,12 +193,12 @@ let status = try await child.wait_async();
 
 On top of the builder pattern, the standard library adds several modern reinforcements. What each means and what it achieves:
 
-| Feature                 | Meaning                       | Effect                  |
-|-------------------------|-------------------------------|-------------------------|
-| `posix_spawn` fast path | A syscall instead of fork+exec | Faster spawn from huge processes |
-| `pidfd` (Linux 5.3+)    | Track by fd instead of pid    | race-free signal        |
-| `CLOEXEC` default       | Every fd is close-on-exec automatically | Prevents fd leaks |
-| `kill_on_drop`          | Kill where the owner releases it | Prevents process leaks  |
+| Feature                 | Meaning                                 | Effect                           |
+| ----------------------- | --------------------------------------- | -------------------------------- |
+| `posix_spawn` fast path | A syscall instead of fork+exec          | Faster spawn from huge processes |
+| `pidfd` (Linux 5.3+)    | Track by fd instead of pid              | race-free signal                 |
+| `CLOEXEC` default       | Every fd is close-on-exec automatically | Prevents fd leaks                |
+| `kill_on_drop`          | Kill where the owner releases it        | Prevents process leaks           |
 
 These decisions consistently aim at reducing fd leaks, process leaks and signal races.
 
@@ -282,15 +282,15 @@ On Windows `process_group` takes only `0` (another value makes the spawn throw `
 
 Per-platform support:
 
-| Item             | linux      | macos | windows         | wasi |
-|------------------|------------|-------|-----------------|------|
-| `Command::spawn` | ✓          | ✓     | ✓               | ✗    |
-| `posix_spawn`    | ✓          | ✓     | (CreateProcess) | ✗    |
-| `pidfd`          | linux 5.3+ (`os::linux`) | ✗ | ✗         | ✗    |
-| `kill_on_drop`   | ✓          | ✓     | ✓               | ✗    |
-| `process_group`  | ✓          | ✓     | `0` only (job object) | ✗ |
-| `pty`            | ✓          | ✓     | 10 1809+ (pseudo console) | ✗ |
-| signal handler   | ✓          | ✓     | (limited)       | ✗    |
-| `process::id()`  | ✓          | ✓     | ✓               | panics (wasm32) |
+| Item             | linux                    | macos | windows                   | wasi            |
+| ---------------- | ------------------------ | ----- | ------------------------- | --------------- |
+| `Command::spawn` | ✓                        | ✓     | ✓                         | ✗               |
+| `posix_spawn`    | ✓                        | ✓     | (CreateProcess)           | ✗               |
+| `pidfd`          | linux 5.3+ (`os::linux`) | ✗     | ✗                         | ✗               |
+| `kill_on_drop`   | ✓                        | ✓     | ✓                         | ✗               |
+| `process_group`  | ✓                        | ✓     | `0` only (job object)     | ✗               |
+| `pty`            | ✓                        | ✓     | 10 1809+ (pseudo console) | ✗               |
+| signal handler   | ✓                        | ✓     | (limited)                 | ✗               |
+| `process::id()`  | ✓                        | ✓     | ✓                         | panics (wasm32) |
 
 On wasm32 targets the items marked ✗ fail at run time with `IoErrorKind::Unsupported`.

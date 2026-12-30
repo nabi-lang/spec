@@ -6,19 +6,19 @@ NABION (Nabi Object Notation) is a data format that writes values in Nabi's lite
 
 NABION is a subset of Nabi expression syntax. The library reads it with its own lexer and recursive-descent parser over that subset; the compiler's parser is not used at run time. One file holds one value.
 
-| Form        | Example                                               | Notes                                                 |
-|-------------|-------------------------------------------------------|-------------------------------------------------------|
-| none        | `none`                                                |                                                       |
-| bool        | `true`, `false`                                       |                                                       |
-| Integer     | `42`, `-7`, `0xff`, `0b1010`, `0o17`, `1_000_000`      | No suffix                                             |
-| Float       | `3.14`, `-1.5e-3`, `2E10`                              | No suffix                                             |
-| char        | `'a'`, `'\n'`                                         | `c'..'` not allowed                                   |
-| String      | `"text"`, raw strings, multi-line strings             | f-strings not allowed                                 |
-| List        | `[a, b, c]`                                           |                                                       |
-| dict        | `{ "k": v, 1: w }`                                    | Keys are values (strings, numbers, etc.)              |
-| Tuple       | `(a, b)`, `(a,)`                                      | `(x)` is grouping, not a tuple                        |
-| struct      | `Point { x: 1, y: 2 }`, `{ x: 1, y: 2 }`, `Pair(1, 2)`, `Unit {}` | The name is optional. Field names are identifiers. Tuple structs are `Name(a, b)` |
-| enum variant | `Shape::Unit`, `Shape::Circle(1.0, at: p)`, `Shape::Rect { w: 2, h: 3 }` | Written with the full path            |
+| Form         | Example                                                                  | Notes                                                                             |
+| ------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| none         | `none`                                                                   |                                                                                   |
+| bool         | `true`, `false`                                                          |                                                                                   |
+| Integer      | `42`, `-7`, `0xff`, `0b1010`, `0o17`, `1_000_000`                        | No suffix                                                                         |
+| Float        | `3.14`, `-1.5e-3`, `2E10`                                                | No suffix                                                                         |
+| char         | `'a'`, `'\n'`                                                            | `c'..'` not allowed                                                               |
+| String       | `"text"`, raw strings, multi-line strings                                | f-strings not allowed                                                             |
+| List         | `[a, b, c]`                                                              |                                                                                   |
+| dict         | `{ "k": v, 1: w }`                                                       | Keys are values (strings, numbers, etc.)                                          |
+| Tuple        | `(a, b)`, `(a,)`                                                         | `(x)` is grouping, not a tuple                                                    |
+| struct       | `Point { x: 1, y: 2 }`, `{ x: 1, y: 2 }`, `Pair(1, 2)`, `Unit {}`        | The name is optional. Field names are identifiers. Tuple structs are `Name(a, b)` |
+| enum variant | `Shape::Unit`, `Shape::Circle(1.0, at: p)`, `Shape::Rect { w: 2, h: 3 }` | Written with the full path                                                        |
 
 - A trailing comma is allowed. Comments are `//` and `/* */`.
 - `{}` is both an empty struct and an empty dict (the target type decides). A single `{ .. }` may contain either fields (identifier keys) or keys (value keys), not both; mixing them is an error.
@@ -47,34 +47,34 @@ Config {
 
 ## 3.8.2. Correspondence with Nabi types
 
-| NABION          | Nabi type                                                                     |
-|----------------|------------------------------------------------------------------------------|
-| `none`         | `none` of `T \| none`                                                        |
-| `true` / `false` | `bool`                                                                     |
-| Integer        | Every integer type, `int`. Also accepted where a float is expected (`f32` / `f64` / `float`) |
-| Float          | `f32`, `f64`, `float`                                                         |
-| char           | `char`                                                                        |
-| String         | `str`                                                                         |
-| List           | `List<T>`, `[T; N]`, `Set<T>`                                                 |
-| dict           | `Dict<K, V>`                                                                  |
-| Tuple          | Tuples of 1 ~ 6 elements                                                      |
-| struct         | `struct` (`#[derive(Nabion)]`)                                                 |
-| enum variant   | `enum` (`#[derive(Nabion)]`)                                                   |
-| Any value      | `Value`                                                                       |
+| NABION           | Nabi type                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `none`           | `none` of `T \| none`                                                                        |
+| `true` / `false` | `bool`                                                                                       |
+| Integer          | Every integer type, `int`. Also accepted where a float is expected (`f32` / `f64` / `float`) |
+| Float            | `f32`, `f64`, `float`                                                                        |
+| char             | `char`                                                                                       |
+| String           | `str`                                                                                        |
+| List             | `List<T>`, `[T; N]`, `Set<T>`                                                                |
+| dict             | `Dict<K, V>`                                                                                 |
+| Tuple            | Tuples of 1 ~ 6 elements                                                                     |
+| struct           | `struct` (`#[derive(Nabion)]`)                                                               |
+| enum variant     | `enum` (`#[derive(Nabion)]`)                                                                 |
+| Any value        | `Value`                                                                                      |
 
 ## 3.8.3. Reading
 
 `parse` reads text into a `Value`.
 
-| Input                        | `Value`                                                        |
-|------------------------------|----------------------------------------------------------------|
-| `{ ident: v, .. }`           | Unnamed `Struct`                                               |
-| `{ "k": v, .. }`, `{}`       | `Dict`                                                         |
-| `Name { f: v }`              | Named `Struct`                                                 |
-| `A::B { f: v }`              | `Variant` (values in `named`)                                  |
-| `A::B(a, k: b)`, `A::B`      | `Variant` (`args`, `named`)                                    |
-| `Name(a, b)`                 | `Variant` with a single-segment path (tuple struct)            |
-| Integer                      | `Int` (exact `int`)                                            |
+| Input                   | `Value`                                             |
+| ----------------------- | --------------------------------------------------- |
+| `{ ident: v, .. }`      | Unnamed `Struct`                                    |
+| `{ "k": v, .. }`, `{}`  | `Dict`                                              |
+| `Name { f: v }`         | Named `Struct`                                      |
+| `A::B { f: v }`         | `Variant` (values in `named`)                       |
+| `A::B(a, k: b)`, `A::B` | `Variant` (`args`, `named`)                         |
+| `Name(a, b)`            | `Variant` with a single-segment path (tuple struct) |
+| Integer                 | `Int` (exact `int`)                                 |
 
 In typed reads (`from_str`, `from_value`), the target type determines the interpretation.
 
@@ -234,24 +234,24 @@ try r.finish();
 
 Implements both `ToNabion` and `FromNabion` for structs and enums (including generic ones).
 
-| Definition           | Written form           |
-|----------------------|------------------------|
-| Struct with named fields | `Name { f: v }`    |
-| Tuple struct         | `Name(a, b)`           |
-| Unit struct          | `Name {}`              |
-| Unit variant         | `E::V`                 |
-| Tuple variant        | `E::V(a)`              |
-| Named variant        | `E::V { f: v }`        |
+| Definition               | Written form    |
+| ------------------------ | --------------- |
+| Struct with named fields | `Name { f: v }` |
+| Tuple struct             | `Name(a, b)`    |
+| Unit struct              | `Name {}`       |
+| Unit variant             | `E::V`          |
+| Tuple variant            | `E::V(a)`       |
+| Named variant            | `E::V { f: v }` |
 
 A field's `= default` is used for missing fields (3.8.3). `#[nabion(..)]` takes these keys, separated by commas; a misspelled one, or one in the wrong place, is an error naming the valid keys.
 
-| On                   | Key                   | Meaning |
-|----------------------|-----------------------|---------|
-| type, variant, field | `rename = "x"`        | It is written as `x`, and read as `x` in place of its own name |
-| variant, field       | `alias = "x"`         | It is read as `x` too, so that a format can change a name |
+| On                   | Key                   | Meaning                                                                                                    |
+| -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| type, variant, field | `rename = "x"`        | It is written as `x`, and read as `x` in place of its own name                                             |
+| variant, field       | `alias = "x"`         | It is read as `x` too, so that a format can change a name                                                  |
 | field                | `skip`                | It is not written, and not a field of the format when read: it is its `= default`, or its type's `Default` |
-| field                | `omit_none`           | It is left out of the text when it is `none` |
-| type                 | `deny_unknown_fields` | A field the type does not have is an error (3.8.3) |
+| field                | `omit_none`           | It is left out of the text when it is `none`                                                               |
+| type                 | `deny_unknown_fields` | A field the type does not have is an error (3.8.3)                                                         |
 
 ```nabi
 #[derive(Nabion)]
@@ -293,10 +293,10 @@ print(try nabion::to_str(cfg));
 
 ## 3.8.6. Comparison with other formats
 
-| Format | struct notation             | Notes                             |
-|--------|-----------------------------|-----------------------------------|
-| RON    | `Name(field: v)`            | A dedicated syntax different from Rust |
-| ZON    | `.{ .name = "x" }`          | Zig's anonymous struct literal    |
-| NABION  | `Name { field: v }`         | Nabi's own literal syntax as is    |
+| Format | struct notation     | Notes                                  |
+| ------ | ------------------- | -------------------------------------- |
+| RON    | `Name(field: v)`    | A dedicated syntax different from Rust |
+| ZON    | `.{ .name = "x" }`  | Zig's anonymous struct literal         |
+| NABION | `Name { field: v }` | Nabi's own literal syntax as is        |
 
 NABION adds no separate syntax and uses Nabi literals directly, so a value written in source and a value written in a file look the same.

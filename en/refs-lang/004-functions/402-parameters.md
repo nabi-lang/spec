@@ -206,10 +206,10 @@ This constraint has the same motivation as the field default constraint of [`str
 
 ## 4.2.10. Static vs gradual parameters
 
-| Written form | Meaning                                              |
-|--------------|------------------------------------------------------|
-| `x: i32`     | Static. Accepts only i32 at the call site            |
-| `x`          | Generic. Monomorphized by the call-site type         |
-| `x: any`     | Dynamic slot. Accepts any type with a runtime tag    |
+| Written form | Meaning                                           |
+| ------------ | ------------------------------------------------- |
+| `x: i32`     | Static. Accepts only i32 at the call site         |
+| `x`          | Generic. Monomorphized by the call-site type      |
+| `x: any`     | Dynamic slot. Accepts any type with a runtime tag |
 
 These three forms may be freely mixed within one function.

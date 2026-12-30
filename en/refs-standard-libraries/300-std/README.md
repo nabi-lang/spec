@@ -81,11 +81,11 @@ Stream I/O goes through the traits of `core::io` ([2.23](../200-core/223-io.md))
 
 Waiting for readiness is **the runtime's responsibility** ([refs-lang 7.7](../../refs-lang/007-runtime/707-io-and-timer.md)). User code does not need to know which backend is running.
 
-| Platform        | Backend                     |
-|-----------------|-----------------------------|
-| Linux           | epoll (edge-triggered)      |
-| macOS / FreeBSD | kqueue (`EV_CLEAR`)         |
-| Windows         | IOCP                        |
+| Platform        | Backend                                                                   |
+| --------------- | ------------------------------------------------------------------------- |
+| Linux           | epoll (edge-triggered)                                                    |
+| macOS / FreeBSD | kqueue (`EV_CLEAR`)                                                       |
+| Windows         | IOCP                                                                      |
 | WASI            | `wasi:io/poll` (`wasm32-wasip2`), `poll_oneoff` (`wasm32-wasip1-threads`) |
 
 ### 3. TLS in std - HTTP out
@@ -162,20 +162,20 @@ fn load_config() throws (ConfigError) -> Config {
 
 Module availability per platform:
 
-| Module              | linux/macos/windows | wasm32-wasip2   | wasm32-wasip1-threads | wasm32 (browser) |
-|---------------------|---------------------|---------------|---------------------|------------------|
-| `std::fs`      | ✓                   | ✓ (cap-based) | ✓ (cap-based)       | ✗ (every call `Unsupported`) |
-| `std::net`     | ✓ (+ TLS 1.3, 1.2)  | ✓ (`wasi:sockets`) | listeners passed in by the host | ✗ (use `fetch`) |
-| `std::time`    | ✓                   | ✓             | ✓                   | ✓ (Date.now)     |
-| `std::thread`  | ✓                   | one thread (`Builder::spawn` `Unsupported`) | ✓ (wasi-threads) | one thread (`Builder::spawn` `Unsupported`) |
-| `std::env`     | ✓                   | ✓             | ✓                   | ✗                |
-| `std::process` | ✓                   | ✗             | ✗                   | ✗                |
-| `std::path`    | ✓                   | ✓             | ✓                   | ✓                |
-| `std::nabion`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::random`  | ✓                   | ✓ (`random_get`) | ✓ (`random_get`) | ✓ (`crypto.getRandomValues`, 3.9) |
-| `std::wit`     | empty               | ✓             | ✓                   | empty            |
-| `std::os`      | its OS only (3.10)  | absent        | absent              | absent           |
-| `std::panic`   | ✓                   | ✓             | ✓                   | ✓                |
-| `std::terminal` | ✓                  | no terminal (3.14) | no terminal (3.14) | no terminal (3.14) |
+| Module          | linux/macos/windows | wasm32-wasip2                               | wasm32-wasip1-threads           | wasm32 (browser)                            |
+| --------------- | ------------------- | ------------------------------------------- | ------------------------------- | ------------------------------------------- |
+| `std::fs`       | ✓                   | ✓ (cap-based)                               | ✓ (cap-based)                   | ✗ (every call `Unsupported`)                |
+| `std::net`      | ✓ (+ TLS 1.3, 1.2)  | ✓ (`wasi:sockets`)                          | listeners passed in by the host | ✗ (use `fetch`)                             |
+| `std::time`     | ✓                   | ✓                                           | ✓                               | ✓ (Date.now)                                |
+| `std::thread`   | ✓                   | one thread (`Builder::spawn` `Unsupported`) | ✓ (wasi-threads)                | one thread (`Builder::spawn` `Unsupported`) |
+| `std::env`      | ✓                   | ✓                                           | ✓                               | ✗                                           |
+| `std::process`  | ✓                   | ✗                                           | ✗                               | ✗                                           |
+| `std::path`     | ✓                   | ✓                                           | ✓                               | ✓                                           |
+| `std::nabion`   | ✓                   | ✓                                           | ✓                               | ✓                                           |
+| `std::random`   | ✓                   | ✓ (`random_get`)                            | ✓ (`random_get`)                | ✓ (`crypto.getRandomValues`, 3.9)           |
+| `std::wit`      | empty               | ✓                                           | ✓                               | empty                                       |
+| `std::os`       | its OS only (3.10)  | absent                                      | absent                          | absent                                      |
+| `std::panic`    | ✓                   | ✓                                           | ✓                               | ✓                                           |
+| `std::terminal` | ✓                   | no terminal (3.14)                          | no terminal (3.14)              | no terminal (3.14)                          |
 
 ✗ means the module builds but its operations fail at run time with `IoErrorKind::Unsupported`; it is not a compile-time absence. `os::unix`, `os::linux` and `os::windows` are the exception: they exist only on their targets. `wit` exists everywhere but has items only on the WASI targets ("empty"). In the browser, stdout / stderr go to the host console and stdin is at EOF. The availability section of each module spec gives per-platform behavior in more detail.

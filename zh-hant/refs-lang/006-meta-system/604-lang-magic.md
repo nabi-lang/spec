@@ -44,23 +44,23 @@ trait Display { ... }              // the default f"{x}" format
 
 具代表性的槽位：
 
-| 槽位                    | 所連接項目的種類       | 編譯器的用途                      |
-|-------------------------|------------------------|-----------------------------------|
-| `"add_trait"`           | trait                  | `+` 運算子去語法糖                |
-| `"sub_trait"`           | trait                  | `-` 運算子去語法糖                |
-| `"mul_trait"`           | trait                  | `*` 運算子去語法糖                |
-| ...                     | ...                    | ...                               |
-| `"none_type"`           | 型別                   | `none` 字面值的型別               |
-| `"iterator_trait"`      | trait                  | `for` 迴圈去語法糖                |
-| `"into_iterator_trait"` | trait                  | `for` 迴圈去語法糖                |
-| `"future_trait"`        | trait                  | `await` 去語法糖                  |
-| `"index_trait"`         | trait                  | `[i]` 索引去語法糖                |
-| `"slice_trait"`         | trait                  | `[1:3]` 切片去語法糖              |
-| `"display_trait"`       | trait                  | `f"{x}"` 格式化                   |
-| `"debug_trait"`         | trait                  | `f"{x:?}"` 偵錯格式               |
-| `"clone_trait"`         | trait                  | `#[derive(Clone)]`                |
-| `"eq_trait"`            | trait                  | `==` / `!=` 運算子（`PartialEq`） |
-| ...                     | ...                    | ...                               |
+| 槽位                    | 所連接項目的種類 | 編譯器的用途                      |
+| ----------------------- | ---------------- | --------------------------------- |
+| `"add_trait"`           | trait            | `+` 運算子去語法糖                |
+| `"sub_trait"`           | trait            | `-` 運算子去語法糖                |
+| `"mul_trait"`           | trait            | `*` 運算子去語法糖                |
+| ...                     | ...              | ...                               |
+| `"none_type"`           | 型別             | `none` 字面值的型別               |
+| `"iterator_trait"`      | trait            | `for` 迴圈去語法糖                |
+| `"into_iterator_trait"` | trait            | `for` 迴圈去語法糖                |
+| `"future_trait"`        | trait            | `await` 去語法糖                  |
+| `"index_trait"`         | trait            | `[i]` 索引去語法糖                |
+| `"slice_trait"`         | trait            | `[1:3]` 切片去語法糖              |
+| `"display_trait"`       | trait            | `f"{x}"` 格式化                   |
+| `"debug_trait"`         | trait            | `f"{x:?}"` 偵錯格式               |
+| `"clone_trait"`         | trait            | `#[derive(Clone)]`                |
+| `"eq_trait"`            | trait            | `==` / `!=` 運算子（`PartialEq`） |
+| ...                     | ...              | ...                               |
 
 完整的槽位清單以及附加於各槽位的項目，以[標準函式庫 0.4 `#[lang]` 槽位對應表](../../refs-standard-libraries/000-meta/004-lang-slot-table.md)為權威；上表只是摘錄。槽位集合的變更從 0.4 的表格開始。
 
@@ -123,11 +123,11 @@ trait T { ... }
 
 ## 6.4.10. 魔法與一般屬性的差異
 
-| 面向          | `#[derive]`、`#[inline]` 等             | `#[lang]`                       |
-|---------------|-----------------------------------------|---------------------------------|
-| 由誰附加      | 使用者                                  | 標準函式庫（大多數）            |
-| 效果          | 程式碼產生或編譯器提示                  | 繫結到語言意義                  |
-| 槽位或鍵      | 自由（以屬性名稱識別）                  | 固定的槽位集合                  |
+| 面向     | `#[derive]`、`#[inline]` 等 | `#[lang]`            |
+| -------- | --------------------------- | -------------------- |
+| 由誰附加 | 使用者                      | 標準函式庫（大多數） |
+| 效果     | 程式碼產生或編譯器提示      | 繫結到語言意義       |
+| 槽位或鍵 | 自由（以屬性名稱識別）      | 固定的槽位集合       |
 
 `#[lang]` 是元系統中最具特權的屬性。其他魔法（`#[literal]`、`#[keyword]` 與運算子魔法）都可以視為 `#[lang]` 的細化形式。
 

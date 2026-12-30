@@ -356,13 +356,13 @@ let r = try t.join();          // OS-level synchronous wait
 
 兩種模型的比較如下。
 
-| 面向                  | `task::spawn`              | `thread::spawn`         |
-|-------------------------|----------------------------|-------------------------|
-| 模型                   | M:N（使用者空間排程器） | 1:1（OS 執行緒）         |
-| 成本                    | 輕（約 1KB 框架）         | 重（約 MB 級堆疊）       |
-| 協作式取消 | ✓                         | ✗（需要 OS 層級的終止） |
-| 非同步整合       | ✓                          | △（只有 join 的一方 await） |
-| 用途                | 一般並行（預設） | CPU 密集、阻塞 I/O |
+| 面向       | `task::spawn`           | `thread::spawn`             |
+| ---------- | ----------------------- | --------------------------- |
+| 模型       | M:N（使用者空間排程器） | 1:1（OS 執行緒）            |
+| 成本       | 輕（約 1KB 框架）       | 重（約 MB 級堆疊）          |
+| 協作式取消 | ✓                       | ✗（需要 OS 層級的終止）     |
+| 非同步整合 | ✓                       | △（只有 join 的一方 await） |
+| 用途       | 一般並行（預設）        | CPU 密集、阻塞 I/O          |
 
 預設請使用 `task::spawn`，只有在明確需要 OS 執行緒時才選擇 `thread::spawn`。
 
@@ -376,16 +376,16 @@ let r = try t.join();          // OS-level synchronous wait
 
 各項目所在的模組：
 
-| 項目                 | 模組                                | 行為                 |
-|----------------------|---------------------------------------|--------------------------|
-| `task::spawn`        | `core::task` + 排程器執行環境 | 推入排程器           |
-| `task::race`         | `core::task`                     | 最先完成者選擇器 |
-| `task::join`         | `core::task`                     | 等待全部完成                 |
-| `task::timeout`      | `core::task`                     | race + 計時器             |
-| `task::within`, `Within` | `core::task`                 | select + 計時器，在等待中的任務內 |
-| `task::interval`, `Interval`, `Tick` | `core::task`     | 固定網格上的計時器        |
-| `TaskGroup`, `JoinNext` | `core::task`                  | 已啟動的任務，完成一個合併一個 |
-| `Task<T>`            | `core::task`                     | 協程框架參考      |
-| `Duration`/`Instant` | `core::time`                     | i64 ns + 單調時鐘 |
-| `Future`（lang 槽位） | `core::future`                   | 基於輪詢               |
-| `IntoFuture`         | `core::future`                   | await 進入點        |
+| 項目                                 | 模組                          | 行為                              |
+| ------------------------------------ | ----------------------------- | --------------------------------- |
+| `task::spawn`                        | `core::task` + 排程器執行環境 | 推入排程器                        |
+| `task::race`                         | `core::task`                  | 最先完成者選擇器                  |
+| `task::join`                         | `core::task`                  | 等待全部完成                      |
+| `task::timeout`                      | `core::task`                  | race + 計時器                     |
+| `task::within`, `Within`             | `core::task`                  | select + 計時器，在等待中的任務內 |
+| `task::interval`, `Interval`, `Tick` | `core::task`                  | 固定網格上的計時器                |
+| `TaskGroup`, `JoinNext`              | `core::task`                  | 已啟動的任務，完成一個合併一個    |
+| `Task<T>`                            | `core::task`                  | 協程框架參考                      |
+| `Duration`/`Instant`                 | `core::time`                  | i64 ns + 單調時鐘                 |
+| `Future`（lang 槽位）                | `core::future`                | 基於輪詢                          |
+| `IntoFuture`                         | `core::future`                | await 進入點                      |

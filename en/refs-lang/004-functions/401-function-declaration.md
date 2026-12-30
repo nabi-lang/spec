@@ -214,16 +214,16 @@ This rule guarantees that functions with the same meaning are always written the
 
 All three modifiers are optional, so there are 8 possible combinations, defined as follows.
 
-| Combination             | Call result                            | Meaning              | Defined in                         |
-|-------------------------|----------------------------------------|----------------------|------------------------------------|
-| `fn`                    | `R`                                    | plain function       | [4.1](401-function-declaration.md) |
-| `unsafe fn`             | `R`                                    | unsafe function      | [4.15](415-unsafe.md)              |
-| `async fn`              | `AsyncFuture<R>`                   | async function       | [4.12](412-async.md)               |
-| `yield fn`              | `GenIter<R>`                       | generator            | [4.11](411-generators.md)          |
-| `async yield fn`        | `AsyncStream<R>`                   | async stream         | [4.13](413-stream.md)              |
-| `unsafe async fn`       | `AsyncFuture<R>`                   | unsafe async function | (sum of each modifier)            |
-| `unsafe yield fn`       | `GenIter<R>`                       | unsafe generator     | (sum of each modifier)             |
-| `unsafe async yield fn` | `AsyncStream<R>`                   | unsafe async stream  | (sum of each modifier)             |
+| Combination             | Call result      | Meaning               | Defined in                         |
+| ----------------------- | ---------------- | --------------------- | ---------------------------------- |
+| `fn`                    | `R`              | plain function        | [4.1](401-function-declaration.md) |
+| `unsafe fn`             | `R`              | unsafe function       | [4.15](415-unsafe.md)              |
+| `async fn`              | `AsyncFuture<R>` | async function        | [4.12](412-async.md)               |
+| `yield fn`              | `GenIter<R>`     | generator             | [4.11](411-generators.md)          |
+| `async yield fn`        | `AsyncStream<R>` | async stream          | [4.13](413-stream.md)              |
+| `unsafe async fn`       | `AsyncFuture<R>` | unsafe async function | (sum of each modifier)             |
+| `unsafe yield fn`       | `GenIter<R>`     | unsafe generator      | (sum of each modifier)             |
+| `unsafe async yield fn` | `AsyncStream<R>` | unsafe async stream   | (sum of each modifier)             |
 
 Combinations with `unsafe` are simple: the whole function body becomes an unsafe scope (as defined in 4.15), and the result type and coroutine behavior follow the definitions of the other modifiers (`async` / `yield`). That is, `unsafe` only adds, inside the body, the operations an `unsafe` block allows ([4.15.2](415-unsafe.md#4152-unsafe------block-expression)): calling `unsafe fn`, dereferencing raw pointers, reading `union` fields and using a value after it was handed over.
 
@@ -231,11 +231,11 @@ Combinations with `unsafe` are simple: the whole function body becomes an unsafe
 
 Calling a function (or block, or closure) marked `async` / `yield` yields a standard library type. The declaration's `-> R` gives the element / result type `T`.
 
-| Form             | Result type       | Implemented trait      | With `throws (E)`         |
-|------------------|-------------------|------------------------|---------------------------|
-| `yield fn`       | `GenIter<T>`      | `Iterator<Item = T>`   | `TryGenIter<T, E>`        |
-| `async fn`       | `AsyncFuture<T>`  | `Future<Output = T>`   | `TryAsyncFuture<T, E>`    |
-| `async yield fn` | `AsyncStream<T>`  | `Stream<Item = T>`     | `TryAsyncStream<T, E>`    |
+| Form             | Result type      | Implemented trait    | With `throws (E)`      |
+| ---------------- | ---------------- | -------------------- | ---------------------- |
+| `yield fn`       | `GenIter<T>`     | `Iterator<Item = T>` | `TryGenIter<T, E>`     |
+| `async fn`       | `AsyncFuture<T>` | `Future<Output = T>` | `TryAsyncFuture<T, E>` |
+| `async yield fn` | `AsyncStream<T>` | `Stream<Item = T>`   | `TryAsyncStream<T, E>` |
 
 These types live in `iter` (`GenIter`, `TryGenIter`), `future` (`AsyncFuture`, `TryAsyncFuture`) and `stream` (`AsyncStream`, `TryAsyncStream`) and are not in the prelude: name them through their module (`future::AsyncFuture<T>`) or a `use`. The `Try*` variants throw the error at the next progress point. For example, `next` of `TryGenIter<T, E>` is `next(ref self) throws (E) -> T | none`, and `TryAsyncFuture` throws at `try await`. These variants do not implement the plain `Iterator` / `Future` / `Stream` traits ([4.14.10](414-throws.md#41410-effect-of-throws-on-sum-type-signatures)); `TryGenIter` implements `TryIterator` and `TryAsyncStream` implements `TryStream` ([stdlib 2.7.13](../../refs-standard-libraries/200-core/207-iter.md#2713-tryiterator---fallible-iteration), [2.8.11](../../refs-standard-libraries/200-core/208-stream.md#2811-trystream---fallible-streams)).
 

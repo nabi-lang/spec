@@ -8,14 +8,14 @@ Nabi는 프로그래밍 언어이고, 이 저장소는 Nabi의 형식 사양(for
 
 설계와 유지보수는 [한다민(Han Damin)](https://github.com/miniex)(`@miniex`)이 맡고 있습니다.
 
-| 자리                 | 위치                                                    |
-|----------------------|---------------------------------------------------------|
-| GitHub 조직          | [nabi-lang](https://github.com/nabi-lang)                 |
-| 사양 저장소          | <https://github.com/nabi-lang/spec>                      |
-| 웹사이트             | <https://nabi-lang.org>                                  |
-| 문서                 | <https://docs.nabi-lang.org>                             |
-| 패키지 레지스트리     | [packages.nabi-lang.org](https://packages.nabi-lang.org)        |
-| 레지스트리 index     | <https://github.com/nabi-lang/packages-index>          |
+| 자리              | 위치                                                     |
+| ----------------- | -------------------------------------------------------- |
+| GitHub 조직       | [nabi-lang](https://github.com/nabi-lang)                |
+| 사양 저장소       | <https://github.com/nabi-lang/spec>                      |
+| 웹사이트          | <https://nabi-lang.org>                                  |
+| 문서              | <https://docs.nabi-lang.org>                             |
+| 패키지 레지스트리 | [packages.nabi-lang.org](https://packages.nabi-lang.org) |
+| 레지스트리 index  | <https://github.com/nabi-lang/packages-index>            |
 
 ## Nabi가 존재하는 이유
 
@@ -71,39 +71,39 @@ Nabi는 저자가 직접 쓰고 싶은 코드 한 가지에서 출발한 언어�
 
 한국어판은 전체에서 아래 용어를 일관되게 씁니다. 번역자가 참고하도록 영어판의 대응어를 함께 적었습니다. 핵심 용어의 정의는 [용어집](refs-lang/000-meta/007-glossary.md)에 있습니다.
 
-| English | 한국어 |
-|---|---|
-| specification, chapter, section | 사양, 장, 절 |
-| language reference / standard library reference | 언어 참조 / 표준 라이브러리 참조 |
-| sum type | 합 타입 |
-| variant | 변형 |
-| trait; trait-as-type ban | 트레잇, 트레잇-as-타입 금지 |
-| associated type / constant | 연관 타입 / 상수 |
-| monomorphization; concrete | 단형화, 구체 |
-| slot; `any` slot; lang slot ("magic") | 슬롯, any 슬롯, lang slot(매직) |
-| implicit promotion / conversion | 묵시적 승급 / 암묵 변환 |
-| conversion / cast | 형 변환 / 캐스트 |
-| expression / statement; statement terminator | 표현식(식) / 문장, 문장 종결자 |
-| block; body | 블록, 본체 |
-| arm (of `match`) / branch | 가지 / 분기 |
-| pattern; binding; destructuring (assignment) | 패턴, 바인딩, 분해(대입) |
-| optional chaining / coalescing | 옵셔널 체이닝 / 병합 |
-| broadcast | 브로드캐스트 |
-| literal; identifier; keyword; reserved word | 리터럴, 식별자, 키워드, 예약어 |
-| boolean; sentinel; floating-point; integer | 진리값, 센티넬, 부동소수, 정수 |
-| punctuation; trailing comma | 구두점, 트레일링 쉼표 |
-| parameter / argument | 매개변수 / 인자 |
-| closure; capture; coroutine; async | 클로저, 캡처, 코루틴, 비동기 |
-| entry point | 진입점 |
-| module; visibility; path; item | 모듈, 가시성, 경로, 항목 |
-| package; registry | 패키지, 레지스트리 |
-| manifest; lockfile; environment; dependency; pin | 매니페스트, lockfile, 환경, 의존성, 고정 |
-| meta-system; attribute; template tokens | 메타 시스템, 속성, 템플릿 토큰 |
-| runtime; object; root; barrier; generation | 런타임, 객체, 루트, 배리어, 세대 |
-| lowering; dialect; symbol | lowering(낮추기), 다이얼렉트, 심볼 |
+| English                                                 | 한국어                                   |
+| ------------------------------------------------------- | ---------------------------------------- |
+| specification, chapter, section                         | 사양, 장, 절                             |
+| language reference / standard library reference         | 언어 참조 / 표준 라이브러리 참조         |
+| sum type                                                | 합 타입                                  |
+| variant                                                 | 변형                                     |
+| trait; trait-as-type ban                                | 트레잇, 트레잇-as-타입 금지              |
+| associated type / constant                              | 연관 타입 / 상수                         |
+| monomorphization; concrete                              | 단형화, 구체                             |
+| slot; `any` slot; lang slot ("magic")                   | 슬롯, any 슬롯, lang slot(매직)          |
+| implicit promotion / conversion                         | 묵시적 승급 / 암묵 변환                  |
+| conversion / cast                                       | 형 변환 / 캐스트                         |
+| expression / statement; statement terminator            | 표현식(식) / 문장, 문장 종결자           |
+| block; body                                             | 블록, 본체                               |
+| arm (of `match`) / branch                               | 가지 / 분기                              |
+| pattern; binding; destructuring (assignment)            | 패턴, 바인딩, 분해(대입)                 |
+| optional chaining / coalescing                          | 옵셔널 체이닝 / 병합                     |
+| broadcast                                               | 브로드캐스트                             |
+| literal; identifier; keyword; reserved word             | 리터럴, 식별자, 키워드, 예약어           |
+| boolean; sentinel; floating-point; integer              | 진리값, 센티넬, 부동소수, 정수           |
+| punctuation; trailing comma                             | 구두점, 트레일링 쉼표                    |
+| parameter / argument                                    | 매개변수 / 인자                          |
+| closure; capture; coroutine; async                      | 클로저, 캡처, 코루틴, 비동기             |
+| entry point                                             | 진입점                                   |
+| module; visibility; path; item                          | 모듈, 가시성, 경로, 항목                 |
+| package; registry                                       | 패키지, 레지스트리                       |
+| manifest; lockfile; environment; dependency; pin        | 매니페스트, lockfile, 환경, 의존성, 고정 |
+| meta-system; attribute; template tokens                 | 메타 시스템, 속성, 템플릿 토큰           |
+| runtime; object; root; barrier; generation              | 런타임, 객체, 루트, 배리어, 세대         |
+| lowering; dialect; symbol                               | lowering(낮추기), 다이얼렉트, 심볼       |
 | error; "is an error" / "is a compile error"; diagnostic | 에러, "에러입니다" / "컴파일 에러", 진단 |
-| raw pointer; collection; iterator | 원시 포인터, 컬렉션, 반복자 |
-| evaluation order; incremental build | 평가 순서, 증분 빌드 |
+| raw pointer; collection; iterator                       | 원시 포인터, 컬렉션, 반복자              |
+| evaluation order; incremental build                     | 평가 순서, 증분 빌드                     |
 
 이미 영어인 이름은 모든 판에서 그대로 씁니다. NABION, `nabi.nabion`, `nabi.lock`, `nabic`, `nabi`, `nabicc`, `nabils`, `nabir`, NABIHIR, HIR, MIR, LIR, AOT, JIT, GC, Immix, LOS, TLAB, shadow stack, `scan_table`, niche optimization, sticky mark-bit, work-stealing, ABI, FFI, toolchain, sysroot.
 

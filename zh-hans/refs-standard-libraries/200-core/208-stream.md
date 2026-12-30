@@ -205,14 +205,14 @@ impl<T, E> TryStream for TryAsyncStream<T, E> {
 
 每个项都定义在 `core::stream` 中（`Receiver<T>` 定义在 `core::channel` 中），这是它唯一的路径（[0.1.6](../000-meta/001-tier-model.md#016-每个项只有一条路径)）；没有子模块。
 
-| 项                            | 模块                 | 形式                         |
-|-------------------------------|----------------------|------------------------------|
-| `Stream`                      | `core::stream`  | 基于轮询                     |
-| `IntoStream`                  | `core::stream`  |                              |
-| `Receiver<T>`                 | `core::channel` | 实现 `Stream<Item = T>` |
-| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered` | `core::stream` | 适配器结构体（实现 `Stream`） |
-| `merge`/`zip`/`select`        | `core::stream`  | `Merge`/`Zip`/`Select` 结构体 |
-| `TryStream`、`from_results`、`TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream` | 可失败的流（2.8.11） |
+| 项                                                                                                     | 模块            | 形式                          |
+| ------------------------------------------------------------------------------------------------------ | --------------- | ----------------------------- |
+| `Stream`                                                                                               | `core::stream`  | 基于轮询                      |
+| `IntoStream`                                                                                           | `core::stream`  |                               |
+| `Receiver<T>`                                                                                          | `core::channel` | 实现 `Stream<Item = T>`       |
+| `Map`/`Filter`/`Take`/`Skip`/`Throttle`/`Buffered`/`BufferUnordered`                                   | `core::stream`  | 适配器结构体（实现 `Stream`） |
+| `merge`/`zip`/`select`                                                                                 | `core::stream`  | `Merge`/`Zip`/`Select` 结构体 |
+| `TryStream`、`from_results`、`TryMap`/`TryFilter`/`MapErr`/`TryTake`/`TrySkip`/`Results`/`FromResults` | `core::stream`  | 可失败的流（2.8.11）          |
 
 ## 2.8.10. `Stream` 是否有 lang 槽
 

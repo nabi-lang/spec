@@ -157,14 +157,14 @@ let r = try await task::timeout(d, task::spawn(op1()));                // Timeou
 
 The positions where `await` is allowed are:
 
-| Position                     | `await` allowed?                     |
-|------------------------------|--------------------------------------|
-| `async fn` body              | OK                                   |
-| `async { ... }` body         | OK                                   |
-| `async \|...\| { ... }` body | OK                                   |
-| ordinary `fn` body           | ERROR                                |
-| ordinary `{ ... }` block     | ERROR                                |
-| `yield` function or block body | ERROR (but `async yield` is OK)    |
+| Position                       | `await` allowed?                |
+| ------------------------------ | ------------------------------- |
+| `async fn` body                | OK                              |
+| `async { ... }` body           | OK                              |
+| `async \|...\| { ... }` body   | OK                              |
+| ordinary `fn` body             | ERROR                           |
+| ordinary `{ ... }` block       | ERROR                           |
+| `yield` function or block body | ERROR (but `async yield` is OK) |
 
 ## 4.12.11. Immediate return of async function calls
 

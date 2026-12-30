@@ -32,23 +32,23 @@ A block consists of `extern`, an ABI string (`"C"`, `"system"`, etc.; the meanin
 
 The supported ABIs:
 
-| ABI        | Meaning                                                                          |
-|------------|----------------------------------------------------------------------------------|
-| `"C"`      | The platform C ABI. Always the same regardless of symbol name.                   |
-| `"system"` | The OS system-call ABI. Differs from `"C"` on some platforms (e.g. Win32 `stdcall`). |
-| `"nabi"`    | The ABI of the runtime (`nabir`). See below.                                      |
+| ABI        | Meaning                                                                                                                                                                                                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"C"`      | The platform C ABI. Always the same regardless of symbol name.                                                                                                                                                                                                                                                        |
+| `"system"` | The OS system-call ABI. Differs from `"C"` on some platforms (e.g. Win32 `stdcall`).                                                                                                                                                                                                                                  |
+| `"nabi"`   | The ABI of the runtime (`nabir`). See below.                                                                                                                                                                                                                                                                          |
 | `"objc"`   | Objective-C classes and their methods, on Apple targets ([stdlib 1.10](../../refs-standard-libraries/100-bare/110-objc.md)); `ffi::objc::import { "AppKit/AppKit.h" }` writes these blocks from the SDK's headers ([stdlib 1.10.12](../../refs-standard-libraries/100-bare/110-objc.md#11012-headers-ffiobjcimport)). |
 
 On targets where `"system"` and `"C"` coincide (every supported target but 32-bit x86 Windows), `"system"` is `"C"`. On 32-bit x86 Windows it is stdcall ([5.9.10](#5910-extern-fn-definitions-exposed-externally)).
 
 `extern "nabi"` is the ABI of runtime functions declared by the toolchain; those declarations are private items of the toolchain's packages (`core::rt` holds most of them; `bare` declares the ones it uses itself). `#[no_safepoint]` on an `extern "nabi"` block declares that its functions neither allocate nor block; calls to them are not safepoints. It is toolchain-internal and an error on `extern "C"` blocks.
 
-| Value                           | Passing under `extern "nabi"`             |
-|---------------------------------|------------------------------------------|
-| `str`                           | two words `(ptr, len)`                   |
-| `fn` value                      | `{code, env}` ([8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn---c-abi-form-of-function-values)) |
-| `extern "C" fn(..)` parameter   | C function pointer without env           |
-| Anything else                   | The value as is (same as the C ABI)      |
+| Value                         | Passing under `extern "nabi"`                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `str`                         | two words `(ptr, len)`                                                                                 |
+| `fn` value                    | `{code, env}` ([8.5.0a](../008-abi/805-extern-symbols.md#850a-nabifn---c-abi-form-of-function-values)) |
+| `extern "C" fn(..)` parameter | C function pointer without env                                                                         |
+| Anything else                 | The value as is (same as the C ABI)                                                                    |
 
 > [!NOTE]
 > ABIs of other languages such as `"Rust"` are generally unstable and are not targets of `extern`. Interfacing with other languages is possible only over a stable ABI both sides agree on (usually `"C"`).
@@ -124,19 +124,19 @@ A `pub` function of an `extern` block in module `m` is also reachable as `m::f`;
 
 Every other type is an error in the parameters, results and `static`s of `extern "C"` and `extern "system"` blocks and of `extern "C" fn` definitions. The check runs on the resolved type, so an alias (`type S = str;`), a generic instance, a field or an array element is seen through. Each error says what to write instead:
 
-| Type | Why | Write instead |
-|------|-----|---------------|
+| Type                                                               | Why                                                | Write instead                                                                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | A GC type (`List`, `Dict`, a closure, `any`, a struct holding one) | the collector may move or free it while C holds it | a primitive, a `CPtr<T>` and a length, or a struct of those; a `List<T>` pinned with `gc::pin` and passed as `p.as_data_ptr()` and `xs.len()` |
-| `str` as a result, or in an `extern "C" fn` definition | C owns the bytes (above); C passes a `char*` | `ConstPtr<c_char> \| none`, copied with `CStr::from_ptr` |
-| `char` | C has no four-byte character | `u32` and `char::from_u32` |
-| A tuple | C has no tuples | a `struct` |
-| A plain enum | its layout is the compiler's | `#[repr(i32)]`, or an `i32` matched by the program |
-| An enum with data | C has no tagged enum | a struct of a tag and a `union` |
-| An array parameter or result | C passes an array as a pointer | `ConstPtr<T>` (`addr_of(xs)`), or the array in a struct |
-| Another sum (`i32 \| none`) | only a null pointer has a C form | `ConstPtr<T> \| none`, or the value and a flag |
-| A nabi `fn` value outside a declaration's parameter | it is a function and its captures | `extern "C" fn(..)`, made from a named `extern "C" fn` |
-| `Mask<T, N>` | no C type | a `Simd` of integers (`mask.select(Simd::splat(1), Simd::splat(0))`) |
-| A struct holding a `Simd`, passed by value | C vectors in aggregates are not passed | a pointer to the struct |
+| `str` as a result, or in an `extern "C" fn` definition             | C owns the bytes (above); C passes a `char*`       | `ConstPtr<c_char> \| none`, copied with `CStr::from_ptr`                                                                                      |
+| `char`                                                             | C has no four-byte character                       | `u32` and `char::from_u32`                                                                                                                    |
+| A tuple                                                            | C has no tuples                                    | a `struct`                                                                                                                                    |
+| A plain enum                                                       | its layout is the compiler's                       | `#[repr(i32)]`, or an `i32` matched by the program                                                                                            |
+| An enum with data                                                  | C has no tagged enum                               | a struct of a tag and a `union`                                                                                                               |
+| An array parameter or result                                       | C passes an array as a pointer                     | `ConstPtr<T>` (`addr_of(xs)`), or the array in a struct                                                                                       |
+| Another sum (`i32 \| none`)                                        | only a null pointer has a C form                   | `ConstPtr<T> \| none`, or the value and a flag                                                                                                |
+| A nabi `fn` value outside a declaration's parameter                | it is a function and its captures                  | `extern "C" fn(..)`, made from a named `extern "C" fn`                                                                                        |
+| `Mask<T, N>`                                                       | no C type                                          | a `Simd` of integers (`mask.select(Simd::splat(1), Simd::splat(0))`)                                                                          |
+| A struct holding a `Simd`, passed by value                         | C vectors in aggregates are not passed             | a pointer to the struct                                                                                                                       |
 
 The message names the parameter and the type: `` parameter `xs` of extern function `f` has type `List<i64>`, which C cannot hold: the collector may move or free it ``. For a `List<T>` the help is the call to write: `` help: C takes a list as a pointer and a length: declare `ptr: ConstPtr<i64>, len: usize`, and pass `p.as_data_ptr()` and `xs.len()` from `let p = gc::pin(xs);` (`bare::gc`) ``. Where the target's C has no `_Float16`, no `__bf16` or no vector of the size, the error comes from code generation for that target, with the same kind of help. The compiler cannot check what it cannot see: that the C side declares the same function with the same types remains the program's to ensure. The calling convention for each type is defined in [Calling Convention](../008-abi/806-calling-convention.md).
 
@@ -305,12 +305,12 @@ The frames between the panic and the function are skipped. Their `Drop`s do not 
 
 Each misuse is an error that says what to write:
 
-| Case | Message |
-|------|---------|
+| Case                                          | Message                                                                                                                                                           |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a value that is not a number, a `bool` or `0` | `` `#[on_panic]` on `count`: only a number, a `bool` or `0` (a null pointer) can be returned; write `#[on_panic(return = -1)]` with a value of the result type `` |
-| a value for a function without a result | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone `` |
-| no value for a function with a result | `` `#[on_panic]` on `half`: a function with a result needs the value it returns `` |
-| a function that is not `extern "C"` | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` `` |
+| a value for a function without a result       | `` `#[on_panic]` on `nothing`: it returns nothing, so write `#[on_panic]` alone ``                                                                                |
+| no value for a function with a result         | `` `#[on_panic]` on `half`: a function with a result needs the value it returns ``                                                                                |
+| a function that is not `extern "C"`           | `` `#[on_panic]` is for functions C calls: write `#[on_panic(return = -1)] extern "C" fn plain(..)` ``                                                            |
 
 Calling external functions and exposing functions externally together form the two directions of FFI.
 

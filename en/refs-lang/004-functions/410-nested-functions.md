@@ -84,14 +84,14 @@ Hoisting makes it visible throughout the block, so it may be called from any pos
 
 ## 4.10.6. Choosing between nested functions and closures
 
-| Property                         | Nested function        | Closure                  |
-|----------------------------------|------------------------|--------------------------|
-| Definition form                  | `fn name(...) { ... }` | `\| ... \| body`         |
-| Captures outer variables         | no                     | yes                      |
-| Name                             | yes                    | no                       |
-| Passed as argument to functions  | yes (by name)          | yes                      |
-| Stateless helper                 | suitable               | possible but excessive   |
-| Stateful callback                | unsuitable             | suitable                 |
+| Property                        | Nested function        | Closure                |
+| ------------------------------- | ---------------------- | ---------------------- |
+| Definition form                 | `fn name(...) { ... }` | `\| ... \| body`       |
+| Captures outer variables        | no                     | yes                    |
+| Name                            | yes                    | no                     |
+| Passed as argument to functions | yes (by name)          | yes                    |
+| Stateless helper                | suitable               | possible but excessive |
+| Stateful callback               | unsuitable             | suitable               |
 
 Choose a nested function when no outer variables are needed and a name aids readability; use a closure when outer variables are needed or anonymity suffices.
 

@@ -11,10 +11,10 @@ This document defines the [GC](../000-meta/007-glossary.md#gc-garbage-collector)
 
 The two most common root-tracking approaches are:
 
-| Approach                    | Advantage                     | Disadvantage                        |
-|-----------------------------|-------------------------------|-------------------------------------|
-| Stack maps                  | Precise, no per-call work     | A map format and a stack walk per target; WASM cannot walk its stack |
-| Shadow stack (direct emit)  | Same code on every target     | Extra stack memory and push/pop     |
+| Approach                   | Advantage                 | Disadvantage                                                         |
+| -------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| Stack maps                 | Precise, no per-call work | A map format and a stack walk per target; WASM cannot walk its stack |
+| Shadow stack (direct emit) | Same code on every target | Extra stack memory and push/pop                                      |
 
 The supported [platform targets](../000-meta/006-platform-targets.md) include 32-bit ARM (`armv7`), 32-bit x86 (`i686`) and WASM. WASM code cannot inspect its own stack, so the only approach applicable to all of them is a [shadow stack](../000-meta/007-glossary.md#shadow-stack), with one chain per thread.
 
@@ -122,12 +122,12 @@ Old objects of 8 KiB or more are recorded per 512-byte **card** instead of as a 
 
 Stores that need no barrier:
 
-| Store                               | Reason                                              |
-|-------------------------------------|-----------------------------------------------------|
+| Store                                | Reason                                             |
+| ------------------------------------ | -------------------------------------------------- |
 | Initializing a just-allocated object | No GC between allocation and store, so still young |
-| Writing to a `static`               | Statics are roots                                   |
-| Raw `Ptr<T>` memory                 | Not tracked by the GC                               |
-| Atomics (non-reference values)      | Not GC references                                   |
+| Writing to a `static`                | Statics are roots                                  |
+| Raw `Ptr<T>` memory                  | Not tracked by the GC                              |
+| Atomics (non-reference values)       | Not GC references                                  |
 
 ### Remembered set
 
@@ -189,13 +189,13 @@ After that, the mark algorithm ([GC algorithm](703-gc-algorithm.md)) starts from
 
 Each thread has the following TLS slots. The slots are fields at fixed offsets of one per-thread block, `nabi_tls`, exported by the runtime ([8.3.1](../008-abi/803-tls-slots.md#831-tls-slot-structure)).
 
-| Slot                        | Meaning                                                                                   |
-|-----------------------------|-------------------------------------------------------------------------------------------|
-| `nabi_tls_yield_flag`        | Whether to `yield` at a safepoint                                                         |
-| `nabi_tls_tlab_cursor`       | Next allocation position in the [TLAB](../000-meta/007-glossary.md#tlab-thread-local-allocation-buffer) |
-| `nabi_tls_tlab_limit`        | End of the TLAB                                                                           |
-| `nabi_tls_shadow_stack_top`  | Shadow stack chain head (innermost frame)                                                 |
-| `nabi_tls_wb_log_cursor`     | Position in the write barrier log                                                         |
-| `nabi_tls_mutator_state`     | Current mutator state (running / GC-cooperating)                                          |
+| Slot                        | Meaning                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `nabi_tls_yield_flag`       | Whether to `yield` at a safepoint                                                                       |
+| `nabi_tls_tlab_cursor`      | Next allocation position in the [TLAB](../000-meta/007-glossary.md#tlab-thread-local-allocation-buffer) |
+| `nabi_tls_tlab_limit`       | End of the TLAB                                                                                         |
+| `nabi_tls_shadow_stack_top` | Shadow stack chain head (innermost frame)                                                               |
+| `nabi_tls_wb_log_cursor`    | Position in the write barrier log                                                                       |
+| `nabi_tls_mutator_state`    | Current mutator state (running / GC-cooperating)                                                        |
 
 Detailed TLS slot definitions are in [TLS slots](../008-abi/803-tls-slots.md).
