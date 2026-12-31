@@ -8,6 +8,7 @@ trait_name      ::= identifier
 repr_attr       ::= "#" "[" "repr" "(" repr_arg ("," repr_arg)* ")" "]"
 repr_arg        ::= "C" | "transparent" | "packed" | "align" "(" int_lit ")"
                   | identifier                          // primitive int repr
+bits_attr       ::= "#" "[" "bits" "(" (int_lit | int_lit (".." | "..=") int_lit) ")" "]"
 inline_attr     ::= "#" "[" "inline" ("(" ("always" | "never") ")")? "]"
 deprecated_attr ::= "#" "[" "deprecated" ("(" deprecated_args ")" | "=" string_lit)? "]"
 deprecated_args ::= string_lit | deprecated_kv ("," deprecated_kv)*
@@ -72,9 +73,44 @@ enum Status { ... }
 | `transparent`               | 필드 정확히 하나, 다른 `repr` 인자 없음. 그 필드와 같은 표현이고 C ABI에서도 그 필드처럼 건넘                                                             |
 | `packed`                    | 정렬을 무시하고 빽빽이 묶음 ([FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) 한정). GC 참조를 담을 수 없고 `align(N)`과 함께 쓸 수 없음 |
 | `align(N)`                  | 최소 정렬을 N바이트로 강제                                                                                                                                |
-| `u8` ~ `u64` / `i8` ~ `i64` | `enum`의 태그 타입. 32비트가 아닌 폭은 필드 없는 enum에만 씀. 데이터가 있는 enum은 `i32` / `u32`                                                          |
+| `u8` ~ `u64` / `i8` ~ `i64` | `enum`의 태그 타입. 32비트가 아닌 폭은 필드 없는 enum에만 씀. 데이터가 있는 enum은 `i32` / `u32`. struct의 `u8` ~ `u64`: 필드가 비트가 됨(아래)           |
 
 `#[repr]`가 없으면 [`struct`](../002-types/203-struct.md)는 선언 순서와 자연 정렬을 따릅니다. `repr(C)`와 같습니다. [`enum`](../002-types/204-enum.md)과 합 타입의 레이아웃은 컴파일러가 정합니다([2.7](../002-types/207-niche-optimization.md)).
+
+### `#[bits(...)]` 비트 필드
+
+```nabi
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+struct Lcd {
+    #[bits(7)] pub on: bool;
+    #[bits(3..6)] pub lines: u8;
+    #[bits(0..2)] pub mode: Mode;
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mode { HBlank, VBlank, Oam, Draw }
+
+let s = Lcd { on: true, lines: 5, mode: Mode::Oam };
+s.to_bits();                        // 0b1010_1010
+s.mode = Mode::Draw;
+match Lcd::from_bits(byte) {
+    Lcd { on: true, mode: Mode::VBlank, .. } => frame(),
+    _ => {},
+}
+```
+
+이름 있는 필드가 있고 타입 매개변수가 없는 struct에 부호 없는 `#[repr]`(`u8` ~ `u64`)를 붙이면 그 struct는 정수 하나가 됩니다. 크기와 정렬이 그 정수와 같고, C ABI에서는 그 정수 하나만 담은 C 구조체로 건넙니다. 이때 모든 필드는 자기가 어느 비트인지 적습니다. 가장 낮은 비트가 0번입니다. `#[bits(7)]`은 한 비트, `#[bits(3..6)]`이나 `#[bits(3..=5)]`는 여러 비트입니다. 필드 순서는 자유롭고 이름 없는 비트를 남겨도 되지만, 두 필드가 같은 비트를 쓸 수는 없습니다. 이 `repr`에는 다른 인자를 함께 쓸 수 없습니다(E0094).
+
+필드의 타입은 다음 중 하나입니다.
+
+- `bool`: 한 비트.
+- `i8`부터 `u64`까지의 정수: 폭이 필드의 비트 수 이상이어야 합니다. 부호 있는 정수는 부호를 유지합니다.
+- 데이터 없는 `enum`: 그 비트로 나올 수 있는 모든 값에 변형이 있어야 합니다. 그래서 어떤 비트든 반드시 어떤 변형입니다.
+
+나머지는 다른 필드와 똑같습니다. 리터럴, 기본값, `ref` 인자, 패턴, derive를 모두 쓸 수 있습니다. 주소만 얻을 수 없습니다. 비트에 들어가지 않는 큰 값을 넣으면 패닉이 나고, 컴파일러가 그 값을 알면 오류입니다(E0004).
+
+struct에는 메서드 두 개가 생깁니다. `to_bits(self)`는 정수를, `from_bits(bits)`는 struct를 돌려줍니다. 상수에서도 쓸 수 있고, 공개 범위는 가장 덜 공개된 필드와 같습니다. 이름 없는 비트는 리터럴과 이 두 메서드에서 0입니다. 필드에 쓸 때는 그대로 두는데, 이 차이는 포인터나 union으로 읽은 값에서만 드러납니다.
 
 ## 6.2.3. `#[link(...)]` 외부 라이브러리 명시
 

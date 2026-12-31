@@ -8,6 +8,7 @@ trait_name      ::= identifier
 repr_attr       ::= "#" "[" "repr" "(" repr_arg ("," repr_arg)* ")" "]"
 repr_arg        ::= "C" | "transparent" | "packed" | "align" "(" int_lit ")"
                   | identifier                          // primitive int repr
+bits_attr       ::= "#" "[" "bits" "(" (int_lit | int_lit (".." | "..=") int_lit) ")" "]"
 inline_attr     ::= "#" "[" "inline" ("(" ("always" | "never") ")")? "]"
 deprecated_attr ::= "#" "[" "deprecated" ("(" deprecated_args ")" | "=" string_lit)? "]"
 deprecated_args ::= string_lit | deprecated_kv ("," deprecated_kv)*
@@ -66,15 +67,50 @@ struct Aligned { ... }
 enum Status { ... }
 ```
 
-| Argument                      | Meaning                                                                                                                                                          |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `C`                           | C [ABI](../000-meta/007-glossary.md#abi-application-binary-interface) layout: declaration order, natural alignment. Same as the default `struct` layout          |
-| `transparent`                 | Exactly one field, and no other `repr` argument. Same representation as that field, and crosses the C ABI as it                                                  |
-| `packed`                      | Packs tightly, ignoring alignment ([FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) only). Cannot hold GC references; exclusive with `align(N)` |
-| `align(N)`                    | Forces a minimum alignment of N bytes                                                                                                                            |
-| `u8` to `u64` / `i8` to `i64` | The tag type of an `enum`. Widths other than 32 bits only for field-less enums; enums with data accept `i32` / `u32`                                             |
+| Argument                      | Meaning                                                                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `C`                           | C [ABI](../000-meta/007-glossary.md#abi-application-binary-interface) layout: declaration order, natural alignment. Same as the default `struct` layout                      |
+| `transparent`                 | Exactly one field, and no other `repr` argument. Same representation as that field, and crosses the C ABI as it                                                              |
+| `packed`                      | Packs tightly, ignoring alignment ([FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface) only). Cannot hold GC references; exclusive with `align(N)`             |
+| `align(N)`                    | Forces a minimum alignment of N bytes                                                                                                                                        |
+| `u8` to `u64` / `i8` to `i64` | The tag type of an `enum`. Widths other than 32 bits only for field-less enums; enums with data accept `i32` / `u32`; `u8` to `u64` on a struct: its fields are bits (below) |
 
 Without `#[repr]`, a [`struct`](../002-types/203-struct.md) uses declaration order and natural alignment (the same as `repr(C)`); the layout of [`enum`](../002-types/204-enum.md) and sums is the compiler's ([2.7](../002-types/207-niche-optimization.md)).
+
+### `#[bits(...)]` fields of bits
+
+```nabi
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+struct Lcd {
+    #[bits(7)] pub on: bool;
+    #[bits(3..6)] pub lines: u8;
+    #[bits(0..2)] pub mode: Mode;
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mode { HBlank, VBlank, Oam, Draw }
+
+let s = Lcd { on: true, lines: 5, mode: Mode::Oam };
+s.to_bits();                        // 0b1010_1010
+s.mode = Mode::Draw;
+match Lcd::from_bits(byte) {
+    Lcd { on: true, mode: Mode::VBlank, .. } => frame(),
+    _ => {},
+}
+```
+
+An unsigned `#[repr]` (`u8` to `u64`) on a struct with named fields and no type parameters makes the struct that one integer: it has its size and alignment, and crosses the C ABI as a C struct holding only it. Every field then says which bits it is, bit 0 the lowest: `#[bits(7)]` one bit, `#[bits(3..6)]` or `#[bits(3..=5)]` several. Fields may come in any order and leave bits unnamed, but not share one. The `repr` takes no other argument (E0094).
+
+A field is one of these:
+
+- `bool`, of one bit;
+- an integer from `i8` to `u64` with at least as many bits as the field. A signed one keeps its sign;
+- an `enum` without data whose variants name every value the bits can have, so any bits are some variant.
+
+Everything else works as for other fields: literals, defaults, `ref` arguments, patterns, derives. Only the address of one cannot be taken. A value too big for its bits panics, and is an error where the compiler knows it (E0004).
+
+The struct gets two methods, usable in constants and as visible as its least visible field: `to_bits(self)`, the integer, and `from_bits(bits)`, the struct. Bits no field names are 0 in a literal and in both of these. Writing a field leaves them as they are, which matters only for a value read through a pointer or a union.
 
 ## 6.2.3. `#[link(...)]` naming an external library
 

@@ -8,6 +8,7 @@ trait_name      ::= identifier
 repr_attr       ::= "#" "[" "repr" "(" repr_arg ("," repr_arg)* ")" "]"
 repr_arg        ::= "C" | "transparent" | "packed" | "align" "(" int_lit ")"
                   | identifier                          // primitive int repr
+bits_attr       ::= "#" "[" "bits" "(" (int_lit | int_lit (".." | "..=") int_lit) ")" "]"
 inline_attr     ::= "#" "[" "inline" ("(" ("always" | "never") ")")? "]"
 deprecated_attr ::= "#" "[" "deprecated" ("(" deprecated_args ")" | "=" string_lit)? "]"
 deprecated_args ::= string_lit | deprecated_kv ("," deprecated_kv)*
@@ -72,9 +73,44 @@ enum Status { ... }
 | `transparent`                 | 恰好一个字段，且没有其他 `repr` 实参。表示与该字段相同，并以该字段的形式跨越 C ABI                                                   |
 | `packed`                      | 忽略对齐，紧密排列（仅用于 [FFI](../000-meta/007-glossary.md#ffi-foreign-function-interface)）。不能持有 GC 引用；与 `align(N)` 互斥 |
 | `align(N)`                    | 强制至少 N 字节的对齐                                                                                                                |
-| `u8` 至 `u64` / `i8` 至 `i64` | `enum` 的标签类型。32 位以外的宽度只用于没有字段的枚举；带数据的枚举接受 `i32` / `u32`                                               |
+| `u8` 至 `u64` / `i8` 至 `i64` | `enum` 的标签类型。32 位以外的宽度只用于没有字段的枚举；带数据的枚举接受 `i32` / `u32`；结构体上的 `u8` 至 `u64`：字段是位（见下）   |
 
 没有 `#[repr]` 时，[`struct`](../002-types/203-struct.md) 按声明顺序和自然对齐排列（与 `repr(C)` 相同）；[`enum`](../002-types/204-enum.md) 与和类型的布局由编译器决定（[2.7](../002-types/207-niche-optimization.md)）。
+
+### `#[bits(...)]` 位字段
+
+```nabi
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+struct Lcd {
+    #[bits(7)] pub on: bool;
+    #[bits(3..6)] pub lines: u8;
+    #[bits(0..2)] pub mode: Mode;
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mode { HBlank, VBlank, Oam, Draw }
+
+let s = Lcd { on: true, lines: 5, mode: Mode::Oam };
+s.to_bits();                        // 0b1010_1010
+s.mode = Mode::Draw;
+match Lcd::from_bits(byte) {
+    Lcd { on: true, mode: Mode::VBlank, .. } => frame(),
+    _ => {},
+}
+```
+
+在带有具名字段、没有类型参数的结构体上使用无符号的 `#[repr]`（`u8` 至 `u64`），该结构体就是这一个整数：大小和对齐与它相同，并以只含该整数的 C 结构体跨越 C ABI。此时每个字段都要写明自己是哪些位，最低位为第 0 位：`#[bits(7)]` 是一位，`#[bits(3..6)]` 或 `#[bits(3..=5)]` 是多位。字段顺序任意，可以留下未命名的位，但两个字段不能共用一位。这个 `repr` 不接受其他实参（E0094）。
+
+字段的类型是下列之一：
+
+- `bool`，占一位；
+- `i8` 至 `u64` 的整数，宽度不小于字段的位数。有符号整数保留符号；
+- 不带数据的 `enum`，其变体覆盖这些位能表示的每个值，因此任何位模式都是某个变体。
+
+其余都与普通字段相同：字面量、默认值、`ref` 实参、模式、derive 均可使用，只是不能取地址。放不进这些位的值会 panic；编译器已知该值时则是错误（E0004）。
+
+该结构体得到两个方法，可用于常量，可见性与可见性最低的字段相同：`to_bits(self)` 返回整数，`from_bits(bits)` 返回结构体。未命名的位在字面量和这两个方法中都是 0。写入字段时它们保持不变，这只对通过指针或联合体读到的值有区别。
 
 ## 6.2.3. `#[link(...)]` 指定外部库
 
