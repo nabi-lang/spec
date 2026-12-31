@@ -389,6 +389,11 @@ impl i32 {
     fn trailing_ones(self) -> u32;
     fn rotate_left(self, n: u32) -> i32;
     fn rotate_right(self, n: u32) -> i32;
+    fn reverse_bits(self) -> i32;
+    fn bit(self, n: u32) -> bool;                 // is bit n one? bit 0 is the lowest
+    fn with_bit(self, n: u32, on: bool) -> i32;   // bit n set to `on`
+    fn bits(self, at: u32, len: u32) -> i32;      // len bits from bit `at` up, as a number from 0
+    fn with_bits(self, at: u32, len: u32, value: i32) -> i32;  // those bits set to value's lowest
 
     // byte order
     fn swap_bytes(self) -> i32;
@@ -443,14 +448,25 @@ impl i32 {
     fn overflowing_shl(self, n: u32) -> (i32, bool);  // true if n >= BITS
     fn overflowing_shr(self, n: u32) -> (i32, bool);
     fn overflowing_pow(self, exp: u32) -> (i32, bool);
+
+    // mixed signs
+    fn cast_unsigned(self) -> u32;                // the same bits
+    fn checked_add_unsigned(self, rhs: u32) -> i32 | none;
+    fn checked_sub_unsigned(self, rhs: u32) -> i32 | none;
+    fn saturating_add_unsigned(self, rhs: u32) -> i32;
+    fn saturating_sub_unsigned(self, rhs: u32) -> i32;
+    fn wrapping_add_unsigned(self, rhs: u32) -> i32;
+    fn wrapping_sub_unsigned(self, rhs: u32) -> i32;
+    fn overflowing_add_unsigned(self, rhs: u32) -> (i32, bool);
+    fn overflowing_sub_unsigned(self, rhs: u32) -> (i32, bool);
 }
 ```
 
 `i8`, `i16`, `i64` and `isize` have the same set with their own width. The unsigned types
 (`u8`..`u64`, `usize`) have the same set except the sign-related methods (`abs`, `unsigned_abs`,
 `signum`, `is_positive`, `is_negative`, `checked_isqrt`, `checked_abs`, `saturating_neg`,
-`saturating_abs`, `wrapping_abs`); `abs_diff` returns the same type, and `checked_neg` is `none`
-for every value but 0. They add powers of two.
+`saturating_abs`, `wrapping_abs`, `cast_unsigned` and the `_unsigned` arithmetic); `abs_diff` returns the same type, and `checked_neg` is `none`
+for every value but 0. They add powers of two, multiples, carries and signed operands.
 
 A bit count or bit index has the type of `BITS` and of shift amounts: `u32` for every fixed-width
 integer (`count_ones`, `leading_zeros`, `trailing_zeros`, `ilog2`, `rotate_left(n: u32)`,
@@ -462,8 +478,24 @@ impl u32 {
     fn is_power_of_two(self) -> bool;
     fn next_power_of_two(self) -> u32;                 // smallest power of two >= self; panics on overflow
     fn checked_next_power_of_two(self) -> u32 | none;
+
+    fn is_multiple_of(self, rhs: u32) -> bool;
+    fn next_multiple_of(self, rhs: u32) -> u32;        // smallest multiple >= self; panics on overflow
+    fn checked_next_multiple_of(self, rhs: u32) -> u32 | none;
+    fn div_ceil(self, rhs: u32) -> u32;                // rounded up
+
+    fn carrying_add(self, rhs: u32, carry: bool) -> (u32, bool);     // self + rhs + carry, and the carry out
+    fn borrowing_sub(self, rhs: u32, borrow: bool) -> (u32, bool);   // self - rhs - borrow, and whether it borrowed
+
+    fn cast_signed(self) -> i32;                       // the same bits
+    fn checked_add_signed(self, rhs: i32) -> u32 | none;
+    fn saturating_add_signed(self, rhs: i32) -> u32;
+    fn wrapping_add_signed(self, rhs: i32) -> u32;
+    fn overflowing_add_signed(self, rhs: i32) -> (u32, bool);
 }
 ```
+
+`bit`, `with_bit`, `bits` and `with_bits` panic when the integer has no such bit; `with_bits` drops the bits of `value` above `len`.
 
 The minimum / maximum of an integer type are the associated constants `i32::MIN` / `i32::MAX`, not functions. An argument-less inherent method `min()` / `max()` would shadow `Ord::min` / `Ord::max` (`a.min(b)`) of the same name.
 

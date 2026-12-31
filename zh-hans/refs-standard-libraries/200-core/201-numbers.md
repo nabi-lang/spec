@@ -346,6 +346,11 @@ impl i32 {
     fn trailing_ones(self) -> u32;
     fn rotate_left(self, n: u32) -> i32;
     fn rotate_right(self, n: u32) -> i32;
+    fn reverse_bits(self) -> i32;
+    fn bit(self, n: u32) -> bool;                 // 第 n 位是否为 1？第 0 位最低
+    fn with_bit(self, n: u32, on: bool) -> i32;   // 把第 n 位设为 on
+    fn bits(self, at: u32, len: u32) -> i32;      // 从第 at 位向上的 len 位，作为从 0 开始的数
+    fn with_bits(self, at: u32, len: u32, value: i32) -> i32;  // 把这些位设为 value 的低位
 
     // byte order
     fn swap_bytes(self) -> i32;
@@ -400,10 +405,21 @@ impl i32 {
     fn overflowing_shl(self, n: u32) -> (i32, bool);  // true if n >= BITS
     fn overflowing_shr(self, n: u32) -> (i32, bool);
     fn overflowing_pow(self, exp: u32) -> (i32, bool);
+
+    // 符号不同的操作数
+    fn cast_unsigned(self) -> u32;                // 相同的位
+    fn checked_add_unsigned(self, rhs: u32) -> i32 | none;
+    fn checked_sub_unsigned(self, rhs: u32) -> i32 | none;
+    fn saturating_add_unsigned(self, rhs: u32) -> i32;
+    fn saturating_sub_unsigned(self, rhs: u32) -> i32;
+    fn wrapping_add_unsigned(self, rhs: u32) -> i32;
+    fn wrapping_sub_unsigned(self, rhs: u32) -> i32;
+    fn overflowing_add_unsigned(self, rhs: u32) -> (i32, bool);
+    fn overflowing_sub_unsigned(self, rhs: u32) -> (i32, bool);
 }
 ```
 
-`i8`、`i16`、`i64` 和 `isize` 拥有相同的一组方法，各按自己的位宽。无符号类型（`u8`..`u64`、`usize`）拥有相同的一组，但不含与符号相关的方法（`abs`、`unsigned_abs`、`signum`、`is_positive`、`is_negative`、`checked_isqrt`、`checked_abs`、`saturating_neg`、`saturating_abs`、`wrapping_abs`）；`abs_diff` 返回同一类型，`checked_neg` 除 0 之外对所有值都是 `none`。它们另外提供与 2 的幂有关的方法。
+`i8`、`i16`、`i64` 和 `isize` 拥有相同的一组方法，各按自己的位宽。无符号类型（`u8`..`u64`、`usize`）拥有相同的一组，但不含与符号相关的方法（`abs`、`unsigned_abs`、`signum`、`is_positive`、`is_negative`、`checked_isqrt`、`checked_abs`、`saturating_neg`、`saturating_abs`、`wrapping_abs`、`cast_unsigned` 以及 `_unsigned` 运算）；`abs_diff` 返回同一类型，`checked_neg` 除 0 之外对所有值都是 `none`。它们另外提供与 2 的幂、倍数、进位和有符号操作数有关的方法。
 
 位数或位索引的类型与 `BITS` 和移位量相同：对每个定宽整数都是 `u32`（`count_ones`、`leading_zeros`、`trailing_zeros`、`ilog2`、`rotate_left(n: u32)`、`pow(exp: u32)`、`wrapping_shl(n: u32)`），与整数自身的位宽无关；`trailing_zeros(0)` 为 `BITS`。`int` 则使用 `u64`，因为一个值可以超过 2^32 位，并且 0 的 `trailing_zeros` 为 `none`。`<<` / `>>` 运算符不同：对定宽整数，右侧的类型与左侧相同（`Shl for T`，因此是 `i64 << i64`）；对 `int`，右侧为 `u32`（`Shl<u32>`）。
 
@@ -412,8 +428,24 @@ impl u32 {
     fn is_power_of_two(self) -> bool;
     fn next_power_of_two(self) -> u32;                 // smallest power of two >= self; panics on overflow
     fn checked_next_power_of_two(self) -> u32 | none;
+
+    fn is_multiple_of(self, rhs: u32) -> bool;
+    fn next_multiple_of(self, rhs: u32) -> u32;        // 不小于 self 的最小倍数；溢出时 panic
+    fn checked_next_multiple_of(self, rhs: u32) -> u32 | none;
+    fn div_ceil(self, rhs: u32) -> u32;                // 向上取整
+
+    fn carrying_add(self, rhs: u32, carry: bool) -> (u32, bool);     // self + rhs + carry 及向外的进位
+    fn borrowing_sub(self, rhs: u32, borrow: bool) -> (u32, bool);   // self - rhs - borrow 及是否借位
+
+    fn cast_signed(self) -> i32;                       // 相同的位
+    fn checked_add_signed(self, rhs: i32) -> u32 | none;
+    fn saturating_add_signed(self, rhs: i32) -> u32;
+    fn wrapping_add_signed(self, rhs: i32) -> u32;
+    fn overflowing_add_signed(self, rhs: i32) -> (u32, bool);
 }
 ```
+
+整数没有相应的位时，`bit`、`with_bit`、`bits` 和 `with_bits` 会 panic；`with_bits` 丢弃 `value` 中高于 `len` 的位。
 
 整数类型的最小值 / 最大值是关联常量 `i32::MIN` / `i32::MAX`，而不是函数。无参数的固有方法 `min()` / `max()` 会遮蔽同名的 `Ord::min` / `Ord::max`（`a.min(b)`）。
 
