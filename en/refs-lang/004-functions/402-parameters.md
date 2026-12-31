@@ -215,6 +215,14 @@ Named arguments are also evaluated in written order.
 make_user(name: f(), age: g());   // f() first, then g()
 ```
 
+An argument has the value it had at its turn, also when a later one writes the variable it names. The same holds for the operands of an operator and for the parts of a tuple, an array and a struct literal.
+
+```nabi
+fn bump(ref n: i32) -> i32 { n += 1; n }
+let n = 0;
+show(n, bump(ref n), n);          // show(0, 1, 1)
+```
+
 This order guarantees that arguments with side effects run in a predictable order.
 
 ## 4.2.9. Parameter scope

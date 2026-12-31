@@ -31,7 +31,7 @@ With `ref` before a parameter name, reassigning that parameter in the body is re
 A `ref` parameter is copy-in / copy-out. At the call, the value at the caller's place (a variable, or a field of one) is copied into the parameter; the callee works with that value; when the call ends, the parameter's final value is written back to the caller's place.
 
 - **Write-back timing**: write-back happens not only on normal return but also when the callee throws. Changes made before a `throw` are therefore visible to the caller.
-- **Exclusivity**: while the call is in progress, the same place must not be accessed through another path, and the compiler checks this. Passing the same place as `ref` twice, or passing it as `ref` in one argument and reading it in another, is a compile error (E0050). Distinct fields (`ref p.x`, `ref p.y`) do not overlap and are allowed.
+- **Exclusivity**: while the call is in progress, the same place must not be accessed through another path, and the compiler checks this. Passing the same place as `ref` twice, or passing it as `ref` in one argument and reading it in another, is a compile error (E0050). One kind of read is allowed: an argument that is a number, a `bool`, a `char` or a `str` and does not write the place is read before the call starts (`add(ref a, a)`). Distinct fields (`ref p.x`, `ref p.y`) do not overlap and are allowed.
 - **Places**: the argument must name a variable or a field of one. An element (`inc(ref xs[2])`) is a compile error: `` `ref` argument `n` of `inc` must name a variable or a field of one ``. Copy the element into a variable, pass that, and store it back. A `ref self` receiver can be an element or a `Dict` entry too ([below](#meaning-of-ref-self---copy-in--copy-out)).
 
 > [!NOTE]
@@ -45,7 +45,8 @@ fn bump_then_fail(ref n: i32) throws {
 let a = 1i32;
 try bump_then_fail(ref a) catch _ { };   // a = 2 (written back on throw too)
 swap(ref a, ref a);                       // ERROR (E0050): same place passed as ref twice
-add(ref a, a);                            // ERROR (E0050): place passed as ref read by another argument
+add(ref a, a);                            // OK: a number is read before the call starts
+merge(ref p, p);                          // ERROR (E0050): place passed as ref read by another argument
 swap(ref p.x, ref p.y);                   // OK: distinct fields
 ```
 
@@ -122,7 +123,7 @@ Counter::increment(ref c);        // calling a ref self method by path also requ
 
 `ref self` behaves as copy-in / copy-out. At the call, the receiver's value is copied into `self`; when the call ends, the final value of `self` is written back to the receiver's place.
 
-- **Exclusivity**: while the call is in progress, the receiver variable must not be accessed through another path (another argument, a capturing closure, etc.). If the compiler can see this, it is a compile error (like Swift's exclusivity rule).
+- **Exclusivity**: while the call is in progress, the receiver variable must not be accessed through another path (another argument, a capturing closure, etc.). As above, `self.write(self.hl(), v)` is fine when `hl` gives a number. If the compiler can see this, it is a compile error (like Swift's exclusivity rule).
 - **Temporary receivers**: if the receiver is a temporary (`make().increment()`), the write-back result is discarded.
 - **Elements and entries**: an element (`cs[0].increment()`, also under fields: `cs[0].pos.shift(1)`) or a `Dict` entry (`d["a"].increment()`) is written back through the index: the element is copied out, the method runs on the copy, and the copy is stored back (`cs[0] = c`), after a `throw` too. The index is evaluated once. An element whose type has no index store (only `Index`) is a temporary.
 - **Statics and consts**: a `ref self` method on a `static` ([5.3](../005-modules/503-static.md)) or a `const` ([5.2](../005-modules/502-const.md)) is a compile error (E0057): ``cannot call `increment` on `S`: it takes `ref self`, and a static is never written``; each use of a const is a new value. Copy it into a variable and call the method there.

@@ -31,7 +31,7 @@ fn swap(ref a: i32, ref b: i32) {
 `ref` 参数采用复制入 / 复制出。调用时，调用者位置（一个变量或变量的字段）上的值被复制到参数中；被调用者处理这个值；调用结束时，参数的最终值被写回调用者的位置。
 
 - **写回时机**：不仅正常返回时会写回，被调用者抛出错误时也会写回。因此，`throw` 之前所做的改变对调用者可见。
-- **排他性**：调用进行期间，不得通过其他路径访问同一位置，编译器会检查这一点。把同一位置两次作为 `ref` 传入，或者在一个实参中作为 `ref` 传入、又在另一个实参中读取它，都是编译错误（E0050）。不同的字段（`ref p.x`、`ref p.y`）互不重叠，是允许的。
+- **排他性**：调用进行期间，不得通过其他路径访问同一位置，编译器会检查这一点。把同一位置两次作为 `ref` 传入，或者在一个实参中作为 `ref` 传入、又在另一个实参中读取它，都是编译错误（E0050）。有一种读取是允许的：实参是数字、`bool`、`char` 或 `str`，且不写入该位置，它会在调用开始之前读取（`add(ref a, a)`）。不同的字段（`ref p.x`、`ref p.y`）互不重叠，是允许的。
 - **位置**：实参必须指向一个变量或变量的字段。元素（`inc(ref xs[2])`）是编译错误：`` `ref` argument `n` of `inc` must name a variable or a field of one ``。应把元素复制到一个变量中，传入该变量，再存回去。`ref self` 接收者也可以是元素或 `Dict` 条目（[见下文](#ref-self-的含义复制入--复制出)）。
 
 > [!NOTE]
@@ -45,7 +45,8 @@ fn bump_then_fail(ref n: i32) throws {
 let a = 1i32;
 try bump_then_fail(ref a) catch _ { };   // a = 2 (written back on throw too)
 swap(ref a, ref a);                       // ERROR (E0050): same place passed as ref twice
-add(ref a, a);                            // ERROR (E0050): place passed as ref read by another argument
+add(ref a, a);                            // OK: a number is read before the call starts
+merge(ref p, p);                          // ERROR (E0050): place passed as ref read by another argument
 swap(ref p.x, ref p.y);                   // OK: distinct fields
 ```
 
@@ -122,7 +123,7 @@ Counter::increment(ref c);        // calling a ref self method by path also requ
 
 `ref self` 的行为是复制入 / 复制出。调用时，接收者的值被复制到 `self` 中；调用结束时，`self` 的最终值被写回接收者的位置。
 
-- **排他性**：调用进行期间，不得通过其他路径（另一个实参、带捕获的闭包等）访问接收者变量。如果编译器能看出这一点，就是编译错误（类似 Swift 的排他性规则）。
+- **排他性**：调用进行期间，不得通过其他路径（另一个实参、带捕获的闭包等）访问接收者变量。同上，`hl` 返回数字时，`self.write(self.hl(), v)` 是允许的。如果编译器能看出这一点，就是编译错误（类似 Swift 的排他性规则）。
 - **临时接收者**：如果接收者是临时值（`make().increment()`），写回的结果被丢弃。
 - **元素与条目**：元素（`cs[0].increment()`，也包括字段之下的元素：`cs[0].pos.shift(1)`）或 `Dict` 条目（`d["a"].increment()`）通过索引写回：元素被复制出来，方法在副本上运行，副本再被存回（`cs[0] = c`），`throw` 之后也是如此。索引只求值一次。类型不提供索引存储（只有 `Index`）的元素是临时值。
 - **静态变量与常量**：对 `static`（[5.3](../005-modules/503-static.md)）或 `const`（[5.2](../005-modules/502-const.md)）调用 `ref self` 方法是编译错误（E0057）：``cannot call `increment` on `S`: it takes `ref self`, and a static is never written``；常量的每次使用都是一个新值。应把它复制到一个变量中，再在变量上调用方法。

@@ -215,6 +215,14 @@ foo(a(), b(), c());               // a() first, then b(), c() last
 make_user(name: f(), age: g());   // f() first, then g()
 ```
 
+引數取輪到它時的值，即使後面的引數會寫入它所指的變數。運算子的運算元，以及元組、陣列和結構體字面值的各部分也是如此。
+
+```nabi
+fn bump(ref n: i32) -> i32 { n += 1; n }
+let n = 0;
+show(n, bump(ref n), n);          // show(0, 1, 1)
+```
+
 這個順序保證帶有副作用的引數以可預測的順序執行。
 
 ## 4.2.9. 參數的作用域

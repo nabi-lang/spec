@@ -215,6 +215,14 @@ foo(a(), b(), c());               // a() first, then b(), c() last
 make_user(name: f(), age: g());   // f() first, then g()
 ```
 
+实参取轮到它时的值，即使后面的实参会写入它所指的变量。运算符的操作数，以及元组、数组和结构体字面量的各部分也是如此。
+
+```nabi
+fn bump(ref n: i32) -> i32 { n += 1; n }
+let n = 0;
+show(n, bump(ref n), n);          // show(0, 1, 1)
+```
+
 这一顺序保证带副作用的实参以可预测的顺序运行。
 
 ## 4.2.9. 参数作用域

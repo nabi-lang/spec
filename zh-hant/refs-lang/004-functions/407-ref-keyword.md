@@ -31,7 +31,7 @@ fn swap(ref a: i32, ref b: i32) {
 `ref` 參數是 copy-in / copy-out。呼叫時，呼叫者位置（一個變數，或變數的欄位）的值被複製到參數中；被呼叫者使用該值工作；呼叫結束時，參數的最終值被寫回呼叫者的位置。
 
 - **寫回時機**：寫回不只發生在正常回傳時，也發生在被呼叫者擲回錯誤時。因此在 `throw` 之前所做的變更，呼叫者看得到。
-- **排他性**：呼叫進行期間，不得經由其他路徑存取同一個位置，編譯器會檢查這一點。把同一個位置以 `ref` 傳遞兩次，或在一個引數中以 `ref` 傳遞而在另一個引數中讀取它，是編譯錯誤（E0050）。不同的欄位（`ref p.x`、`ref p.y`）不重疊，是允許的。
+- **排他性**：呼叫進行期間，不得經由其他路徑存取同一個位置，編譯器會檢查這一點。把同一個位置以 `ref` 傳遞兩次，或在一個引數中以 `ref` 傳遞而在另一個引數中讀取它，是編譯錯誤（E0050）。有一種讀取是允許的：引數是數字、`bool`、`char` 或 `str`，且不寫入該位置，它會在呼叫開始之前讀取（`add(ref a, a)`）。不同的欄位（`ref p.x`、`ref p.y`）不重疊，是允許的。
 - **位置**：引數必須指稱一個變數或變數的欄位。元素（`inc(ref xs[2])`）是編譯錯誤：`` `ref` argument `n` of `inc` must name a variable or a field of one ``。請把元素複製到變數中，傳遞該變數，再把它存回去。`ref self` 接收者也可以是元素或 `Dict` 項目（[見下文](#ref-self-的意義copy-in--copy-out)）。
 
 > [!NOTE]
@@ -45,7 +45,8 @@ fn bump_then_fail(ref n: i32) throws {
 let a = 1i32;
 try bump_then_fail(ref a) catch _ { };   // a = 2 (written back on throw too)
 swap(ref a, ref a);                       // ERROR (E0050): same place passed as ref twice
-add(ref a, a);                            // ERROR (E0050): place passed as ref read by another argument
+add(ref a, a);                            // OK: a number is read before the call starts
+merge(ref p, p);                          // ERROR (E0050): place passed as ref read by another argument
 swap(ref p.x, ref p.y);                   // OK: distinct fields
 ```
 
@@ -122,7 +123,7 @@ Counter::increment(ref c);        // calling a ref self method by path also requ
 
 `ref self` 的行為是 copy-in / copy-out。呼叫時，接收者的值被複製到 `self` 中；呼叫結束時，`self` 的最終值被寫回接收者的位置。
 
-- **排他性**：呼叫進行期間，不得經由其他路徑（另一個引數、擷取它的閉包等）存取接收者變數。若編譯器看得到這一點，就是編譯錯誤（類似 Swift 的排他性規則）。
+- **排他性**：呼叫進行期間，不得經由其他路徑（另一個引數、擷取它的閉包等）存取接收者變數。同上，`hl` 傳回數字時，`self.write(self.hl(), v)` 是允許的。若編譯器看得到這一點，就是編譯錯誤（類似 Swift 的排他性規則）。
 - **暫存接收者**：若接收者是暫存值（`make().increment()`），寫回的結果會被捨棄。
 - **元素與項目**：元素（`cs[0].increment()`，也包括欄位之下：`cs[0].pos.shift(1)`）或 `Dict` 項目（`d["a"].increment()`）透過索引寫回：元素被複製出來，方法在複本上執行，然後複本被存回去（`cs[0] = c`），在 `throw` 之後也是如此。索引只求值一次。型別沒有索引存入（只有 `Index`）的元素是暫存值。
 - **靜態變數與常數**：在 `static`（[5.3](../005-modules/503-static.md)）或 `const`（[5.2](../005-modules/502-const.md)）上呼叫 `ref self` 方法是編譯錯誤（E0057）：``cannot call `increment` on `S`: it takes `ref self`, and a static is never written``；常數的每次使用都是新的值。請把它複製到變數中，再在那裡呼叫方法。
