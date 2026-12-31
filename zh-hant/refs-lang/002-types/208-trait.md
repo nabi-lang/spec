@@ -17,7 +17,7 @@ trait_item  ::= method_sig
               | assoc_const_decl
 method_sig  ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? ";"
 method_default ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? block
-assoc_type_decl ::= "type" identifier (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
+assoc_type_decl ::= "type" identifier generics? (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
 assoc_const_decl ::= "const" identifier ":" type_expr ("=" const_expr)? ";"   // const_expr: 5.2
 ```
 
@@ -101,6 +101,37 @@ impl Stream {
     fn first(self) -> <Self as Iterator>::Item { ... }     // OK
 }
 ```
+
+### 帶參數的關聯型別
+
+關聯型別可以有自己的型別參數與 `const` 參數：`type Of<T>;` 代表一族型別，每個 `T` 對應一個。
+
+```nabi
+trait Family {
+    type Of<T: Clone>;
+    fn one<T: Clone>(self, x: T) -> Self::Of<T>;
+}
+
+struct Lists {}
+
+impl Family for Lists {
+    type Of<T> = List<T>;
+    fn one<T: Clone>(self, x: T) -> List<T> { [x] }
+}
+
+struct Index<F: Family> {
+    names: F::Of<str>;
+    ids: F::Of<i32>;
+}
+```
+
+- 使用時要帶上引數：`Of<i32>`、`Self::Of<i32>`、`T::Of<i32>` 或 `<T as Tr>::Of<i32>`。所有引數都必須寫出：缺少或多出引數，或對不帶參數的關聯型別寫引數，都是錯誤（E0082）。
+- 約束由 trait 宣告。參數的約束（`T: Clone`）對給出的每個引數都必須成立（E0069）。`:` 之後的約束必須由 impl 給出的型別滿足，且對參數約束所允許的每個引數都成立（E0069）；泛型程式碼可以依賴它們。
+- impl 只重複參數的名稱：`type Of<T> = ..;`。名稱可以不同，個數必須相同（E0082）。
+- 預設值可以使用這些參數：`type Pair<A> = (A, A);`。
+- 約束不能固定整族型別（`T: Family<Of = ..>` 是錯誤，E0082），但 `where` 子句可以約束其中一個：`where F::Of<i32>: Display`。
+- 除此之外，泛型程式碼對 `F::Of<T>` 一無所知：`F::Of<i32>` 與 `F::Of<str>` 是不同的型別，也不會從 `F::Of<T>` 型別的值推斷 `T`，因此沒有其他引數能決定 `T` 的呼叫要把它寫出來（`F::count::<i32>(a)`）。
+- 簽章中使用這種型別的方法不能在 `any Tr` 值上呼叫；請以 `<T: Tr>` 接收該值。
 
 ### 從外部參照關聯型別：`T::AssocType`
 

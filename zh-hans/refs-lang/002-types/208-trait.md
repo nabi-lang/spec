@@ -17,7 +17,7 @@ trait_item  ::= method_sig
               | assoc_const_decl
 method_sig  ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? ";"
 method_default ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? block
-assoc_type_decl ::= "type" identifier (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
+assoc_type_decl ::= "type" identifier generics? (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
 assoc_const_decl ::= "const" identifier ":" type_expr ("=" const_expr)? ";"   // const_expr: 5.2
 ```
 
@@ -101,6 +101,37 @@ impl Stream {
     fn first(self) -> <Self as Iterator>::Item { ... }     // OK
 }
 ```
+
+### 带参数的关联类型
+
+关联类型可以有自己的类型参数和 `const` 参数：`type Of<T>;` 表示一族类型，每个 `T` 对应一个。
+
+```nabi
+trait Family {
+    type Of<T: Clone>;
+    fn one<T: Clone>(self, x: T) -> Self::Of<T>;
+}
+
+struct Lists {}
+
+impl Family for Lists {
+    type Of<T> = List<T>;
+    fn one<T: Clone>(self, x: T) -> List<T> { [x] }
+}
+
+struct Index<F: Family> {
+    names: F::Of<str>;
+    ids: F::Of<i32>;
+}
+```
+
+- 使用时要带上实参：`Of<i32>`、`Self::Of<i32>`、`T::Of<i32>` 或 `<T as Tr>::Of<i32>`。所有实参都必须写出：缺少或多出实参，或者给不带参数的关联类型写实参，都是错误（E0082）。
+- 约束由 trait 声明。参数的约束（`T: Clone`）对给出的每个实参都必须成立（E0069）。`:` 之后的约束必须由 impl 给出的类型满足，并且对参数约束所允许的每个实参都成立（E0069）；泛型代码可以依赖它们。
+- impl 只重复参数的名称：`type Of<T> = ..;`。名称可以不同，个数必须相同（E0082）。
+- 默认值可以使用这些参数：`type Pair<A> = (A, A);`。
+- 约束不能固定整族类型（`T: Family<Of = ..>` 是错误，E0082），但 `where` 子句可以约束其中一个：`where F::Of<i32>: Display`。
+- 除此之外，泛型代码对 `F::Of<T>` 一无所知：`F::Of<i32>` 和 `F::Of<str>` 是不同的类型，也不会从 `F::Of<T>` 类型的值推断 `T`，因此没有其他实参能确定 `T` 的调用要把它写出来（`F::count::<i32>(a)`）。
+- 签名中使用这种类型的方法不能在 `any Tr` 值上调用；请以 `<T: Tr>` 接收该值。
 
 ### 从外部引用关联类型：`T::AssocType`
 
