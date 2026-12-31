@@ -151,7 +151,7 @@ let (i, v) = await task::select([fetch_a(), fetch_b()]);
 `race`와 달리 future를 띄우지 않고, 기다리는 task **안에서** 실행합니다.
 
 - 목록 순서대로 폴링합니다. 같은 poll에서 둘 이상이 끝나면 인덱스가 낮은 쪽이 이깁니다.
-- 하나가 끝나면 이미 시작한 나머지는 모두 취소됩니다. 취소된 상태로 한 번 더 폴링되어 `finally` / `using`이 실행됩니다(2.18.4). 정리 중에 `await`하는 진 future는 따로 task가 되어 백그라운드에서 정리를 마칩니다. `select`는 그것을 기다리지 않습니다. 한 번도 폴링되지 않은 future는 실행되지 않습니다.
+- 하나가 끝나면 이미 시작한 나머지는 모두 취소됩니다. 취소된 상태로 한 번 더 폴링되어 `finally` / `using`이 실행됩니다(2.18.4). 정리 중에 `await`하는 진 future는 따로 task가 되어 백그라운드에서 정리를 마칩니다. `select`는 그것을 기다리지 않습니다. 한 번도 폴링되지 않은 future는 실행되지 않으며, 캡처한 값은 해제됩니다.
 - 진 future가 만든 깨우기 등록(타이머, parking)은 모두 풀립니다.
 - 기다리는 task가 취소되면 자식 future도 취소됩니다.
 - future가 하나도 없으면 panic이 일어납니다.
@@ -324,7 +324,7 @@ t.cancel();              // 협력적 신호. task 가 cancellation point 에서
 - 블로킹 시스템 호출은 취소 지점이 아닙니다. task는 그 호출이 끝난 뒤 다음 `await`에서 떠납니다.
 - 소켓 I/O(`*_async`), `sleep` / `timeout`, `lock_async`, `recv_async` / `send_async`에서 기다리던 task는 취소되면 깨어나고 다음 `await`에서 떠납니다.
 - task가 끝나면 그 task의 깨우기 등록(I/O readiness, 타이머, park한 대기)은 모두 풀립니다.
-- 첫 poll 전에 취소된 task는 실행되지 않습니다. 본문은 조금도 실행되지 않고, 결과 없이 끝납니다.
+- 첫 poll 전에 취소된 task는 실행되지 않습니다. 본문은 조금도 실행되지 않고, 결과 없이 끝납니다. 캡처한 값은 해제됩니다.
 - `spawn_blocking`이나 그 위의 `fs::*_async`(또는 `File`의 async 짝이 시작한 `io_uring` / IOCP 연산)를 기다리다 취소되면 이미 시작된 작업은 백그라운드에서 끝까지 실행됩니다. 쓰기 같은 부수 효과는 일어납니다. task가 다시 poll되기 전에 끝난 결과는 아래처럼 그 poll이 지킵니다.
 - 기다리던 future가 값(메시지, 락 guard)을 넘겨준 poll은 그 값을 지킵니다. 취소 검사는 "기다린 코루틴이 취소 때문에 떠났는가"를 봅니다. 값은 남고, task는 다음 `await`에서 떠납니다([refs-lang 7.7.9](../../refs-lang/007-runtime/707-io-and-timer.md#779-취소)).
 - 마지막 취소 지점을 지난 뒤 취소된 task는 정상적으로 끝나고 결과가 있습니다. `await t` / `join`은 그 결과를 돌려줍니다.

@@ -149,7 +149,7 @@ let (i, v) = await task::select([fetch_a(), fetch_b()]);
 Unlike `race`, it does not spawn the futures; it runs them **inside** the waiting task.
 
 - Futures are polled in list order; if two or more finish in the same poll, the lower index wins.
-- When one finishes, all the others that have already started are cancelled. They are polled once more in the cancelled state so that `finally` / `using` run (2.18.4). A loser whose cleanups `await` finishes them in the background, as a task of its own; `select` does not wait for it. A future never polled is never run.
+- When one finishes, all the others that have already started are cancelled. They are polled once more in the cancelled state so that `finally` / `using` run (2.18.4). A loser whose cleanups `await` finishes them in the background, as a task of its own; `select` does not wait for it. A future never polled is never run; what it captured is released.
 - All wakeup registrations (timers, parking) made by the losing futures are released.
 - If the waiting task is cancelled, the child futures are cancelled too.
 - No futures panics.
@@ -322,7 +322,7 @@ t.cancel();              // cooperative signal; the task ends at a cancellation 
 - A blocking syscall is not a cancellation point. The task leaves at the next `await` after the call finishes.
 - A task waiting in socket I/O (`*_async`), `sleep` / `timeout`, `lock_async`, or `recv_async` / `send_async` wakes when cancelled and leaves at the next `await`.
 - When a task ends, all its wakeup registrations (I/O readiness, timers, parked waits) are released.
-- A task cancelled before its first poll never runs: no part of its body runs, and it ends without a result.
+- A task cancelled before its first poll never runs: no part of its body runs, and it ends without a result. What it captured is released.
 - If cancelled while waiting on `spawn_blocking` or the `fs::*_async` built on it (or on the `io_uring` / IOCP operation a `File`'s async twin started), work already started runs to completion in the background. Side effects such as writes do happen. A result that finished before the task polls again is kept by that poll, as below.
 - A poll in which the awaited future handed over a value (a message, a lock guard) keeps that value. The cancellation check looks at "whether the awaited coroutine left because of cancellation"; the value stays and the task leaves at the next `await` ([refs-lang 7.7.9](../../refs-lang/007-runtime/707-io-and-timer.md#779-cancellation)).
 - A task cancelled after passing its last cancellation point finishes normally and has a result. `await t` / `join` return that result.
