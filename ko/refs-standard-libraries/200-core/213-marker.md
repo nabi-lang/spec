@@ -463,3 +463,11 @@ trait Default {
 - `Display`는 derive로 구현할 수 없습니다. `#[display("..")]`가 f-string으로 구현합니다([2.10.14](210-fmt.md#21014-derive-정책-요약)).
 - `Eq` / `Ord`를 상위 트레잇 없이 derive로 구현하면 컴파일 에러입니다.
 - `union`에 `#[derive]`를 붙이면 컴파일 에러입니다.
+
+## 2.13.12. `Tuple`: 모든 튜플
+
+```nabi
+pub trait Tuple {}
+```
+
+`()`를 포함한 모든 튜플은 항의 타입과 상관없이 `Tuple`을 가지며, 다른 타입은 가지지 않습니다. 컴파일러가 주는 트레잇이므로 `impl Tuple`은 에러(E0078)입니다. 이 바운드가 있는 타입 매개변수는 `(A, ..T)`, `fn(..T) -> R`, `xs: ..T`로 쓸 수 있습니다([2.10.14](../../refs-lang/002-types/210-generics.md#21014-길이가-정해지지-않은-튜플)). prelude에 들어 있습니다.

@@ -463,3 +463,11 @@ The built-in traits that `#[derive(...)]` ([refs-lang 6.2.1](../../refs-lang/006
 - `Display` cannot be derived; `#[display("..")]` writes it from an f-string ([2.10.14](210-fmt.md#21014-derive-policy-summary)).
 - Deriving `Eq` / `Ord` without its supertrait is a compile error.
 - Applying `#[derive]` to a `union` is a compile error.
+
+## 2.13.12. `Tuple` - every tuple
+
+```nabi
+pub trait Tuple {}
+```
+
+Every tuple has `Tuple`, `()` included, whatever its elements are, and no other type has it. The compiler gives it; an `impl Tuple` is an error (E0078). A type parameter with this bound can be written `(A, ..T)`, `fn(..T) -> R` and `xs: ..T` ([2.10.14](../../refs-lang/002-types/210-generics.md#21014-tuples-of-any-length)). It is in the prelude.

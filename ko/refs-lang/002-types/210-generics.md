@@ -316,3 +316,31 @@ fn sum<T: num::Num + Clone>(xs: List<T>) -> T {
 - 값 검사와 타입 검사는 다릅니다. `T = i32 | str`일 때 `x is i32`는 이 값이 `i32`인지 묻고, `T is i32`는 `T`의 모든 값이 `i32`는 아니므로 거짓입니다.
 
 타입의 집합이 열려 있으면 트레잇을 씁니다. `if T is`는 제네릭 대체 경로를 남기는 빠른 경로에 씁니다. 대체 경로가 panic하거나 `unreachable`인 사슬은 닫힌 타입 집합이므로, `closed_type_switch` 린트가 타입마다 impl을 두는 트레잇을 권합니다. 포괄 impl과 겹치는 구체 impl(E0075)은 포괄 impl 안의 `if Self is X` 분기로 씁니다.
+
+## 2.10.14. 길이가 정해지지 않은 튜플
+
+`(H, ..T)`는 항이 하나 이상인 튜플입니다. 첫 항은 `H`이고, `T`는 나머지 항 전부로 된 튜플입니다. `T`에는 `Tuple` 바운드가 있어야 합니다. `Tuple`은 컴파일러가 `()`를 포함한 모든 튜플에만 주는 표시 트레잇이며, 프로그램이 직접 구현할 수 없습니다. `()`에 대한 impl 하나와 `(H, ..T)`에 대한 impl 하나로 모든 길이의 튜플을 다룹니다.
+
+```nabi
+trait Show { fn show(self) -> str; }
+impl Show for i32 { fn show(self) -> str { f"{self}" } }
+impl Show for str { fn show(self) -> str { self } }
+
+impl Show for () { fn show(self) -> str { "" } }
+impl<H: Show, T: Tuple + Show> Show for (H, ..T) {
+    fn show(self) -> str {
+        let (first, ..rest) = self;      // first: H, rest: T
+        f"{first.show()} {rest.show()}"
+    }
+}
+
+(1i32, "a", 2i32).show();                //→ "1 a 2 "
+```
+
+- `..T`는 마지막에 옵니다. 앞에는 타입을 몇 개든 둘 수 있습니다. `(A, B, ..T)`는 항이 둘 이상입니다. `T = (i32, str)`이면 `(A, ..T)`는 `(A, i32, str)`이고, `T = ()`이면 `(A,)`입니다.
+- 함수 타입 `fn(A, ..T) -> R`은 `A` 하나를 받고 이어서 `T`의 항마다 인자를 하나씩 받습니다.
+- `..T` 앞의 항만 자리가 정해져 있습니다. `(H, ..T)`에서 `t.0`은 되고 `t.1`은 에러(E0043)입니다. `let (first, ..rest) = t;`로 나눕니다. 길이를 알아야 하는 패턴 `(a, b)`는 에러(E0101)입니다.
+- `(a, ..t, b)`는 튜플 `t`의 항을 그 자리에 펼치며, 왼쪽부터 차례로 평가합니다. `t`의 타입이 타입 매개변수이면 마지막에 와야 합니다. `t`가 튜플이 아니면 `..t`는 범위입니다.
+- 튜플이 아닐 수도 있는 `T`를 `..T`로 쓰면 에러(E0069)이며, 바운드를 붙이라고 알려 줍니다.
+- `(H, ..T)`에 대한 impl과 `(A, B)`에 대한 impl은 겹칩니다(E0075). 특수화는 없습니다.
+- 다른 타입 인자와 마찬가지로 길이마다 인스턴스가 따로 생깁니다([2.10.6](#2106-단형화monomorphization)). 인자의 타입이 모두 같으면 `...T`를 씁니다. 개수마다 인스턴스를 만들지 않습니다([4.2.5](../004-functions/402-parameters.md#425-variadic-t)).

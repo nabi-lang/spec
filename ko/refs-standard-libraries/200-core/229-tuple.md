@@ -1,9 +1,9 @@
 # 2.29. `tuple::`: 튜플 트레잇 구현
 
-`core::tuple`은 튜플에 트레잇을 줍니다. 튜플 타입 `(A, B, ..)` 자체는 언어의 일부입니다([2.9.6](209-collections.md)). 이 모듈은 자기 항목을 선언하지 않고, 원소가 1개부터 12개인 모든 튜플에 대한 구현만 둡니다.
+`core::tuple`은 튜플에 트레잇을 줍니다. 튜플 타입 `(A, B, ..)` 자체는 언어의 일부입니다([2.9.6](209-collections.md)). 이 모듈은 자기 항목을 선언하지 않고, `()`를 포함한 모든 길이의 튜플에 대한 구현만 둡니다.
 
 ```nabi
-// core::tuple, (A,)부터 (A, B, C, D, E, F, G, H, I, J, K, L)까지 항의 수마다
+// core::tuple, 모든 길이에 대해
 impl<A: Clone, B: Clone, ..> Clone for (A, B, ..);
 impl<A: Copy, B: Copy, ..> Copy for (A, B, ..);
 impl<A: Default, B: Default, ..> Default for (A, B, ..);
@@ -15,7 +15,7 @@ impl<A: PartialEq + PartialOrd, B: PartialEq + PartialOrd, ..> PartialOrd for (A
 impl<A: Ord, B: Ord, ..> Ord for (A, B, ..);
 ```
 
-튜플은 모든 원소 타입이 어떤 트레잇을 가질 때 그 트레잇을 가집니다. 그 트레잇이 없는 원소가 하나라도 있는 튜플은 가지지 않습니다. 원소가 12개를 넘는 튜플에는 이 트레잇이 하나도 없고, 어떤 튜플에도 `Display`는 없습니다. 튜플은 `{:?}`로 포맷하거나 부분을 따로 씁니다.
+튜플은 모든 원소 타입이 어떤 트레잇을 가질 때 그 트레잇을 가집니다. 그 트레잇이 없는 원소가 하나라도 있는 튜플은 가지지 않습니다. `()`는 이 트레잇을 모두 가집니다. 어떤 튜플에도 `Display`는 없습니다. 튜플은 `{:?}`로 포맷하거나 부분을 따로 씁니다.
 
 ## 2.29.1. 원소별 트레잇
 

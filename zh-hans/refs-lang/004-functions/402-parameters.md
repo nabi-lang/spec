@@ -6,6 +6,8 @@
 param           ::= self_param | regular_param
 self_param      ::= "ref"? "self"
 regular_param   ::= "ref"? identifier (":" type_expr)? ("=" const_expr)?   // const_expr: 5.2
+                  | identifier ":" "..." type_expr                         // 4.2.5
+                  | identifier ":" ".." type_expr                          // 4.2.5
                   | param_pattern (":" type_expr)?
 param_pattern   ::= tuple_pattern | struct_pattern
 ```
@@ -127,6 +129,29 @@ log_all(1i32, "hi", 3.14f64);     // various types allowed
 ```
 
 参数类型为 `any` 时，可变参数接受异构的实参。
+
+### 不同类型的实参：`..T`
+
+写两个点时，最后一个参数把从它的位置开始的实参作为一个元组接收。每个实参保持自己的类型，`T` 是带有约束 `Tuple` 的类型参数（[2.10.14](../002-types/210-generics.md#21014-任意长度的元组)），或者是一个元组类型。
+
+```nabi
+fn show_all<T: Tuple + Show>(xs: ..T) -> str { xs.show() }
+show_all(1i32, "a");                     // T = (i32, str)
+show_all();                              // T = ()
+
+fn timed<A: Tuple, R>(f: fn(..A) -> R, args: ..A) -> R {
+    let t = Instant::now();
+    let r = f(..args);
+    println(f"{t.elapsed():?}");
+    r
+}
+timed(add, 2i32, 3i32);                  // A = (i32, i32)
+```
+
+- 它必须是最后一个参数；不能是 `ref`，也没有默认值。没有实参时它是 `()`。
+- 在它的实参中展开的值必须是元组，因为元组的长度包含在类型中。展开 `List` 是错误（E0051）。
+- 按名字传递时给出整个元组：`show_all(xs: (1i32, "a"))`。
+- 通过函数值调用时也可以展开，如此处的 `f(..args)`。
 
 ## 4.2.6. 展开：`..args`
 

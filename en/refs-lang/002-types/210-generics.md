@@ -316,3 +316,31 @@ fn sum<T: num::Num + Clone>(xs: List<T>) -> T {
 - A value test and a type test differ: with `T = i32 | str`, `x is i32` asks whether this value is an `i32`, and `T is i32` is false, since not every value of `T` is.
 
 Use a trait when the set of types is open. Use `if T is` for a fast path that keeps a generic fallback: a chain whose fallback panics or is `unreachable` is a closed set of types, and the `closed_type_switch` lint suggests a trait with an impl per type instead. A concrete impl that overlaps a blanket impl (E0075) is written as an `if Self is X` branch in the blanket impl.
+
+## 2.10.14. Tuples of any length
+
+`(H, ..T)` is a tuple of at least one element: its first is an `H`, and `T` is the tuple of all the others. `T` needs the bound `Tuple`, a marker the compiler gives every tuple, `()` included, and nothing else; no program can implement it. An impl for `()` and one for `(H, ..T)` cover every tuple of every length.
+
+```nabi
+trait Show { fn show(self) -> str; }
+impl Show for i32 { fn show(self) -> str { f"{self}" } }
+impl Show for str { fn show(self) -> str { self } }
+
+impl Show for () { fn show(self) -> str { "" } }
+impl<H: Show, T: Tuple + Show> Show for (H, ..T) {
+    fn show(self) -> str {
+        let (first, ..rest) = self;      // first: H, rest: T
+        f"{first.show()} {rest.show()}"
+    }
+}
+
+(1i32, "a", 2i32).show();                //→ "1 a 2 "
+```
+
+- `..T` comes last, after any number of types: `(A, B, ..T)` has two elements or more. With `T = (i32, str)`, `(A, ..T)` is `(A, i32, str)`; with `T = ()`, it is `(A,)`.
+- In a function type, `fn(A, ..T) -> R` takes an `A` and then one argument per element of `T`.
+- Only the elements before `..T` have a place: `t.0` is fine on `(H, ..T)`, `t.1` is an error (E0043). Take the tuple apart with `let (first, ..rest) = t;`. A pattern that needs the length, `(a, b)`, is an error (E0101).
+- `(a, ..t, b)` puts the elements of the tuple `t` in place, evaluated from left to right. A `t` whose type is a parameter must come last. Where `t` is not a tuple, `..t` is a range.
+- `..T` with a `T` that may be something else than a tuple is an error (E0069) that says to add the bound.
+- Impls for `(H, ..T)` and for `(A, B)` overlap (E0075): there is no specialization.
+- Each length is an instance of its own, as every other type argument is ([2.10.6](#2106-monomorphization)). For arguments of one type, `...T` needs no instance per count ([4.2.5](../004-functions/402-parameters.md#425-variadic-t)).

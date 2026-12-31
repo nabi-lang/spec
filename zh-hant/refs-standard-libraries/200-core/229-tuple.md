@@ -1,9 +1,9 @@
 # 2.29. `tuple::`：元組的 trait 實作
 
-`core::tuple` 賦予元組其 trait。元組型別本身 `(A, B, ..)` 是語言的一部分（[2.9.6](209-collections.md)）；這個模組不宣告自己的項目，只為 1 到 12 個元素的每種元組提供實作。
+`core::tuple` 賦予元組其 trait。元組型別本身 `(A, B, ..)` 是語言的一部分（[2.9.6](209-collections.md)）；這個模組不宣告自己的項目，只為包括 `()` 在內的任意長度的元組提供實作。
 
 ```nabi
-// core::tuple, for each arity from (A,) to (A, B, C, D, E, F, G, H, I, J, K, L)
+// core::tuple, for every length
 impl<A: Clone, B: Clone, ..> Clone for (A, B, ..);
 impl<A: Copy, B: Copy, ..> Copy for (A, B, ..);
 impl<A: Default, B: Default, ..> Default for (A, B, ..);
@@ -15,7 +15,7 @@ impl<A: PartialEq + PartialOrd, B: PartialEq + PartialOrd, ..> PartialOrd for (A
 impl<A: Ord, B: Ord, ..> Ord for (A, B, ..);
 ```
 
-當每個元素型別都具有某個 trait 時，元組才具有它；只要有一個元素缺少它，元組就沒有。超過 12 個元素的元組不具有這些 trait 中的任何一個，任何元組都沒有 `Display`：請以 `{:?}` 格式化，或分別寫出各部分。
+當每個元素型別都具有某個 trait 時，元組才具有它；只要有一個元素缺少它，元組就沒有。`()` 具有所有這些 trait。任何元組都沒有 `Display`：請以 `{:?}` 格式化，或分別寫出各部分。
 
 ## 2.29.1. 逐成分的 trait
 

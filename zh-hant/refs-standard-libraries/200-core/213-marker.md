@@ -463,3 +463,11 @@ trait Default {
 - `Display` 不能衍生；`#[display("..")]` 以 f-string 寫出它（[2.10.14](210-fmt.md#21014-衍生政策摘要)）。
 - 衍生 `Eq` / `Ord` 而沒有其父 trait 是編譯錯誤。
 - 對 `union` 套用 `#[derive]` 是編譯錯誤。
+
+## 2.13.12. `Tuple`：所有元組
+
+```nabi
+pub trait Tuple {}
+```
+
+每個元組（包括 `()`）都具有 `Tuple`，與其元素無關，其他型別都沒有它。它由編譯器賦予；`impl Tuple` 是錯誤（E0078）。帶有此約束的型別參數可以寫成 `(A, ..T)`、`fn(..T) -> R` 與 `xs: ..T`（[2.10.14](../../refs-lang/002-types/210-generics.md#21014-任意長度的元組)）。它在 prelude 中。

@@ -6,6 +6,8 @@
 param           ::= self_param | regular_param
 self_param      ::= "ref"? "self"
 regular_param   ::= "ref"? identifier (":" type_expr)? ("=" const_expr)?   // const_expr: 5.2
+                  | identifier ":" "..." type_expr                         // 4.2.5
+                  | identifier ":" ".." type_expr                          // 4.2.5
                   | param_pattern (":" type_expr)?
 param_pattern   ::= tuple_pattern | struct_pattern
 ```
@@ -127,6 +129,29 @@ log_all(1i32, "hi", 3.14f64);     // 다양한 타입 가능
 ```
 
 매개변수 타입을 `any`로 두면 이종 인자를 받는 variadic이 됩니다.
+
+### 타입이 다른 인자: `..T`
+
+점을 두 개 쓰면 마지막 매개변수가 그 자리부터의 인자를 튜플 하나로 받습니다. 인자는 저마다 자기 타입을 유지합니다. `T`는 `Tuple` 바운드가 있는 타입 매개변수([2.10.14](../002-types/210-generics.md#21014-길이가-정해지지-않은-튜플))이거나 튜플 타입입니다.
+
+```nabi
+fn show_all<T: Tuple + Show>(xs: ..T) -> str { xs.show() }
+show_all(1i32, "a");                     // T = (i32, str)
+show_all();                              // T = ()
+
+fn timed<A: Tuple, R>(f: fn(..A) -> R, args: ..A) -> R {
+    let t = Instant::now();
+    let r = f(..args);
+    println(f"{t.elapsed():?}");
+    r
+}
+timed(add, 2i32, 3i32);                  // A = (i32, i32)
+```
+
+- 마지막 매개변수여야 합니다. `ref`를 붙일 수 없고 기본값도 없습니다. 인자가 없으면 `()`입니다.
+- 이 자리에 펼치는 값은 길이가 타입에 있는 튜플이어야 합니다. `List`는 에러(E0051)입니다.
+- 이름으로 넘길 때는 튜플 전체를 줍니다: `show_all(xs: (1i32, "a"))`.
+- 함수 값을 부를 때도 여기의 `f(..args)`처럼 펼쳐 넘길 수 있습니다.
 
 ## 4.2.6. spread: `..args`
 

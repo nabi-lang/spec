@@ -463,3 +463,11 @@ trait Default {
 - `Display` 不能派生；`#[display("..")]` 根据 f-string 编写它（[2.10.14](210-fmt.md#21014-派生策略小结)）。
 - 派生 `Eq` / `Ord` 而不派生其超 trait 是编译错误。
 - 对 `union` 使用 `#[derive]` 是编译错误。
+
+## 2.13.12. `Tuple`：所有元组
+
+```nabi
+pub trait Tuple {}
+```
+
+每个元组（包括 `()`）都具有 `Tuple`，与其元素无关，其他类型都没有它。它由编译器赋予；`impl Tuple` 是错误（E0078）。带有此约束的类型参数可以写成 `(A, ..T)`、`fn(..T) -> R` 和 `xs: ..T`（[2.10.14](../../refs-lang/002-types/210-generics.md#21014-任意长度的元组)）。它在 prelude 中。

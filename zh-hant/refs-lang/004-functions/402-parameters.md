@@ -6,6 +6,8 @@
 param           ::= self_param | regular_param
 self_param      ::= "ref"? "self"
 regular_param   ::= "ref"? identifier (":" type_expr)? ("=" const_expr)?   // const_expr: 5.2
+                  | identifier ":" "..." type_expr                         // 4.2.5
+                  | identifier ":" ".." type_expr                          // 4.2.5
                   | param_pattern (":" type_expr)?
 param_pattern   ::= tuple_pattern | struct_pattern
 ```
@@ -127,6 +129,29 @@ log_all(1i32, "hi", 3.14f64);     // various types allowed
 ```
 
 參數型別為 `any` 時，可變參數接受異質的引數。
+
+### 不同型別的引數：`..T`
+
+寫兩個點時，最後一個參數把從它的位置開始的引數作為一個元組接收。每個引數保持自己的型別，`T` 是帶有約束 `Tuple` 的型別參數（[2.10.14](../002-types/210-generics.md#21014-任意長度的元組)），或者是一個元組型別。
+
+```nabi
+fn show_all<T: Tuple + Show>(xs: ..T) -> str { xs.show() }
+show_all(1i32, "a");                     // T = (i32, str)
+show_all();                              // T = ()
+
+fn timed<A: Tuple, R>(f: fn(..A) -> R, args: ..A) -> R {
+    let t = Instant::now();
+    let r = f(..args);
+    println(f"{t.elapsed():?}");
+    r
+}
+timed(add, 2i32, 3i32);                  // A = (i32, i32)
+```
+
+- 它必須是最後一個參數；不能是 `ref`，也沒有預設值。沒有引數時它是 `()`。
+- 在它的引數中展開的值必須是元組，因為元組的長度包含在型別中。展開 `List` 是錯誤（E0051）。
+- 以名稱傳遞時給出整個元組：`show_all(xs: (1i32, "a"))`。
+- 透過函式值呼叫時也可以展開，如此處的 `f(..args)`。
 
 ## 4.2.6. 展開：`..args`
 

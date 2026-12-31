@@ -316,3 +316,31 @@ fn sum<T: num::Num + Clone>(xs: List<T>) -> T {
 - 值測試與型別測試不同：在 `T = i32 | str` 時，`x is i32` 問的是這個值是否為 `i32`，而 `T is i32` 為假，因為 `T` 的值並非全都是 `i32`。
 
 當型別的集合是開放的時候，請使用 trait。對保留泛型後備路徑的快速路徑，請使用 `if T is`：後備路徑會 panic 或為 `unreachable` 的鏈是封閉的型別集合，`closed_type_switch` lint 會建議改用 trait，並為每個型別各寫一個 impl。與 blanket impl 重疊的具體 impl（E0075）寫成 blanket impl 中的 `if Self is X` 分支。
+
+## 2.10.14. 任意長度的元組
+
+`(H, ..T)` 是至少有一個元素的元組：第一個元素是 `H`，`T` 是其餘所有元素組成的元組。`T` 需要約束 `Tuple`，這是編譯器只賦予元組（包括 `()`）的標記 trait，程式不能自行實作它。為 `()` 與 `(H, ..T)` 各寫一個 impl，就涵蓋了所有長度的元組。
+
+```nabi
+trait Show { fn show(self) -> str; }
+impl Show for i32 { fn show(self) -> str { f"{self}" } }
+impl Show for str { fn show(self) -> str { self } }
+
+impl Show for () { fn show(self) -> str { "" } }
+impl<H: Show, T: Tuple + Show> Show for (H, ..T) {
+    fn show(self) -> str {
+        let (first, ..rest) = self;      // first: H, rest: T
+        f"{first.show()} {rest.show()}"
+    }
+}
+
+(1i32, "a", 2i32).show();                //→ "1 a 2 "
+```
+
+- `..T` 放在最後，前面可以有任意多個型別：`(A, B, ..T)` 有兩個以上的元素。當 `T = (i32, str)` 時，`(A, ..T)` 是 `(A, i32, str)`；當 `T = ()` 時，它是 `(A,)`。
+- 在函式型別中，`fn(A, ..T) -> R` 接受一個 `A`，接著為 `T` 的每個元素接受一個引數。
+- 只有 `..T` 之前的元素位置是確定的：對 `(H, ..T)` 可以寫 `t.0`，而 `t.1` 是錯誤（E0043）。以 `let (first, ..rest) = t;` 拆開元組。需要知道長度的模式 `(a, b)` 是錯誤（E0101）。
+- `(a, ..t, b)` 把元組 `t` 的元素放在該處，由左至右求值。型別為型別參數的 `t` 必須放在最後。當 `t` 不是元組時，`..t` 是範圍。
+- 在 `..T` 中使用可能不是元組的 `T` 是錯誤（E0069），錯誤訊息會提示加上約束。
+- `(H, ..T)` 的 impl 與 `(A, B)` 的 impl 重疊（E0075）：沒有特化。
+- 與其他型別引數一樣，每種長度都是各自的實例（[2.10.6](#2106-單態化)）。對於型別相同的引數，`...T` 不需要為每個數量產生實例（[4.2.5](../004-functions/402-parameters.md#425-可變參數t)）。
