@@ -34,6 +34,9 @@ A `ref` parameter is copy-in / copy-out. At the call, the value at the caller's 
 - **Exclusivity**: while the call is in progress, the same place must not be accessed through another path, and the compiler checks this. Passing the same place as `ref` twice, or passing it as `ref` in one argument and reading it in another, is a compile error (E0050). Distinct fields (`ref p.x`, `ref p.y`) do not overlap and are allowed.
 - **Places**: the argument must name a variable or a field of one. An element (`inc(ref xs[2])`) is a compile error: `` `ref` argument `n` of `inc` must name a variable or a field of one ``. Copy the element into a variable, pass that, and store it back. A `ref self` receiver can be an element or a `Dict` entry too ([below](#meaning-of-ref-self---copy-in--copy-out)).
 
+> [!NOTE]
+> This describes what a program observes, not the cost. A `ref` argument over 256 bytes (such as a struct holding a large array) is changed in the caller's place without being copied ([8.6.6](../008-abi/806-calling-convention.md#866-nabi-to-nabi-calling-convention)). Exclusivity makes the two indistinguishable.
+
 ```nabi
 fn bump_then_fail(ref n: i32) throws {
     n = n + 1;

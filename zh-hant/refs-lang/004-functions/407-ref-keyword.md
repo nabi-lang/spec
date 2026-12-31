@@ -34,6 +34,9 @@ fn swap(ref a: i32, ref b: i32) {
 - **排他性**：呼叫進行期間，不得經由其他路徑存取同一個位置，編譯器會檢查這一點。把同一個位置以 `ref` 傳遞兩次，或在一個引數中以 `ref` 傳遞而在另一個引數中讀取它，是編譯錯誤（E0050）。不同的欄位（`ref p.x`、`ref p.y`）不重疊，是允許的。
 - **位置**：引數必須指稱一個變數或變數的欄位。元素（`inc(ref xs[2])`）是編譯錯誤：`` `ref` argument `n` of `inc` must name a variable or a field of one ``。請把元素複製到變數中，傳遞該變數，再把它存回去。`ref self` 接收者也可以是元素或 `Dict` 項目（[見下文](#ref-self-的意義copy-in--copy-out)）。
 
+> [!NOTE]
+> 這裡描述的是程式觀察到的行為，而不是成本。超過 256 位元組的 `ref` 引數（例如包含大型陣列的 struct）直接在呼叫者的位置上修改，不會被複製（[8.6.6](../008-abi/806-calling-convention.md#866-nabi-對-nabi-的呼叫慣例)）。由於排他性規則，兩者無法區分。
+
 ```nabi
 fn bump_then_fail(ref n: i32) throws {
     n = n + 1;

@@ -34,6 +34,9 @@ fn swap(ref a: i32, ref b: i32) {
 - **배타성**: 호출이 진행되는 동안 같은 자리에 다른 경로로 접근하면 안 됩니다. 컴파일러가 이를 검사합니다. 같은 자리를 `ref`로 두 번 넘기거나, 한 인자로는 `ref`로 넘기고 다른 인자로 읽으면 컴파일 에러(E0050)입니다. 서로 다른 필드(`ref p.x`, `ref p.y`)는 겹치지 않으므로 허용합니다.
 - **자리**: 인자는 변수나 변수의 필드여야 합니다. 원소(`inc(ref xs[2])`)는 컴파일 에러입니다(`` `ref` argument `n` of `inc` must name a variable or a field of one ``). 원소를 변수에 복사해 넘기고, 다시 원소에 저장합니다. `ref self` 수신자는 원소나 `Dict` 항목이어도 됩니다([아래](#ref-self의-의미-copy-in--copy-out)).
 
+> [!NOTE]
+> 이 설명은 프로그램이 관찰하는 동작이며, 비용을 뜻하지 않습니다. 256바이트를 넘는 `ref` 인자(큰 배열을 담은 struct 등)는 복사하지 않고 호출자 자리에서 바로 바꿉니다([8.6.6](../008-abi/806-calling-convention.md#866-nabi-함수-사이의-호출-규약)). 배타성 규칙 덕분에 둘은 구별되지 않습니다.
+
 ```nabi
 fn bump_then_fail(ref n: i32) throws {
     n = n + 1;
