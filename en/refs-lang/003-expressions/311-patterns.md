@@ -234,7 +234,7 @@ p @ Point { x: 0, .. }
 ```nabi
 match age {
     n @ 0..=17 => f"minor {n}",
-    n          => f"adult {n}",     // ranges are open sets, so a catch-all is needed
+    n          => f"adult {n}",     // every other age
 }
 ```
 

@@ -234,7 +234,7 @@ p @ Point { x: 0, .. }
 ```nabi
 match age {
     n @ 0..=17 => f"minor {n}",
-    n          => f"adult {n}",     // 범위는 열린 집합이라 catch-all 필요
+    n          => f"adult {n}",     // 나머지 모든 나이
 }
 ```
 
