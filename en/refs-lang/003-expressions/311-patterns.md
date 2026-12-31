@@ -16,6 +16,7 @@ unary_pattern   ::= literal_pattern
                   | struct_pattern
                   | enum_variant_pattern
                   | range_pattern
+                  | bit_pattern
                   | binding_pattern
                   | "(" pattern ")"                      // grouping
 literal_pattern ::= "-"? numeric_lit | string_lit | char_lit | sentinel_lit
@@ -34,6 +35,7 @@ enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","?
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
                   | literal_pattern ".."
                   | (".." | "..=") literal_pattern
+bit_pattern     ::= "0b" ("0" | "1" | "?" | "_" | "a".."z")+   // at least one letter or "?"
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -204,6 +206,37 @@ match n {                                  // n: int
     0..1_000_000_000_000_000_000_000 => "small",
     1_000_000_000_000_000_000_000.. => "large",
 }
+```
+
+### Bit patterns
+
+```nabi
+0b01_ddd_sss        // the top bits are 01; d and s are three bits each
+0b1???_????         // the top bit is 1
+```
+
+A bit pattern is written like a binary literal and describes every bit of a fixed-width integer (`i8` to `i64`, `u8` to `u64`), highest first. `0` and `1` match that bit, `?` matches either, and a lowercase letter matches either and binds the bit to the variable of that name. `_` separates digits and counts as no bit.
+
+A variable has the scrutinee's type and holds its bits as a number from 0 up. A letter used in several places joins its bits, the first the highest.
+
+The pattern must have exactly as many bits as the type (E0100). `usize` and `isize` take none, since their width is the target's; convert the value first. A word after `0b` with a letter or a `?` is a bit pattern only in pattern position; elsewhere it is an error, unless the letters are a registered [literal suffix](../001-lexical/106-numeric-literals.md).
+
+Bit patterns count for exhaustiveness and unreachable arms together with literals and ranges ([3.12.5](312-match-expression.md)). One without a `0` or `1` always matches, so `let` takes it.
+
+```nabi
+match op {                                  // op: u8
+    0b0111_0110 => "halt",
+    0b01_ddd_sss => f"ld {reg(d)}, {reg(s)}",
+    0b10_ooo_sss => f"alu {o}, {reg(s)}",
+    0b00??_???? | 0b11??_???? => "other",   // no gap: exhaustive
+}
+
+match word {                                // word: u32
+    0biiiiiii_ttttt_sssss_010_iiiii_0100011 => store(s, t, i),   // i: 12 bits
+    _ => illegal(),
+}
+
+let 0bhhhh_llll = byte;                     // byte: u8
 ```
 
 ### Or-Patterns

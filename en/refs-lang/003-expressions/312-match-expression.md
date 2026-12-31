@@ -100,7 +100,7 @@ match x {
 }
 ```
 
-The rules are as follows. Covering every member of a closed sum type (`A | B`) is exhaustive. For an `enum`, covering every variant is exhaustive. `bool` is exhaustive when both `true` and `false` are covered. A list, slice or array is exhaustive when slice patterns cover every length (3.11.1). Literals and ranges that leave no gap cover an integer or a `char` (below). Literal patterns of strings and floating-point numbers are open sets: a catch-all arm such as a wildcard (`_`) or identifier pattern (`x`) is required. The non-exhaustiveness error lists the missing values (`` `false` not covered ``) and offers to add arms for them.
+The rules are as follows. Covering every member of a closed sum type (`A | B`) is exhaustive. For an `enum`, covering every variant is exhaustive. `bool` is exhaustive when both `true` and `false` are covered. A list, slice or array is exhaustive when slice patterns cover every length (3.11.1). Literals, ranges and [bit patterns](311-patterns.md) that leave no gap cover an integer, literals and ranges a `char` (below). Literal patterns of strings and floating-point numbers are open sets: a catch-all arm such as a wildcard (`_`) or identifier pattern (`x`) is required. The non-exhaustiveness error lists the missing values (`` `false` not covered ``) and offers to add arms for them.
 
 A fixed-width integer (`i128` and `u128` included) is exhaustive when literals and ranges cover it from its first value to its last (`0..=255` or `0..` for all of `u8`), and a `char` when they cover every code point but the surrogates, which no `char` holds. The last value of `usize`, and the first and last of `isize`, depend on the target, so the outermost ranges must be open (`0..10`, `10..`). The error names the gaps (`` `128` not covered ``).
 
@@ -110,6 +110,8 @@ match byte {        // byte: u8
     0x80..=0xff => "high",      // no gap: exhaustive
 }
 ```
+
+A match may use so many overlapping bit patterns that checking them all would take too long; it then needs a catch-all arm.
 
 An `int` has no first and no last value. Literals and ranges that leave no gap, the lowest range open below and the highest open above, therefore cover every `int` and are exhaustive.
 

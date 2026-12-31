@@ -16,6 +16,7 @@ unary_pattern   ::= literal_pattern
                   | struct_pattern
                   | enum_variant_pattern
                   | range_pattern
+                  | bit_pattern
                   | binding_pattern
                   | "(" pattern ")"                      // grouping
 literal_pattern ::= "-"? numeric_lit | string_lit | char_lit | sentinel_lit
@@ -34,6 +35,7 @@ enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","?
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
                   | literal_pattern ".."
                   | (".." | "..=") literal_pattern
+bit_pattern     ::= "0b" ("0" | "1" | "?" | "_" | "a".."z")+   // at least one letter or "?"
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -204,6 +206,37 @@ match n {                                  // n: int
     0..1_000_000_000_000_000_000_000 => "small",
     1_000_000_000_000_000_000_000.. => "large",
 }
+```
+
+### 位模式
+
+```nabi
+0b01_ddd_sss        // the top bits are 01; d and s are three bits each
+0b1???_????         // the top bit is 1
+```
+
+位模式的写法与二进制字面量相同，从最高位开始描述定宽整数（`i8` 到 `i64`、`u8` 到 `u64`）的每一位。`0` 和 `1` 匹配该位，`?` 匹配任意值；小写字母也匹配任意值，并把该位绑定到同名变量。`_` 只用于分隔，不算作位。
+
+变量的类型与被匹配的值相同，以从 0 开始的数保存它的各位。同一个字母出现在多处时，各部分按先出现者为高位的顺序拼接。
+
+模式的位数必须与类型的位数完全相同（E0100）。`usize` 和 `isize` 的宽度取决于目标，因此不能使用位模式，请先转换值。`0b` 之后含有字母或 `?` 的词只有在模式位置才是位模式；在其他位置，除非这些字母是已注册的[字面量后缀](../001-lexical/106-numeric-literals.md)，否则是错误。
+
+检查穷尽性和不可达分支时，位模式与字面量和区间一起计算（[3.12.5](312-match-expression.md)）。不含 `0` 或 `1` 的位模式总是匹配，因此可用于 `let`。
+
+```nabi
+match op {                                  // op: u8
+    0b0111_0110 => "halt",
+    0b01_ddd_sss => f"ld {reg(d)}, {reg(s)}",
+    0b10_ooo_sss => f"alu {o}, {reg(s)}",
+    0b00??_???? | 0b11??_???? => "other",   // no gap: exhaustive
+}
+
+match word {                                // word: u32
+    0biiiiiii_ttttt_sssss_010_iiiii_0100011 => store(s, t, i),   // i: 12 bits
+    _ => illegal(),
+}
+
+let 0bhhhh_llll = byte;                     // byte: u8
 ```
 
 ### 或模式
