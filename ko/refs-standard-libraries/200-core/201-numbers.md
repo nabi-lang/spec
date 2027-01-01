@@ -349,6 +349,11 @@ impl i32 {
     fn trailing_ones(self) -> u32;
     fn rotate_left(self, n: u32) -> i32;
     fn rotate_right(self, n: u32) -> i32;
+    fn reverse_bits(self) -> i32;
+    fn bit(self, n: u32) -> bool;                 // n번 비트가 1인가? 0번이 가장 낮은 비트
+    fn with_bit(self, n: u32, on: bool) -> i32;   // n번 비트를 on으로 바꾼 값
+    fn bits(self, at: u32, len: u32) -> i32;      // at번부터 위로 len개 비트를 0부터 시작하는 수로
+    fn with_bits(self, at: u32, len: u32, value: i32) -> i32;  // 그 비트들을 value의 낮은 비트로 바꾼 값
 
     // 바이트 순서
     fn swap_bytes(self) -> i32;
@@ -403,12 +408,23 @@ impl i32 {
     fn overflowing_shl(self, n: u32) -> (i32, bool);  // n >= BITS 이면 true
     fn overflowing_shr(self, n: u32) -> (i32, bool);
     fn overflowing_pow(self, exp: u32) -> (i32, bool);
+
+    // 부호가 다른 피연산자
+    fn cast_unsigned(self) -> u32;                // 같은 비트
+    fn checked_add_unsigned(self, rhs: u32) -> i32 | none;
+    fn checked_sub_unsigned(self, rhs: u32) -> i32 | none;
+    fn saturating_add_unsigned(self, rhs: u32) -> i32;
+    fn saturating_sub_unsigned(self, rhs: u32) -> i32;
+    fn wrapping_add_unsigned(self, rhs: u32) -> i32;
+    fn wrapping_sub_unsigned(self, rhs: u32) -> i32;
+    fn overflowing_add_unsigned(self, rhs: u32) -> (i32, bool);
+    fn overflowing_sub_unsigned(self, rhs: u32) -> (i32, bool);
 }
 ```
 
 `i8`, `i16`, `i64`, `isize`에도 각자의 폭으로 같은 메서드가 있습니다. 부호 없는 타입(`u8`..`u64`, `usize`)에는 부호 관련 메서드(`abs`, `unsigned_abs`, `signum`, `is_positive`,
 `is_negative`, `checked_isqrt`, `checked_abs`, `saturating_neg`, `saturating_abs`,
-`wrapping_abs`)를 뺀 나머지가 있습니다. 이때 `abs_diff`는 같은 타입을 반환하고, `checked_neg`는 0이 아닌 모든 값에서 `none`입니다. 대신 2의 거듭제곱 메서드가 더 있습니다.
+`wrapping_abs`, `cast_unsigned`, `_unsigned` 연산)를 뺀 나머지가 있습니다. 이때 `abs_diff`는 같은 타입을 반환하고, `checked_neg`는 0이 아닌 모든 값에서 `none`입니다. 대신 2의 거듭제곱, 배수, 자리올림, 부호 있는 피연산자를 다루는 메서드가 더 있습니다.
 
 비트 수와 비트 위치는 `BITS`, 시프트 양과 같은 타입입니다. 고정 폭 정수는 자기 폭과 상관없이 모두
 `u32`입니다(`count_ones`, `leading_zeros`, `trailing_zeros`, `ilog2`, `rotate_left(n: u32)`,
@@ -420,8 +436,24 @@ impl u32 {
     fn is_power_of_two(self) -> bool;
     fn next_power_of_two(self) -> u32;                 // self 이상인 가장 작은 2 의 거듭제곱; overflow 면 panic
     fn checked_next_power_of_two(self) -> u32 | none;
+
+    fn is_multiple_of(self, rhs: u32) -> bool;
+    fn next_multiple_of(self, rhs: u32) -> u32;        // self 이상인 가장 작은 배수; 넘치면 패닉
+    fn checked_next_multiple_of(self, rhs: u32) -> u32 | none;
+    fn div_ceil(self, rhs: u32) -> u32;                // 올림
+
+    fn carrying_add(self, rhs: u32, carry: bool) -> (u32, bool);     // self + rhs + carry와 나가는 자리올림
+    fn borrowing_sub(self, rhs: u32, borrow: bool) -> (u32, bool);   // self - rhs - borrow와 빌림 여부
+
+    fn cast_signed(self) -> i32;                       // 같은 비트
+    fn checked_add_signed(self, rhs: i32) -> u32 | none;
+    fn saturating_add_signed(self, rhs: i32) -> u32;
+    fn wrapping_add_signed(self, rhs: i32) -> u32;
+    fn overflowing_add_signed(self, rhs: i32) -> (u32, bool);
 }
 ```
+
+`bit`, `with_bit`, `bits`, `with_bits`는 정수에 그런 비트가 없으면 패닉합니다. `with_bits`는 `value`에서 `len`보다 높은 비트를 버립니다.
 
 정수의 최솟값 / 최댓값은 함수가 아니라 연관 상수 `i32::MIN` / `i32::MAX`입니다. 인자 없는 고유 메서드 `min()` / `max()`를 두면 같은 이름의 `Ord::min` / `Ord::max`(`a.min(b)`)를 가리기 때문입니다.
 

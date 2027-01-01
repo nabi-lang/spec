@@ -6,6 +6,8 @@ This section defines the form of function parameters and the rules for matching 
 param           ::= self_param | regular_param
 self_param      ::= "ref"? "self"
 regular_param   ::= "ref"? identifier (":" type_expr)? ("=" const_expr)?   // const_expr: 5.2
+                  | identifier ":" "..." type_expr                         // 4.2.5
+                  | identifier ":" ".." type_expr                          // 4.2.5
                   | param_pattern (":" type_expr)?
 param_pattern   ::= tuple_pattern | struct_pattern
 ```
@@ -128,6 +130,29 @@ log_all(1i32, "hi", 3.14f64);     // various types allowed
 
 With parameter type `any`, the variadic accepts heterogeneous arguments.
 
+### Arguments of different types: `..T`
+
+With two dots, the last parameter takes the arguments from its place on as one tuple. Each keeps its own type, and `T` is a type parameter with the bound `Tuple` ([2.10.14](../002-types/210-generics.md#21014-tuples-of-any-length)) or a tuple type.
+
+```nabi
+fn show_all<T: Tuple + Show>(xs: ..T) -> str { xs.show() }
+show_all(1i32, "a");                     // T = (i32, str)
+show_all();                              // T = ()
+
+fn timed<A: Tuple, R>(f: fn(..A) -> R, args: ..A) -> R {
+    let t = Instant::now();
+    let r = f(..args);
+    println(f"{t.elapsed():?}");
+    r
+}
+timed(add, 2i32, 3i32);                  // A = (i32, i32)
+```
+
+- It must be the last parameter; it cannot be `ref` and has no default. Without arguments it is `()`.
+- A spread among its arguments must be a tuple, whose length the type knows. A `List` is an error (E0051).
+- By name it takes the whole tuple: `show_all(xs: (1i32, "a"))`.
+- A call through a function value takes spreads too, as `f(..args)` does here.
+
 ## 4.2.6. Spread: `..args`
 
 A form that expands an existing collection into arguments at the call site.
@@ -188,6 +213,14 @@ Named arguments are also evaluated in written order.
 
 ```nabi
 make_user(name: f(), age: g());   // f() first, then g()
+```
+
+An argument has the value it had at its turn, also when a later one writes the variable it names. The same holds for the operands of an operator and for the parts of a tuple, an array and a struct literal.
+
+```nabi
+fn bump(ref n: i32) -> i32 { n += 1; n }
+let n = 0;
+show(n, bump(ref n), n);          // show(0, 1, 1)
 ```
 
 This order guarantees that arguments with side effects run in a predictable order.

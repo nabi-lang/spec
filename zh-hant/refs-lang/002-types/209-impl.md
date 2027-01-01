@@ -11,7 +11,7 @@ impl_block      ::= "impl" generics? type_expr "{" impl_item* "}"
                   | "unsafe"? "impl" generics? type_expr "for" type_expr where_clause? "{" impl_item* "}"
                   | "impl" generics? "!" type_expr "for" type_expr where_clause? "{" "}"
 impl_item       ::= fn_decl
-                  | "type" identifier "=" type_expr ";"
+                  | "type" identifier generics? "=" type_expr ";"
                   | const_decl
 ```
 

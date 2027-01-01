@@ -1,9 +1,9 @@
 # 2.29. `tuple::`：元组的 trait 实现
 
-`core::tuple` 为元组提供 trait。元组类型 `(A, B, ..)` 本身属于语言（[2.9.6](209-collections.md)）；本模块不声明自己的项，只为 1 到 12 个元素的每种元组提供实现。
+`core::tuple` 为元组提供 trait。元组类型 `(A, B, ..)` 本身属于语言（[2.9.6](209-collections.md)）；本模块不声明自己的项，只为包括 `()` 在内的任意长度的元组提供实现。
 
 ```nabi
-// core::tuple, for each arity from (A,) to (A, B, C, D, E, F, G, H, I, J, K, L)
+// core::tuple, for every length
 impl<A: Clone, B: Clone, ..> Clone for (A, B, ..);
 impl<A: Copy, B: Copy, ..> Copy for (A, B, ..);
 impl<A: Default, B: Default, ..> Default for (A, B, ..);
@@ -15,7 +15,7 @@ impl<A: PartialEq + PartialOrd, B: PartialEq + PartialOrd, ..> PartialOrd for (A
 impl<A: Ord, B: Ord, ..> Ord for (A, B, ..);
 ```
 
-当每个元素类型都具有某个 trait 时，元组才具有它；只要有一个元素缺少它，元组就没有它。超过 12 个元素的元组没有这些 trait，任何元组都没有 `Display`：用 `{:?}` 格式化元组，或者分别写出各部分。
+当每个元素类型都具有某个 trait 时，元组才具有它；只要有一个元素缺少它，元组就没有它。`()` 具有所有这些 trait。任何元组都没有 `Display`：用 `{:?}` 格式化元组，或者分别写出各部分。
 
 ## 2.29.1. 逐分量的 trait
 

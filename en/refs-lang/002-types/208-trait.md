@@ -17,7 +17,7 @@ trait_item  ::= method_sig
               | assoc_const_decl
 method_sig  ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? ";"
 method_default ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? block
-assoc_type_decl ::= "type" identifier (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
+assoc_type_decl ::= "type" identifier generics? (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
 assoc_const_decl ::= "const" identifier ":" type_expr ("=" const_expr)? ";"   // const_expr: 5.2
 ```
 
@@ -101,6 +101,37 @@ impl Stream {
     fn first(self) -> <Self as Iterator>::Item { ... }     // OK
 }
 ```
+
+### Associated types with parameters
+
+An associated type can take type and `const` parameters of its own: `type Of<T>;` stands for a family of types, one for each `T`.
+
+```nabi
+trait Family {
+    type Of<T: Clone>;
+    fn one<T: Clone>(self, x: T) -> Self::Of<T>;
+}
+
+struct Lists {}
+
+impl Family for Lists {
+    type Of<T> = List<T>;
+    fn one<T: Clone>(self, x: T) -> List<T> { [x] }
+}
+
+struct Index<F: Family> {
+    names: F::Of<str>;
+    ids: F::Of<i32>;
+}
+```
+
+- It is used with its arguments, `Of<i32>`, `Self::Of<i32>`, `T::Of<i32>` or `<T as Tr>::Of<i32>`. Every argument is written: a missing one, one too many, or an argument on an associated type that takes none is an error (E0082).
+- The trait declares the bounds. A parameter's (`T: Clone`) must hold for each argument given (E0069). Those after `:` must hold for the type the impl gives, for every argument the parameter's bounds allow (E0069); generic code can rely on them.
+- An impl repeats the parameters by name only, `type Of<T> = ..;`, under any names and in the same number (E0082).
+- A default can use the parameters: `type Pair<A> = (A, A);`.
+- A bound cannot fix the whole family (`T: Family<Of = ..>` is an error, E0082), but a `where` clause can bound one member: `where F::Of<i32>: Display`.
+- Generic code knows nothing else of `F::Of<T>`: `F::Of<i32>` and `F::Of<str>` are different types, and `T` is not inferred from a value of type `F::Of<T>`, so a call that has no other argument to give it writes it (`F::count::<i32>(a)`).
+- A method whose signature uses such a type cannot be called on an `any Tr` value; take the value as `<T: Tr>`.
 
 ### Referring to associated types from outside: `T::AssocType`
 

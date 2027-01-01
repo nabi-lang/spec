@@ -17,7 +17,7 @@ trait_item  ::= method_sig
               | assoc_const_decl
 method_sig  ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? ";"
 method_default ::= fn_modifiers "fn" identifier "(" param_list? ")" throws_clause? return_type? block
-assoc_type_decl ::= "type" identifier (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
+assoc_type_decl ::= "type" identifier generics? (":" type_expr ("+" type_expr)*)? where_clause? ("=" type_expr)? ";"
 assoc_const_decl ::= "const" identifier ":" type_expr ("=" const_expr)? ";"   // const_expr: 5.2
 ```
 
@@ -101,6 +101,37 @@ impl Stream {
     fn first(self) -> <Self as Iterator>::Item { ... }     // OK
 }
 ```
+
+### 매개변수가 있는 연관 타입
+
+연관 타입은 자기만의 타입 매개변수와 `const` 매개변수를 받을 수 있습니다. `type Of<T>;`는 `T`마다 하나씩 있는 타입의 모음을 뜻합니다.
+
+```nabi
+trait Family {
+    type Of<T: Clone>;
+    fn one<T: Clone>(self, x: T) -> Self::Of<T>;
+}
+
+struct Lists {}
+
+impl Family for Lists {
+    type Of<T> = List<T>;
+    fn one<T: Clone>(self, x: T) -> List<T> { [x] }
+}
+
+struct Index<F: Family> {
+    names: F::Of<str>;
+    ids: F::Of<i32>;
+}
+```
+
+- 쓸 때는 인자를 붙입니다. `Of<i32>`, `Self::Of<i32>`, `T::Of<i32>`, `<T as Tr>::Of<i32>`처럼 적습니다. 인자는 모두 적어야 합니다. 모자라거나 남으면 에러이고, 매개변수가 없는 연관 타입에 인자를 붙여도 에러입니다(E0082).
+- 바운드는 트레잇이 선언합니다. 매개변수의 바운드(`T: Clone`)는 주어진 인자마다 성립해야 합니다(E0069). `:` 뒤의 바운드는 impl이 정한 타입이 지켜야 합니다. 매개변수의 바운드가 허용하는 모든 인자에서 성립해야 하고(E0069), 제네릭 코드는 이 바운드를 믿고 쓸 수 있습니다.
+- impl은 매개변수의 이름만 다시 적습니다(`type Of<T> = ..;`). 이름은 달라도 되지만 개수는 같아야 합니다(E0082).
+- 기본값에서 매개변수를 쓸 수 있습니다(`type Pair<A> = (A, A);`).
+- 바운드로 모음 전체를 고정할 수는 없습니다. `T: Family<Of = ..>`는 에러입니다(E0082). 하나만 골라 `where F::Of<i32>: Display`처럼 제약할 수는 있습니다.
+- 제네릭 코드는 `F::Of<T>`에 대해 그 밖의 것을 알지 못합니다. `F::Of<i32>`와 `F::Of<str>`은 서로 다른 타입입니다. `F::Of<T>` 타입의 값에서 `T`를 추론하지 않으므로, `T`를 정해 줄 다른 인자가 없는 호출에는 직접 적습니다(`F::count::<i32>(a)`).
+- 시그니처에 이런 타입이 있는 메서드는 `any Tr` 값에서 호출할 수 없습니다. 값을 `<T: Tr>`로 받습니다.
 
 ### 외부에서 연관 타입 참조: `T::AssocType`
 

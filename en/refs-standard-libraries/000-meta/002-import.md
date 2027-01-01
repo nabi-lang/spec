@@ -56,11 +56,11 @@ The names below are exactly the names of `core::prelude`. Modules, types and tra
 | Formatting                   | `Formatter` `FmtError`                                                                                                                    |
 | Core errors                  | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
 
-**Traits (31).**
+**Traits (32).**
 
 | Group                 | Names                                                                                               |
 | --------------------- | --------------------------------------------------------------------------------------------------- |
-| Markers               | `Clone` `Copy` `Drop` `Default` `Send` `Sync`                                                       |
+| Markers               | `Clone` `Copy` `Drop` `Default` `Send` `Sync` `Tuple`                                               |
 | Comparison            | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash`                                                          |
 | Formatting and errors | `Debug` `Display` `RichDisplay` `Error`                                                             |
 | Iteration and async   | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture`                        |

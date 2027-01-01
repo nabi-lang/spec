@@ -1,9 +1,9 @@
 # 2.29. `tuple::` - tuple trait implementations
 
-`core::tuple` gives tuples their traits. The tuple type itself, `(A, B, ..)`, is part of the language ([2.9.6](209-collections.md)); this module declares no items of its own, only implementations, for every tuple of 1 to 12 elements.
+`core::tuple` gives tuples their traits. The tuple type itself, `(A, B, ..)`, is part of the language ([2.9.6](209-collections.md)); this module declares no items of its own, only implementations, for `()` and every other tuple, of any length.
 
 ```nabi
-// core::tuple, for each arity from (A,) to (A, B, C, D, E, F, G, H, I, J, K, L)
+// core::tuple, for every length
 impl<A: Clone, B: Clone, ..> Clone for (A, B, ..);
 impl<A: Copy, B: Copy, ..> Copy for (A, B, ..);
 impl<A: Default, B: Default, ..> Default for (A, B, ..);
@@ -15,7 +15,7 @@ impl<A: PartialEq + PartialOrd, B: PartialEq + PartialOrd, ..> PartialOrd for (A
 impl<A: Ord, B: Ord, ..> Ord for (A, B, ..);
 ```
 
-A tuple has a trait when every element type has it; a tuple with one element that lacks it does not. Tuples of more than 12 elements have none of these traits, and there is no `Display` for any tuple: format one with `{:?}` or write the parts.
+A tuple has a trait when every element type has it; a tuple with one element that lacks it does not. `()` has all of them. There is no `Display` for any tuple: format one with `{:?}` or write the parts.
 
 ## 2.29.1. Component-wise traits
 

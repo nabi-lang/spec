@@ -316,3 +316,31 @@ fn sum<T: num::Num + Clone>(xs: List<T>) -> T {
 - 值测试与类型测试不同：当 `T = i32 | str` 时，`x is i32` 问的是这个值是否为 `i32`，而 `T is i32` 为假，因为并非 `T` 的每个值都是 `i32`。
 
 类型集合开放时，使用 trait。需要保留泛型回退的快速路径时，使用 `if T is`：回退分支会 panic 或为 `unreachable` 的链是一个封闭的类型集合，`closed_type_switch` lint 会建议改用 trait，为每个类型各写一个 impl。与覆盖实现重叠的具体 impl（E0075）写成覆盖实现中的 `if Self is X` 分支。
+
+## 2.10.14. 任意长度的元组
+
+`(H, ..T)` 是至少有一个元素的元组：第一个元素是 `H`，`T` 是其余所有元素组成的元组。`T` 需要约束 `Tuple`，这是编译器只赋予元组（包括 `()`）的标记 trait，程序不能自行实现它。为 `()` 和 `(H, ..T)` 各写一个 impl，就覆盖了所有长度的元组。
+
+```nabi
+trait Show { fn show(self) -> str; }
+impl Show for i32 { fn show(self) -> str { f"{self}" } }
+impl Show for str { fn show(self) -> str { self } }
+
+impl Show for () { fn show(self) -> str { "" } }
+impl<H: Show, T: Tuple + Show> Show for (H, ..T) {
+    fn show(self) -> str {
+        let (first, ..rest) = self;      // first: H, rest: T
+        f"{first.show()} {rest.show()}"
+    }
+}
+
+(1i32, "a", 2i32).show();                //→ "1 a 2 "
+```
+
+- `..T` 放在最后，前面可以有任意多个类型：`(A, B, ..T)` 有两个或更多元素。当 `T = (i32, str)` 时，`(A, ..T)` 是 `(A, i32, str)`；当 `T = ()` 时，它是 `(A,)`。
+- 在函数类型中，`fn(A, ..T) -> R` 接受一个 `A`，然后为 `T` 的每个元素接受一个实参。
+- 只有 `..T` 之前的元素位置是确定的：对 `(H, ..T)` 可以写 `t.0`，而 `t.1` 是错误（E0043）。用 `let (first, ..rest) = t;` 拆开元组。需要知道长度的模式 `(a, b)` 是错误（E0101）。
+- `(a, ..t, b)` 把元组 `t` 的元素放在该处，从左到右求值。类型为类型参数的 `t` 必须放在最后。当 `t` 不是元组时，`..t` 是区间。
+- 在 `..T` 中使用可能不是元组的 `T` 是错误（E0069），错误信息会提示添加约束。
+- `(H, ..T)` 的 impl 与 `(A, B)` 的 impl 重叠（E0075）：没有特化。
+- 与其他类型实参一样，每种长度都是单独的实例（[2.10.6](#2106-单态化)）。对于类型相同的实参，`...T` 不需要为每个个数生成实例（[4.2.5](../004-functions/402-parameters.md#425-可变参数t)）。

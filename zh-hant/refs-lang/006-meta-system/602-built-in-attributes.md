@@ -8,6 +8,7 @@ trait_name      ::= identifier
 repr_attr       ::= "#" "[" "repr" "(" repr_arg ("," repr_arg)* ")" "]"
 repr_arg        ::= "C" | "transparent" | "packed" | "align" "(" int_lit ")"
                   | identifier                          // primitive int repr
+bits_attr       ::= "#" "[" "bits" "(" (int_lit | int_lit (".." | "..=") int_lit) ")" "]"
 inline_attr     ::= "#" "[" "inline" ("(" ("always" | "never") ")")? "]"
 deprecated_attr ::= "#" "[" "deprecated" ("(" deprecated_args ")" | "=" string_lit)? "]"
 deprecated_args ::= string_lit | deprecated_kv ("," deprecated_kv)*
@@ -66,15 +67,50 @@ struct Aligned { ... }
 enum Status { ... }
 ```
 
-| 引數                          | 意義                                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `C`                           | C [ABI](../000-meta/007-glossary.md#abi應用程式二進位介面) 配置：宣告順序、自然對齊。與預設的 `struct` 配置相同     |
-| `transparent`                 | 恰好一個欄位，且沒有其他 `repr` 引數。與該欄位表示相同，並以它的方式跨越 C ABI                                      |
-| `packed`                      | 忽略對齊而緊密封裝（僅限 [FFI](../000-meta/007-glossary.md#ffi外部函式介面)）。不能容納 GC 參照；與 `align(N)` 互斥 |
-| `align(N)`                    | 強制最小對齊為 N 位元組                                                                                             |
-| `u8` 到 `u64` / `i8` 到 `i64` | `enum` 的標籤型別。32 位元以外的寬度只用於無欄位的列舉；帶資料的列舉接受 `i32` / `u32`                              |
+| 引數                          | 意義                                                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `C`                           | C [ABI](../000-meta/007-glossary.md#abi應用程式二進位介面) 配置：宣告順序、自然對齊。與預設的 `struct` 配置相同                    |
+| `transparent`                 | 恰好一個欄位，且沒有其他 `repr` 引數。與該欄位表示相同，並以它的方式跨越 C ABI                                                     |
+| `packed`                      | 忽略對齊而緊密封裝（僅限 [FFI](../000-meta/007-glossary.md#ffi外部函式介面)）。不能容納 GC 參照；與 `align(N)` 互斥                |
+| `align(N)`                    | 強制最小對齊為 N 位元組                                                                                                            |
+| `u8` 到 `u64` / `i8` 到 `i64` | `enum` 的標籤型別。32 位元以外的寬度只用於無欄位的列舉；帶資料的列舉接受 `i32` / `u32`；結構上的 `u8` 到 `u64`：欄位是位元（見下） |
 
 沒有 `#[repr]` 時，[`struct`](../002-types/203-struct.md) 使用宣告順序與自然對齊（與 `repr(C)` 相同）；[`enum`](../002-types/204-enum.md) 與和型別的配置由編譯器決定（[2.7](../002-types/207-niche-optimization.md)）。
+
+### `#[bits(...)]` 位元欄位
+
+```nabi
+#[derive(Clone, Copy, PartialEq, Debug)]
+#[repr(u8)]
+struct Lcd {
+    #[bits(7)] pub on: bool;
+    #[bits(3..6)] pub lines: u8;
+    #[bits(0..2)] pub mode: Mode;
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mode { HBlank, VBlank, Oam, Draw }
+
+let s = Lcd { on: true, lines: 5, mode: Mode::Oam };
+s.to_bits();                        // 0b1010_1010
+s.mode = Mode::Draw;
+match Lcd::from_bits(byte) {
+    Lcd { on: true, mode: Mode::VBlank, .. } => frame(),
+    _ => {},
+}
+```
+
+在具有具名欄位、沒有型別參數的結構上使用無號的 `#[repr]`（`u8` 到 `u64`），該結構就是這一個整數：大小與對齊和它相同，並以只含該整數的 C 結構跨越 C ABI。此時每個欄位都要寫明自己是哪些位元，最低位元為第 0 位：`#[bits(7)]` 是一個位元，`#[bits(3..6)]` 或 `#[bits(3..=5)]` 是多個位元。欄位順序任意，可以留下未命名的位元，但兩個欄位不能共用一個位元。這個 `repr` 不接受其他引數（E0094）。
+
+欄位的型別是下列之一：
+
+- `bool`，占一個位元；
+- `i8` 到 `u64` 的整數，寬度不小於欄位的位元數。有號整數保留正負號；
+- 不帶資料的 `enum`，其變體涵蓋這些位元能表示的每個值，因此任何位元組合都是某個變體。
+
+其餘都與一般欄位相同：字面值、預設值、`ref` 引數、模式、derive 都可使用，只是不能取位址。放不進這些位元的值會 panic；編譯器已知該值時則是錯誤（E0004）。
+
+該結構得到兩個方法，可用於常數，可見性與可見性最低的欄位相同：`to_bits(self)` 傳回整數，`from_bits(bits)` 傳回結構。未命名的位元在字面值與這兩個方法中都是 0。寫入欄位時它們保持不變，這只對透過指標或聯合體讀到的值有差別。
 
 ## 6.2.3. `#[link(...)]` 指名外部函式庫
 

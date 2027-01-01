@@ -16,6 +16,7 @@ unary_pattern   ::= literal_pattern
                   | struct_pattern
                   | enum_variant_pattern
                   | range_pattern
+                  | bit_pattern
                   | binding_pattern
                   | "(" pattern ")"                      // grouping
 literal_pattern ::= "-"? numeric_lit | string_lit | char_lit | sentinel_lit
@@ -34,6 +35,7 @@ enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","?
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
                   | literal_pattern ".."
                   | (".." | "..=") literal_pattern
+bit_pattern     ::= "0b" ("0" | "1" | "?" | "_" | "a".."z")+   // at least one letter or "?"
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -206,6 +208,37 @@ match n {                                  // n: int
 }
 ```
 
+### 位元模式
+
+```nabi
+0b01_ddd_sss        // the top bits are 01; d and s are three bits each
+0b1???_????         // the top bit is 1
+```
+
+位元模式的寫法與二進位字面值相同，從最高位元開始描述固定寬度整數（`i8` 到 `i64`、`u8` 到 `u64`）的每一個位元。`0` 與 `1` 比對該位元，`?` 比對任意值；小寫字母也比對任意值，並把該位元繫結到同名變數。`_` 只用來分隔，不算位元。
+
+變數的型別與被比對的值相同，以從 0 開始的數存放它的各個位元。同一個字母出現在多處時，各部分依先出現者為高位的順序接合。
+
+模式的位元數必須與型別的位元數完全相同（E0100）。`usize` 與 `isize` 的寬度取決於目標，因此不能使用位元模式，請先轉換值。`0b` 之後含有字母或 `?` 的詞只有在模式位置才是位元模式；在其他位置，除非這些字母是已註冊的[字面值後綴](../001-lexical/106-numeric-literals.md)，否則是錯誤。
+
+檢查窮盡性與無法到達的分支時，位元模式與字面值和範圍一起計算（[3.12.5](312-match-expression.md)）。不含 `0` 或 `1` 的位元模式一律比對成功，因此可以用於 `let`。
+
+```nabi
+match op {                                  // op: u8
+    0b0111_0110 => "halt",
+    0b01_ddd_sss => f"ld {reg(d)}, {reg(s)}",
+    0b10_ooo_sss => f"alu {o}, {reg(s)}",
+    0b00??_???? | 0b11??_???? => "other",   // no gap: exhaustive
+}
+
+match word {                                // word: u32
+    0biiiiiii_ttttt_sssss_010_iiiii_0100011 => store(s, t, i),   // i: 12 bits
+    _ => illegal(),
+}
+
+let 0bhhhh_llll = byte;                     // byte: u8
+```
+
 ### 或模式
 
 ```nabi
@@ -234,7 +267,7 @@ p @ Point { x: 0, .. }
 ```nabi
 match age {
     n @ 0..=17 => f"minor {n}",
-    n          => f"adult {n}",     // ranges are open sets, so a catch-all is needed
+    n          => f"adult {n}",     // every other age
 }
 ```
 

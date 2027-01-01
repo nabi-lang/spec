@@ -56,11 +56,11 @@ use foo::**;             // recursive glob (foo + all submodules)
 | 格式化     | `Formatter` `FmtError`                                                                                                                    |
 | 核心错误   | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
 
-**trait（31 个）**。
+**trait（32 个）**。
 
 | 分组         | 名称                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
-| 标记         | `Clone` `Copy` `Drop` `Default` `Send` `Sync`                                                          |
+| 标记         | `Clone` `Copy` `Drop` `Default` `Send` `Sync` `Tuple`                                                  |
 | 比较         | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash`                                                             |
 | 格式化与错误 | `Debug` `Display` `RichDisplay` `Error`                                                                |
 | 迭代与异步   | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture`                           |

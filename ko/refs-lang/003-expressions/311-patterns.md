@@ -16,6 +16,7 @@ unary_pattern   ::= literal_pattern
                   | struct_pattern
                   | enum_variant_pattern
                   | range_pattern
+                  | bit_pattern
                   | binding_pattern
                   | "(" pattern ")"                      // grouping
 literal_pattern ::= "-"? numeric_lit | string_lit | char_lit | sentinel_lit
@@ -34,6 +35,7 @@ enum_variant_pattern ::= path ("(" (pattern | "..") ("," (pattern | ".."))* ","?
 range_pattern   ::= literal_pattern (".." | "..=") literal_pattern
                   | literal_pattern ".."
                   | (".." | "..=") literal_pattern
+bit_pattern     ::= "0b" ("0" | "1" | "?" | "_" | "a".."z")+   // at least one letter or "?"
 irrefutable_pattern ::= pattern                          // one that always matches (3.11.6)
 ```
 
@@ -206,6 +208,37 @@ match n {                                  // n: int
 }
 ```
 
+### 비트 패턴
+
+```nabi
+0b01_ddd_sss        // the top bits are 01; d and s are three bits each
+0b1???_????         // the top bit is 1
+```
+
+비트 패턴은 2진 리터럴처럼 쓰고, 고정 폭 정수(`i8`~`i64`, `u8`~`u64`)의 모든 비트를 높은 비트부터 적습니다. `0`과 `1`은 그 비트와 매칭하고, `?`는 어느 쪽이든 매칭합니다. 소문자는 어느 쪽이든 매칭하면서 그 비트를 같은 이름의 변수에 바인딩합니다. `_`는 자리를 나누기만 하고 비트로 세지 않습니다.
+
+변수는 매칭 대상과 같은 타입이고, 묶은 비트를 0부터 시작하는 수로 담습니다. 한 글자를 여러 곳에 쓰면 먼저 나온 것을 높은 자리로 하여 비트를 이어 붙입니다.
+
+패턴의 비트 수는 타입의 비트 수와 정확히 같아야 합니다(E0100). `usize`와 `isize`는 폭이 타깃에 따라 다르므로 비트 패턴을 쓸 수 없습니다. 먼저 값을 변환하십시오. `0b` 뒤에 글자나 `?`가 있는 단어는 패턴 자리에서만 비트 패턴입니다. 다른 자리에서는 그 글자가 등록된 [리터럴 접미사](../001-lexical/106-numeric-literals.md)가 아니면 에러입니다.
+
+완전성과 도달 불가능 가지를 검사할 때 비트 패턴은 리터럴, 범위와 함께 계산합니다([3.12.5](312-match-expression.md)). `0`이나 `1`이 하나도 없는 비트 패턴은 항상 매칭되므로 `let`에 쓸 수 있습니다.
+
+```nabi
+match op {                                  // op: u8
+    0b0111_0110 => "halt",
+    0b01_ddd_sss => f"ld {reg(d)}, {reg(s)}",
+    0b10_ooo_sss => f"alu {o}, {reg(s)}",
+    0b00??_???? | 0b11??_???? => "other",   // no gap: exhaustive
+}
+
+match word {                                // word: u32
+    0biiiiiii_ttttt_sssss_010_iiiii_0100011 => store(s, t, i),   // i: 12 bits
+    _ => illegal(),
+}
+
+let 0bhhhh_llll = byte;                     // byte: u8
+```
+
 ### or 패턴
 
 ```nabi
@@ -234,7 +267,7 @@ p @ Point { x: 0, .. }
 ```nabi
 match age {
     n @ 0..=17 => f"minor {n}",
-    n          => f"adult {n}",     // 범위는 열린 집합이라 catch-all 필요
+    n          => f"adult {n}",     // 나머지 모든 나이
 }
 ```
 
