@@ -35,7 +35,7 @@ A `ref` parameter is copy-in / copy-out. At the call, the value at the caller's 
 - **Places**: the argument must name a variable or a field of one. An element (`inc(ref xs[2])`) is a compile error: `` `ref` argument `n` of `inc` must name a variable or a field of one ``. Copy the element into a variable, pass that, and store it back. A `ref self` receiver can be an element or a `Dict` entry too ([below](#meaning-of-ref-self---copy-in--copy-out)).
 
 > [!NOTE]
-> This describes what a program observes, not the cost. A `ref` argument over 256 bytes (such as a struct holding a large array) is changed in the caller's place without being copied ([8.6.6](../008-abi/806-calling-convention.md#866-nabi-to-nabi-calling-convention)). Exclusivity makes the two indistinguishable.
+> This describes what a program observes, not the cost. A `ref` argument over 256 bytes (such as a struct holding a large array), or an array over 16 bytes, is changed in the caller's place without being copied ([8.6.6](../008-abi/806-calling-convention.md#866-nabi-to-nabi-calling-convention)). Exclusivity makes the two indistinguishable.
 
 ```nabi
 fn bump_then_fail(ref n: i32) throws {
