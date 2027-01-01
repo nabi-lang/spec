@@ -56,11 +56,11 @@ use foo::**;             // recursive glob (foo + 하위 모듈 모두)
 | 포매팅        | `Formatter` `FmtError`                                                                                                                    |
 | core 에러     | `ParseError` `ValueError` `OverflowError` `ConversionError` `TypeError` `StackOverflowError` `OutOfMemoryError` `InternalError` `IoError` |
 
-**트레잇 (31).**
+**트레잇 (32).**
 
 | 분류          | 이름                                                                                            |
 | ------------- | ----------------------------------------------------------------------------------------------- |
-| 마커          | `Clone` `Copy` `Drop` `Default` `Send` `Sync`                                                   |
+| 마커          | `Clone` `Copy` `Drop` `Default` `Send` `Sync` `Tuple`                                           |
 | 비교          | `PartialEq` `Eq` `PartialOrd` `Ord` `Hash`                                                      |
 | 포매팅과 에러 | `Debug` `Display` `RichDisplay` `Error`                                                         |
 | 반복과 비동기 | `Iterator` `IntoIterator` `FromIterator` `TryIterator` `Future` `IntoFuture`                    |
