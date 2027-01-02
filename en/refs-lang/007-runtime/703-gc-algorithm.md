@@ -71,4 +71,4 @@ Under `nabi run --hot` ([9.14](../009-tools/914-hot-reload.md)), a new version o
 
 [^immix]: Blackburn & McKinley, _Immix: A Mark-Region Garbage Collector with Space Efficiency, Fast Collection, and Mutator Performance_, PLDI 2008.
 
-[^whippet]: Wingo, Whippet: a sub-toolkit for embeddable garbage collection. <https://wingolog.org/tags/whippet>
+[^whippet]: Wingo, Whippet: a sub-toolkit for embeddable garbage collection. <https://github.com/wingo/whippet>
