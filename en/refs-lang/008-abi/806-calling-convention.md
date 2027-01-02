@@ -114,9 +114,9 @@ Calls between Nabi functions pass scalars in the registers of 8.6.2. An aggregat
 > [!NOTE]
 > A value passed by address is moved in memory (`memcpy`), never in registers.
 
-**Values over 256 bytes**
+**Values over 256 bytes, arrays over 16 bytes**
 
-A direct call passes a parameter over 256 bytes, or the receiver, as the address of the caller's place, one `usize` argument. The callee does not copy it on entry unless its body assigns to the parameter or takes its address. If the parameter is `ref`, the callee reads and writes the caller's place directly, and the parameter's final value is left out of the result. The caller passes a copy where the place could be reached another way during the call. Which parameters go this way follows from the declaration alone. Functions called through function values (closure bodies included), `async` and `yield` functions, `extern` and `#[export_name]` functions, and functions returning `!` do not use it: they follow the rule above for every size.
+A direct call passes a parameter over 256 bytes, or an array over 16 bytes (the receiver included), as the address of the caller's place, one `usize` argument. The callee does not copy it on entry unless its body assigns to the parameter or takes its address. If the parameter is `ref`, the callee reads and writes the caller's place directly, and the parameter's final value is left out of the result. The caller passes a copy where the place could be reached another way during the call. Which parameters go this way follows from the declaration alone. Functions called through function values (closure bodies included), `async` and `yield` functions, `extern` and `#[export_name]` functions, and functions returning `!` do not use it: they follow the rule above for every size.
 
 **Arguments**
 

@@ -270,33 +270,34 @@ Function flags:
 
 **Rvalues**, by tag `u8`:
 
-| Tag | Rvalue              | Then                                                                                                  |
-| --- | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| 0   | use                 | operand                                                                                               |
-| 1   | binary              | `u8` op, `ty` operand type, operand, operand                                                          |
-| 2   | unary               | `u8` op, `ty` operand type, operand                                                                   |
-| 3   | call                | `fn`, `list<operand>`, `ty` result                                                                    |
-| 4   | struct value        | `ty`, `list<operand>` fields                                                                          |
-| 5   | field read          | operand, `u` field, `ty` field type                                                                   |
-| 6   | cast                | operand, `ty` from, `ty` to                                                                           |
-| 7   | bitcast             | operand, `ty` from, `ty` to                                                                           |
-| 8   | with field          | operand, `ty` struct, `u` field, operand value                                                        |
-| 9   | array value         | `ty` element, `list<operand>`                                                                         |
-| 10  | array element read  | `local` array, `u` byte offset, operand index, `ty` element, `u` length                               |
-| 11  | function address    | `fn`, `ty`                                                                                            |
-| 12  | static read         | `static`, `ty`                                                                                        |
-| 13  | box                 | operand, `ty`                                                                                         |
-| 14  | buffer allocation   | `ty` element, operand length                                                                          |
-| 15  | raw load            | operand address, `ty`, `b` volatile                                                                   |
-| 16  | local address       | `local`                                                                                               |
-| 17  | static address      | `static`                                                                                              |
-| 18  | size or alignment   | `ty`, `b` alignment                                                                                   |
-| 19  | buffer element read | operand buffer, operand index, `ty` element                                                           |
-| 20  | buffer atomic       | `u8` op, operand buffer, operand index, `list<operand>`, `ty` element, `u8` order, `u8` failure order |
-| 21  | box read            | operand, `ty`                                                                                         |
-| 22  | heap allocation     | `ty` payload                                                                                          |
-| 23  | heap field read     | operand object, `ty` payload, `u` field                                                               |
-| 24  | indirect call       | operand callee, `list<operand>`, `list<ty>` parameters, `ty` result, ABI as in the function record    |
+| Tag | Rvalue              | Then                                                                                                           |
+| --- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 0   | use                 | operand                                                                                                        |
+| 1   | binary              | `u8` op, `ty` operand type, operand, operand                                                                   |
+| 2   | unary               | `u8` op, `ty` operand type, operand                                                                            |
+| 3   | call                | `fn`, `list<operand>`, `ty` result                                                                             |
+| 4   | struct value        | `ty`, `list<operand>` fields                                                                                   |
+| 5   | field read          | operand, `u` field, `ty` field type                                                                            |
+| 6   | cast                | operand, `ty` from, `ty` to                                                                                    |
+| 7   | bitcast             | operand, `ty` from, `ty` to                                                                                    |
+| 8   | with field          | operand, `ty` struct, `u` field, operand value                                                                 |
+| 9   | array value         | `ty` element, `list<operand>`                                                                                  |
+| 10  | array element read  | `local` array, `u` byte offset, operand index, `ty` element, `u` length                                        |
+| 11  | function address    | `fn`, `ty`                                                                                                     |
+| 12  | static read         | `static`, `ty`                                                                                                 |
+| 13  | box                 | operand, `ty`                                                                                                  |
+| 14  | buffer allocation   | `ty` element, operand length                                                                                   |
+| 15  | raw load            | operand address, `ty`, `b` volatile                                                                            |
+| 16  | local address       | `local`                                                                                                        |
+| 17  | static address      | `static`                                                                                                       |
+| 18  | size or alignment   | `ty`, `b` alignment                                                                                            |
+| 19  | buffer element read | operand buffer, operand index, `ty` element                                                                    |
+| 20  | buffer atomic       | `u8` op, operand buffer, operand index, `list<operand>`, `ty` element, `u8` order, `u8` failure order          |
+| 21  | box read            | operand, `ty`                                                                                                  |
+| 22  | heap allocation     | `ty` payload                                                                                                   |
+| 23  | heap field read     | operand object, `ty` payload, `u` field                                                                        |
+| 24  | indirect call       | operand callee, `list<operand>`, `list<ty>` parameters, `ty` result, ABI as in the function record             |
+| 25  | select              | operand `bool`, `ty`, operand where it is true, operand where it is false; both are values, neither is skipped |
 
 Operators (`u8`): `0` `+`, `1` `-`, `2` `*`, `3` `/`, `4` `%`, `6` negation, `7` `!`, `8` `&`, `9` `|`, `10` `^`, `11` `<<`, `12` `>>`, `13` `==`, `14` `!=`, `15` `<`, `16` `<=`, `17` `>`, `18` `>=`, `19` `&&`, `20` `||`, `21` logical not, `22` square root, `23` wrapping `+`, `24` wrapping `-`, `25` wrapping `*`, `26` count ones, `27` leading zeros, `28` trailing zeros, `29` byte swap, `30` rotate left. `5` is reserved (the floored `%%`, which never reaches a code generator). A comparison's result type is that of its destination.
 
@@ -316,7 +317,7 @@ A `dty` is `u8` `0` then `ty` (as the type says); `1` sum: `str` name, `ty`, `li
 
 ## 9.11.12. Versions and compatibility
 
-`major` and `minor` in the header are the format's version; this section describes `0.2`.
+`major` and `minor` in the header are the format's version; this section describes `0.3`.
 
 - A reader accepts a file whose `major` it reads. Within one `major`, a higher `minor` only adds section kinds, which an older reader skips; the encoding of an existing section, and so every statement, rvalue, type and constant tag, is unchanged.
 - Any change to an existing section is a new `major`: a new statement, rvalue or type kind, a new field, a changed meaning. A reader rejects a `major` it does not read, naming both versions (exit status 2 of [8.11.13](../008-abi/811-backend-contract.md#81113-separately-installed-code-generators)).
