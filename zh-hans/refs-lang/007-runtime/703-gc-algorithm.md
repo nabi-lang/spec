@@ -71,4 +71,4 @@ ScanTable 通过 `nabi_gc_register_type` 注册（[8.5.1](../008-abi/805-extern-
 
 [^immix]: Blackburn & McKinley, _Immix: A Mark-Region Garbage Collector with Space Efficiency, Fast Collection, and Mutator Performance_, PLDI 2008.
 
-[^whippet]: Wingo, Whippet: a sub-toolkit for embeddable garbage collection. <https://wingolog.org/tags/whippet>
+[^whippet]: Wingo, Whippet: a sub-toolkit for embeddable garbage collection. <https://github.com/wingo/whippet>
